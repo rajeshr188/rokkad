@@ -2,11 +2,35 @@
 
 from dataclasses import dataclass
 from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
-
 from .policies import ValuationMethod
 from .vocabulary import CollateralMetal, StringEnum
 
 ZERO = Decimal("0")
+
+
+def collateral_principal_limit(value, ratio, quantum):
+    """Round the collateral-backed principal ceiling down to the currency quantum."""
+    return (value * ratio).quantize(quantum, rounding=ROUND_DOWN)
+
+
+def calculated_metal_value(
+    buying_rate, net_weight, purity_percentage, quantum, *, rounding=ROUND_DOWN
+):
+    """Value the pure metal content at the supplied buying rate."""
+    return (buying_rate * net_weight * purity_percentage / Decimal("100")).quantize(
+        quantum, rounding=rounding
+    )
+
+
+def select_collateral_value(method, *, calculated, appraisal):
+    """Select a value from supplied evidence; a missing required input stays unknown."""
+    if method == ValuationMethod.CALCULATED_METAL_VALUE:
+        return calculated
+    if method == ValuationMethod.LATEST_APPRAISAL:
+        return appraisal
+    if calculated is None or appraisal is None:
+        return None
+    return min(calculated, appraisal)
 
 
 def weighted_monthly_rate(principal_and_rates, *, principal):
@@ -224,8 +248,8 @@ def _calculate_tranche(
                 reference=item.reference,
                 field="metal",
             )
-        calculated = (metal_rate * net_weight * purity / Decimal("100")).quantize(
-            amount_quantum, rounding=ROUND_DOWN
+        calculated = calculated_metal_value(
+            metal_rate, net_weight, purity, amount_quantum
         )
     selected = (
         _selected_value(
@@ -238,7 +262,7 @@ def _calculate_tranche(
         else None
     )
     maximum = (
-        (selected * maximum_ltv_ratio).quantize(amount_quantum, rounding=ROUND_DOWN)
+        collateral_principal_limit(selected, maximum_ltv_ratio, amount_quantum)
         if selected is not None
         else None
     )
@@ -289,11 +313,7 @@ def _selected_value(reference, *, method, calculated, appraisal):
                 else "latest_appraised_value"
             ),
         )
-    if method == ValuationMethod.CALCULATED_METAL_VALUE:
-        return calculated
-    elif method == ValuationMethod.LATEST_APPRAISAL:
-        return appraisal
-    return min(calculated, appraisal)
+    return select_collateral_value(method, calculated=calculated, appraisal=appraisal)
 
 
 def _calculate_fee(item, gross, quantum):

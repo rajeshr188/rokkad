@@ -12,7 +12,6 @@ from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanSeries,
-    LoanRiskSnapshot,
     PawnCollateralItem,
     PawnLoan,
     PawnLoanCurrentBalance,
@@ -29,7 +28,7 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
     project_managed_interest,
     store_interest_position,
 )
-from apps.tenant_apps.loans.services.risk_scheduling import invalidate_risk_snapshots
+from .risk_scheduling import invalidate_loan_monitoring
 
 
 class CurrentStateCorrectionError(ValueError):
@@ -85,8 +84,8 @@ def _values(loan, balance):
 
 
 def _invalidate(loan):
-    invalidate_risk_snapshots(
-        LoanRiskSnapshot.objects.filter(loan=loan),
+    invalidate_loan_monitoring(
+        loan,
         message="Current loan facts changed; refresh monitoring.",
     )
 

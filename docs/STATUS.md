@@ -7,6 +7,279 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Consolidation candidate acceptance (1 December 2026)
+
+The roadmap now records the candidate evidence and remaining acceptance for
+lending, reporting, recovery, repository cleanup and integration.
+The Monitoring architecture reference now owns the live and saved read map,
+including accepted balances, retained continuations and invalidation.
+At `f906cc7b`, both Chromium layout suites passed on the isolated test
+database for ordinary and imported detail pages. Current-state counter
+journeys then passed in desktop and mobile Chromium at `181612a7`, covering
+entry, payment and release on the isolated test database.
+The integrated boundary run found an onboarding worked example still reading
+older setup row fields. It now uses resolved terms and the saved monthly rate.
+All 20 onboarding business-journey tests passed after the fix.
+The integrated Workspace isolation, onboarding and commercial access rerun
+passed all 154 tests at `c318aff5`.
+GitHub `main` was verified at `8ed35099`. The consolidation candidate
+`d6bd42ff` has 78 commits after local `main` at `26d75854`. That local base
+contains five unpublished backup and recovery commits. Review those changes
+as a separate operational batch before opening the consolidation PR.
+The isolated review commit `93ac12a6` is based on GitHub `main` and matches
+the tested application and template tree. Ruff and Black passed on the review
+scope, and CI selection calls for all eight database jobs. Publishing the
+review branch awaits explicit authorization.
+An archive of the exact review commit passed 3,458 documentation link checks,
+verification of 30 preserved originals and their reading copies, and two
+archive evidence checks.
+The matching application tree passed 65 Rates and Monitoring valuation tests.
+Local CI planning verified 3,359 Loans tests across three shards. Hosted
+execution of the selected jobs remains pending.
+Local shard 1 exposed two readiness fixtures with incomplete dated-policy
+rows. Both fixtures now supply complete terms, and all ten rate readiness
+tests passed on the working branch.
+Shard 2 also found a legacy economics fixture missing the saved policy
+fields. The fixture now uses complete workspace defaults and its valuation
+test passed independently without a database.
+The three local Loans shards ran 3,359 tests. PostgreSQL exhausted disk
+space during their concurrent run, causing write and cleanup errors.
+A serial rerun passed 24 of the 26 affected tests. The two remaining
+errors were the valuation fixture corrected above and a duplicate ID
+in a historical migration rehearsal. The rehearsal helper now resets
+sequences after copying fixtures with their original IDs. Both risk-evidence
+upgrade tests passed with this fix, covering rejection of invalid links and
+preservation of populated history. All 26 affected tests now have passing
+evidence across the serial and focused reruns.
+With issuance disabled, the legacy detail URL still opens accepted current
+loans and their payment action works. The rendered detail omits the legacy
+notice link, and the direct notice route returns 404. Both focused tests passed.
+The 15-test notice compatibility run passed. It covered legacy scheduled
+delivery, Workspace-wide suppression of customer notices when issuance is
+enabled, and suppression on accepted current loans when issuance is disabled.
+The review footprint compares both bases against `0474d2b9`. Loans rollout
+references fell from 25 source files to 22. Application and template
+lines grew overall, and Python dependency manifests have no changes.
+The synthetic monthly report reconciled 5,000 accepted balances in 0.743 s
+and 24 queries at `42ba0367`. A concurrent 10,000-loan retained-history run
+reconciled in 45.985 s and missed the 30 s gate. On `1a0a7366`, the isolated
+repeat passed in 13.640 s and 126 queries after stopping stale formatter
+processes. These measurements cover the selector and exclude fixture setup.
+
+## Correction service boundaries (1 December 2026)
+
+The roadmap records the current writers for position and collateral changes,
+receipt voids, release reversals and issuance cancellations. It also identifies
+the retained settlement reader used for older report and export evidence.
+All 36 current and retained settlement correction tests passed. Release and
+renewal report queries load linked source events before restating evidence.
+
+## Current lending defaults (1 December 2026)
+
+Entry, origination calculations, rate readiness and register setup use one
+check for a complete resolved current policy. This includes the entry layout
+and first-loan readiness checklist. Earlier-date terms use their dated reader.
+At `ad4a813e`, 46 lending setup, concurrency, rate and origination tests passed.
+Five current settings and pilot tests passed with the remaining callers unified.
+Ordinary calculations consume the validated current terms directly. The
+dated policy reference remains available for unconverted scopes.
+At `9e94178a`, Black passed across 91 changed Python files, Ruff passed,
+and the migration dry run found no pending model changes.
+The `2831157c` candidate passed 116 combined current-state origination,
+lending defaults, readiness, chronology and Business Data tests. Four local
+recovery-pair verifier tests also passed. A production-shaped matched recovery
+drill remains an open acceptance item.
+
+## Register sequence reads (1 December 2026)
+
+Register display and new-loan availability use the same pawn-ticket sequence
+lookup and reuse prefetched sequences when present. Eight chronology and
+numeric-ticket workbook tests passed with this change.
+The chronology reader loads a configured pawn sequence and its register together
+and still distinguishes a missing register from an unconfigured range.
+At `c62c2c55`, 13 numbering tests passed across chronology, issuance, release,
+range setup, retained-ticket preflight, date correction and renewal. The
+production register reconciliation still requires the paper records.
+
+## Loan reporting reads (1 December 2026)
+
+Borrower statements reuse the Workspace report loan query and its related
+evidence preloads, with the existing borrower filter and statement ordering.
+Statements build the shared portfolio rows and dated transactions directly.
+Report-only reconciliation and settlement rollups run in the full report path.
+Borrower statements skip the full report's accrual, release and renewal preloads.
+Borrower statements use accepted current balances from their position date and
+show unavailable totals when any loan lacks a usable balance for the date.
+The report row and evidence disclosures share one dated transaction completeness
+read per loan.
+Daily activity and its exports use the cash daybook for Workspaces with
+accepted current balances even when new issuance is disabled.
+Portfolio report rows preload the accepted balance and suppress legacy notice
+links for current loans, matching the direct route guard.
+Monitoring communication readiness applies the same notice retirement rule
+before offering channels or preparing a borrower message.
+Current loans keep legacy digital borrower notices retired when issuance is
+disabled. The notice routes, service and scheduled dispatch respect that boundary.
+Auction initiation also uses the shared notice guard for optional courtesy
+messages, so a retired channel cannot interrupt statutory auction preparation.
+The borrower-statement, opening-event, continuation, transaction review and
+report export run passed 118 tests at `b87787e2`.
+The combined current-state origination, reporting, Monitoring and notice run
+passed 140 tests from `f9472633`. Three auction journeys passed separately with
+the courtesy-notice change at `8c8b52a9`.
+CI's Black formatter was applied to 21 changed Python files. A separate
+syntax-tree comparison verified that formatting preserved each file's code.
+The current documentation links, archives and repository hygiene checks passed.
+At `8662837f`, 122 candidate application tests passed across current settings,
+origination, owner reports, exports, notices and Monitoring. Dependency pins,
+36 CI-tooling tests and the Django migration dry run also passed locally.
+The supported-app import boundary check passed across 1,471 tracked Python
+files, with four checker tests passing. The roadmap records the remaining
+issuance-switch dependency in Business Data and historical import routes.
+Workspaces with accepted current loans now keep Business Data access and
+read-only legacy imports when issuance is disabled. The workbook feature
+switch and Workspace access checks still apply.
+Workspace and Loans setup navigation use the same workbook access condition.
+The switch-disabled workbook test verified that the worker rejects a restore
+into an occupied Workspace and preserves its existing loan.
+All 38 Business Data tests passed at `053daca3`. Black passed across all 89
+changed Python files against cached `origin/main` with the local cache bypassed.
+The roadmap records comparable Git tree counts for the baseline and reporting
+checkpoint, including the remaining 25 Loans rollout-switch references by file.
+The roadmap distinguishes switch-controlled issuance, closing presentation,
+daily reporting and borrower notices from record-selected current servicing.
+The switch-disabled HTTP rehearsal verified the direct new-loan route is gated,
+the existing loan redirects to current servicing, and payment posts against the
+accepted balance and advances its revision.
+Combined closing selects current settlement review for an all-current loan
+selection even with issuance disabled. It validates the settlement date and
+keeps the existing handover confirmation for that Workspace mode.
+The switch-disabled posting rehearsal confirmed that a mixed selection still
+requires a purpose, missing handover confirmation prevents posting, and a
+confirmed retry preserves exactly two releases and their zero balances.
+
+## Monitoring after current-state writes (1 December 2026)
+
+Payments, renewal, auction, correction and issuance cancellation invalidate
+the affected loan through the monitoring scheduler. The existing Workspace
+filter, transaction fence and workflow messages still apply.
+Legacy agreement, collateral and checkpoint corrections, reappraisal and
+transaction review now use that same per-loan entry point.
+Live rate impact and saved assessment share the rule for which held
+collateral the monitoring policy permits.
+The batch quote read and single-commodity valuation lookup share the same
+tie-break order for competing quotes.
+Removed unused Monitoring portfolio date bounds that queried legacy repayment
+schedules. The assessment reads maturity and overdue inputs from the current
+loan position, which also resolves retained schedule-based agreements.
+Repayment schedules, current position, auction handovers and retained opening
+and terminal admissions use the existing `monthly_contract.add_calendar_months`
+rule for anniversaries measured from the original date.
+The monitoring and risk suite passed 203 tests from `5aee2af4`. A separate
+fresh-database run started at `6a21862d` passed 192 tests covering dashboard
+health, Monitoring work views, owner reports, auction handovers and historical
+admissions. The eight repayment-schedule tests passed with the existing calendar
+helper at `bbd5ba6d`.
+
+## Borrower balance reads (1 December 2026)
+
+Origination checks accepted current positions before fetching legacy servicing
+evidence. A borrower with only accepted current balances no longer triggers
+a loan-event query.
+Workspace dashboard debt totals now use the same batched recorded-balance
+reader as portfolio reports. An unavailable balance suppresses the totals.
+Borrower history also treats an unavailable accepted position as final for that
+read. It skips the legacy fallback and leaves the outstanding total unknown.
+Legacy borrower history and origination guidance share the servicing check
+for an established financial origin. History reads the balance directly,
+without calculating the monthly report breakdown.
+
+## Settlement interest review (1 December 2026)
+
+Current renewal and release share the check for additional interest after a
+saved calculation position. Each retains its existing confirmation message.
+Payment recognition and estimates still use the managed-interest projector.
+
+## Collateral principal limit (1 December 2026)
+
+Origination, appraisal guidance, LTV exception review, partial release and
+legacy renewal share the same collateral principal ceiling calculation. Each
+caller supplies its existing ratio and currency precision.
+Origination, appraisal, live and saved monitoring, and partial release share
+the pure metal value calculation. Partial release retains half-up rounding.
+Quote selection and rounding precision remain specific to each caller.
+Origination, monitoring and partial release share valuation-basis selection.
+Each workflow still checks its own required evidence and reports its own blockers.
+Saved assessment, live rate impact and partial release use the same unrounded
+LTV ratio. A missing or non-positive collateral value leaves the ratio unknown.
+
+## Register chronology preflight (1 December 2026)
+
+The read-only `check_pawn_series_chronology --workspace-id ID --by-series`
+preflight groups existing number and date exception counts by register without
+including individual loan identities. It includes active and chronological
+sequence status, empty configured registers and mismatched numeric identities.
+The PostgreSQL management-command regression verifies the aggregate output
+and the existing no-write contract. Paper-book reconciliation remains
+necessary before switching a flagged register.
+The domain ticket formatter and parser now serve issuance, previews,
+chronology review, and workbook validation with the same minimum-padding rule.
+The operations console reads chronological availability from issued tickets
+and distinguishes earlier gaps from a fully exhausted register.
+Chronological tickets are excluded from legacy reservation choices. The
+reservation service rejects both new reviews and previously signed reviews
+for a register after its numbering mode changes.
+Licence setup hides the legacy paper-register reservation shortcut for
+chronological registers based on the saved numbering mode.
+The unused skipped-number writer was removed. Legacy registers still respect
+saved skips in suggestions and admission. Chronological registers ignore the
+retained starting boundary when generating earlier-ticket guidance.
+
+## Current lending settings resolution (1 December 2026)
+
+Converted settings scopes bypass dated economic policy and metal rate queries.
+Mixed scope chains still read dated defaults for each unconverted scope. The
+existing inheritance and saved-agreement regression also checks that a fully
+converted chain skips both dated tables and retains an explicit zero rate.
+Current settings coerce their own inputs and validate the effective calculation
+rules directly against the shared policy contract. The dated models still
+serve unconverted scopes and callers that expect a dated-policy-shaped result.
+Setup completeness and current direct-entry suggestions consume resolved
+settings values. Direct entry reads tenure, valuation method, upfront periods
+and monthly rates from those values. Earlier-date suggestions use dated rules.
+The current register summary uses the same resolved terms and rates. It keeps
+the dated provenance label for registers whose settings have yet to be converted.
+The origination price preflight displays the resolved valuation method and
+monthly rates directly, with the existing dated lookup for earlier agreements.
+The dated metal-rate resolver is now limited to dated records. Current reads
+use the settings resolver, including when it falls back for unconverted scopes.
+Tenure prefill and appraisal guidance also read resolved terms, and the dated
+economic-policy resolver now serves dated queries only.
+Origination economics uses resolved monthly rates directly. Its optional dated
+rate references preserve the provenance of inherited legacy rates and leave
+current-settings rates without dated IDs.
+Current origination and renewal use resolved calculation terms without
+constructing a dated economic policy. Dated origination retains its original
+policy reference and the current review signatures keep their existing inputs.
+
+## Architectural consolidation baseline (1 December 2026)
+
+Committed the previously unfinished operational status record at `26d75854`
+after both documentation checks passed, then opened
+`work/architectural-consolidation-20261201` as the single task branch. A fresh
+fetch showed the checkpoint five commits ahead of `origin/main` at `8ed35099`
+and no remote commits missing. The five preserved stashes, compatible recovery
+worktree and unique historical branches remain untouched.
+
+The active simplification roadmap now contains the dependency-led baseline,
+canonical operation map and implementation sequence. Current-state services
+are the accepted ordinary writers, but the default-off rollout switch still
+branches through 25 non-test Loans modules. It remains a verified migration
+dependency until supported Workspace and record cohorts are reconciled. The
+tracked baseline is 1,368 documentation files, 881 Loans files, 469 non-test
+and non-migration Loans Python files, 232 Loans templates and 137 Loans
+migration modules. No application behavior or production state changed.
+
 ## Reuse of calculated collateral values (1 December 2026)
 
 Saved monitoring reuses a usable calculated metal value on an accepted

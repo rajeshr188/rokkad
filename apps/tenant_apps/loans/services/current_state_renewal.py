@@ -20,8 +20,9 @@ from .action_access import require_loan_action
 from .collateral_media import _inherit_collateral_photos
 from .current_state_closure import release_custody_revision
 from .current_state_origination import _activate_new_current_state_loan, _money
-from .current_state_payments import _invalidate_monitoring, current_balance_fingerprint
-from .current_state_payoff import project_managed_interest
+from .current_state_payments import current_balance_fingerprint
+from .risk_scheduling import invalidate_loan_monitoring
+from .current_state_payoff import has_unconfirmed_projected_interest
 from .license_series import assert_series_can_issue
 from .pawn_drafts import (
     CollateralDraftInput,
@@ -82,12 +83,7 @@ def _review(
         raise ValueError(
             "Confirm outstanding interest after the payment void before renewing."
         )
-    projected = (
-        project_managed_interest(loan, balance, payoff_date=today)
-        if balance.interest_position is not None
-        else None
-    )
-    if projected is not None and projected[0]:
+    if has_unconfirmed_projected_interest(loan, balance, payoff_date=today):
         raise ValueError(
             "Confirm the outstanding interest through the renewal date first."
         )
@@ -178,9 +174,9 @@ def _review(
                 release_custody_revision(items),
                 command,
                 amounts,
-                resolved.economic_policy.pk,
+                resolved.economic_policy.pk if resolved.economic_policy else None,
                 resolved.current_settings_values,
-                tuple(p.pk for p in resolved.rate_policies),
+                tuple(p.pk if p is not None else None for p in resolved.rate_policies),
                 tuple(p.pk for p in resolved.fee_policies),
                 resolved.valuation_quotes,
             )
@@ -320,7 +316,7 @@ def renew_current_state_loan(
     balance.revision += 1
     balance.source_fingerprint = current_balance_fingerprint(balance, loan)
     balance.save()
-    _invalidate_monitoring(loan)
+    invalidate_loan_monitoring(loan)
     LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,

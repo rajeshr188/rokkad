@@ -54,18 +54,18 @@ class OriginationGuidanceTests(SimpleTestCase):
 
     @patch("apps.tenant_apps.loans.access._resolve_loans_access")
     @patch("apps.tenant_apps.loans.web.appraisal.get_object_or_404")
-    @patch("apps.tenant_apps.loans.web.appraisal.resolve_pawn_loan_economic_policy")
+    @patch("apps.tenant_apps.loans.web.appraisal.resolve_entry_lending_terms")
     @patch("apps.tenant_apps.loans.web.appraisal.get_latest_commodity_valuation_rate")
     def test_ltv_follows_entered_appraisal_scope_and_reports_excess(
         self, lookup, resolve, series, access
     ):
         access.return_value = self.workspace, self.access
         series.return_value = SimpleNamespace(pk=3, license_id=9)
-        resolve.return_value = SimpleNamespace(
-            maximum_ltv_ratio=Decimal("0.8"),
-            valuation_method="LOWER_OF_CALCULATED_AND_APPRAISAL",
-            currency_quantum=Decimal("0.01"),
-        )
+        resolve.return_value = {
+            "maximum_ltv_ratio": Decimal("0.8"),
+            "valuation_method": "LOWER_OF_CALCULATED_AND_APPRAISAL",
+            "currency_quantum": Decimal("0.01"),
+        }
         lookup.return_value = SimpleNamespace(
             status="FOUND",
             rate=SimpleNamespace(
@@ -102,7 +102,7 @@ class OriginationGuidanceTests(SimpleTestCase):
         self.assertContains(response, "no older than 7 calendar days")
         self.assertNotContains(response, "Maximum loan for this item")
 
-        resolve.return_value.valuation_method = "LATEST_APPRAISAL"
+        resolve.return_value["valuation_method"] = "LATEST_APPRAISAL"
         lookup.reset_mock()
         lookup.return_value = SimpleNamespace(status="MISSING_RATE", rate=None)
         response = collateral_appraisal_suggestion(self.request(**values))
@@ -125,21 +125,23 @@ class OriginationGuidanceTests(SimpleTestCase):
     @patch("apps.tenant_apps.loans.access._resolve_loans_access")
     @patch("apps.tenant_apps.loans.web.origination.get_object_or_404")
     @patch("apps.tenant_apps.loans.selectors.borrower_position.PawnLoan.objects.filter")
-    @patch("apps.tenant_apps.loans.selectors.borrower_position.get_servicing_position")
+    @patch(
+        "apps.tenant_apps.loans.selectors.borrower_position.prefetch_related_objects"
+    )
+    @patch(
+        "apps.tenant_apps.loans.selectors.borrower_position.get_active_loan_servicing_position"
+    )
     @patch(
         "apps.tenant_apps.loans.selectors.borrower_position.get_current_state_position_overrides",
         return_value=SimpleNamespace(positions={}, errors={}),
     )
     def test_borrower_card_covers_all_loans_and_never_treats_missing_as_zero(
-        self, overrides, balance, loans, party, access
+        self, overrides, balance, prefetch, loans, party, access
     ):
         access.return_value = self.workspace, self.access
         party.return_value = SimpleNamespace(pk=33, workspace_id=7)
-        relation = SimpleNamespace(all=lambda: ())
-        loans.return_value.select_related.return_value.prefetch_related.return_value = [
-            SimpleNamespace(pk=pk, loan_events=relation, collateral_items=relation)
-            for pk in range(1, 26)
-        ]
+        rows = [SimpleNamespace(pk=pk) for pk in range(1, 26)]
+        loans.return_value = rows
         balance.return_value = SimpleNamespace(
             contract=SimpleNamespace(origin_event_id=1),
             balance_basis="COLLECTION_WITH_UNPOSTED_INTEREST",
@@ -156,6 +158,9 @@ class OriginationGuidanceTests(SimpleTestCase):
         self.assertEqual(response["Cache-Control"].find("no-store") >= 0, True)
         loans.assert_called_once_with(
             workspace=self.workspace, borrower=party.return_value, state="ACTIVE"
+        )
+        prefetch.assert_called_once_with(
+            rows, "policy_snapshot", "loan_events", "collateral_items"
         )
         balance.side_effect = ValueError("Unavailable source")
         response = borrower_outstanding(self.request(borrower=33))

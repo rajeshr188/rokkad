@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
 from apps.tenancy.context import workspace_context
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
 
 from .access import require_access
 from .models import SimpleBusinessWorkbookJob
@@ -35,7 +35,7 @@ def require_workbook_access(workspace_id, actor, operation, *, auction_evidence=
         resolve_workspace_access(actor=actor, workspace=workspace).require(
             "workspace.settings.manage"
         )
-    if not exporting and not current_state_lending_enabled(workspace):
+    if not exporting and not workspace_uses_current_lending(workspace):
         raise PermissionDenied(
             "Current-state lending is unavailable for this Workspace."
         )

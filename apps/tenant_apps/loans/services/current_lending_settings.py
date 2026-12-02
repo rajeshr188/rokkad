@@ -6,12 +6,19 @@ import hashlib
 import json
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
 
 from apps.orgs.audit import AuditLog
 from apps.orgs.models import Company
+from apps.tenant_apps.loans.domain.policies import (
+    DisbursalPolicySnapshot,
+    InterestMethod,
+    PartialMonthMethod,
+    RoundingMethod,
+    ValuationMethod,
+)
 from apps.tenant_apps.loans.models import (
     LoanSeries,
     PawnLendingSettings,
@@ -23,27 +30,38 @@ from .economic_policies import (
     PawnEconomicPolicyError,
     _current_rows,
     _require_scope_ids,
+    resolve_pawn_loan_economic_policy,
 )
 
-POLICY_FIELDS = (
-    "default_tenure_months",
-    "valuation_method",
-    "maximum_ltv_ratio",
-    "interest_method",
-    "minimum_first_month",
-    "partial_month_method",
-    "partial_month_cutoff_days",
-    "partial_month_lower_fraction",
-    "capitalization_interval_periods",
-    "rounding_method",
-    "currency_quantum",
-    "advance_interest_periods",
-)
+
+def _choice_input(enum):
+    return models.CharField(
+        max_length=max(len(value) for value in enum),
+        choices=[(value.value, value.value) for value in enum],
+    )
+
+
+POLICY_INPUTS = {
+    "default_tenure_months": models.PositiveSmallIntegerField(),
+    "valuation_method": _choice_input(ValuationMethod),
+    "maximum_ltv_ratio": models.DecimalField(max_digits=7, decimal_places=6),
+    "interest_method": _choice_input(InterestMethod),
+    "minimum_first_month": models.BooleanField(),
+    "partial_month_method": _choice_input(PartialMonthMethod),
+    "partial_month_cutoff_days": models.PositiveSmallIntegerField(),
+    "partial_month_lower_fraction": models.DecimalField(max_digits=5, decimal_places=4),
+    "capitalization_interval_periods": models.PositiveSmallIntegerField(),
+    "rounding_method": _choice_input(RoundingMethod),
+    "currency_quantum": models.DecimalField(max_digits=8, decimal_places=4),
+    "advance_interest_periods": models.PositiveSmallIntegerField(),
+}
+POLICY_FIELDS = tuple(POLICY_INPUTS)
 RATE_FIELDS = {
     metal: f"{metal.lower()}_monthly_interest_rate"
     for metal in ("GOLD", "SILVER", "BRONZE")
 }
 SETTING_FIELDS = (*POLICY_FIELDS, *RATE_FIELDS.values())
+RATE_INPUT = models.DecimalField(max_digits=9, decimal_places=6)
 
 
 def _encode(values):
@@ -60,16 +78,28 @@ def _clean_values(values):
     for name, value in values.items():
         if value is None or value == "":
             continue
-        field = (
-            PawnLoanEconomicPolicy._meta.get_field(name)
-            if name in POLICY_FIELDS
-            else PawnMetalInterestRatePolicy._meta.get_field("monthly_interest_rate")
-        )
+        field = POLICY_INPUTS.get(name, RATE_INPUT)
         value = field.clean(value, None)
         if name in RATE_FIELDS.values() and not 0 <= value <= 100:
             raise ValidationError({name: "Enter a rate between zero and 100 percent."})
         result[name] = value
     return result
+
+
+def _validate_effective_policy(values):
+    if any(name not in values for name in POLICY_FIELDS):
+        raise ValidationError(
+            "Complete the current lending defaults for this register."
+        )
+    tenure = values["default_tenure_months"]
+    if tenure is not None and not 1 <= tenure <= 600:
+        raise ValidationError({"default_tenure_months": "Enter 1 to 600 months."})
+    if not 0 <= values["advance_interest_periods"] <= 12:
+        raise ValidationError({"advance_interest_periods": "Enter 0 to 12 periods."})
+    try:
+        DisbursalPolicySnapshot.from_dict({**values, "policy_version": 1})
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
 
 
 @dataclass(frozen=True)
@@ -82,28 +112,20 @@ class CurrentLendingDefaults:
     legacy_rates: dict
     has_settings: bool
 
-    def policy(self):
+    def require_policy(self):
         if any(name not in self.values for name in POLICY_FIELDS):
             raise PawnEconomicPolicyError(
                 "Complete the current lending defaults for this register."
             )
-        if not self.has_settings:
-            return self.legacy_policy
-        return PawnLoanEconomicPolicy(
-            **{name: self.values[name] for name in POLICY_FIELDS}
-        )
+        return self.values
 
-    def rate(self, metal):
+    def monthly_rate(self, metal):
         name = RATE_FIELDS.get(str(metal))
         if name is None or name not in self.values:
             raise PawnEconomicPolicyError(
                 f"Configure the {str(metal).title()} monthly interest rate for this register."
             )
-        if metal in self.legacy_rates:
-            return self.legacy_rates[metal]
-        return PawnMetalInterestRatePolicy(
-            metal=metal, monthly_interest_rate=self.values[name]
-        )
+        return self.values[name]
 
 
 def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id=None):
@@ -134,22 +156,27 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
             scope_query, workspace_id=workspace_id
         )
     }
-    day = timezone.localdate()
     legacy_policies, rates_by_scope = {}, {}
-    for row in (
-        _current_rows(PawnLoanEconomicPolicy, workspace_id, day)
-        .filter(scope_query)
-        .order_by("-effective_from", "-revision", "-pk")
-    ):
-        legacy_policies.setdefault((row.license_id, row.series_id), row)
-    for row in (
-        _current_rows(PawnMetalInterestRatePolicy, workspace_id, day)
-        .filter(scope_query)
-        .order_by("-effective_from", "-revision", "-pk")
-    ):
-        rates_by_scope.setdefault((row.license_id, row.series_id), {}).setdefault(
-            row.metal, row
-        )
+    unconverted_scopes = Q()
+    for scope_license, scope_series in scopes:
+        if (scope_license, scope_series) not in settings:
+            unconverted_scopes |= Q(license_id=scope_license, series_id=scope_series)
+    if unconverted_scopes:
+        day = timezone.localdate()
+        for row in (
+            _current_rows(PawnLoanEconomicPolicy, workspace_id, day)
+            .filter(unconverted_scopes)
+            .order_by("-effective_from", "-revision", "-pk")
+        ):
+            legacy_policies.setdefault((row.license_id, row.series_id), row)
+        for row in (
+            _current_rows(PawnMetalInterestRatePolicy, workspace_id, day)
+            .filter(unconverted_scopes)
+            .order_by("-effective_from", "-revision", "-pk")
+        ):
+            rates_by_scope.setdefault((row.license_id, row.series_id), {}).setdefault(
+                row.metal, row
+            )
 
     values, sources, legacy_rates = {}, {}, {}
     legacy_policy = None
@@ -202,6 +229,16 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
     )
 
 
+def resolve_entry_lending_terms(*, as_of_date, current_settings, **scope):
+    """Return lending terms for form guidance, preserving earlier-date lookup."""
+    if current_settings and as_of_date == timezone.localdate():
+        defaults = resolve_current_lending_defaults(**scope)
+        if defaults.has_settings or defaults.legacy_policy is not None:
+            return defaults.require_policy()
+    policy = resolve_pawn_loan_economic_policy(as_of_date=as_of_date, **scope)
+    return {name: getattr(policy, name) for name in POLICY_FIELDS}
+
+
 @transaction.atomic
 def save_current_lending_defaults(
     *, workspace, license_id, series_id, overrides, expected_revision, actor
@@ -226,9 +263,7 @@ def save_current_lending_defaults(
         **scope, defaults={"overrides": values, "updated_by": actor}
     )
     result = resolve_current_lending_defaults(**scope)
-    policy = result.policy()
-    policy.workspace = workspace
-    policy.full_clean(exclude={"revision", "effective_from"}, validate_unique=False)
+    _validate_effective_policy(result.values)
     AuditLog.log(
         "SETTINGS_UPDATE",
         user=actor,

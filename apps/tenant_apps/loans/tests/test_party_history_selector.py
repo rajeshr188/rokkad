@@ -17,14 +17,15 @@ class PartyPawnLoanHistorySelectorTests(SimpleTestCase):
             "apps.tenant_apps.loans.selectors.party_history.get_current_state_position_overrides",
             return_value=SimpleNamespace(positions={}, errors={}),
         )
-        self.override_patch.start()
+        self.get_overrides = self.override_patch.start()
         self.addCleanup(self.override_patch.stop)
 
     @patch(
         "apps.tenant_apps.loans.selectors.party_history.reverse", return_value="/loan/"
     )
     @patch(
-        "apps.tenant_apps.loans.selectors.party_history.get_loan_summary", autospec=True
+        "apps.tenant_apps.loans.selectors.party_history.get_active_loan_servicing_position",
+        autospec=True,
     )
     @patch("apps.tenant_apps.loans.selectors.party_history.PawnLoan.objects.filter")
     def test_total_includes_every_active_loan_independently_of_display_limit(
@@ -74,7 +75,8 @@ class PartyPawnLoanHistorySelectorTests(SimpleTestCase):
         "apps.tenant_apps.loans.selectors.party_history.reverse", return_value="/loan/"
     )
     @patch(
-        "apps.tenant_apps.loans.selectors.party_history.get_loan_summary", autospec=True
+        "apps.tenant_apps.loans.selectors.party_history.get_active_loan_servicing_position",
+        autospec=True,
     )
     @patch("apps.tenant_apps.loans.selectors.party_history.PawnLoan.objects.filter")
     def test_draft_approved_and_closed_do_not_add_principal_to_total(
@@ -108,9 +110,19 @@ class PartyPawnLoanHistorySelectorTests(SimpleTestCase):
         self.assertEqual(get_balance.call_args.args, (loans[2],))
         self.assertEqual(get_balance.call_count, 1)
 
+        self.get_overrides.return_value = SimpleNamespace(
+            positions={}, errors={loans[2].pk: "Accepted balance unavailable"}
+        )
+        get_balance.reset_mock()
+        result = get_party_pawn_loan_history_summary(SimpleNamespace(pk=3))
+        self.assertIsNone(result["counts"]["active_outstanding"])
+        self.assertIsNone(result["active_loans"][2].principal_due)
+        get_balance.assert_not_called()
+
     @patch("apps.tenant_apps.loans.selectors.party_history.reverse")
     @patch(
-        "apps.tenant_apps.loans.selectors.party_history.get_loan_summary", autospec=True
+        "apps.tenant_apps.loans.selectors.party_history.get_active_loan_servicing_position",
+        autospec=True,
     )
     @patch("apps.tenant_apps.loans.selectors.party_history.PawnLoan.objects.filter")
     def test_uses_loans_balance_for_active_party_loan(
@@ -152,7 +164,8 @@ class PartyPawnLoanHistorySelectorTests(SimpleTestCase):
 
     @patch("apps.tenant_apps.loans.selectors.party_history.reverse")
     @patch(
-        "apps.tenant_apps.loans.selectors.party_history.get_loan_summary", autospec=True
+        "apps.tenant_apps.loans.selectors.party_history.get_active_loan_servicing_position",
+        autospec=True,
     )
     @patch("apps.tenant_apps.loans.selectors.party_history.PawnLoan.objects.filter")
     def test_draft_does_not_claim_posted_outstanding(

@@ -27,6 +27,7 @@ RATE_MISSING = "MISSING_RATE"
 RATE_UNSUPPORTED_COMMODITY = "UNSUPPORTED_COMMODITY"
 RATE_UNSUPPORTED_CURRENCY = "UNSUPPORTED_CURRENCY"
 RATE_UNSUPPORTED_PURITY = "UNSUPPORTED_PURITY"
+_LATEST_QUOTE_ORDER = ("-effective_at", "-timestamp", "-pk")
 
 
 def get_workspace_rate_dashboard_summary():
@@ -65,7 +66,7 @@ def get_current_workspace_quotes(*, as_of=None):
             metal__in=COMMODITY_TO_RATE_METAL.values(),
             effective_at__lte=as_of if as_of is not None else timezone.now(),
         )
-        .order_by("metal", "-effective_at", "-timestamp", "-pk")
+        .order_by("metal", *_LATEST_QUOTE_ORDER)
         .distinct("metal")
     )
     return {quote.metal: quote for quote in quotes}
@@ -134,7 +135,7 @@ def get_latest_commodity_valuation_rate(
     else:
         rates = rates.filter(effective_at__date__lte=as_of)
 
-    rate = rates.order_by("-effective_at", "-timestamp", "-pk").first()
+    rate = rates.order_by(*_LATEST_QUOTE_ORDER).first()
     if not rate:
         return CommodityRateLookupResult(
             status=RATE_MISSING,

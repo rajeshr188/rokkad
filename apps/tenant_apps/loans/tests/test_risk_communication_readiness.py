@@ -5,7 +5,11 @@ from unittest.mock import MagicMock, patch
 from django.test import SimpleTestCase, override_settings
 from django.utils import timezone
 
-from apps.tenant_apps.loans.models import LoanRiskAlert, LoanRiskSnapshot, PawnLoanCommunicationConsent
+from apps.tenant_apps.loans.models import (
+    LoanRiskAlert,
+    LoanRiskSnapshot,
+    PawnLoanCommunicationConsent,
+)
 from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
 from apps.tenant_apps.loans.services.risk_communication_readiness import (
     _provider_ready,
@@ -13,16 +17,24 @@ from apps.tenant_apps.loans.services.risk_communication_readiness import (
     assess_risk_alert_communication_readiness,
     get_email_provider_readiness,
 )
-from apps.tenant_apps.loans.web.communication_policy_actions import PawnLoanCommunicationPolicyForm
+from apps.tenant_apps.loans.web.communication_policy_actions import (
+    PawnLoanCommunicationPolicyForm,
+)
 
 
 class RiskCommunicationReadinessTests(SimpleTestCase):
     def test_policy_form_rejects_partial_or_zero_length_quiet_hours(self):
-        values = {"preferred_channel": "EMAIL", "cooldown_days": 7, "escalation_dpd": 30}
-        partial = PawnLoanCommunicationPolicyForm({**values, "quiet_hours_start": "20:00"})
-        same = PawnLoanCommunicationPolicyForm({
-            **values, "quiet_hours_start": "20:00", "quiet_hours_end": "20:00"
-        })
+        values = {
+            "preferred_channel": "EMAIL",
+            "cooldown_days": 7,
+            "escalation_dpd": 30,
+        }
+        partial = PawnLoanCommunicationPolicyForm(
+            {**values, "quiet_hours_start": "20:00"}
+        )
+        same = PawnLoanCommunicationPolicyForm(
+            {**values, "quiet_hours_start": "20:00", "quiet_hours_end": "20:00"}
+        )
         self.assertFalse(partial.is_valid())
         self.assertFalse(same.is_valid())
 
@@ -34,6 +46,7 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
         self.assertTrue(_in_quiet_hours(overnight, time(23)))
         self.assertTrue(_in_quiet_hours(overnight, time(6)))
         self.assertFalse(_in_quiet_hours(overnight, time(12)))
+
     def test_consent_defaults_fail_closed_and_opt_out_wins(self):
         consent = PawnLoanCommunicationConsent(service_notices_allowed=False)
         self.assertFalse(consent.permits_service_notice)
@@ -70,12 +83,21 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
         WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN="verify",
         WHATSAPP_CLOUD_APP_SECRET="secret",
     )
-    @patch("apps.tenant_apps.loans.services.risk_communication_readiness.get_whatsapp_cloud_credentials")
-    @patch("apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id", return_value=5)
-    def test_whatsapp_provider_requires_all_cloud_and_callback_settings(self, _workspace, credentials):
+    @patch(
+        "apps.tenant_apps.loans.services.risk_communication_readiness.get_whatsapp_cloud_credentials"
+    )
+    @patch(
+        "apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id",
+        return_value=5,
+    )
+    def test_whatsapp_provider_requires_all_cloud_and_callback_settings(
+        self, _workspace, credentials
+    ):
         credentials.return_value = SimpleNamespace(
-            phone_number_id="phone-id", access_token="token",
-            webhook_verify_token="verify", app_secret="secret",
+            phone_number_id="phone-id",
+            access_token="token",
+            webhook_verify_token="verify",
+            app_secret="secret",
         )
         self.assertTrue(_provider_ready("WHATSAPP"))
         self.assertFalse(_provider_ready("SMS"))
@@ -86,12 +108,21 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
         WHATSAPP_CLOUD_WEBHOOK_VERIFY_TOKEN="verify",
         WHATSAPP_CLOUD_APP_SECRET="",
     )
-    @patch("apps.tenant_apps.loans.services.risk_communication_readiness.get_whatsapp_cloud_credentials")
-    @patch("apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id", return_value=5)
-    def test_whatsapp_provider_fails_closed_without_app_secret(self, _workspace, credentials):
+    @patch(
+        "apps.tenant_apps.loans.services.risk_communication_readiness.get_whatsapp_cloud_credentials"
+    )
+    @patch(
+        "apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id",
+        return_value=5,
+    )
+    def test_whatsapp_provider_fails_closed_without_app_secret(
+        self, _workspace, credentials
+    ):
         credentials.return_value = SimpleNamespace(
-            phone_number_id="phone-id", access_token="token",
-            webhook_verify_token="verify", app_secret="",
+            phone_number_id="phone-id",
+            access_token="token",
+            webhook_verify_token="verify",
+            app_secret="",
         )
         self.assertFalse(_provider_ready("WHATSAPP"))
 
@@ -104,7 +135,8 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
     def test_open_current_dpd_alert_exposes_only_complete_channels(self):
         snapshot = SimpleNamespace(
             status=LoanRiskSnapshot.Status.CURRENT,
-            as_of_date=timezone.localdate(), source_provenance={"calculation_contract": SNAPSHOT_CONTRACT},
+            as_of_date=timezone.localdate(),
+            source_provenance={"calculation_contract": SNAPSHOT_CONTRACT},
             days_past_due=31,
             flags=["PAYMENT_OVERDUE"],
         )
@@ -113,9 +145,19 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
             primary_email="borrower@example.com",
             primary_phone="+919999999999",
         )
-        loan = SimpleNamespace(pk=9, borrower=borrower, borrower_id=7, state="ACTIVE", risk_snapshot=snapshot, policy_snapshot_id=None)
+        loan = SimpleNamespace(
+            pk=9,
+            borrower=borrower,
+            borrower_id=7,
+            state="ACTIVE",
+            risk_snapshot=snapshot,
+            policy_snapshot_id=None,
+        )
+        loan.workspace = SimpleNamespace(slug="risk-readiness")
         loan.change_log = MagicMock()
-        loan.change_log.filter.return_value.order_by.return_value.last.return_value = None
+        loan.change_log.filter.return_value.order_by.return_value.last.return_value = (
+            None
+        )
         event = SimpleNamespace(pk=11)
         alert = SimpleNamespace(
             pk=12,
@@ -139,37 +181,61 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
         policy_query = MagicMock()
         policy_query.first.return_value = None
 
-        with patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id",
-            return_value=5,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.LoanRiskAlert.objects.select_related",
-            return_value=alert_query,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationConsent.objects.filter",
-            return_value=consent_query,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.NotificationTemplate.objects.filter",
-            return_value=template_query,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanNotice.objects.filter",
-            return_value=notice_query,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationPolicy.objects.filter",
-            return_value=policy_query,
-        ), patch("apps.tenant_apps.loans.selectors.transaction_coverage.recorded_position_coverage", return_value=SimpleNamespace(complete=True, required=False, review_id=None, status="SYSTEM_RECORDED")):
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id",
+                return_value=5,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.LoanRiskAlert.objects.select_related",
+                return_value=alert_query,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationConsent.objects.filter",
+                return_value=consent_query,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.NotificationTemplate.objects.filter",
+                return_value=template_query,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanNotice.objects.filter",
+                return_value=notice_query,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationPolicy.objects.filter",
+                return_value=policy_query,
+            ),
+            patch(
+                "apps.tenant_apps.loans.selectors.transaction_coverage.recorded_position_coverage",
+                return_value=SimpleNamespace(
+                    complete=True,
+                    required=False,
+                    review_id=None,
+                    status="SYSTEM_RECORDED",
+                ),
+            ),
+        ):
 
             result = assess_risk_alert_communication_readiness(alert.pk)
             snapshot.as_of_date -= timedelta(days=1)
             stale = assess_risk_alert_communication_readiness(alert.pk)
             self.assertFalse(stale.eligible)
             self.assertIn("RISK_NOT_CURRENT", {row.code for row in stale.blockers})
+            loan.current_balance = SimpleNamespace(source="CURRENT_STATE")
+            with self.settings(CURRENT_STATE_LENDING_ENABLED=False):
+                retired = assess_risk_alert_communication_readiness(alert.pk)
+            self.assertFalse(retired.eligible)
+            self.assertEqual(retired.channels, ())
+            self.assertEqual([row.code for row in retired.blockers], ["NOTICE_RETIRED"])
 
         self.assertTrue(result.eligible)
         by_channel = {row.channel: row for row in result.channels}
         self.assertTrue(by_channel["EMAIL"].eligible)
         self.assertFalse(by_channel["SMS"].eligible)
-        self.assertIn("PROVIDER_NOT_READY", {row.code for row in by_channel["SMS"].blockers})
+        self.assertIn(
+            "PROVIDER_NOT_READY", {row.code for row in by_channel["SMS"].blockers}
+        )
 
     def test_ltv_alert_has_no_approved_borrower_notice_mapping(self):
         alert = SimpleNamespace(
@@ -177,22 +243,40 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
             workspace_id=5,
             status=LoanRiskAlert.Status.OPEN,
             alert_kind=LoanRiskAlert.Kind.LTV_BREACH,
-            loan=SimpleNamespace(state="ACTIVE", policy_snapshot_id=None, risk_snapshot=SimpleNamespace(status="CURRENT", flags=["LTV_BREACH"])),
+            loan=SimpleNamespace(
+                state="ACTIVE",
+                workspace=SimpleNamespace(slug="risk-readiness"),
+                policy_snapshot_id=None,
+                risk_snapshot=SimpleNamespace(status="CURRENT", flags=["LTV_BREACH"]),
+            ),
         )
         alert_query = MagicMock()
         alert_query.get.return_value = alert
         policy_query = MagicMock()
         policy_query.first.return_value = None
-        with patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id",
-            return_value=5,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.LoanRiskAlert.objects.select_related",
-            return_value=alert_query,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationPolicy.objects.filter",
-            return_value=policy_query,
-        ), patch("apps.tenant_apps.loans.selectors.transaction_coverage.recorded_position_coverage", return_value=SimpleNamespace(complete=True, required=False, review_id=None, status="SYSTEM_RECORDED")):
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id",
+                return_value=5,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.LoanRiskAlert.objects.select_related",
+                return_value=alert_query,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationPolicy.objects.filter",
+                return_value=policy_query,
+            ),
+            patch(
+                "apps.tenant_apps.loans.selectors.transaction_coverage.recorded_position_coverage",
+                return_value=SimpleNamespace(
+                    complete=True,
+                    required=False,
+                    review_id=None,
+                    status="SYSTEM_RECORDED",
+                ),
+            ),
+        ):
 
             result = assess_risk_alert_communication_readiness(alert.pk)
         self.assertFalse(result.eligible)

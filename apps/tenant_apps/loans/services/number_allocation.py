@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind
+from apps.tenant_apps.loans.domain.series_numbering import format_ticket_reference
 from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
 from apps.tenant_apps.loans.services.license_series import (
     assert_series_can_issue,
@@ -52,7 +53,9 @@ def preview_number(
             )
         number = register.next_number()
         return NumberAllocation(
-            f"{sequence.prefix}{number:0{sequence.width}d}", number, sequence.pk
+            format_ticket_reference(number, sequence.prefix, sequence.width),
+            number,
+            sequence.pk,
         )
     return _build_allocation(
         sequence, skip_occupied_pawn_numbers=skip_occupied_pawn_numbers
@@ -107,10 +110,16 @@ def preview_earlier_number(series):
     sequence = _get_ready_sequence(
         series=series, document_kind=LoanDocumentKind.PAWN_LOAN
     )
-    if not sequence.starting_number or sequence.starting_number == 1:
+    if (
+        sequence.chronological
+        or not sequence.starting_number
+        or sequence.starting_number == 1
+    ):
         return {}
-    first = f"{sequence.prefix}{1:0{sequence.width}d}"
-    boundary = f"{sequence.prefix}{sequence.starting_number:0{sequence.width}d}"
+    first = format_ticket_reference(1, sequence.prefix, sequence.width)
+    boundary = format_ticket_reference(
+        sequence.starting_number, sequence.prefix, sequence.width
+    )
     occupied = PawnLoan.objects.filter(
         workspace_id=series.workspace_id,
         loan_number__gte=first,
@@ -145,7 +154,9 @@ def preview_earlier_number(series):
         .first()
     )
     return {
-        "earlier_number": f"{sequence.prefix}{expected:0{sequence.width}d}",
+        "earlier_number": format_ticket_reference(
+            expected, sequence.prefix, sequence.width
+        ),
         "earlier_date": (last_date or sequence.live_start_date).isoformat(),
     }
 
@@ -193,32 +204,6 @@ def preserve_paper_loan_number(*, series, reference, loan_date):
     return reference
 
 
-@transaction.atomic
-def skip_earlier_number(*, series, reference, actor):
-    from apps.tenant_apps.loans.services.action_access import (
-        require_setup_administration,
-    )
-
-    require_setup_administration(series.workspace_id, actor)
-    sequence = _get_ready_sequence(
-        series=series, document_kind=LoanDocumentKind.PAWN_LOAN
-    )
-    if sequence.live_start_date is None:
-        raise NumberAllocationError(
-            "Earlier entry requires a verified live starting boundary."
-        )
-    preserve_paper_loan_number(
-        series=series, reference=reference, loan_date=sequence.live_start_date
-    )
-    sequence.refresh_from_db()
-    number = int(reference.removeprefix(sequence.prefix))
-    sequence.skipped_earlier_numbers = sorted(
-        [*sequence.skipped_earlier_numbers, number]
-    )
-    sequence.updated_by = actor
-    sequence.save(update_fields=("skipped_earlier_numbers", "updated_by", "updated_at"))
-
-
 def allocate_release_number(*, series: LoanSeries, actor=None) -> NumberAllocation:
     return allocate_number(
         series=series,
@@ -246,7 +231,7 @@ def _build_allocation(
         raise NumberAllocationError("The number sequence is inactive.")
     counter = sequence.next_number
     while counter <= sequence.maximum_number:
-        value = f"{sequence.prefix}{counter:0{sequence.width}d}"
+        value = format_ticket_reference(counter, sequence.prefix, sequence.width)
         if (
             not skip_occupied_pawn_numbers
             or not PawnLoan.objects.filter(

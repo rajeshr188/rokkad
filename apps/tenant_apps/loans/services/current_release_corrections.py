@@ -7,7 +7,6 @@ from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
-    LoanRiskSnapshot,
     PawnCollateralCustodyEvent,
     PawnLoan,
     PawnLoanCurrentBalance,
@@ -21,7 +20,7 @@ from .action_access import require_loan_action
 from .current_state_closure import release_custody_revision
 from .current_state_payments import current_balance_fingerprint
 from .physical_verification import assert_physical_verification_clear
-from .risk_scheduling import invalidate_risk_snapshots
+from .risk_scheduling import invalidate_loan_monitoring
 
 
 def current_release_correction_source(release):
@@ -187,8 +186,8 @@ def correct_mistaken_current_release(
             "after": {"due": str(balance.total_due), "custody": "IN_VAULT"},
         },
     )
-    invalidate_risk_snapshots(
-        LoanRiskSnapshot.objects.filter(loan=loan),
+    invalidate_loan_monitoring(
+        loan,
         message="Release corrected; refresh monitoring.",
     )
     return reversal

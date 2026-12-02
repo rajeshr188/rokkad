@@ -16,6 +16,14 @@ superseded experiments and their historical approvals.
 
 ## Current product direction
 
+- On 1 December the owner selected architectural consolidation and repository
+  simplification as the active continuation of the pawn product simplification
+  roadmap. Preserve the accepted product while converging on one implementation
+  per ordinary pawn operation, one authoritative representation per business
+  fact, narrow named historical compatibility, and a smaller canonical
+  documentation set. Begin with dependency-led inventory and verified callers;
+  do not treat file-count reduction or legacy naming alone as removal evidence.
+
 - On 27 November the owner adopted the [unified Rokkad Cloud MVP roadmap](rokkad-mvp-unified-goal.md).
   It governs implementation order and acceptance. Phase 1 replaces the earlier
   automatic-only direction with editable number/date suggestions derived from

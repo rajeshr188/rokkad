@@ -17,7 +17,10 @@ from apps.tenant_apps.loans.selectors.portfolio_analysis import (
 )
 from apps.tenant_apps.loans.services.report_exports import PawnLoanReportDataset
 
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.current_state_rollout import (
+    current_state_lending_enabled,
+    workspace_uses_current_lending,
+)
 from apps.tenant_apps.loans.access import (
     LOANS_ADMIN_ACTION,
     loans_workspace_required,
@@ -312,7 +315,7 @@ def _owner_query(request, on):
 def _uses_owner_report(request, section):
     return section in dict(OWNER_REPORT_SECTIONS) or (
         section == DAILY_ACTIVITY_SECTION[0]
-        and current_state_lending_enabled(request.loans_workspace)
+        and workspace_uses_current_lending(request.loans_workspace)
     )
 
 

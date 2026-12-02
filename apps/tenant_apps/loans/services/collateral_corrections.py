@@ -329,12 +329,10 @@ def record_collateral_correction(
     loan.updated_by = actor
     loan.save(update_fields=["updated_by", "updated_at"])
     if review["valuation_changed"]:
-        from .risk_scheduling import invalidate_risk_snapshots
+        from .risk_scheduling import invalidate_loan_monitoring
 
-        invalidate_risk_snapshots(
-            m.LoanRiskSnapshot.objects.filter(
-                workspace_id=loan.workspace_id, loan=loan
-            ),
+        invalidate_loan_monitoring(
+            loan,
             message="Collateral details corrected; reassessment required.",
         )
     return correction, True
