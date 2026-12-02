@@ -17,6 +17,11 @@ reversals. The first available number exceeded the configured ceiling for
 JCL LINODE-4, JCL LINODE-8 and Lakshmi LINODE-3. JSK LINODE-2 still had two
 unrecognized printed references. The preview preserves issued records and
 does not enable forward-only issuance.
+The local implementation adds a nullable cutoff to the existing pawn
+sequence. The shared register reader uses the reviewed numeric floor to
+exclude older tickets from date validation. Next-ticket proposals enforce
+sequential issuance and the cutoff date for the governed cohort. Activation,
+correction and workbook recovery integration are pending.
 
 ## Owner acceptance confirmation (2 December 2026)
 

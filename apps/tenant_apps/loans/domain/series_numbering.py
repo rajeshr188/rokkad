@@ -36,17 +36,21 @@ class IssueDateBounds:
 
 
 class TicketRegister:
-    def __init__(self, records, *, minimum, maximum, today, locked=False):
+    def __init__(self, records, *, minimum, maximum, today, locked=False, cutoff=None):
         if not 1 <= minimum <= maximum:
             raise TicketNumberError("Configure a valid positive ticket number range.")
         self.minimum = minimum
         self.maximum = maximum
         self.today = today
         self.locked = locked
+        self.cutoff = cutoff
         self.records = tuple(sorted(records, key=lambda record: record[0]))
         self.numbers = tuple(number for number, _ in self.records)
         if any(
-            not minimum <= number <= maximum or type(day) is not date or day > today
+            not minimum <= number <= maximum
+            or type(day) is not date
+            or day > today
+            or (cutoff is not None and day < cutoff)
             for number, day in self.records
         ):
             raise TicketNumberError(
@@ -82,7 +86,7 @@ class TicketRegister:
         if index < len(self.records) and self.numbers[index] == number:
             raise TicketNumberError("This ticket number is already in use.")
         return IssueDateBounds(
-            earliest=self.records[index - 1][1] if index else None,
+            earliest=self.records[index - 1][1] if index else self.cutoff,
             latest=self.records[index][1] if index < len(self.records) else self.today,
         )
 
@@ -104,6 +108,10 @@ class TicketRegister:
             raise TicketNumberError("This register is locked for new loans.")
         if type(issue_date) is not date or issue_date > self.today:
             raise TicketNumberError("Enter an issue date on or before today.")
+        if self.cutoff is not None:
+            number = self.next_number()
+            self.validate(number, issue_date)
+            return number
         candidate = self.minimum
         # Skip occupied runs, never iterate through the potentially huge unused range.
         for number, saved_day in self.records:
@@ -124,7 +132,7 @@ class TicketRegister:
         capacity = self.maximum - self.minimum + 1
         last_number, last_date = self.records[-1] if self.records else (None, None)
         sequential = self.maximum - last_number if last_number is not None else capacity
-        unused = capacity - len(self.records)
+        unused = sequential if self.cutoff is not None else capacity - len(self.records)
         if self.locked:
             status = "locked"
         elif not unused:
