@@ -38,6 +38,11 @@ JSK and Lakshmi as of 2 December. The effective policy fields and configured
 monthly rates matched in every register. None had a current settings row
 at Workspace, licence or register level, and neither path found a bronze
 rate. All eight still relied on the dated fallback at that checkpoint.
+The conversion rehearsal exposed a nullable Workspace tenure that the save
+path treated as a missing field. With the fix, all seven JCL scopes saved
+with exact parity across four registers and the transaction rolled back.
+JSK still needs to represent an explicit blank tenure at register level.
+Lakshmi's expired trial correctly denied the save. No live data changed.
 
 ## Consolidation candidate acceptance (1 December 2026)
 
