@@ -97,6 +97,43 @@ recovery evidence.
 
 ### Dependency-led implementation inventory
 
+#### Merged consolidation assessment (2 December 2026)
+
+[PR #67](https://github.com/rajeshr188/rokkad/pull/67) merged into `main`
+as `e9a3bceb`. The five unpublished operational recovery commits remain on
+their local branch. The table below records the consolidated paths and the
+evidence still needed for retirement.
+
+- **Architecture and ordinary operations.** The operation map assigns
+  current settings to the shared Workspace, licence and series resolver,
+  and ordinary entry to current-state origination and chronological
+  issuance. Accepted loan records select current servicing even with new
+  issuance disabled.
+- **Calculations, Monitoring and corrections.** Saved agreement terms and
+  accepted balances carry through payoff, risk, reports and workbook
+  exchange. Monitoring shares the valuation and balance inputs and keeps
+  saved assessments for alerts and historical evidence. Contextual
+  correction services preserve payment, custody and document history.
+- **Retirement and footprint.** For accepted current loans the old borrower
+  notice action is retired, and duplicate current settings checks now use
+  the same resolver. The merge changed 102 files, adding 5,331 lines and
+  removing 1,735 across code, tests and documentation. The measured Loans
+  rollout references fell from 25 files to 22. The merge added no migration
+  or Python dependency change. Historical compatibility remains where
+  old agreements, incomplete imports, exact reprints and recovery need it.
+- **Verification.** The full Loans suite passed 3,359 tests. Workspace
+  isolation, desktop and mobile counter journeys, migration rehearsals and
+  hosted Workspace RLS checks passed. The isolated retained-history report
+  processed 10,000 rows in 13.640 seconds. The JCL paired restore verified
+  13,083 files and 987 saved hashes.
+- **Acceptance and remaining rollout.** The owner confirmed paper-book,
+  print, statutory, counter and calculation checks. The sign-off does not
+  establish that production registers were converted or that all current
+  and dated settings were compared in unconverted scopes. The merge is
+  not a production deployment. Those limits and the remaining caller
+  inventory keep repository maintainability and architectural simplicity
+  at their existing 5/10 assessments.
+
 | Classification | Current implementation | Dependency and next proof |
 | --- | --- | --- |
 | Retain | `current_state_origination`, `current_state_payments`, `current_state_closure`, `current_state_renewal`, current balance and custody records | These are the accepted ordinary writers. Reconcile their outputs with retained documents, cash reports, monitoring and workbook restore before renaming or combining modules. |
