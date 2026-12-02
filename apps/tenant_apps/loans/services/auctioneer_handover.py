@@ -4,7 +4,6 @@ import hashlib
 import json
 import uuid
 
-from dateutil.relativedelta import relativedelta
 from django.core import signing
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.db import OperationalError, transaction
@@ -12,6 +11,7 @@ from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
 from apps.tenancy.context import current_workspace_id
+from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
 from apps.tenant_apps.loans.models import (
     AuctioneerHandover,
     AuctioneerHandoverRevision,
@@ -146,7 +146,7 @@ def rows_for(workspace, license_id, loan_ids, *, lock=False):
                 str(balance.fees_outstanding),
             )
             contractual_due = (
-                loan.loan_date + relativedelta(months=loan.tenure_months)
+                add_calendar_months(loan.loan_date, loan.tenure_months)
                 if current
                 else balance.due_date
             )

@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
@@ -24,10 +24,8 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from apps.tenant_apps.party.models import Party
-from apps.tenant_apps.loans.selectors.balances import (
-    PawnLoanBalanceSelectorError,
-    calculate_pawn_loan_balance,
-)
+from apps.tenant_apps.loans.selectors.balances import calculate_pawn_loan_balance
+from .current_position import get_current_state_position_overrides
 
 ZERO = Decimal("0")
 
@@ -40,6 +38,14 @@ class PawnLoanPortfolioRow:
     status: str
     transaction_completeness: object | None = None
     evidence_quality: dict | None = None
+
+
+@dataclass(frozen=True)
+class BorrowerStatementBalance:
+    principal_outstanding: Decimal
+    interest_outstanding: Decimal
+    fees_outstanding: Decimal
+    total_due: Decimal
 
 
 @dataclass(frozen=True)
@@ -213,6 +219,8 @@ class PawnPartyStatement:
 
     @property
     def total_principal_outstanding(self):
+        if any(row.balance is None for row in self.loans):
+            return None
         return sum(
             (row.balance.principal_outstanding for row in self.loans if row.balance),
             ZERO,
@@ -220,6 +228,8 @@ class PawnPartyStatement:
 
     @property
     def total_due(self):
+        if any(row.balance is None for row in self.loans):
+            return None
         return sum((row.balance.total_due for row in self.loans if row.balance), ZERO)
 
     @property
@@ -249,11 +259,16 @@ def get_pawn_loan_reports(*, as_of_date: date) -> PawnLoanReportBundle:
     )
 
 
-def _report_loans(workspace_id):
-    return (
+def _report_loans(workspace_id, *, include_rollups=True):
+    loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
         .select_related(
-            "borrower", "license", "series", "policy_snapshot", "risk_snapshot"
+            "borrower",
+            "license",
+            "series",
+            "policy_snapshot",
+            "risk_snapshot",
+            "current_balance",
         )
         .prefetch_related(
             "transaction_reviews",
@@ -263,12 +278,26 @@ def _report_loans(workspace_id):
             "loan_events__reversed_by_event",
             "loan_events__principal_closing_lines__collateral_item",
             "loan_events__principal_opening_lines__collateral_item",
-            "interest_accruals",
-            "releases__items",
-            "renewal_as_source__successor_loan",
         )
         .order_by("loan_number", "pk")
     )
+    if include_rollups:
+        loans = loans.prefetch_related(
+            "interest_accruals",
+            Prefetch(
+                "releases",
+                queryset=PawnLoanRelease.objects.select_related(
+                    "loan_event"
+                ).prefetch_related("items"),
+            ),
+            Prefetch(
+                "renewal_as_source",
+                queryset=PawnLoanRenewal.objects.select_related(
+                    "successor_loan", "settlement_event"
+                ),
+            ),
+        )
+    return loans
 
 
 def _license_expiry_rows(licenses, as_of_date):
@@ -348,14 +377,16 @@ def get_pawn_report_page(*, section, as_of_date, page=None, query=""):
     elif section == "releases":
         queryset = (
             PawnLoanRelease.objects.filter(workspace_id=workspace_id)
-            .select_related("loan", "reversal")
+            .select_related("loan", "reversal", "loan_event")
             .prefetch_related("items")
             .order_by("effective_date", "pk")
         )
     elif section == "renewals":
         queryset = (
             PawnLoanRenewal.objects.filter(workspace_id=workspace_id)
-            .select_related("source_loan", "successor_loan", "reversal")
+            .select_related(
+                "source_loan", "successor_loan", "reversal", "settlement_event"
+            )
             .order_by("renewal_date", "pk")
         )
     elif section == "custody":
@@ -419,36 +450,16 @@ def build_pawn_loan_reports(
     for loan in loans:
         events = tuple(loan.loan_events.all())
         collateral = tuple(loan.collateral_items.all())
-        balance = None
-        balance_error = ""
-        try:
-            balance = calculate_pawn_loan_balance(
-                loan,
-                events=events,
-                collateral_items=collateral,
-                policy_snapshot=_optional_policy(loan),
-                as_of_date=as_of_date,
-            )
-        except (PawnLoanBalanceSelectorError, ValueError) as exc:
-            balance_error = str(exc)
-            issues.append(_issue("BALANCE_DERIVATION_ERROR", loan, balance_error))
-        from .transaction_completeness import transaction_completeness
-        from .evidence_quality import loan_evidence_quality
-
-        portfolio.append(
-            PawnLoanPortfolioRow(
-                loan=loan,
-                balance=balance,
-                balance_error=balance_error,
-                status=_portfolio_status(loan, balance),
-                transaction_completeness=transaction_completeness(loan, as_of_date),
-                evidence_quality=(
-                    loan_evidence_quality(loan, as_of_date=as_of_date)
-                    if include_evidence_quality
-                    else None
-                ),
-            )
+        row = _portfolio_row(
+            loan,
+            events,
+            collateral,
+            as_of_date=as_of_date,
+            include_evidence_quality=include_evidence_quality,
         )
+        portfolio.append(row)
+        if row.balance is None:
+            issues.append(_issue("BALANCE_DERIVATION_ERROR", loan, row.balance_error))
         accruals.extend(loan.interest_accruals.all())
         repayments.extend(
             event
@@ -462,7 +473,7 @@ def build_pawn_loan_reports(
         if renewal is not None:
             renewals.append(restated_renewal(renewal))
         custody_items.extend(collateral)
-        issues.extend(_loan_issues(loan, events, collateral, balance))
+        issues.extend(_loan_issues(loan, events, collateral, row.balance))
     return PawnLoanReportBundle(
         as_of_date=as_of_date,
         portfolio=tuple(portfolio),
@@ -482,41 +493,83 @@ def get_pawn_party_statement(*, party_id: int, as_of_date: date) -> PawnPartySta
         raise ValueError("Party statements require an active tenant schema.")
     party = Party.objects.get(pk=party_id)
     loans = tuple(
-        PawnLoan.objects.filter(workspace_id=workspace_id, borrower=party)
-        .select_related(
-            "borrower", "license", "series", "policy_snapshot", "risk_snapshot"
-        )
-        .prefetch_related(
-            "transaction_reviews",
-            "collateral_items__custody_history",
-            "collateral_items__current_storage_location",
-            "collateral_items__release_items__release__reversal",
-            "loan_events__reversed_by_event",
-            "loan_events__principal_closing_lines__collateral_item",
-            "loan_events__principal_opening_lines__collateral_item",
-            "interest_accruals",
-            "releases__items",
-            "renewal_as_source__successor_loan",
-        )
+        _report_loans(workspace_id, include_rollups=False)
+        .filter(borrower=party)
         .order_by("loan_number")
     )
-    report = build_pawn_loan_reports(
-        loans,
-        as_of_date=as_of_date,
-        include_evidence_quality=True,
+    accepted = get_current_state_position_overrides(
+        (loan.pk for loan in loans), as_of_date=as_of_date
     )
-    transactions = tuple(
-        sorted(
-            (
-                event
-                for row in report.portfolio
-                for event in row.loan.loan_events.all()
-                if event.effective_date <= as_of_date
-            ),
-            key=lambda event: (event.effective_date, event.pk),
+    rows, transactions = [], []
+    for loan in loans:
+        events = tuple(loan.loan_events.all())
+        rows.append(
+            _portfolio_row(
+                loan,
+                events,
+                tuple(loan.collateral_items.all()),
+                as_of_date=as_of_date,
+                include_evidence_quality=True,
+                current=accepted.positions.get(loan.pk),
+                balance_error=accepted.errors.get(loan.pk, ""),
+            )
         )
+        transactions.extend(
+            event for event in events if event.effective_date <= as_of_date
+        )
+    transactions.sort(key=lambda event: (event.effective_date, event.pk))
+    return PawnPartyStatement(party, as_of_date, tuple(rows), tuple(transactions))
+
+
+def _portfolio_row(
+    loan,
+    events,
+    collateral,
+    *,
+    as_of_date,
+    include_evidence_quality,
+    current=None,
+    balance_error="",
+):
+    from .evidence_quality import loan_evidence_quality
+    from .transaction_completeness import transaction_completeness
+
+    balance = None
+    status = loan.state
+    if current is not None:
+        balance = BorrowerStatementBalance(
+            current.principal_outstanding,
+            current.recorded_interest_outstanding,
+            current.fees_outstanding,
+            current.recorded_total_due,
+        )
+        if status == PawnLoanState.ACTIVE.value and current.days_past_due:
+            status = "OVERDUE"
+    elif not balance_error:
+        try:
+            balance = calculate_pawn_loan_balance(
+                loan,
+                events=events,
+                collateral_items=collateral,
+                policy_snapshot=_optional_policy(loan),
+                as_of_date=as_of_date,
+            )
+        except ValueError as exc:
+            balance_error = str(exc)
+        status = _portfolio_status(loan, balance)
+    book_review = transaction_completeness(loan, as_of_date)
+    return PawnLoanPortfolioRow(
+        loan=loan,
+        balance=balance,
+        balance_error=balance_error,
+        status=status,
+        transaction_completeness=book_review,
+        evidence_quality=(
+            loan_evidence_quality(loan, as_of_date=as_of_date, _book_review=book_review)
+            if include_evidence_quality
+            else None
+        ),
     )
-    return PawnPartyStatement(party, as_of_date, report.portfolio, transactions)
 
 
 def _loan_issues(loan, events, collateral, balance):

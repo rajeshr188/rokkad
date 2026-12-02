@@ -186,6 +186,14 @@ def project_managed_interest(loan, balance, *, payoff_date, strict_opening=False
     return amount, next_position, tuple(pk for pk, _, _ in items)
 
 
+def has_unconfirmed_projected_interest(loan, balance, *, payoff_date):
+    """Check for additional interest after a saved calculation position."""
+    if balance.interest_position is None:
+        return False
+    projected = project_managed_interest(loan, balance, payoff_date=payoff_date)
+    return projected is not None and bool(projected[0])
+
+
 def store_interest_position(position, item_ids, *, principal_paid=Decimal("0")):
     """Serialize the calculation inputs after applying the actual principal paid."""
     items = list(position.tranches)

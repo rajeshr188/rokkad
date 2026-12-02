@@ -59,33 +59,38 @@ def direct_entry_layout_context(request, form):
             if form.automatic_product and day == today
             else None
         )
-        policy = (
-            defaults.policy()
-            if defaults is not None
-            else resolve_pawn_loan_economic_policy(**scope, as_of_date=day)
-        )
+        if defaults is not None:
+            terms = defaults.require_policy()
+            tenure = terms["default_tenure_months"]
+            valuation_method = terms["valuation_method"]
+            advance_periods = terms["advance_interest_periods"]
+        else:
+            policy = resolve_pawn_loan_economic_policy(**scope, as_of_date=day)
+            tenure = policy.default_tenure_months
+            valuation_method = policy.valuation_method
+            advance_periods = policy.advance_interest_periods
     except ValueError:
         return result
     result.update(
-        direct_standing_tenure=policy.default_tenure_months,
-        direct_valuation_method=policy.valuation_method,
-        direct_upfront_periods=policy.advance_interest_periods,
+        direct_standing_tenure=tenure,
+        direct_valuation_method=valuation_method,
+        direct_upfront_periods=advance_periods,
     )
     result["direct_tenure_open"] = (
         bool(form["tenure_months"].errors)
-        or not policy.default_tenure_months
-        or (str(form["tenure_months"].value()) != str(policy.default_tenure_months))
+        or not tenure
+        or str(form["tenure_months"].value()) != str(tenure)
     )
     for metal in ("GOLD", "SILVER", "BRONZE"):
         try:
             rate = (
-                defaults.rate(metal)
+                defaults.monthly_rate(metal)
                 if defaults is not None
                 else resolve_pawn_metal_interest_rate_policy(
                     **scope, as_of_date=day, metal=metal
-                )
+                ).monthly_interest_rate
             )
         except ValueError:
             continue
-        result["direct_" + metal.lower() + "_rate"] = rate.monthly_interest_rate
+        result["direct_" + metal.lower() + "_rate"] = rate
     return result

@@ -7,17 +7,17 @@
     {% if row.loan_number %}<p>Next ticket preview: <strong>{{ row.loan_number }}</strong></p>{% endif %}
     {% if row.numbering_note %}<p>{{ row.numbering_note }}</p>{% endif %}
     {% if row.error %}<p class="text-danger mb-0">{{ row.error }}</p>{% endif %}
-    {% if row.policy %}
+    {% if row.terms %}
       <p>
-        Tenure: {% if row.policy.default_tenure_months %}{{ row.policy.default_tenure_months }} months{% else %}enter the agreed term on each loan{% endif %}<br>
-        Valuation: {{ row.policy.get_valuation_method_display }} · Maximum LTV {{ row.policy.maximum_ltv_ratio|ratio_percent }}%<br>
+        Tenure: {% if row.terms.default_tenure_months %}{{ row.terms.default_tenure_months }} months{% else %}enter the agreed term on each loan{% endif %}<br>
+        Valuation: {{ row.valuation_label }} · Maximum LTV {{ row.terms.maximum_ltv_ratio|ratio_percent }}%<br>
         <span class="small text-body-secondary">{{ row.source }}</span>
       </p>
       <p class="mb-1"><strong>Customer interest and valuation inputs</strong></p>
       <ul>
         {% for metal in row.metals %}
           <li>
-            {{ metal.label }}: {{ metal.rate.monthly_interest_rate|compact_decimal }}% monthly interest
+            {{ metal.label }}: {{ metal.monthly_rate|compact_decimal }}% monthly interest
             <span class="small text-body-secondary">({{ metal.source }})</span><br>
             {% if metal.appraisal_only %}Staff appraisal required.
             {% elif metal.ready %}Buying price: INR {{ metal.quote.rate.buying_rate|compact_decimal }}/g, dated {{ metal.quote.rate.effective_at|date:"d/m/Y" }}.

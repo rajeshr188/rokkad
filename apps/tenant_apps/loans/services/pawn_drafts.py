@@ -292,8 +292,7 @@ def _create_pawn_draft(
         fees_deducted_at_payout = command.fees_deducted_at_payout
     if command.current_settings and resolved is not None:
         interest_terms = {
-            name: getattr(resolved.economic_policy, name)
-            for name in INTEREST_TERM_FIELDS
+            name: resolved.policy_terms[name] for name in INTEREST_TERM_FIELDS
         }
         if command.loan_date == timezone.localdate():
             advance_interest_deducted = resolved.economics.advance_interest
@@ -376,7 +375,7 @@ def _create_pawn_draft(
             item.selected_value for item in resolved.economics.tranches
         )
         loan.entry_ltv_confirmation = {
-            "policy_ltv_ratio": str(resolved.economic_policy.maximum_ltv_ratio),
+            "policy_ltv_ratio": str(resolved.policy_terms["maximum_ltv_ratio"]),
             "actual_loan_ltv_ratio": str(principal_amount / eligible_value),
             "approved_item_ltv_ratio": str(resolved.effective_ltv_ratio),
         }

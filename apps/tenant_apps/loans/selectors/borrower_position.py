@@ -2,9 +2,11 @@
 
 from decimal import Decimal, InvalidOperation
 
+from django.db.models import prefetch_related_objects
+
 from apps.tenant_apps.loans.models import PawnLoan
 from .khata_summary import portfolio_summary
-from .servicing_contract import get_servicing_position
+from .servicing_contract import get_active_loan_servicing_position
 from .current_position import get_current_state_position_overrides
 
 
@@ -13,14 +15,19 @@ def borrower_position_summary(*, workspace, party, as_of_date):
         raise ValueError("Choose a customer in this Workspace.")
     totals = dict.fromkeys(("principal", "interest", "fees", "total"), Decimal(0))
     count = unavailable = recorded_only = 0
-    loans = (
+    loans = list(
         PawnLoan.objects.filter(workspace=workspace, borrower=party, state="ACTIVE")
-        .select_related("policy_snapshot")
-        .prefetch_related("loan_events", "collateral_items")
     )
-    loans = list(loans)
     overrides = get_current_state_position_overrides(
         (loan.pk for loan in loans), as_of_date=as_of_date
+    )
+    legacy_loans = [
+        loan
+        for loan in loans
+        if loan.pk not in overrides.positions and loan.pk not in overrides.errors
+    ]
+    prefetch_related_objects(
+        legacy_loans, "policy_snapshot", "loan_events", "collateral_items"
     )
     for loan in loans:
         count += 1
@@ -39,9 +46,7 @@ def borrower_position_summary(*, workspace, party, as_of_date):
                     totals[key] += value
                 recorded_only += 1
                 continue
-            position = get_servicing_position(loan, as_of_date=as_of_date)
-            if position.contract.origin_event_id is None:
-                raise ValueError("The loan's financial origin is unavailable.")
+            position = get_active_loan_servicing_position(loan, as_of_date=as_of_date)
             balance = position.balance
             values = dict(
                 principal=balance.principal_outstanding,

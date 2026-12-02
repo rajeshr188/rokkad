@@ -1671,6 +1671,29 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             b"",
         )
         self.assertTrue(PawnLoan.objects.filter(loan_number="PL-00007").exists())
+        with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
+            self.assertContains(client.get(exchange_url), f'href="{exchange_url}"')
+            archive_url = reverse(
+                "workspace_portability:archive_upload", args=[self.tenant.slug]
+            )
+            self.assertRedirects(client.get(archive_url), exchange_url)
+            self.assertEqual(client.post(archive_url).status_code, 405)
+            restore = client.post(
+                exchange_url,
+                {
+                    "file": SimpleUploadedFile("business.xlsx", self.workbook()),
+                    "license": self.license.pk,
+                    "series": self.series.pk,
+                    "product_version": self.product.pk,
+                    "confirmed_empty": "on",
+                },
+            )
+            self.assertEqual(restore.status_code, 302)
+            self._process_workbook()
+            self.assertContains(
+                client.get(restore.url), "with no customers, loans or rates"
+            )
+            self.assertEqual(PawnLoan.objects.count(), 1)
 
     def _process_workbook(self):
         # View tests use the default test connection; exercise the role guard separately.

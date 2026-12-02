@@ -96,8 +96,8 @@ def _review_values(loan, *, historical_context=None):
         },
         "policy_ids": (
             [
-                resolved.economic_policy.pk,
-                [p.pk for p in resolved.rate_policies],
+                resolved.economic_policy.pk if resolved.economic_policy else None,
+                [p.pk if p is not None else None for p in resolved.rate_policies],
                 [p.pk for p in resolved.fee_policies],
             ]
             if resolved

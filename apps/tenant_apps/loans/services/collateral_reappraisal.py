@@ -9,7 +9,6 @@ from django.utils import timezone
 from apps.orgs.models import Company
 from apps.tenant_apps.loans.models import (
     CollateralAppraisal,
-    LoanRiskSnapshot,
     PawnLoan,
     current_tenant_workspace_id,
 )
@@ -145,10 +144,10 @@ def record_collateral_reappraisal(
         created_by=actor,
         valuation_context=context,
     )
-    from .risk_scheduling import invalidate_risk_snapshots
+    from .risk_scheduling import invalidate_loan_monitoring
 
-    invalidate_risk_snapshots(
-        LoanRiskSnapshot.objects.filter(workspace_id=workspace_id, loan_id=loan.pk),
+    invalidate_loan_monitoring(
+        loan,
         message="Collateral appraisal changed; reassessment required.",
     )
     return appraisal

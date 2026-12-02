@@ -8,9 +8,9 @@ It is request-local, read-only and never a posting or storage authority.
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
-from dateutil.relativedelta import relativedelta
 
 from apps.tenant_apps.loans.domain.delinquency import DelinquencyResult
+from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
     PawnLoan,
@@ -239,7 +239,7 @@ def _current_state_position(balance, *, as_of_date, custody_states=None):
         )
     zero = Decimal("0")
     total = balance.total_due
-    maturity_date = loan.loan_date + relativedelta(months=loan.tenure_months)
+    maturity_date = add_calendar_months(loan.loan_date, loan.tenure_months)
     due = total if as_of_date >= maturity_date else zero
     overdue = total if as_of_date > maturity_date else zero
     days_past_due = (as_of_date - maturity_date).days if overdue else 0

@@ -13,6 +13,7 @@ def historical_migration_database(test_case, before, sources):
     from contextlib import contextmanager
     from copy import deepcopy
     from uuid import uuid4
+    from django.core.management.color import no_style
     from django.db import connection, connections, transaction
     from django.db.migrations.executor import MigrationExecutor
     from django.db.models import JSONField
@@ -151,6 +152,12 @@ def historical_migration_database(test_case, before, sources):
                             for field, value in zip(fields, values, strict=True)
                         ],
                     )
+                # Fixture inserts preserve IDs and therefore bypass sequences.
+                copied_models = dict.fromkeys(model for model, _, _ in ordered)
+                for statement in target.ops.sequence_reset_sql(
+                    no_style(), copied_models
+                ):
+                    cursor.execute(statement)
             yield target, historical_apps
         finally:
             target.close()

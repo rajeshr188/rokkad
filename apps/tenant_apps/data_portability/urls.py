@@ -6,7 +6,7 @@ from django.shortcuts import redirect
 from django.urls import path
 
 from apps.orgs.route_adapters import workspace_view
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
 from . import (
     views,
     loan_setup,
@@ -22,8 +22,9 @@ from . import (
 def legacy_import_view(view, *, entry=False):
     @wraps(view)
     def dispatch(request, *args, **kwargs):
-        if settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED and current_state_lending_enabled(
-            request.workspace
+        if (
+            settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED
+            and workspace_uses_current_lending(request.workspace)
         ):
             if request.method != "GET":
                 return HttpResponseNotAllowed(["GET"])

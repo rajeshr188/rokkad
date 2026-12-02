@@ -44,6 +44,133 @@ plus package initialization. Counts indicate where to investigate.
 | Retire | Verified unused routes, writers, settings, dependencies and stale guidance after checking dynamic dispatch, migration and recovery responsibilities. |
 | Defer | Irreversible retirement with outstanding dependencies, and prospective charging changes awaiting applicable instruments and qualified review. |
 
+## Architectural consolidation baseline (1 December 2026)
+
+The owner selected architectural consolidation and repository simplification
+as the continuation of this roadmap. Work proceeds on
+`work/architectural-consolidation-20261201` from local checkpoint `26d75854`.
+Fresh remote comparison found the checkpoint five commits ahead of
+`origin/main` at `8ed35099`, with no remote commits missing. Production still
+serves verified source `dc632677`; the Chennai Nanode is a restored rehearsal
+and has not accepted public traffic. A production cutover is not part of this
+consolidation branch.
+
+### Tracked footprint at the reporting checkpoint
+
+Git tree counts use the same paths for the baseline and the candidate.
+
+| Measure | Local baseline `26d75854` | GitHub base `8ed35099` | Review `0474d2b9` |
+| --- | ---: | ---: | ---: |
+| Files under `docs/` | 1,368 | 1,366 | 1,366 |
+| Files under `apps/tenant_apps/loans/` | 881 | 881 | 882 |
+| Loans Python files outside `tests/` and `migrations/` | 483 | 483 | 483 |
+| HTML files under `templates/loans/` | 236 | 236 | 236 |
+| Loans migration Python files including `__init__.py` | 137 | 137 | 137 |
+| Loans source files referencing `current_state_lending_enabled` | 25 | 25 | 22 |
+
+The sole added Loans file is the current lending settings validation test.
+The review diff under `apps/` and `templates/` adds 4,889 lines and removes
+1,733 across 98 files, including tests. Python dependency manifests and lockfiles
+have no diff against the GitHub base. Three fewer Loans source files reference
+the rollout helper. The remaining callers and net source growth keep the
+maintainability score at its previous level.
+
+### Candidate schema verification
+
+The `9e94178a` consolidation candidate has no migration-file changes relative
+to cached `origin/main`. Django's migration dry run found no pending model
+changes. This supports reviewing the application changes independently of later
+schema retirement. Retiring legacy tables, indexes or fields still requires a
+production-shaped dependency review and verified database and private-media
+recovery evidence.
+
+### Candidate acceptance gaps
+
+| Requirement | Local evidence | Remaining acceptance |
+| --- | --- | --- |
+| Ordinary lending, servicing and corrections | Current-state HTTP regressions cover issuance, payment, bulk closing, renewal, cancellation and reversals. The switch-disabled tests verify record-selected servicing. | Review remaining legacy writers and establish which Workspace defaults can enter current setup without a rollout switch. |
+| Numbers, settings and financial terms | Chronology tests cover issue, earlier date correction and renewal. Converted scopes resolve current settings without dated-policy queries, and prior agreements retain their terms. | Reconcile the seven flagged paper registers and verify effective settings across real unconverted scopes. |
+| Reports, monitoring and documents | Current balances feed borrower statements. Daily activity, cash reports, saved risk and live rate impact have local regressions. Desktop and mobile Chromium counter journeys and synthetic monthly report measurements passed on the candidate. | Complete owner print and qualified statutory review, and verify performance with representative operating workloads. |
+| Data exchange and recovery | The workbook suite covers import, export and occupied-Workspace refusal. The local pair verifier covers mismatched dumps, missing references and changed bytes. | Restore a matched production-shaped database and private-media set and verify the restored document references. |
+| Repository and migration footprint | The tracked inventory compares equivalent paths. Ruff, Black, documentation and migration checks have passed on local candidate revisions. | Finish dependency-led legacy retirement and consolidate the active documentation after the supported compatibility paths are settled. |
+| Integration | Focused and combined PostgreSQL runs passed on identified local revisions. | Review the candidate diff, then verify the selected hosted jobs on the exact revision before integration. |
+
+### Dependency-led implementation inventory
+
+| Classification | Current implementation | Dependency and next proof |
+| --- | --- | --- |
+| Retain | `current_state_origination`, `current_state_payments`, `current_state_closure`, `current_state_renewal`, current balance and custody records | These are the accepted ordinary writers. Reconcile their outputs with retained documents, cash reports, monitoring and workbook restore before renaming or combining modules. |
+| Retain | `chronological_issuance`, `series_chronology` and the database ticket identity/uniqueness guards | They enforce editable suggestions and the number/date invariant. Seven production registers still require paper-book reconciliation before their old allocation dependencies can retire. |
+| Retain | `current_lending_settings` with Workspace, licence and series field inheritance | It is the canonical source for converted scopes. Prove independent validation and compare every unconverted scope before removing the dated-policy fallback. |
+| Consolidate | `current_state_payoff`, `pawn_economics`, collateral economics, accepted-balance and monitoring valuation readers | Map each calculation input and consumer, then remove duplicate adapters only after worked-example parity for mixed metals, repayments, payoff, reports and monitoring. |
+| Consolidate | Current-state corrections, release corrections, cancellation, collateral correction and retained legacy correction entry points | Preserve actual payment/custody facts and concise before/after history. Inventory record cohorts and route ordinary current records to one contextual correction family before retiring a writer. |
+| Migrate | Registers using `number_allocation`, `LoanNumberSequence`, reservations, starting/cutover fields or legacy allocation modes | Refresh production-shaped register conflicts, preserve every issued identity and date, and convert only reconciled registers. Other document sequences remain separate where required. |
+| Migrate | Scopes resolved through `PawnLoanEconomicPolicy`, `PawnMetalInterestRatePolicy`, `PawnLoanFeePolicy`, `LoanProduct` or `LoanProductVersion` | Compare effective current values with saved agreements. Move current defaults first; retain only calculation profiles required by bound historical loans. |
+| Temporarily retain | `current_state_rollout.current_state_lending_enabled` and its two environment settings | The default is still off and 25 non-test Loans modules branch on it, including access, setup, origination, servicing, auctions, notices, reports and management commands. Verify every supported Workspace and replace behavior branches with record-capability checks before deleting the rollout switch. |
+| Temporarily retain | Opening, archive, closed-position, paper and recorded-history readers/importers | They preserve real historical cohorts, missing facts, issued documents and recovery. Narrow them behind named admission/read boundaries; do not let them select the new-loan writer. |
+| Temporarily retain | Saved monitoring assessments, workers and invalidation | Live rate impact is fast only for the measured calculated-valuation cohort. Keep stored transitions and alerts while sharing valuation, balance, threshold, custody and rounding functions. |
+| Simplify | Business setup, licence/register setup, Lending rules, fees and repayment catalogue presentation | Keep one owner journey. Remove duplicate forms only after earlier agreements and active product bindings no longer call them. |
+| Retire after proof | Superseded ordinary origination, approval/disbursal, servicing and numbering writers | A name or test is not proof of use. Require no URL, form, command, dynamic dispatch, migration, restore or supported historical caller and a passing production-shaped reconciliation before removal. |
+
+### Canonical operation map
+
+| Operation | Ordinary path | Compatibility boundary |
+| --- | --- | --- |
+| Setup | `web.license_setup`, `web.economic_setup` -> `current_lending_settings` | Dated policies, fees and product catalogue remain for unconverted scopes and bound agreements. |
+| New and earlier loan | `web.origination` / `web.current_state_actions` -> `current_state_origination` and `chronological_issuance` | Opening, archive and recorded-history admission preserve incomplete historical cohorts. |
+| Payment and payoff | `web.current_state_actions` -> `current_state_payments` / `current_state_payoff` | Legacy schedules and historical calculation profiles remain record-dependent readers. |
+| Release and custody | `web.current_state_actions` -> `current_state_closure` | Paper and recorded settlement readers preserve earlier handovers and unknown evidence. |
+| Renewal | `web.current_state_renewal` -> `current_state_renewal` | Earlier product-version agreements remain bound to their saved calculation contract. |
+| Corrections | Current-state position, collateral, payment, release and issuance-cancellation services | Legacy/opening/recorded corrections remain only for records not yet represented by the current contract. |
+| Monitoring | Current position and collateral valuation -> live projection and saved risk assessment | Worker persistence remains for transitions, alerts and expensive/appraisal-dependent valuation. |
+| Reports and documents | Canonical loan, balance, payment, custody, auction and issued-document readers | Exact old reprints and statutory/historical source disclosures remain immutable compatibility. |
+| Business data | Simple XLSX business exchange plus matching-schema backup/private-media recovery | Narrow historical converters remain for actual unsupported source cohorts. |
+
+### Monitoring read and refresh responsibilities
+
+The [Monitoring architecture](../architecture/post-origination-loan-monitoring.md#pipeline-and-source-map)
+defines the live comparison, portfolio reads, saved assessments and worker
+responsibilities. Candidate timing and acceptance evidence stays on this roadmap.
+
+### Rollout switch dependencies
+
+| Path | What the switch controls | Evidence needed for removal |
+| --- | --- | --- |
+| Current origination and chronological issue | Entry availability and the write gate for a new loan | Verify Workspace readiness and register numbering before replacing the switch with setup and register checks. |
+| Existing current loan detail, payment and corrections | The scoped accepted balance selects the detail and servicing handler. With issuance disabled, the old detail URL redirects to current detail, payment succeeds, and the retired notice action stays hidden and returns 404 directly. | The historical detail still uses the switch for legacy notice presentation. |
+| Combined closing | Default purpose for an empty selection and simplified handover review. Selecting only accepted current loans opens current review with the switch off. | The switch-disabled rehearsal verified explicit purpose for a mixed selection, per-loan handover confirmation and retry without duplicate releases. The empty-selection default and simplified handover review still depend on rollout. |
+| Daily reporting | The cash daybook serves enabled Workspaces and Workspaces with accepted current balances. Other Workspaces use the event activity view. | Preserve earlier event evidence, including corrections and non-cash activity, when converging on one ordinary cash view. |
+| Borrower notices | Suppresses the legacy workflow across enabled Workspaces. The accepted balance independently retires it for individual current loans in direct notices, scheduled dispatch, Monitoring and auction preparation. | Verify how remaining Workspace-level notice screens and historical intents should behave independently of rollout. |
+| Business Data and historical import | The workbook flag and the shared current-lending check control the exchange, queue admission and legacy import routes. Accepted current loans preserve that access and keep legacy mutations blocked with issuance off. | Empty prepared Workspaces still use the issuance setting. Verify full recovery and retained evidence access before retiring historical tools. |
+
+Record-specific servicing can already work independently from the setting.
+New issuance, settlement presentation, and borrower communications still
+need separate verification because the switch controls different behaviors.
+At `8c8b52a9`, 22 non-test, non-migration Loans files still reference the
+switch. Compared with `b87787e2`, the direct notice view and auction service
+and view now depend on the shared notice rule.
+
+### Implementation sequence
+
+1. Prove Workspace and record cohorts behind the rollout branch; make the
+   current implementation the default for new Workspaces without changing
+   historical record interpretation.
+2. Reconcile and convert the remaining registers, then remove ordinary pawn
+   dependence on counters, reservations and cutover configuration.
+3. Give current lending settings independent validation; migrate current
+   scopes and isolate historical calculation profiles and fee/product bindings.
+4. Consolidate calculation consumers and correction entry points using
+   production-shaped parity fixtures.
+5. Reconcile live and saved monitoring responsibilities, then reports,
+   documents, workbook exchange and recovery against the same facts.
+6. Remove only dependency-free source and schema in reviewable batches; then
+   consolidate canonical documentation and run the integrated acceptance set.
+
+The first code batch should address the rollout boundary only after a cohort
+inventory proves what production and restored Workspaces still require. The
+default-off setting and broad behavioral branching make deleting the flag now
+unsafe.
+
 Ordinary New Loan and servicing use the current-state origination, payment
 and closure services. Loan details also expose compatibility paths for
 earlier records. Canonical chronological issue is available per register.
@@ -239,6 +366,15 @@ recorded and that cash reports reconcile the retained void.
 | Release | An owner can correct an individual false current-state release from its record, including a release from a batch. The command restores accepted debt and custody, retains earlier receipts and preserves the reversed record. Older whole-closure correction still uses its original source evidence. A real later return or cash refund needs separate reconciliation. |
 | Cancellation | Current-state loan detail offers a reviewed cancellation for an unchanged mistaken issuance with no actual payout or pledge. The ticket stays reserved, the accepted balance is cleared, and the issued artifact is retained. Loans with real transactions or later activity require separate reconciliation. |
 
+The current loan detail routes position and collateral changes through
+`current_state_corrections`. Interest confirmation uses the same position
+writer. It routes receipt voids through `current_state_payments`, reviewed
+release reversals through `current_release_corrections`, and zero-cash
+issuance cancellations through `current_state_cancellation`. These services
+own the balance revision check and invalidate Monitoring after a successful
+change. The retained settlement correction reader still restates the older
+release or renewal from its saved evidence for reports and exports.
+
 The [release correction decision](../adr/2026-11-29-current-state-release-correction.md)
 records the review conditions and retained evidence. New releases retain
 the pre-release balance date and per-item interest position. Older releases
@@ -399,6 +535,15 @@ higher ticket has an earlier recorded issue date. Paper evidence must
 establish which date is correct. All eight registers still used their saved
 counters on this copy. LINODE-11 remains the first pilot candidate. Its
 latest paper ticket and physical print sample remain owner review items.
+
+On 1 December, the local rehearsal container was checked for a copy suitable
+for refreshing this inventory. The matching-schema paired restore contained
+12 loans and the rollback upgrade contained four. Those databases are
+fictional recovery fixtures. The 29 November counts above remain the latest
+verified register-level evidence. On the next approved isolated restore, run
+`check_pawn_series_chronology --workspace-id ID --by-series` for each pilot
+Workspace, then use the operator's register review to reconcile individual
+exceptions against the paper records.
 
 In a current-state Workspace, **Configure series → Check this register**
 now runs a read-only review for a register that still uses its counter.

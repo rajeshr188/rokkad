@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
 
 from .access import require_access
 from .models import SimpleBusinessWorkbookJob
@@ -41,7 +41,7 @@ def _status_redirect(request, job):
 @require_http_methods(["GET", "POST"])
 def exchange(request):
     _require_enabled()
-    if not current_state_lending_enabled(request.workspace):
+    if not workspace_uses_current_lending(request.workspace):
         raise Http404("Current-state servicing is not enabled for this Workspace.")
     require_access(request.workspace.pk, request.user, "commit")
     form = SimpleBusinessImportForm(

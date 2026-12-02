@@ -34,6 +34,7 @@ from apps.tenant_apps.loans.forms import (
     PawnImmediateCompletionForm,
     PawnCurrentStateConfirmationForm,
 )
+from apps.tenant_apps.loans.domain.series_numbering import format_ticket_reference
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
     PawnLoan,
@@ -1082,7 +1083,9 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
                     else:
                         form.initial["sequence_number"] = number
                 chronological_preview = {
-                    "value": f"{sequence.prefix}{number:0{sequence.width}d}",
+                    "value": format_ticket_reference(
+                        number, sequence.prefix, sequence.width
+                    ),
                     "earliest": bounds.earliest,
                     "latest": bounds.latest,
                     "suggested_date": bounds.latest if day is None else None,

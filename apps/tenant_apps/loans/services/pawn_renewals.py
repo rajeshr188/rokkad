@@ -4,7 +4,10 @@ import hashlib
 import json
 from dataclasses import asdict, dataclass
 from datetime import date
-from decimal import Decimal, InvalidOperation, ROUND_DOWN
+from decimal import Decimal, InvalidOperation
+from apps.tenant_apps.loans.domain.collateral_economics import (
+    collateral_principal_limit,
+)
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
@@ -616,8 +619,10 @@ def renew_pawn_loan(
             raise PawnRenewalError("Renewal collateral valuation is unavailable.")
         allowed_principal = (
             (
-                (collateral_value * source.policy_snapshot.maximum_ltv_ratio).quantize(
-                    source.policy_snapshot.currency_quantum, rounding=ROUND_DOWN
+                collateral_principal_limit(
+                    collateral_value,
+                    source.policy_snapshot.maximum_ltv_ratio,
+                    source.policy_snapshot.currency_quantum,
                 )
             )
             if not recorded and not opening

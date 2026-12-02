@@ -8,8 +8,12 @@ from functools import cache
 from django.db.models import Prefetch
 from django.utils import timezone
 
-from apps.tenant_apps.loans.domain import CollateralCustodyState, ValuationMethod
-from apps.tenant_apps.loans.domain.risk import monitoring_ltv_flag
+from apps.tenant_apps.loans.domain import ValuationMethod
+from apps.tenant_apps.loans.domain.ltv import calculate_ltv_ratio
+from apps.tenant_apps.loans.domain.risk import (
+    monitoring_custody_eligible,
+    monitoring_ltv_flag,
+)
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
@@ -28,10 +32,6 @@ from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_polic
 
 BANDS = (None, "LTV_WARNING", "LTV_BREACH", "LTV_CRITICAL")
 BAND_LABELS = ("Below warning", "Warning", "Breach", "Critical")
-HELD_STATES = {
-    CollateralCustodyState.IN_VAULT.value,
-    CollateralCustodyState.WITH_FUNDING_LENDER.value,
-}
 
 
 @dataclass(frozen=True)
@@ -160,8 +160,7 @@ def get_live_rate_impact(*, trial_rates):
             or method != ValuationMethod.CALCULATED_METAL_VALUE
             or not loan.impact_items
             or any(
-                item.custody_state not in HELD_STATES
-                or item.custody_state not in policy.eligible_custody_states
+                not monitoring_custody_eligible(item.custody_state, policy)
                 or item.metal not in rates
                 for item in loan.impact_items
             )
@@ -180,11 +179,12 @@ def get_live_rate_impact(*, trial_rates):
                 if trial_rate == rate
                 else calculated_monitoring_metal_value(item, trial_rate, quantum)
             )
-        if current_value <= 0 or trial_value <= 0:
+        exposure = balance.total_due
+        current_ltv = calculate_ltv_ratio(exposure, current_value)
+        trial_ltv = calculate_ltv_ratio(exposure, trial_value)
+        if current_ltv is None or trial_ltv is None:
             unavailable_count += 1
             continue
-        exposure = balance.total_due
-        current_ltv, trial_ltv = exposure / current_value, exposure / trial_value
         rows.append(
             RateImpactRow(
                 loan.pk,

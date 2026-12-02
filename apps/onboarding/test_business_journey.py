@@ -41,11 +41,11 @@ class SetupExampleTests(SimpleTestCase):
             partial_month_cutoff_days=15,
             partial_month_lower_fraction=Decimal(".5"),
         )
-        return SimpleNamespace(**{**values, **changes})
+        return {**values, **changes}
 
     def example(self, **changes):
         values = dict(
-            policy=self.policy(),
+            terms=self.policy(),
             monthly_rate=Decimal("2"),
             fees=(),
             principal=Decimal("10000"),
@@ -87,7 +87,7 @@ class SetupExampleTests(SimpleTestCase):
 
     def test_actual_days_and_whole_rupee_rounding_use_saved_policy(self):
         result = self.example(
-            policy=self.policy(
+            terms=self.policy(
                 partial_month_method="ACTUAL_DAYS", currency_quantum=Decimal("1")
             )
         )
@@ -95,7 +95,7 @@ class SetupExampleTests(SimpleTestCase):
         self.assertEqual(result["settlements"][0]["additional_interest"], Decimal("6"))
 
     def test_compound_example_never_invents_capitalization(self):
-        result = self.example(policy=self.policy(interest_method="COMPOUND"))
+        result = self.example(terms=self.policy(interest_method="COMPOUND"))
         self.assertTrue(result["settlement_unavailable"])
         self.assertEqual(result["settlements"], [])
         self.assertEqual(result["payout"], Decimal("9800"))
@@ -106,7 +106,7 @@ class SetupExampleTests(SimpleTestCase):
             {"end": date(2030, 1, 1)},
             {"principal": Decimal("0")},
             {
-                "policy": self.policy(advance_interest_periods=12),
+                "terms": self.policy(advance_interest_periods=12),
                 "monthly_rate": Decimal("10"),
             },
         ):

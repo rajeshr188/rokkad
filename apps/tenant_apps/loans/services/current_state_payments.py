@@ -16,6 +16,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPayment,
 )
 from apps.tenant_apps.loans.services.action_access import require_loan_action
+from .risk_scheduling import invalidate_loan_monitoring
 from apps.tenant_apps.loans.services.current_state_payoff import (
     project_managed_interest,
     store_interest_position,
@@ -77,18 +78,6 @@ def _locked_current_balance(loan):
     if balance.source != PawnLoanCurrentBalance.Source.CURRENT_STATE:
         raise CurrentStatePaymentError("Payments cannot use a legacy shadow balance.")
     return balance
-
-
-def _invalidate_monitoring(loan):
-    from apps.tenant_apps.loans.models import LoanRiskSnapshot
-    from apps.tenant_apps.loans.services.risk_scheduling import (
-        invalidate_risk_snapshots,
-    )
-
-    invalidate_risk_snapshots(
-        LoanRiskSnapshot.objects.filter(loan=loan),
-        message="Current loan balance changed; refresh monitoring.",
-    )
 
 
 @transaction.atomic
@@ -230,7 +219,7 @@ def record_current_state_payment(
             "after": _values(balance),
         },
     )
-    _invalidate_monitoring(loan)
+    invalidate_loan_monitoring(loan)
     return payment
 
 
@@ -344,5 +333,5 @@ def void_current_state_payment(
             "after": _values(balance),
         },
     )
-    _invalidate_monitoring(loan)
+    invalidate_loan_monitoring(loan)
     return payment

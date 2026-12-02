@@ -374,13 +374,13 @@ class PawnDraftForm(forms.Form):
                     "The only product available for this date is selected. Review its terms and tenure."
                 )
         if selected_series is not None and "tenure_months" not in self.initial:
-            from .services.economic_policies import (
-                resolve_pawn_loan_economic_policy,
-                PawnEconomicPolicyError,
+            from .services.current_lending_settings import (
+                resolve_entry_lending_terms,
             )
+            from .services.economic_policies import PawnEconomicPolicyError
 
             try:
-                policy = resolve_pawn_loan_economic_policy(
+                terms = resolve_entry_lending_terms(
                     workspace_id=selected_series.workspace_id,
                     license_id=selected_series.license_id,
                     series_id=selected_series.pk,
@@ -389,8 +389,8 @@ class PawnDraftForm(forms.Form):
                 )
             except PawnEconomicPolicyError:
                 return
-            if policy.default_tenure_months:
-                self.initial["tenure_months"] = policy.default_tenure_months
+            if terms["default_tenure_months"]:
+                self.initial["tenure_months"] = terms["default_tenure_months"]
 
 
 class PawnCollateralDraftForm(forms.ModelForm):

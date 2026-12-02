@@ -76,14 +76,14 @@ def pawn_valuation_readiness(request):
         try:
             if current_state_entry and values["as_of"] == today:
                 defaults = resolve_current_lending_defaults(**scope)
-            policy = (
-                defaults.policy()
-                if defaults is not None
-                and (defaults.has_settings or defaults.legacy_policy)
-                else resolve_pawn_loan_economic_policy(
+            if defaults is not None and (
+                defaults.has_settings or defaults.legacy_policy
+            ):
+                valuation_method = defaults.require_policy()["valuation_method"]
+            else:
+                valuation_method = resolve_pawn_loan_economic_policy(
                     **scope, as_of_date=values["as_of"]
-                )
-            )
+                ).valuation_method
         except ValueError:
             context["message"] = (
                 f"No collateral valuation policy applies to {series.pawn_display_name} "
@@ -95,16 +95,22 @@ def pawn_valuation_readiness(request):
             for metal in values["metals"]:
                 try:
                     rate = (
-                        defaults.rate(metal)
+                        defaults.monthly_rate(metal)
                         if defaults is not None
                         else resolve_pawn_metal_interest_rate_policy(
                             **scope, metal=metal, as_of_date=values["as_of"]
-                        )
+                        ).monthly_interest_rate
                     )
                 except ValueError:
                     missing_interest.append(metal.title())
                 else:
-                    interest_rates.append(rate)
+                    interest_rates.append(
+                        {
+                            "metal": metal,
+                            "label": metal.title(),
+                            "monthly_interest_rate": rate,
+                        }
+                    )
             context["interest_rates"] = interest_rates
             if missing_interest:
                 context["missing_interest"] = True
@@ -113,9 +119,7 @@ def pawn_valuation_readiness(request):
                     f"No monthly interest policy for {metals} applies to {series.pawn_display_name} "
                     f"on {values['as_of']:%d/%m/%Y}. Review Lending rules."
                 )
-            needs_rates = (
-                policy.valuation_method != ValuationMethod.LATEST_APPRAISAL.value
-            )
+            needs_rates = valuation_method != ValuationMethod.LATEST_APPRAISAL.value
             if needs_rates and not current_state_entry:
                 try:
                     require_current_origination_date(values["as_of"])
@@ -136,7 +140,7 @@ def pawn_valuation_readiness(request):
                 needs_rates=needs_rates,
                 rows=rows,
                 as_of=values["as_of"],
-                valuation_method=policy.valuation_method,
+                valuation_method=valuation_method,
                 approval_ready=not needs_rates
                 or (
                     all(row["usable"] for row in rows)

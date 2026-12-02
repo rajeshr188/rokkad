@@ -5,7 +5,6 @@ from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
-    LoanRiskSnapshot,
     PawnLoan,
     PawnLoanCurrentBalance,
 )
@@ -14,7 +13,7 @@ from .action_access import require_loan_action
 from .current_state_closure import release_custody_revision
 from .current_state_payments import current_balance_fingerprint
 from .physical_verification import assert_physical_verification_clear
-from .risk_scheduling import invalidate_risk_snapshots
+from .risk_scheduling import invalidate_loan_monitoring
 
 CANCELLATION_PROFILE = "current-state-issuance-cancellation/1"
 
@@ -124,9 +123,7 @@ def cancel_mistaken_current_issuance(
     balance.updated_by = actor
     balance.source_fingerprint = current_balance_fingerprint(balance, loan)
     balance.save()
-    invalidate_risk_snapshots(
-        LoanRiskSnapshot.objects.filter(loan=loan), message="Loan issuance cancelled."
-    )
+    invalidate_loan_monitoring(loan, message="Loan issuance cancelled.")
     return LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,

@@ -199,8 +199,6 @@ def get_risk_portfolio(
     max_ltv=None,
     borrower_id=None,
     product_version_id=None,
-    maturity_from=None,
-    maturity_to=None,
     as_of_date=None,
     attention=None,
 ):
@@ -230,10 +228,6 @@ def get_risk_portfolio(
         filters["borrower_id"] = borrower_id
     if product_version_id:
         filters["product_version_id"] = product_version_id
-    if maturity_from:
-        filters["repayment_schedules__maturity_date__gte"] = maturity_from
-    if maturity_to:
-        filters["repayment_schedules__maturity_date__lte"] = maturity_to
     if attention == "assessment":
         queryset = queryset.exclude(assessment_status="CURRENT")
     elif attention == "evidence":

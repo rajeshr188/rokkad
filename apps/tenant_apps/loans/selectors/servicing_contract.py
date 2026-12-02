@@ -328,6 +328,14 @@ def resolve_servicing_contract(loan, *, as_of_date):
     )
 
 
+def get_active_loan_servicing_position(loan, *, as_of_date):
+    """Read the servicing position only when its financial origin is established."""
+    position = get_servicing_position(loan, as_of_date=as_of_date)
+    if position.contract.origin_event_id is None:
+        raise ValueError("Active loan requires its financial origin")
+    return position
+
+
 def get_servicing_position(
     loan,
     *,
