@@ -151,6 +151,15 @@ evidence still needed for retirement.
 
 ### Canonical operation map
 
+The 2 December production checkpoint comparison covered all eight active
+registers for JCL, JSK and Lakshmi under a restricted read-only login. The
+merged current resolver returned the same effective terms and configured
+monthly rates as the dated readers in every scope. No Workspace, licence or
+register in that scope had a current settings row, and neither reader found
+a bronze rate. This verifies fallback parity on the checkpoint and explains
+why the fallback is still required. Any conversion must preserve the absence
+of a bronze rate unless the owner explicitly configures one.
+
 | Operation | Ordinary path | Compatibility boundary |
 | --- | --- | --- |
 | Setup | `web.license_setup`, `web.economic_setup` -> `current_lending_settings` | Dated policies, fees and product catalogue remain for unconverted scopes and bound agreements. |

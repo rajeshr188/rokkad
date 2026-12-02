@@ -32,6 +32,13 @@ JCL LINODE-11 remained clear, and seven registers were flagged for paper
 reconciliation. JSK LINODE-2 had two tickets outside its configured format
 at the checkpoint.
 
+A restricted read-only comparison on the same restore ran the merged current
+resolver and the dated policy readers for all eight active registers in JCL,
+JSK and Lakshmi as of 2 December. The effective policy fields and configured
+monthly rates matched in every register. None had a current settings row
+at Workspace, licence or register level, and neither path found a bronze
+rate. All eight still relied on the dated fallback at that checkpoint.
+
 ## Consolidation candidate acceptance (1 December 2026)
 
 The roadmap now records the candidate evidence and remaining acceptance for
