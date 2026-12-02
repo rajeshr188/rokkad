@@ -1094,8 +1094,9 @@ The [paper-register review](#milestone-e-progress) lists the seven registers
 that still need comparison with their paper books. Resolve each flagged
 date or format against its source before considering a numbering change.
 The [statutory traceability guide](../domain/pawn-mvp-statutory-traceability.md)
-lists the questions for the qualified reviewer. Recovery needs a
-database and private-media pair from the same production-shaped checkpoint.
+lists the questions for the qualified reviewer. The JCL pilot's matched
+database and private-media restore is recorded under
+[paired recovery](#migration-and-paired-recovery).
 
 #### Review record
 
