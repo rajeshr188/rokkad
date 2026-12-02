@@ -104,3 +104,20 @@ layouts. A custom layout can bind `loan.register` to identify the book. The
 populated rehearsal issued a custom ticket and verified byte-identical ticket
 and release reprints after conversion. The synthetic PDF passed digital review.
 Physical paper and deployed layout assignments still require rollout review.
+
+## Forward-only transition within an existing register
+
+An existing register with historical date reversals must keep its printed
+references, issue dates and original records. The owner's operating
+requirement is to continue the same register. Review a forward-only cutoff
+above all reserved ticket numbers and the saved next counter, allowing the
+saved counter itself when it is already clear. The cutoff must be no earlier
+than the most recent saved issue date. An unrecognized issued reference or a
+conflicting assigned identity requires register evidence before approval.
+
+`reconcile_pawn_ticket_register --forward-cutoff YYYY-MM-DD` previews the
+boundary with the existing Workspace, series and minimum options. It hashes
+the reviewed records and retained aliases without assigning numeric identities
+to historical loans. Applying the cutoff will require a separate guarded
+write path with append-only numbering and the same constraints on origination,
+renewal, correction and workbook writes.

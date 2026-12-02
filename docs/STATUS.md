@@ -7,6 +7,17 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Forward-only pawn numbering preview (2 December 2026)
+
+The owner confirmed that each existing register must continue in place.
+The read-only cutoff preview was exercised on the isolated production
+checkpoint. Four registers had room above their reserved references and
+saved counter, including three previously blocked by historical date
+reversals. The first available number exceeded the configured ceiling for
+JCL LINODE-4, JCL LINODE-8 and Lakshmi LINODE-3. JSK LINODE-2 still had two
+unrecognized printed references. The preview preserves issued records and
+does not enable forward-only issuance.
+
 ## Owner acceptance confirmation (2 December 2026)
 
 The owner confirmed that the paper-book comparison, physical print results,
