@@ -31,6 +31,10 @@ JCL, JSK and Lakshmi. It checked 38,368 issued tickets in eight registers.
 JCL LINODE-11 remained clear, and seven registers were flagged for paper
 reconciliation. JSK LINODE-2 had two tickets outside its configured format
 at the checkpoint.
+The actual conversion preflight passed only for JCL LINODE-11. A
+rolled-back conversion on the isolated restore mapped all 872 numeric
+identities, preserved every issued reference and date, and retained the
+same next ticket suggestion. The seven other preflights refused conversion.
 
 A restricted read-only comparison on the same restore ran the merged current
 resolver and the dated policy readers for all eight active registers in JCL,
