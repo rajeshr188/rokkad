@@ -12,9 +12,12 @@ Registry publication and Nanode pull access still need setup and validation.
 1. Build from the approved `main` commit with the existing Dockerfile and
    allowlist. Test the runtime image, publish it with a commit tag and record
    its registry digest, source commit, platform and CI result. After the
-   workflow lands on `main`, dispatch **Workspace RLS checks** on `main` with
-   **Publish the tested main image to GitHub Container Registry** enabled.
-   Use the digest in the successful run summary. Give the host pull-only
+   workflow lands on `main`, use the successful **Workspace RLS checks** run
+   for the current commit. Dispatch **Publish tested release** on `main`
+   with that run ID. The publisher checks the originating run and reuses its
+   tested image for up to one day. Rerun Workspace RLS checks on `main` only
+   if the artifact expires or is missing. Use the digest in the publication
+   summary. Give the host pull-only
    package access and confirm package visibility is private before staging.
    Keep the verified archive workflow available
    for recovery while registry delivery is being proven.
