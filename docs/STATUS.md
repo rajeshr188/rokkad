@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-21
+updated: 2026-12-02
 tags: [status, release, housekeeping]
 ---
 
@@ -9,10 +9,11 @@ tags: [status, release, housekeeping]
 
 ## Owner acceptance confirmation (2 December 2026)
 
-The owner confirmed that the paper-book comparison, physical print results
-and qualified statutory review were satisfactory. This records the owner's
-summary confirmation. The confirmation did not include per-register findings,
-printer settings or the qualified reviewer's underlying record.
+The owner confirmed that the paper-book comparison, physical print results,
+qualified statutory review, counter walkthrough and calculation check were
+satisfactory. The owner provided summary confirmation for these checks.
+Per-register findings, printer settings, the qualified reviewer's underlying
+record and the walkthrough measurements were not supplied.
 
 ## JCL paired recovery rehearsal (2 December 2026)
 
