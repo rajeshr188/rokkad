@@ -71,14 +71,15 @@ def _encode(values):
     }
 
 
-def _clean_values(values, *, workspace_scope=False):
+def _clean_values(values):
     if not isinstance(values, dict) or values.keys() - set(SETTING_FIELDS):
         raise ValidationError("Choose supported lending settings.")
     result = {}
     for name, value in values.items():
+        if value is None and name == "default_tenure_months":
+            result[name] = None
+            continue
         if value is None or value == "":
-            if workspace_scope and name == "default_tenure_months":
-                result[name] = None
             continue
         field = POLICY_INPUTS.get(name, RATE_INPUT)
         value = field.clean(value, None)
@@ -191,7 +192,7 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
         row = settings.get(scope)
         local_values = {}
         if row is not None:
-            local_values = _clean_values(row.overrides, workspace_scope=scope[0] is None)
+            local_values = _clean_values(row.overrides)
             for metal, name in RATE_FIELDS.items():
                 if name in local_values:
                     legacy_rates.pop(metal, None)
@@ -253,7 +254,7 @@ def save_current_lending_defaults(
         raise ValidationError(
             "Lending defaults changed. Reload this scope before saving."
         )
-    values = _encode(_clean_values(overrides, workspace_scope=license_id is None))
+    values = _encode(_clean_values(overrides))
     if license_id is None and (
         any(name not in values for name in POLICY_FIELDS)
         or not any(name in values for name in RATE_FIELDS.values())
