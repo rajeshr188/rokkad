@@ -20,8 +20,14 @@ does not enable forward-only issuance.
 The local implementation adds a nullable cutoff to the existing pawn
 sequence. The shared register reader uses the reviewed numeric floor to
 exclude older tickets from date validation. Next-ticket proposals enforce
-sequential issuance and the cutoff date for the governed cohort. Activation,
-correction and workbook recovery integration are pending.
+sequential issuance and the cutoff date for the governed cohort. The local
+command now applies an exact reviewed digest under lock without updating
+historical loans. Corrections preserve the existing ticket cohort and
+workbook imports check the cutoff, occupied references and new sequence.
+The PostgreSQL activation regression passed on a fresh schema. It rejected
+a stale digest, preserved the issued reference and date, then issued the
+next number in the original register. The nine focused chronology and
+workbook tests also passed. The populated-register rehearsal remains open.
 
 ## Owner acceptance confirmation (2 December 2026)
 

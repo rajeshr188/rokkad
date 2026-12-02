@@ -118,9 +118,11 @@ conflicting assigned identity requires register evidence before approval.
 `reconcile_pawn_ticket_register --forward-cutoff YYYY-MM-DD` previews the
 boundary with the existing Workspace, series and minimum options. It hashes
 the reviewed records and retained aliases without assigning numeric identities
-to historical loans. Applying the cutoff will require a separate guarded
-write path with append-only numbering and the same constraints on origination,
-renewal, correction and workbook writes.
+to historical loans. Run the same command with `--apply`, the exact reviewed
+`--expected-digest` and `--actor-id` to request activation. The command
+rechecks readiness under lock and saves the new boundary on the existing
+sequence. Origination and renewal share sequential issuance, and correction
+and workbook writes check the same boundary.
 
 The cutoff must be stored on the existing pawn sequence and reviewed under
 the Workspace, series and sequence locks. New loan and renewal writes should

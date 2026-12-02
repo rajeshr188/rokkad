@@ -56,6 +56,8 @@ def review_chronological_backfill(series, *, minimum, sequence=None, lock=False)
         ).first()
     if sequence is None or not sequence.is_active:
         raise TicketNumberError("Configure an active pawn ticket sequence first.")
+    if sequence.chronological_cutoff is not None:
+        raise TicketNumberError("This register already has a forward-only cutoff.")
     if type(minimum) is not int or not 1 <= minimum <= sequence.maximum_number:
         raise TicketNumberError("Choose a minimum within the configured ticket range.")
     issued = PawnLoan.objects.filter(
@@ -121,17 +123,23 @@ def review_chronological_backfill(series, *, minimum, sequence=None, lock=False)
     return review
 
 
-def review_forward_ticket_cutoff(series, *, minimum, cutoff):
+def review_forward_ticket_cutoff(series, *, minimum, cutoff, sequence=None, lock=False):
     """Review an append-only boundary without assigning historical identities."""
     if current_workspace_id() != series.workspace_id:
         raise TicketNumberError("Review requires the selected Workspace context.")
-    sequence = LoanNumberSequence.objects.filter(
-        workspace_id=series.workspace_id,
-        series_id=series.pk,
-        document_kind="PAWN_LOAN",
-        is_active=True,
-    ).first()
-    if not series.is_active or sequence is None or sequence.chronological:
+    if sequence is None:
+        sequence = LoanNumberSequence.objects.filter(
+            workspace_id=series.workspace_id,
+            series_id=series.pk,
+            document_kind="PAWN_LOAN",
+            is_active=True,
+        ).first()
+    if (
+        not series.is_active
+        or sequence is None
+        or not sequence.is_active
+        or sequence.chronological
+    ):
         raise TicketNumberError(
             "Choose an active register that still uses its counter."
         )
@@ -140,17 +148,18 @@ def review_forward_ticket_cutoff(series, *, minimum, cutoff):
     if type(cutoff) is not date or cutoff < timezone.localdate():
         raise TicketNumberError("Choose today or a future date for the cutoff.")
 
+    issued = PawnLoan.objects.filter(
+        workspace_id=series.workspace_id,
+        series_id=series.pk,
+        loan_number__isnull=False,
+    ).order_by("pk")
+    if lock:
+        issued = issued.select_for_update(nowait=True)
     historical = list(
-        PawnLoan.objects.filter(
-            workspace_id=series.workspace_id,
-            series_id=series.pk,
-            loan_number__isnull=False,
-        )
-        .order_by("pk")
-        .values_list("pk", "loan_number", "loan_date", "sequence_number")
+        issued.values_list("pk", "loan_number", "loan_date", "sequence_number")
     )
     retained = sorted(ticket_reference_index(series.workspace_id, series.pk))
-    prefix = identity(sequence.prefix)
+    prefix = identity(sequence.prefix + "0").removesuffix("0")
     reserved = {
         number
         for ref in retained
@@ -192,6 +201,71 @@ def review_forward_ticket_cutoff(series, *, minimum, cutoff):
             [review, historical, retained], default=str, separators=(",", ":")
         ).encode()
     ).hexdigest()
+    return review
+
+
+@transaction.atomic
+def apply_forward_ticket_cutoff(series, *, minimum, cutoff, expected_digest, actor):
+    require_setup_administration(series.workspace_id, actor)
+    Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
+    if not current_state_lending_enabled(series.license.workspace):
+        raise TicketNumberError(
+            "Enable current-state lending before switching this register."
+        )
+    sequence = _locked_sequence(series)
+    if sequence is None:
+        raise TicketNumberError("Configure an active pawn ticket sequence first.")
+    series.refresh_from_db(fields=("is_active",))
+    try:
+        review = review_forward_ticket_cutoff(
+            series, minimum=minimum, cutoff=cutoff, sequence=sequence, lock=True
+        )
+    except OperationalError as exc:
+        driver_error = exc.__cause__
+        if (
+            getattr(driver_error, "sqlstate", None)
+            or getattr(driver_error, "pgcode", None)
+        ) == "55P03":
+            raise TicketNumberError(
+                "The register is busy. Run a fresh review and try again."
+            ) from exc
+        raise
+    if review["digest"] != expected_digest:
+        raise TicketNumberError(
+            "The register changed or the review does not match. Preview it again."
+        )
+    if not review["ready"]:
+        raise TicketNumberError(
+            "Resolve the blocked cutoff review before switching this register."
+        )
+    sequence.chronological = True
+    sequence.chronological_cutoff = cutoff
+    sequence.minimum_number = minimum
+    sequence.updated_by = actor
+    sequence.save(
+        update_fields=(
+            "chronological",
+            "chronological_cutoff",
+            "minimum_number",
+            "updated_by",
+            "updated_at",
+        )
+    )
+    AuditLog.log(
+        "SETTINGS_UPDATE",
+        user=actor,
+        company=series.license.workspace,
+        description=f"Enabled forward-only pawn tickets for series {series.code}.",
+        data={
+            "entity": "chronological_ticket_register",
+            "series_id": series.pk,
+            "minimum": minimum,
+            "cutoff": cutoff.isoformat(),
+            "review_digest": expected_digest,
+            "preserved_tickets": review["issued_tickets"],
+        },
+        success=True,
+    )
     return review
 
 

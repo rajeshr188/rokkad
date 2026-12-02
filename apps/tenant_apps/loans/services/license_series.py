@@ -506,6 +506,14 @@ def configure_sequence(
                 raise LicenseSeriesError("The live boundary cannot be changed here.")
             old_configuration = _sequence_configuration(sequence)
             if sequence.chronological:
+                if (
+                    sequence.chronological_cutoff is not None
+                    and minimum_number is not None
+                    and minimum_number != sequence.minimum_number
+                ):
+                    raise LicenseSeriesError(
+                        "The first number of a forward-only register is fixed."
+                    )
                 issued = PawnLoan.objects.filter(
                     workspace_id=series.workspace_id,
                     series_id=series.pk,
@@ -527,7 +535,8 @@ def configure_sequence(
                         "The maximum would exclude an issued ticket."
                     )
                 if (
-                    minimum_number is not None
+                    sequence.chronological_cutoff is None
+                    and minimum_number is not None
                     and bounds["smallest"] is not None
                     and minimum_number > bounds["smallest"]
                 ):
