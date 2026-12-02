@@ -17,6 +17,10 @@ reversals. The first available number exceeded the configured ceiling for
 JCL LINODE-4, JCL LINODE-8 and Lakshmi LINODE-3. JSK LINODE-2 still had two
 unrecognized printed references. The preview preserves issued records and
 does not enable forward-only issuance.
+The post-release checkpoint confirmed that all three exhausted registers
+had a ceiling of 10,000 and require at least 10,001 for continued issue.
+JSK LINODE-2 had a preliminary lower bound of 2,568 pending resolution of
+its two printed references.
 The local implementation adds a nullable cutoff to the existing pawn
 sequence. The shared register reader uses the reviewed numeric floor to
 exclude older tickets from date validation. Next-ticket proposals enforce
