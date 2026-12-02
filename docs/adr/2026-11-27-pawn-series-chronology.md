@@ -121,3 +121,23 @@ the reviewed records and retained aliases without assigning numeric identities
 to historical loans. Applying the cutoff will require a separate guarded
 write path with append-only numbering and the same constraints on origination,
 renewal, correction and workbook writes.
+
+The cutoff must be stored on the existing pawn sequence and reviewed under
+the Workspace, series and sequence locks. New loan and renewal writes should
+take the next sequential number under those locks. The issue date must be on
+or after the cutoff and at least the last governed ticket's date. A preview
+may become stale by the time the write locks the register. Retain the existing
+printed-reference and numeric-identity collision checks.
+
+Use the reviewed first number as the boundary for the numeric cohort.
+Historical tickets remain outside that cohort even if an operator corrects
+their recorded date. A correction to a governed ticket must stay within the
+cutoff and its neighbouring governed dates. Workbook admission must use the
+same boundary under its locked apply path. An exact recovery must preserve
+the cutoff and the prior printed identities. Older records for pre-cutoff
+business events must enter through the supported historical workflow.
+
+JCL LINODE-4, JCL LINODE-8 and Lakshmi LINODE-3 require a review of their
+number ceilings. JSK LINODE-2 requires a reviewed mapping for two irregular
+printed references. The operator must capture the paper evidence before
+authorizing a boundary for those registers.
