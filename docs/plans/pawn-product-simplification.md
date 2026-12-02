@@ -160,6 +160,21 @@ a bronze rate. This verifies fallback parity on the checkpoint and explains
 why the fallback is still required. Any conversion must preserve the absence
 of a bronze rate unless the owner explicitly configures one.
 
+Rolled-back saves then exercised all 15 Workspace, licence and register
+scopes across the eight active registers. They preserved the effective terms,
+including explicit unset tenures and the absence of a bronze rate. Lakshmi's
+rehearsal used an isolated replay of the approved access extension.
+
+The dated policy readers also serve direct callers beyond the unconverted
+scope fallback. Historical origination and paper entry need terms effective
+on the original loan or payout date. The agreement summary uses dated
+evidence when the record lacks a saved calculation snapshot. Policy review
+compares an effective-date change with the prior terms, and the correction
+rate lookup uses the requested loan date. The older Lending rules preview,
+draft entry, setup and readiness routes also use the dated readers for
+their supported historical, older-entry or rollout-disabled cases. Keep
+these callers until their record cohorts and entry routes are verified.
+
 | Operation | Ordinary path | Compatibility boundary |
 | --- | --- | --- |
 | Setup | `web.license_setup`, `web.economic_setup` -> `current_lending_settings` | Dated policies, fees and product catalogue remain for unconverted scopes and bound agreements. |
