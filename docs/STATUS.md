@@ -27,7 +27,15 @@ workbook imports check the cutoff, occupied references and new sequence.
 The PostgreSQL activation regression passed on a fresh schema. It rejected
 a stale digest, preserved the issued reference and date, then issued the
 next number in the original register. The nine focused chronology and
-workbook tests also passed. The populated-register rehearsal remains open.
+workbook tests also passed.
+
+The populated rehearsal applied migration `0134` on the isolated
+post-release checkpoint and exercised the owner-authorized activation
+service under the restricted role. JCL LINODE-10, JSK LINODE-1 and
+Lakshmi LINODE-4 preserved all 14,206 existing ticket references, dates
+and numeric identities. Each proposed only its next sequential ticket
+and refused the numbers on either side. All three activations rolled
+back, and the isolated database was stopped.
 
 ## Owner acceptance confirmation (2 December 2026)
 
