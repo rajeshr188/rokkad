@@ -7,6 +7,19 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## JCL paired recovery rehearsal (2 December 2026)
+
+The coordinated checkpoint `20261202T024501Z` paired a production
+PostgreSQL snapshot with R2 identities for JCL's registered private-media
+references. The isolated PostgreSQL restore contained 48,148 loan rows
+across all Workspaces and 169 forced-RLS tables. A restricted reader saw
+zero loan rows without Workspace context and recovered all 13,083 media
+references in the JCL pilot scope. All archive members matched the cold
+restored files, and all 987 saved document hashes matched. The protected
+receipt ties the database dump, media archive and verified file inventory
+to the same checkpoint. JCL resumed edits after checkpoint capture.
+Paper register, print and qualified statutory acceptance remain open.
+
 ## Consolidation candidate acceptance (1 December 2026)
 
 The roadmap now records the candidate evidence and remaining acceptance for
