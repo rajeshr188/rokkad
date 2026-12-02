@@ -21,6 +21,12 @@ The post-release checkpoint confirmed that all three exhausted registers
 had a ceiling of 10,000 and require at least 10,001 for continued issue.
 JSK LINODE-2 had a preliminary lower bound of 2,568 pending resolution of
 its two printed references.
+In the isolated rehearsal, the existing settings service raised each
+exhausted ceiling to a temporary 10,002. Forward-only activation then
+proposed 10,001 in all three original registers and preserved all 20,725
+issued references, dates and numeric identities. Both the ceiling changes
+and the activations rolled back. The test ceiling was used only for this
+rehearsal.
 The local implementation adds a nullable cutoff to the existing pawn
 sequence. The shared register reader uses the reviewed numeric floor to
 exclude older tickets from date validation. Next-ticket proposals enforce
