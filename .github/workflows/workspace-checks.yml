@@ -6,6 +6,11 @@ on:
   push:
     branches: [main, rls-mvp, work/loan-servicing-contract-ld01]
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the tested main image to GitHub Container Registry
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -316,9 +321,9 @@ jobs:
       - name: Loans regressions
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'loans' }}
         run: python scripts/ci_loan_tests.py --shard ${{ matrix.shard }} --shards 3
-      - name: Build application image (never publish)
+      - name: Build application image from committed source
         if: matrix.suite == 'foundation'
-        run: docker build -t rokkad-ci .
+        run: git archive HEAD | docker build --build-arg "ROKKAD_REVISION=$GITHUB_SHA" -t rokkad-ci -
       - name: Verify image runtime and static assets with no owner credentials
         if: matrix.suite == 'foundation'
         run: |
@@ -332,6 +337,22 @@ jobs:
             -e CLOUDFLARE_R2_BUCKET -e CLOUDFLARE_R2_ACCESS_KEY \
             -e CLOUDFLARE_R2_SECRET_KEY -e CLOUDFLARE_R2_BUCKET_ENDPOINT \
             rokkad-ci python scripts/start_web.py python manage.py collectstatic --noinput
+      - name: Save the tested release image
+        if: matrix.suite == 'foundation' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          docker save rokkad-ci | gzip -1 > "$RUNNER_TEMP/release/image.tar.gz"
+          cd "$RUNNER_TEMP/release"
+          sha256sum image.tar.gz > image.sha256
+          docker image inspect --format '{{.Id}}' rokkad-ci > image.id
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'foundation' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release
+        with:
+          name: tested-release-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release/
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
   result:
     name: CI result
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
@@ -355,3 +376,37 @@ jobs:
           DOCS: ${{ needs.documentation.result }}
           SUITES: ${{ needs.foundation.result }}
         run: python scripts/check_ci_result.py
+  publish-release:
+    name: Publish tested release
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_release
+    needs: result
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tested-release-${{ github.sha }}-${{ github.run_attempt }}
+          path: release
+      - name: Load and publish the tested image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd release
+          sha256sum --check image.sha256
+          docker load --input image.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' rokkad-ci)" = "$(cat image.id)"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' rokkad-ci)" = "$GITHUB_SHA"
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="$repository:$GITHUB_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag rokkad-ci "$tag"
+          docker push "$tag" | tee push.log
+          digest=$(sed -nE 's/^.*digest: (sha256:[0-9a-f]{64}) size: [0-9]+$/\1/p' push.log)
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          reference="$repository@$digest"
+          docker pull "$reference"
+          test "$(docker image inspect --format '{{.Id}}' "$reference")" = "$(cat image.id)"
+          printf 'Source revision `%s`\n\nPublished image `%s`\n' "$GITHUB_SHA" "$reference" >> "$GITHUB_STEP_SUMMARY"
