@@ -51,7 +51,10 @@ two registers, and the transaction rolled back. Lakshmi's expired trial
 correctly denied the initial save. After replaying the approved access
 extension on the isolated copy, all four Lakshmi scopes preserved exact
 parity across two registers. The access replay and settings saves rolled
-back. No live lending settings changed.
+back. No live lending settings changed. The focused Django regression
+passed on a freshly migrated PostgreSQL database. It verified explicit
+unset register tenure, restoring inheritance and preserving previously
+saved agreement terms.
 
 ## Consolidation candidate acceptance (1 December 2026)
 
