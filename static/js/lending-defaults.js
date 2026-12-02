@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const field = name => form.elements.namedItem(name);
   const resetButtons = form.querySelectorAll('[data-reset-default]');
   const resetField = button => field(button.closest('[data-default-field]').dataset.defaultField);
+  const unsetTenure = field('no_standard_tenure');
   const hasErrors = form.querySelector('[data-form-errors]');
   const applicability = {
     partial_month_cutoff_days: ['partial_month_method', form.dataset.parentPartialMonthMethod, 'SLAB'],
@@ -16,7 +17,11 @@ document.addEventListener('DOMContentLoaded', () => {
   );
 
   const update = () => {
-    resetButtons.forEach(button => { button.hidden = resetField(button).value === ''; });
+    resetButtons.forEach(button => {
+      const input = resetField(button);
+      button.hidden = input.value === '' &&
+        !(input.name === 'default_tenure_months' && unsetTenure?.checked);
+    });
     if (hasErrors) return;
     Object.entries(applicability).forEach(([name, [methodName, parentMethod, applicableMethod]]) => {
       const input = field(name);
@@ -30,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
   resetButtons.forEach(button => button.addEventListener('click', () => {
     const input = resetField(button);
     input.value = '';
+    if (input.name === 'default_tenure_months' && unsetTenure) unsetTenure.checked = false;
     input.focus();
     update();
   }));

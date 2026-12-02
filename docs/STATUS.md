@@ -41,8 +41,13 @@ rate. All eight still relied on the dated fallback at that checkpoint.
 The conversion rehearsal exposed a nullable Workspace tenure that the save
 path treated as a missing field. With the fix, all seven JCL scopes saved
 with exact parity across four registers and the transaction rolled back.
-JSK still needs to represent an explicit blank tenure at register level.
-Lakshmi's expired trial correctly denied the save. No live data changed.
+The setup form now distinguishes an explicit blank tenure from inheriting
+the parent tenure. All four JSK scopes then saved with exact parity across
+two registers, and the transaction rolled back. Lakshmi's expired trial
+correctly denied the initial save. After replaying the approved access
+extension on the isolated copy, all four Lakshmi scopes preserved exact
+parity across two registers. The access replay and settings saves rolled
+back. No live lending settings changed.
 
 ## Consolidation candidate acceptance (1 December 2026)
 

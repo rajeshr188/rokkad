@@ -32,6 +32,9 @@
 {% partialdef default_field %}
 <div class="col-md-6" data-default-field="{{ row.field.name }}">
   {% include "components/forms/accessible.html#field" with field=row.field %}
+  {% if defaults_can_inherit and row.field.name == "default_tenure_months" %}
+    {% include "components/forms/accessible.html#field" with field=current_defaults_form.no_standard_tenure %}
+  {% endif %}
   <p class="small mb-0">{% if row.source %}Effective {{ row.value|default_if_none:'Unavailable' }} · {{ row.source }}{% else %}No default configured{% endif %}</p>
   {% if defaults_can_inherit %}
   <button type="button" class="btn btn-sm btn-link px-0" data-reset-default hidden
