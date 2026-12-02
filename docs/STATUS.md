@@ -51,6 +51,11 @@ and numeric identities. Each proposed only its next sequential ticket
 and refused the numbers on either side. All three activations rolled
 back, and the isolated database was stopped.
 
+The broader PostgreSQL run passed all 60 numbering concurrency,
+chronology and simple business workbook tests on the final numbering
+code. It included the new cutoff migration, retained numbering migration
+tests, concurrent issuance and workbook validation and restore.
+
 ## Owner acceptance confirmation (2 December 2026)
 
 The owner confirmed that the paper-book comparison, physical print results,
