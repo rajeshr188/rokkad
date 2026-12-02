@@ -19,6 +19,10 @@ restored files, and all 987 saved document hashes matched. The protected
 receipt ties the database dump, media archive and verified file inventory
 to the same checkpoint. JCL resumed edits after checkpoint capture.
 Paper register, print and qualified statutory acceptance remain open.
+The same isolated database refreshed the app-side register inventory across
+JCL, JSK and Lakshmi. It checked 38,368 issued tickets in eight registers.
+JCL LINODE-11 remained clear, and seven registers still need paper
+reconciliation. JSK LINODE-2 now has two tickets outside its configured format.
 
 ## Consolidation candidate acceptance (1 December 2026)
 
