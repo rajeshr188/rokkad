@@ -1100,11 +1100,11 @@ database and private-media restore is recorded under
 
 #### Review record
 
-On 2 December 2026 the owner reported satisfactory results for paper-book
-comparison, physical printing and qualified statutory review. This is the
-owner's summary confirmation. Individual register findings, printer settings
-and qualified reviewer details were not supplied. The observed counter
-workflow and calculation checks are separate entries below.
+On 2 December 2026 the owner confirmed completion of the paper-book
+comparison, physical print checks, qualified statutory review, counter
+walkthrough and calculation check. The owner's summary confirmation did
+not include individual register findings, printer settings, qualified
+reviewer details or walkthrough measurements.
 
 Record each result as accepted or needs changes. Include the workspace or
 fixture, reviewer, date and the evidence or issue. Keep customer details in
@@ -1275,11 +1275,10 @@ verified the inventory and every file hash without saving plaintext. The
 original journal fingerprints were confirmed. The active journal cap remains
 1 GiB. The proposed 512 MiB cap still awaits activation.
 
-The deployed release is ready for a supervised owner rehearsal. A paid
-pilot still needs the [review record](#review-record), including physical
-prints, statutory review and matched recovery. The starting ratings are
-the owner's assessment. The comparison below uses measured changes and
-keeps post-release scores open for the owner review.
+The [review record](#review-record) records the owner's confirmation and
+the matched JCL restore. It includes the evidence limits for this pilot.
+The starting ratings are the owner's assessment. The comparison below
+records measured changes and conditions for broader rollout.
 
 | Area | Starting rating | Candidate evidence | Open acceptance |
 | --- | ---: | --- | --- |
