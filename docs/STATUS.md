@@ -21,6 +21,10 @@ The post-release checkpoint confirmed that all three exhausted registers
 had a ceiling of 10,000 and require at least 10,001 for continued issue.
 JSK LINODE-2 had a preliminary lower bound of 2,568 pending resolution of
 its two printed references.
+The isolated JSK preview verified both possible paper-book outcomes:
+reserving the implied numbers raises the floor, and a reviewed exclusion
+keeps the existing floor. Both modes preserved all 2,565 issued records in
+the register. The production decision still requires paper-book confirmation.
 In the isolated rehearsal, the existing settings service raised each
 exhausted ceiling to a temporary 10,002. Forward-only activation then
 proposed 10,001 in all three original registers and preserved all 20,725
