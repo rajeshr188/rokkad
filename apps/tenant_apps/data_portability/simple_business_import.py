@@ -1203,24 +1203,40 @@ def _chronological_workbook_numbers(rows, series, sequence):
                         "The original issue date is required in a chronological register."
                     )
                 day = _date(row["loan_date"], "Issue date")
-                register.validate(number, day)
                 key = identity(reference)
                 if key in occupied:
                     raise TicketNumberError(
                         "Ticket is already recorded or retained in historical evidence."
                     )
                 occupied.add(key)
+                if register.cutoff is not None and number < register.minimum:
+                    if day > register.cutoff:
+                        raise TicketNumberError(
+                            "A retained ticket below the cutoff must be dated on or before the cutoff."
+                        )
+                    continue
+                register.validate(number, day)
             except ValueError as exc:
                 raise SimpleBusinessImportError(
                     f"Loan {row['loan_id']}: {exc}"
                 ) from exc
             additions.append((number, day))
             numbers[row["loan_id"]] = number
+        if register.cutoff is not None and additions:
+            first = register.next_number()
+            if any(
+                number != expected
+                for expected, (number, _) in enumerate(sorted(additions), start=first)
+            ):
+                raise TicketNumberError(
+                    "Governed workbook tickets must continue the sequential register without gaps."
+                )
         TicketRegister(
             (*register.records, *additions),
             minimum=register.minimum,
             maximum=register.maximum,
             today=register.today,
+            cutoff=register.cutoff,
         )
         return numbers
     except TicketNumberError as exc:

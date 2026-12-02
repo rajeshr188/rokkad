@@ -104,3 +104,50 @@ layouts. A custom layout can bind `loan.register` to identify the book. The
 populated rehearsal issued a custom ticket and verified byte-identical ticket
 and release reprints after conversion. The synthetic PDF passed digital review.
 Physical paper and deployed layout assignments still require rollout review.
+
+## Forward-only transition within an existing register
+
+An existing register with historical date reversals must keep its printed
+references, issue dates and original records. The owner's operating
+requirement is to continue the same register. Review a forward-only cutoff
+above all reserved ticket numbers and the saved next counter, allowing the
+saved counter itself when it is already clear. The cutoff must be no earlier
+than the most recent saved issue date. An unrecognized issued reference or a
+conflicting assigned identity requires register evidence before approval.
+
+`reconcile_pawn_ticket_register --forward-cutoff YYYY-MM-DD` previews the
+boundary with the existing Workspace, series and minimum options. It hashes
+the reviewed records and retained aliases without assigning numeric identities
+to historical loans. Run the same command with `--apply`, the exact reviewed
+`--expected-digest` and `--actor-id` to request activation. The command
+rechecks readiness under lock and saves the new boundary on the existing
+sequence. Origination and renewal share sequential issuance, and correction
+and workbook writes check the same boundary.
+
+The cutoff must be stored on the existing pawn sequence and reviewed under
+the Workspace, series and sequence locks. New loan and renewal writes should
+take the next sequential number under those locks. The issue date must be on
+or after the cutoff and at least the last governed ticket's date. A preview
+may become stale by the time the write locks the register. Retain the existing
+printed-reference and numeric-identity collision checks.
+
+Use the reviewed first number as the boundary for the numeric cohort.
+Historical tickets remain outside that cohort even if an operator corrects
+their recorded date. A correction to a governed ticket must stay within the
+cutoff and its neighbouring governed dates. Workbook admission must use the
+same boundary under its locked apply path. An exact recovery must preserve
+the cutoff and the prior printed identities. Older records for pre-cutoff
+business events must enter through the supported historical workflow.
+
+JCL LINODE-4, JCL LINODE-8 and Lakshmi LINODE-3 require a review of their
+number ceilings. JSK LINODE-2 requires a reviewed mapping for two irregular
+printed references. The operator must capture the paper evidence before
+authorizing a boundary for those registers.
+
+When paper evidence identifies the numeric position of an irregular printed
+reference, include `--retained-reference PRINTED=NUMBER` in both review and
+apply. Use `PRINTED=outside` only when the evidence establishes that the
+reference occupies no number in the continuing series. These decisions enter
+the review digest and activation audit. They reserve any confirmed numbers
+without rewriting the printed reference or assigning an identity to the old
+loan.

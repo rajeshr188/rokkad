@@ -141,11 +141,13 @@ def correct_current_state_position(
                 workspace_id=loan.workspace_id, pk=loan.series_id
             )
             try:
-                read_ticket_register(
+                register = read_ticket_register(
                     workspace_id=loan.workspace_id,
                     series_id=loan.series_id,
                     exclude_loan_id=loan.pk,
-                ).validate(loan.sequence_number, loan_date)
+                )
+                if register.cutoff is None or loan.sequence_number >= register.minimum:
+                    register.validate(loan.sequence_number, loan_date)
             except TicketNumberError as exc:
                 raise CurrentStateCorrectionError(str(exc)) from exc
     latest_payment = (

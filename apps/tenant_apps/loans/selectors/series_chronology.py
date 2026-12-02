@@ -38,6 +38,8 @@ def read_ticket_register(*, workspace_id, series_id, exclude_loan_id=None):
     issued = PawnLoan.objects.filter(
         workspace_id=workspace_id, series_id=series_id, loan_number__isnull=False
     )
+    if sequence.chronological_cutoff is not None:
+        issued = issued.filter(sequence_number__gte=sequence.minimum_number)
     if exclude_loan_id is not None:
         issued = issued.exclude(pk=exclude_loan_id)
     records = list(issued.order_by().values_list("sequence_number", "loan_date"))
@@ -51,6 +53,7 @@ def read_ticket_register(*, workspace_id, series_id, exclude_loan_id=None):
         maximum=sequence.maximum_number,
         today=timezone.localdate(),
         locked=not (sequence.series.is_active and sequence.is_active),
+        cutoff=sequence.chronological_cutoff,
     )
 
 

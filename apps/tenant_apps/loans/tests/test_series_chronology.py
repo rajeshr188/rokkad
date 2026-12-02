@@ -85,6 +85,17 @@ class TicketRegisterTests(SimpleTestCase):
         with self.assertRaisesMessage(TicketNumberError, "on or before today"):
             register.first_number_for_date(date(2026, 11, 28))
 
+    def test_forward_cutoff_discards_earlier_gaps_for_new_issue(self):
+        first, next_day = date(2026, 11, 22), date(2026, 11, 23)
+        register = self.register([(5, first), (7, next_day)], cutoff=first)
+        self.assertEqual(register.first_number_for_date(next_day), 8)
+        self.assertEqual(register.availability()["earlier_gaps"], 0)
+        self.assertEqual(register.availability()["unused"], 5)
+        with self.assertRaisesMessage(TicketNumberError, "cannot precede"):
+            register.first_number_for_date(first)
+        with self.assertRaisesMessage(TicketNumberError, "cannot precede"):
+            self.register(cutoff=first).validate(5, self.earlier)
+
     def test_exhausted_and_locked_registers_distinguish_available_gaps(self):
         records = [(5, self.today), (7, self.today)]
         gaps = self.register(records, maximum=7)

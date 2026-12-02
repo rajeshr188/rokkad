@@ -7,6 +7,61 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Forward-only pawn numbering preview (2 December 2026)
+
+Published business setup package formats retain their existing schemas.
+These formats still refuse export when chronological numbering is active,
+including registers with a forward-only cutoff. Full recovery preserves the cutoff.
+
+The owner confirmed that each existing register must continue in place.
+The read-only cutoff preview was exercised on the isolated production
+checkpoint. Four registers had room above their reserved references and
+saved counter, including three previously blocked by historical date
+reversals. The first available number exceeded the configured ceiling for
+JCL LINODE-4, JCL LINODE-8 and Lakshmi LINODE-3. JSK LINODE-2 still had two
+unrecognized printed references. The preview preserves issued records and
+does not enable forward-only issuance.
+The post-release checkpoint confirmed that all three exhausted registers
+had a ceiling of 10,000 and require at least 10,001 for continued issue.
+JSK LINODE-2 had a preliminary lower bound of 2,568 pending resolution of
+its two printed references.
+The isolated JSK preview verified both possible paper-book outcomes:
+reserving the implied numbers raises the floor, and a reviewed exclusion
+keeps the existing floor. Both modes preserved all 2,565 issued records in
+the register. The owner confirmed that both references occupy numbers in
+the same register. The isolated activation using the confirmed reservations
+preserved all 2,565 issued records, proposed 6,891, and rolled back.
+In the isolated rehearsal, the existing settings service raised each
+exhausted ceiling to a temporary 10,002. Forward-only activation then
+proposed 10,001 in all three original registers and preserved all 20,725
+issued references, dates and numeric identities. Both the ceiling changes
+and the activations rolled back. The test ceiling was used only for this
+rehearsal.
+The local implementation adds a nullable cutoff to the existing pawn
+sequence. The shared register reader uses the reviewed numeric floor to
+exclude older tickets from date validation. Next-ticket proposals enforce
+sequential issuance and the cutoff date for the governed cohort. The local
+command now applies an exact reviewed digest under lock without updating
+historical loans. Corrections preserve the existing ticket cohort and
+workbook imports check the cutoff, occupied references and new sequence.
+The PostgreSQL activation regression passed on a fresh schema. It rejected
+a stale digest, preserved the issued reference and date, then issued the
+next number in the original register. The nine focused chronology and
+workbook tests also passed.
+
+The populated rehearsal applied migration `0134` on the isolated
+post-release checkpoint and exercised the owner-authorized activation
+service under the restricted role. JCL LINODE-10, JSK LINODE-1 and
+Lakshmi LINODE-4 preserved all 14,206 existing ticket references, dates
+and numeric identities. Each proposed only its next sequential ticket
+and refused the numbers on either side. All three activations rolled
+back, and the isolated database was stopped.
+
+The broader PostgreSQL run passed all 60 numbering concurrency,
+chronology and simple business workbook tests on the final numbering
+code. It included the new cutoff migration, retained numbering migration
+tests, concurrent issuance and workbook validation and restore.
+
 ## Owner acceptance confirmation (2 December 2026)
 
 The owner confirmed that the paper-book comparison, physical print results,
