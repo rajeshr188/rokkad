@@ -77,13 +77,16 @@ class ForwardRegisterWorkbookTests(SimpleTestCase):
             patch(f"{module}.ticket_reference_index", side_effect=lambda *_: set()),
         ):
             self.assertEqual(
-                _chronological_workbook_numbers([new, old], series, sequence), {"new": 6}
+                _chronological_workbook_numbers([new, old], series, sequence),
+                {"new": 6},
             )
             with self.assertRaisesMessage(SimpleBusinessImportError, "without gaps"):
                 _chronological_workbook_numbers(
                     [dict(new, loan_number="P007")], series, sequence
                 )
-            with self.assertRaisesMessage(SimpleBusinessImportError, "on or before the cutoff"):
+            with self.assertRaisesMessage(
+                SimpleBusinessImportError, "on or before the cutoff"
+            ):
                 _chronological_workbook_numbers(
                     [dict(old, loan_date=cutoff + timedelta(days=1))], series, sequence
                 )
