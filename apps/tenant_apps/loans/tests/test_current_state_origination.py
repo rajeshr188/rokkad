@@ -5447,7 +5447,19 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "partial_month_method": "FULL_MONTH",
             },
         )
-        revision = save(register_url, {"gold_monthly_interest_rate": "0"})
+        save(register_url, {"no_standard_tenure": "on"})
+        without_tenure = resolve_current_lending_defaults(
+            workspace_id=self.tenant.pk,
+            license_id=self.loan.license_id,
+            series_id=self.loan.series_id,
+        )
+        self.assertIsNone(without_tenure.values["default_tenure_months"])
+        self.assertEqual(without_tenure.sources["default_tenure_months"], "Register")
+        page = client.get(register_url)
+        self.assertTrue(
+            page.context["current_defaults_form"]["no_standard_tenure"].value()
+        )
+        revision = save(register_url, {"gold_monthly_interest_rate": "0"}, page)
 
         with CaptureQueriesContext(connection) as queries:
             defaults = resolve_current_lending_defaults(

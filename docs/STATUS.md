@@ -1,11 +1,60 @@
 ---
 status: active
 owner: project
-updated: 2026-11-21
+updated: 2026-12-02
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Owner acceptance confirmation (2 December 2026)
+
+The owner confirmed that the paper-book comparison, physical print results,
+qualified statutory review, counter walkthrough and calculation check were
+satisfactory. The owner provided summary confirmation for these checks.
+Per-register findings, printer settings, the qualified reviewer's underlying
+record and the walkthrough measurements were not supplied.
+
+## JCL paired recovery rehearsal (2 December 2026)
+
+The coordinated checkpoint `20261202T024501Z` paired a production
+PostgreSQL snapshot with R2 identities for JCL's registered private-media
+references. The isolated PostgreSQL restore contained 48,148 loan rows
+across all Workspaces and 169 forced-RLS tables. A restricted reader saw
+zero loan rows without Workspace context and recovered all 13,083 media
+references in the JCL pilot scope. All archive members matched the cold
+restored files, and all 987 saved document hashes matched. The protected
+receipt ties the database dump, media archive and verified file inventory
+to the same checkpoint. JCL resumed edits after checkpoint capture.
+The same isolated database refreshed the app-side register inventory across
+JCL, JSK and Lakshmi. It checked 38,368 issued tickets in eight registers.
+JCL LINODE-11 remained clear, and seven registers were flagged for paper
+reconciliation. JSK LINODE-2 had two tickets outside its configured format
+at the checkpoint.
+The actual conversion preflight passed only for JCL LINODE-11. A
+rolled-back conversion on the isolated restore mapped all 872 numeric
+identities, preserved every issued reference and date, and retained the
+same next ticket suggestion. The seven other preflights refused conversion.
+
+A restricted read-only comparison on the same restore ran the merged current
+resolver and the dated policy readers for all eight active registers in JCL,
+JSK and Lakshmi as of 2 December. The effective policy fields and configured
+monthly rates matched in every register. None had a current settings row
+at Workspace, licence or register level, and neither path found a bronze
+rate. All eight still relied on the dated fallback at that checkpoint.
+The conversion rehearsal exposed a nullable Workspace tenure that the save
+path treated as a missing field. With the fix, all seven JCL scopes saved
+with exact parity across four registers and the transaction rolled back.
+The setup form now distinguishes an explicit blank tenure from inheriting
+the parent tenure. All four JSK scopes then saved with exact parity across
+two registers, and the transaction rolled back. Lakshmi's expired trial
+correctly denied the initial save. After replaying the approved access
+extension on the isolated copy, all four Lakshmi scopes preserved exact
+parity across two registers. The access replay and settings saves rolled
+back. No live lending settings changed. The focused Django regression
+passed on a freshly migrated PostgreSQL database. It verified explicit
+unset register tenure, restoring inheritance and preserving previously
+saved agreement terms.
 
 ## Consolidation candidate acceptance (1 December 2026)
 
