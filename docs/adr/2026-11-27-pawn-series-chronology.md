@@ -143,3 +143,11 @@ JCL LINODE-4, JCL LINODE-8 and Lakshmi LINODE-3 require a review of their
 number ceilings. JSK LINODE-2 requires a reviewed mapping for two irregular
 printed references. The operator must capture the paper evidence before
 authorizing a boundary for those registers.
+
+When paper evidence identifies the numeric position of an irregular printed
+reference, include `--retained-reference PRINTED=NUMBER` in both review and
+apply. Use `PRINTED=outside` only when the evidence establishes that the
+reference occupies no number in the continuing series. These decisions enter
+the review digest and activation audit. They reserve any confirmed numbers
+without rewriting the printed reference or assigning an identity to the old
+loan.

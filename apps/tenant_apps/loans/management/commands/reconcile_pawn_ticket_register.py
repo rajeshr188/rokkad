@@ -32,6 +32,13 @@ class Command(BaseCommand):
             type=date.fromisoformat,
             help="Preview a forward-only cutoff using YYYY-MM-DD.",
         )
+        parser.add_argument(
+            "--retained-reference",
+            action="append",
+            default=[],
+            metavar="PRINTED=NUMBER",
+            help="Record paper-book evidence for an irregular ticket. Use PRINTED=outside if it occupies no number in this series.",
+        )
         parser.add_argument("--apply", action="store_true")
         parser.add_argument("--expected-digest")
         parser.add_argument("--actor-id", type=int)
@@ -41,6 +48,21 @@ class Command(BaseCommand):
             raise CommandError("Run on PostgreSQL outside an existing transaction.")
         applying = options["apply"]
         cutoff = options["forward_cutoff"]
+        retained_numbers = {}
+        if options["retained_reference"] and cutoff is None:
+            raise CommandError("Use --retained-reference with --forward-cutoff.")
+        for item in options["retained_reference"]:
+            reference, separator, value = item.rpartition("=")
+            if (
+                not separator
+                or not reference
+                or reference in retained_numbers
+                or (value != "outside" and not re.fullmatch(r"[1-9][0-9]{0,18}", value))
+            ):
+                raise CommandError(
+                    "Supply each retained reference once as PRINTED=NUMBER or PRINTED=outside."
+                )
+            retained_numbers[reference] = None if value == "outside" else int(value)
         digest, actor_id = options["expected_digest"], options["actor_id"]
         if applying and (
             not actor_id or not re.fullmatch(r"[0-9a-f]{64}", digest or "")
@@ -89,13 +111,19 @@ class Command(BaseCommand):
                         )
                         if cutoff is not None:
                             result = apply_forward_ticket_cutoff(
-                                series, cutoff=cutoff, **arguments
+                                series,
+                                cutoff=cutoff,
+                                retained_numbers=retained_numbers,
+                                **arguments,
                             )
                         else:
                             result = apply_chronological_backfill(series, **arguments)
                     elif cutoff is not None:
                         result = review_forward_ticket_cutoff(
-                            series, minimum=options["minimum"], cutoff=cutoff
+                            series,
+                            minimum=options["minimum"],
+                            cutoff=cutoff,
+                            retained_numbers=retained_numbers,
                         )
                     else:
                         result = review_chronological_backfill(

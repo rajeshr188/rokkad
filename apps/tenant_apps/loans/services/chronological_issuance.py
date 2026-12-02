@@ -123,7 +123,9 @@ def review_chronological_backfill(series, *, minimum, sequence=None, lock=False)
     return review
 
 
-def review_forward_ticket_cutoff(series, *, minimum, cutoff, sequence=None, lock=False):
+def review_forward_ticket_cutoff(
+    series, *, minimum, cutoff, retained_numbers=None, sequence=None, lock=False
+):
     """Review an append-only boundary without assigning historical identities."""
     if current_workspace_id() != series.workspace_id:
         raise TicketNumberError("Review requires the selected Workspace context.")
@@ -167,14 +169,36 @@ def review_forward_ticket_cutoff(series, *, minimum, cutoff, sequence=None, lock
         is not None
     }
     unresolved = []
+    retained_numbers = retained_numbers or {}
+    reviewed_references = set()
     for loan_id, reference, _issue_date, assigned in historical:
         printed = number_from_current_format(reference, sequence.prefix, sequence.width)
         if printed is None or (assigned is not None and assigned != printed):
-            unresolved.append(loan_id)
+            if reference not in retained_numbers:
+                unresolved.append(loan_id)
+            else:
+                reviewed = retained_numbers[reference]
+                if reviewed is not None and (
+                    type(reviewed) is not int or reviewed <= 0
+                ):
+                    raise TicketNumberError(
+                        "Choose a positive retained number or mark the reference outside this series."
+                    )
+                if assigned is not None and reviewed != assigned:
+                    raise TicketNumberError(
+                        "A reviewed reference cannot change its assigned numeric identity."
+                    )
+                if reviewed is not None:
+                    reserved.add(reviewed)
+                reviewed_references.add(reference)
         if printed is not None:
             reserved.add(printed)
         if assigned is not None:
             reserved.add(assigned)
+    if reviewed_references != retained_numbers.keys():
+        raise TicketNumberError(
+            "A retained reference did not match an unresolved issued ticket in this register."
+        )
     highest_reserved = max(reserved, default=0)
     latest_issued = max((day for _, _, day, _ in historical if day), default=None)
     review = {
@@ -191,6 +215,7 @@ def review_forward_ticket_cutoff(series, *, minimum, cutoff, sequence=None, lock
         "latest_issue_date": latest_issued.isoformat() if latest_issued else None,
         "issued_tickets": len(historical),
         "unresolved_loan_ids": unresolved,
+        "reviewed_retained_numbers": dict(sorted(retained_numbers.items())),
         "ready": not unresolved
         and minimum > highest_reserved
         and minimum >= sequence.next_number
@@ -205,7 +230,9 @@ def review_forward_ticket_cutoff(series, *, minimum, cutoff, sequence=None, lock
 
 
 @transaction.atomic
-def apply_forward_ticket_cutoff(series, *, minimum, cutoff, expected_digest, actor):
+def apply_forward_ticket_cutoff(
+    series, *, minimum, cutoff, expected_digest, actor, retained_numbers=None
+):
     require_setup_administration(series.workspace_id, actor)
     Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
     if not current_state_lending_enabled(series.license.workspace):
@@ -218,7 +245,12 @@ def apply_forward_ticket_cutoff(series, *, minimum, cutoff, expected_digest, act
     series.refresh_from_db(fields=("is_active",))
     try:
         review = review_forward_ticket_cutoff(
-            series, minimum=minimum, cutoff=cutoff, sequence=sequence, lock=True
+            series,
+            minimum=minimum,
+            cutoff=cutoff,
+            retained_numbers=retained_numbers,
+            sequence=sequence,
+            lock=True,
         )
     except OperationalError as exc:
         driver_error = exc.__cause__
@@ -263,6 +295,7 @@ def apply_forward_ticket_cutoff(series, *, minimum, cutoff, expected_digest, act
             "cutoff": cutoff.isoformat(),
             "review_digest": expected_digest,
             "preserved_tickets": review["issued_tickets"],
+            "reviewed_retained_numbers": review["reviewed_retained_numbers"],
         },
         success=True,
     )
