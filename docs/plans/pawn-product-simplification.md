@@ -932,9 +932,9 @@ rehearsal at checkpoint `20261202T024501Z`. A restricted reader verified
 13,083 restored media references. Every cold-restored file matched the
 archive, and all 987 saved document hashes matched. See the
 [recovery result](../STATUS.md#jcl-paired-recovery-rehearsal-2-december-2026).
-Owner review of sample prints, calculations and counter journeys, qualified
-statutory review and comparison of seven retained registers with their paper
-books remain open.
+On 2 December the owner confirmed satisfactory paper-book comparison,
+physical print results and qualified statutory review. See the
+[owner confirmation](#review-record) for the evidence scope.
 
 The local receipt for post-switch recovery point `20261128T121915Z`
 lists the encrypted database and runtime archives. The inspected local
@@ -1099,6 +1099,12 @@ database and private-media restore is recorded under
 [paired recovery](#migration-and-paired-recovery).
 
 #### Review record
+
+On 2 December 2026 the owner reported satisfactory results for paper-book
+comparison, physical printing and qualified statutory review. This is the
+owner's summary confirmation. Individual register findings, printer settings
+and qualified reviewer details were not supplied. The observed counter
+workflow and calculation checks are separate entries below.
 
 Record each result as accepted or needs changes. Include the workspace or
 fixture, reviewer, date and the evidence or issue. Keep customer details in
