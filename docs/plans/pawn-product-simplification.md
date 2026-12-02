@@ -540,10 +540,16 @@ On 1 December, the local rehearsal container was checked for a copy suitable
 for refreshing this inventory. The matching-schema paired restore contained
 12 loans and the rollback upgrade contained four. Those databases are
 fictional recovery fixtures. The 29 November counts above remain the latest
-verified register-level evidence. On the next approved isolated restore, run
-`check_pawn_series_chronology --workspace-id ID --by-series` for each pilot
-Workspace, then use the operator's register review to reconcile individual
-exceptions against the paper records.
+verified register-level evidence as of 1 December.
+
+On 2 December, the JCL paired checkpoint supplied an isolated production
+database for all three Workspace inventories. The merged numbering selector
+checked 38,368 issued tickets under the restricted runtime role. JCL
+LINODE-11 still had no exceptions across 872 issued tickets. The seven
+flagged registers remained the same. JSK LINODE-2 now had two tickets
+outside the configured format, up from one. The date-order counts remained
+the same. Compare each exception with the paper records before making any
+numbering or date changes.
 
 In a current-state Workspace, **Configure series → Check this register**
 now runs a read-only review for a register that still uses its counter.
