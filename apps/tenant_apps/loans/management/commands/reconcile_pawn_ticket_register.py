@@ -14,6 +14,7 @@ from apps.tenant_apps.loans.management.workspace import command_workspace
 from apps.tenant_apps.loans.models import LoanSeries
 from apps.tenant_apps.loans.services.chronological_issuance import (
     apply_chronological_backfill,
+    apply_forward_ticket_cutoff,
     review_chronological_backfill,
     review_forward_ticket_cutoff,
 )
@@ -40,8 +41,6 @@ class Command(BaseCommand):
             raise CommandError("Run on PostgreSQL outside an existing transaction.")
         applying = options["apply"]
         cutoff = options["forward_cutoff"]
-        if applying and cutoff is not None:
-            raise CommandError("The forward cutoff is available for review only.")
         digest, actor_id = options["expected_digest"], options["actor_id"]
         if applying and (
             not actor_id or not re.fullmatch(r"[0-9a-f]{64}", digest or "")
@@ -83,12 +82,17 @@ class Command(BaseCommand):
                             raise CommandError(
                                 "Choose an active actor with setup authority."
                             )
-                        result = apply_chronological_backfill(
-                            series,
+                        arguments = dict(
                             minimum=options["minimum"],
                             expected_digest=digest,
                             actor=actor,
                         )
+                        if cutoff is not None:
+                            result = apply_forward_ticket_cutoff(
+                                series, cutoff=cutoff, **arguments
+                            )
+                        else:
+                            result = apply_chronological_backfill(series, **arguments)
                     elif cutoff is not None:
                         result = review_forward_ticket_cutoff(
                             series, minimum=options["minimum"], cutoff=cutoff

@@ -567,7 +567,11 @@ class NumberingConcurrencyTests(TransactionTestCase):
             sequence.refresh_from_db()
             self.assertEqual(sequence.next_number, 3)
 
-    def test_forward_cutoff_previews_retained_tickets_without_reassigning_them(self):
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_forward_cutoff_preserves_retained_tickets_and_issues_next_number(self):
         import json
         from io import StringIO
 
@@ -600,15 +604,39 @@ class NumberingConcurrencyTests(TransactionTestCase):
         self.assertTrue(review["ready"])
         self.assertEqual(review["highest_reserved"], sequence.next_number - 1)
         self.assertEqual(review["issued_tickets"], 1)
-        with self.assertRaisesMessage(CommandError, "available for review only"):
-            call_command(
-                "reconcile_pawn_ticket_register", *scope, "--minimum", "1", "--apply"
-            )
+        apply_args = (
+            *scope,
+            "--minimum",
+            str(sequence.next_number),
+            "--apply",
+            "--actor-id",
+            str(self.owner.pk),
+            "--expected-digest",
+        )
+        with self.assertRaisesMessage(CommandError, "review does not match"):
+            call_command("reconcile_pawn_ticket_register", *apply_args, "0" * 64)
         with workspace_context(self.tenant.pk):
             sequence.refresh_from_db()
-            loan.refresh_from_db()
             self.assertFalse(sequence.chronological)
+        call_command(
+            "reconcile_pawn_ticket_register",
+            *apply_args,
+            review["digest"],
+            stdout=StringIO(),
+        )
+        with workspace_context(self.tenant.pk):
+            sequence.refresh_from_db()
+            self.assertTrue(sequence.chronological)
+            self.assertEqual(sequence.chronological_cutoff, timezone.localdate())
+            original_reference, original_date = loan.loan_number, loan.loan_date
+            loan.refresh_from_db()
+            self.assertEqual(
+                (loan.loan_number, loan.loan_date), (original_reference, original_date)
+            )
             self.assertIsNone(loan.sequence_number)
+            next_issue, _ = self.current_issue_calls()
+            next_loan, _ = next_issue()
+            self.assertEqual(next_loan.sequence_number, sequence.minimum_number)
 
     def test_exhausted_current_state_issue_leaves_no_partial_loan(self):
         from apps.tenant_apps.loans.services.number_allocation import (
