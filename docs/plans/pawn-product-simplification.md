@@ -91,7 +91,7 @@ recovery evidence.
 | Ordinary lending, servicing and corrections | Current-state HTTP regressions cover issuance, payment, bulk closing, renewal, cancellation and reversals. The switch-disabled tests verify record-selected servicing. | Review remaining legacy writers and establish which Workspace defaults can enter current setup without a rollout switch. |
 | Numbers, settings and financial terms | Chronology tests cover issue, earlier date correction and renewal. Converted scopes resolve current settings without dated-policy queries, and prior agreements retain their terms. | Reconcile the seven flagged paper registers and verify effective settings across real unconverted scopes. |
 | Reports, monitoring and documents | Current balances feed borrower statements. Daily activity, cash reports, saved risk and live rate impact have local regressions. Desktop and mobile Chromium counter journeys and synthetic monthly report measurements passed on the candidate. | Complete owner print and qualified statutory review, and verify performance with representative operating workloads. |
-| Data exchange and recovery | The workbook suite covers import, export and occupied-Workspace refusal. The local pair verifier covers mismatched dumps, missing references and changed bytes. | Restore a matched production-shaped database and private-media set and verify the restored document references. |
+| Data exchange and recovery | Workbook tests cover import, export and occupied-Workspace refusal. The JCL pilot verified 13,083 restored private-media files against a matched production database checkpoint. | Retain the protected checkpoint receipt for review. |
 | Repository and migration footprint | The tracked inventory compares equivalent paths. Ruff, Black, documentation and migration checks have passed on local candidate revisions. | Finish dependency-led legacy retirement and consolidate the active documentation after the supported compatibility paths are settled. |
 | Integration | Focused and combined PostgreSQL runs passed on identified local revisions. | Review the candidate diff, then verify the selected hosted jobs on the exact revision before integration. |
 
@@ -935,7 +935,8 @@ lists the encrypted database and runtime archives. The inspected local
 artifact folder holds those two archives and the recovery receipts.
 A matching private-media archive was unavailable in that folder. Use a
 verified checkpoint that pairs the database with the corresponding
-private media for the production-shaped rehearsal.
+private media for a production-shaped rehearsal. The later JCL checkpoint
+above supplies the matched pair used for that pilot.
 
 The restricted read-only inventory on the retained Loans `0133` clone
 covered all 19 registered file fields and validated the source keys as
@@ -1102,7 +1103,7 @@ the workspace or private review record.
 | Counter prints and calculations | Record one result per printer and stock used for JCL and JSK, plus Lakshmi if it uses a different setup. Check a loan ticket, payment receipt and Form H at the usual scale. Compare the amount on each document with the settled balance and the daybook. Record any clipping, unclear fields or mismatched amounts. |
 | Paper registers | Record findings for the seven flagged registers in [Milestone E](#milestone-e-progress). For the first pilot register, compare the latest paper ticket and proposed next number before changing the numbering mode. |
 | Statutory procedures | Record the qualified reviewer's source, effective date and finding for each open row in the [traceability guide](../domain/pawn-mvp-statutory-traceability.md). Record the operating procedure and responsible person for each licensed location. |
-| Paired recovery | Record the matched capture identifiers, archive digests and isolated restore result. The [paired recovery evidence](#migration-and-paired-recovery) identifies the remaining production-shaped database and private-media check. |
+| Paired recovery | The JCL pilot passed. The [paired recovery evidence](#migration-and-paired-recovery) identifies the checkpoint and results. Archive digests are retained in the protected receipt. |
 
 ### Trial, billing and account access verification
 
@@ -1278,5 +1279,5 @@ keeps post-release scores open for the owner review.
 | Lending terms and settings | 8/10 | The setup shows where effective values come from. Targeted checks verified clearing an individual override and retaining earlier terms. | Confirm the shown defaults and accepted calculations against the operating rules and sample prints. |
 | Pawn lending functionality | 8/10 | Integrated and targeted checks covered normal servicing, historical entry, repayment, custody, correction and auction evidence. | Review exceptional claimant, auction and filing handoffs with the relevant operators. |
 | Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |
-| Data portability and recovery | 8/10 | Workbook exchange and fictional paired recovery passed. The production database backup passed isolated forward migration and rollback with seven matching fingerprints. Owner-key recovery verified the exact deployed runtime, and the post-switch backup finished with health `OK`. | Restore a matched production-shaped database and private-media pair and verify the referenced documents against their saved bytes. |
+| Data portability and recovery | 8/10 | Workbook exchange and fictional paired recovery passed. The production database backup passed isolated forward migration and rollback with seven matching fingerprints. The matched JCL pilot verified 13,083 restored files and 987 saved document hashes. | The production media rehearsal covered the JCL pilot scope. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |
