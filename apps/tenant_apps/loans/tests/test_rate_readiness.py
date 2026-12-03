@@ -149,10 +149,10 @@ class RateReadinessTests(WorkspaceTestCase):
         with (
             patch("apps.tenant_apps.loans.selectors.setup.preview_number"),
             patch(
-                "apps.tenant_apps.loans.selectors.setup.resolve_pawn_metal_interest_rate_policy"
+                "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_metal_interest_rate_policy"
             ),
             patch(
-                "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
+                "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy",
                 return_value=SimpleNamespace(
                     **vars(
                         WorkspacePolicyDefaults(
@@ -192,10 +192,10 @@ class RateReadinessTests(WorkspaceTestCase):
         with (
             patch("apps.tenant_apps.loans.selectors.setup.preview_number"),
             patch(
-                "apps.tenant_apps.loans.selectors.setup.resolve_pawn_metal_interest_rate_policy"
+                "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_metal_interest_rate_policy"
             ),
             patch(
-                "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
+                "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy",
                 return_value=SimpleNamespace(
                     **vars(
                         WorkspacePolicyDefaults(

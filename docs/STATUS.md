@@ -31,6 +31,9 @@ resolution. Save-time economics uses the same date selection, and a
 register review expires when inherited terms change. The roadmap records
 the production census, local transition and payoff rehearsals, and the
 remaining production validation.
+The dated setup checklist now uses the same entry resolver as rate readiness
+for calculation rules and per-metal rates. Thirty-six local PostgreSQL setup
+and readiness checks passed.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
