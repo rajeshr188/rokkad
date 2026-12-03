@@ -3041,6 +3041,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ageing_options = dict(
                 section="interest_ageing", as_of_date=next_month, query=loan.loan_number
             )
+            earlier = get_owner_report(**(ageing_options | {"as_of_date": self.today}))[
+                "rows"
+            ][0]["cells"]
+            self.assertEqual(earlier[2:5], (None, None, None))
+            self.assertEqual(earlier[9], "Unavailable before balance date")
             aged = get_owner_report(**ageing_options)["rows"][0]["cells"]
             self.assertEqual(aged[2:5], (400, 15, 415))
             self.assertIsNone(aged[6])
