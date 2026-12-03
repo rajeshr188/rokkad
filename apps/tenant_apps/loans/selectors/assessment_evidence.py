@@ -72,7 +72,7 @@ def snapshot_financial_usable(snapshot):
         financial.get(key) for key in ("recorded_total_due", "projected_interest")
     ]
     return (
-        financial.get("calculation_status") in (None, "SUPPORTED")
+        financial.get("calculation_status", "SUPPORTED") == "SUPPORTED"
         and financial.get("integrity_findings") == []
         and all(re.fullmatch(AMOUNT_PATTERN, str(value)) for value in amounts)
         and snapshot.exposure

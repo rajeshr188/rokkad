@@ -68,6 +68,12 @@ calculation rules or metal rates as well as configured values. The resolver
 still checks dated rules at unconverted scopes once. Forty-one focused
 PostgreSQL checks and all 57 current-state origination tests passed locally.
 
+Current loan detail, Loan Health and the dashboard now agree on whether
+saved financial and coverage values are usable. The detail preserves the
+last assessment time and displays unavailable values when saved evidence
+fails the checks. Twenty-three monitoring tests and four current-state
+workflow tests passed on local PostgreSQL.
+
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
 fallback for unconverted registers. Unnumbered historical drafts,

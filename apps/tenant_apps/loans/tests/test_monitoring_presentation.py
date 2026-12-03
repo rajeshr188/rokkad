@@ -203,6 +203,37 @@ class MonitoringPresentationTests(WorkspaceTestCase):
                 self.assertEqual(quality["calculation"]["status"], "UNAVAILABLE")
                 self.assertEqual(quality["risk"]["label"], "Risk unavailable")
 
+    def test_saved_calculation_status_matches_detail_and_aggregates(self):
+        self.amend(valuation_basis="CALCULATED_METAL_VALUE")
+        snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        financial = snapshot.source_provenance["financial"]
+
+        for status, expected, usable_count in (
+            ("SUPPORTED", "SUPPORTED", 1),
+            (None, "UNAVAILABLE", 0),
+        ):
+            with self.subTest(status=status):
+                financial["calculation_status"] = status
+                snapshot.save(update_fields=["source_provenance"])
+                self.loan.refresh_from_db()
+                quality = loan_evidence_quality(self.loan, as_of_date=self.today)
+                self.assertEqual(quality["calculation"]["status"], expected)
+                self.assertEqual(
+                    get_risk_portfolio_summary().financial_count, usable_count
+                )
+                dashboard = get_dashboard_health_summary(workspace=self.tenant)
+                self.assertEqual(dashboard["financial_count"], usable_count)
+
+        financial.pop("calculation_status")
+        snapshot.save(update_fields=["source_provenance"])
+        self.loan.refresh_from_db()
+        quality = loan_evidence_quality(self.loan, as_of_date=self.today)
+        self.assertEqual(quality["calculation"]["status"], "SUPPORTED")
+        self.assertEqual(get_risk_portfolio_summary().financial_count, 1)
+        self.assertEqual(
+            get_dashboard_health_summary(workspace=self.tenant)["financial_count"], 1
+        )
+
     def test_unknown_reference_limit_keeps_coverage_and_missing_book_proof_stays_unknown(
         self,
     ):

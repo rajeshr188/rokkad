@@ -36,6 +36,12 @@ advisory cause separates measured conditions from missing evidence without chang
 severity. Recording practice comes from ordinary capture assumptions or existing
 reviewed choices, independently of origination label. Dashboard and Loan health
 share [aggregate usability checks](../../apps/tenant_apps/loans/selectors/assessment_evidence.py).
+Current loan detail uses the per-loan checks from that same module before
+showing saved risk and coverage. A saved assessment can be fresh while its
+financial evidence is unavailable. An explicit null calculation status
+makes the saved evidence unavailable in both reads. Earlier snapshots
+that omit the status can still qualify through their reconciled amounts
+and integrity evidence.
 Missing recording basis is unknown; partial totals disclose their exclusions.
 See the [decision](../adr/2026-10-16-consistent-monitoring-disclosures.md).
 

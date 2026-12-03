@@ -6217,6 +6217,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             as_of_date=self.today,
             days_past_due=3,
             collateral_value=1000,
+            exposure=500,
             ltv_ratio=Decimal("0.5"),
             assessment_fingerprint="preview-fixture",
             source_provenance={"calculation_contract": SNAPSHOT_CONTRACT},
@@ -6228,10 +6229,30 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "monitoring_policy_id": inputs.policy.pk,
             "method": inputs.method.value,
         }
+        snapshot.source_provenance["financial"] = {
+            "recorded_total_due": "500",
+            "projected_interest": "0",
+            "integrity_findings": [],
+            "calculation_status": "SUPPORTED",
+        }
+        snapshot.source_provenance["coverage"] = {
+            "exposure": "500",
+            "shortfall": "0",
+            "blockers": [],
+            "status": "WITHIN_LIMIT",
+        }
         snapshot.save(update_fields=["source_provenance"])
         monitored = client.get(detail_url)
         self.assertContains(monitored, "Days overdue")
         self.assertContains(monitored, "50")
+        self.assertTrue(monitored.context["risk_coverage_usable"])
+        snapshot.source_provenance["financial"]["calculation_status"] = None
+        snapshot.save(update_fields=["source_provenance"])
+        unsupported = client.get(detail_url)
+        self.assertTrue(unsupported.context["risk_is_current"])
+        self.assertFalse(unsupported.context["risk_financial_usable"])
+        self.assertFalse(unsupported.context["risk_coverage_usable"])
+        self.assertContains(unsupported, "lacks usable financial evidence")
         LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(status="STALE")
         stale = client.get(detail_url)
         self.assertContains(stale, "No current assessment")
