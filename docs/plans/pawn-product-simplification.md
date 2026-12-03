@@ -379,6 +379,19 @@ readiness and surplus recording already exist. Confirm exact coverage
 against the [workflow map](../domain/pawn-mvp-workflows.md) and
 [statutory traceability](../domain/pawn-mvp-statutory-traceability.md).
 
+### Lending defaults conversion check
+
+Run `python manage.py check_pawn_lending_defaults --workspace-id <id>` on
+an isolated PostgreSQL restore before and after using the existing Lending
+rules editor to copy dated defaults. The command uses a read-only snapshot
+and reports the Workspace, active licences and their active registers.
+Compare `local_values`, `effective_values` and `sources` for every scope on
+the same local date. A copied scope should gain `has_current_record` while
+the three comparison fields stay equal. Review future policy schedules and
+expiry dates separately before copying a scope, since the snapshot records
+today's terms. Fees, product bindings and historical agreements require
+their own checks.
+
 ### Numbering dependencies to retire after register conversion
 
 | Caller | Dependency and retirement condition |
