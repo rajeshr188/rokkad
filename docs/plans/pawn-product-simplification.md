@@ -462,6 +462,11 @@ cash totals unavailable. The renewal case separates ₹490 carried principal
 from ₹75 net cash. The tests include the working report, generated PDF,
 saved reprint hash and physical page mapping.
 
+For each report batch, Form E shares one collateral prefetch between current
+entries and historical transcription corrections. The accepted-balance rule
+selects current entries, and a reviewed correction still projects the amended
+particulars with its audit warning while retaining the original evidence.
+
 The loan cash daybook now shows **Period reconciliation** for the selected
 licence and date range. It reuses the source rows and carries confirmed
 advance principal, known principal and interest receipts, and renewal cash

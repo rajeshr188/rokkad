@@ -159,7 +159,6 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         None,
     )
     approval_id = None
-    current_balance = getattr(loan, "current_balance", None)
     current_origin = False
     closed_position = None
     if snapshot:
@@ -274,11 +273,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         warnings.append(
             "Imported opening: complete earlier payments and dated original valuation are not established. Reconcile the legacy pledge book."
         )
-    elif (
-        not origins
-        and current_balance
-        and current_balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
-    ):
+    elif not origins and PawnLoanCurrentBalance.accepted_for(loan) is not None:
         current_origin = True
         source = {"monthly_interest_rate": loan.monthly_interest_rate}
         origin = next(iter(loan.register_current_origins), None)
@@ -294,7 +289,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
                 "monthly_interest_rate": item.monthly_interest_rate,
                 "latest_appraised_value": appraisals.get(str(item.pk)),
             }
-            for item in loan.register_current_items
+            for item in loan.register_collateral_items
         ]
         principal = loan.principal_amount
         loan_day, number = loan.loan_date, loan.loan_number
@@ -565,7 +560,11 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             sold = display_date(sale_date)
             closures.append(f"{sold} Auction sale; {auction.auction_number}")
             recipients.append(f"{sold} {auction.buyer_name}; address {UNKNOWN}")
-    successor = getattr(loan, "renewal_as_source", None) if current_balance else None
+    successor = (
+        getattr(loan, "renewal_as_source", None)
+        if getattr(loan, "current_balance", None)
+        else None
+    )
     if successor and successor.is_current_state and successor.renewal_date <= cutoff:
         closures.append(
             f"{display_date(successor.renewal_date)} Renewal {successor.renewal_number}; collateral retained in successor pledge"
@@ -862,20 +861,26 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
             ),
         )
     )
-    current = [
-        loan
-        for loan in loans
-        if getattr(loan, "current_balance", None)
-        and loan.current_balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
-    ]
-    if current:
+    current = []
+    with_collateral = []
+    for loan in loans:
+        is_current = PawnLoanCurrentBalance.accepted_for(loan) is not None
+        if is_current:
+            current.append(loan)
+        if is_current or loan.register_corrections:
+            with_collateral.append(loan)
+    if with_collateral:
         prefetch_related_objects(
-            current,
+            with_collateral,
             Prefetch(
                 "collateral_items",
                 queryset=PawnCollateralItem.objects.order_by("pk"),
-                to_attr="register_current_items",
+                to_attr="register_collateral_items",
             ),
+        )
+    if current:
+        prefetch_related_objects(
+            current,
             Prefetch(
                 "change_log",
                 queryset=LoanChangeLog.objects.filter(
@@ -891,16 +896,6 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
                 )
                 .order_by("pk"),
                 to_attr="register_current_origins",
-            ),
-        )
-    corrected = [loan for loan in loans if loan.register_corrections]
-    if corrected:
-        prefetch_related_objects(
-            corrected,
-            Prefetch(
-                "collateral_items",
-                queryset=PawnCollateralItem.objects.order_by("pk"),
-                to_attr="register_correction_items",
             ),
         )
     tickets = {}
