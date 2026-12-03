@@ -183,6 +183,11 @@ urlpatterns = [
     ),
     path("statutory/pledge-book/", pledge_book.preview, name="pledge_book_preview"),
     path(
+        "statutory/pledge-book/download/",
+        pledge_book.snapshot_download,
+        name="pledge_book_snapshot_download",
+    ),
+    path(
         "statutory/pledge-book/prepare/",
         pledge_book.prepare,
         name="pledge_book_prepare",

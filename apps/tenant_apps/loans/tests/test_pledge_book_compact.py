@@ -282,7 +282,7 @@ class CompactPledgeBookTests(fixtures.PledgeBookTests):
         self.client = self.make_workspace_client()
         self.client.force_login(self.actor)
         url = reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug])
-        page = self.client.get(url)
+        page = self.client.get(url, {"form_e": "1"})
         self.assertContains(page, "Download PDF")
         self.assertContains(page, 'value="compact_a4" selected')
         self.assertContains(page, "Permanent physical books")

@@ -1,0 +1,15 @@
+{% extends "base_tenant.html" %}
+{% block title %}Pledge book{% endblock %}
+{% block workspace_content %}
+<h1 class="h3 mt-3">Pledge book</h1>
+<p>Download all issued loans in this Workspace, grouped by register, with their current status.</p>
+{% if can_export %}
+<div class="d-flex flex-wrap gap-2 mb-4">
+  <a class="btn btn-primary" href="{% url 'workspace_loans:pledge_book_snapshot_download' request.workspace.slug %}">Download PDF</a>
+  <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pledge_book_snapshot_download' request.workspace.slug %}?format=xlsx">Download Excel</a>
+</div>
+{% else %}
+<p>You need export permission to download the pledge book.</p>
+{% endif %}
+<a href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}?form_e=1">Statutory Form E and saved books</a>
+{% endblock %}

@@ -315,6 +315,12 @@ use their dedicated importer; old layout-only ZIPs keep the advanced importer.
 
 ## 8. Daily documents and the wider printing system
 
+Open **Loans → Pledge book** to download a current Workspace-wide PDF or Excel
+workbook. Both formats list active and closed issued loans, grouped by licence
+and register. Print the PDF from your PDF viewer. Use **Statutory Form E and
+saved books** on the same page to review Form E particulars or access saved
+physical-book batches.
+
 | Document/workflow | Source/action | Custom ticket setup applies? |
 | --- | --- | --- |
 | Native loan ticket | Eligible approved agreement → Print loan ticket | Yes; first official issue retains its exact PDF |
