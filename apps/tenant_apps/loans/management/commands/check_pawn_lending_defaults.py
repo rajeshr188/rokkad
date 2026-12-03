@@ -5,10 +5,17 @@ import json
 from django.core.management.base import BaseCommand, CommandError
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.management.workspace import command_workspace
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, PawnLendingSettings
+from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanSeries,
+    PawnLendingSettings,
+    PawnLoanEconomicPolicy,
+    PawnMetalInterestRatePolicy,
+)
 from apps.tenant_apps.loans.services.current_lending_settings import (
     resolve_current_lending_defaults,
 )
@@ -47,6 +54,29 @@ def lending_defaults_inventory(workspace_id):
     return rows
 
 
+def scheduled_dated_changes(workspace_id, day, scopes):
+    active_scopes = {(row["license_id"], row["series_id"]) for row in scopes}
+    changes = []
+    for kind, model in (
+        ("calculation_policy", PawnLoanEconomicPolicy),
+        ("metal_rate", PawnMetalInterestRatePolicy),
+    ):
+        rows = (
+            model.objects.filter(workspace_id=workspace_id, is_active=True)
+            .filter(Q(effective_from__gt=day) | Q(effective_until__gte=day))
+            .order_by("effective_from", "pk")
+            .values(
+                "id", "license_id", "series_id", "effective_from", "effective_until"
+            )
+        )
+        changes.extend(
+            {"kind": kind, **row}
+            for row in rows
+            if (row["license_id"], row["series_id"]) in active_scopes
+        )
+    return changes
+
+
 class Command(BaseCommand):
     help = "Report local and effective current lending defaults for one Workspace."
 
@@ -65,10 +95,14 @@ class Command(BaseCommand):
                 options["workspace_id"], read_only=True
             ) as workspace:
                 day = timezone.localdate()
+                scopes = lending_defaults_inventory(workspace.pk)
                 report = {
                     "workspace_id": workspace.pk,
                     "as_of": day,
-                    "scopes": lending_defaults_inventory(workspace.pk),
+                    "scopes": scopes,
+                    "scheduled_dated_changes": scheduled_dated_changes(
+                        workspace.pk, day, scopes
+                    ),
                 }
                 if timezone.localdate() != day:
                     raise CommandError("The local date changed. Run the check again.")
