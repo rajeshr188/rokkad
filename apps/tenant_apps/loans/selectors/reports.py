@@ -275,6 +275,7 @@ def _report_loans(workspace_id, *, include_rollups=True):
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
         .select_related(
+            "workspace",
             "borrower",
             "license",
             "series",
