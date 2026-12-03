@@ -7,6 +7,27 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Isolated Nanode release rehearsal (2 December 2026)
+
+The Nanode loaded and verified the merged `b92da111` archive. Migration
+`0134` applied in 11.6 seconds on the isolated database. All 48,137 loan
+rows and the existing sequence settings were preserved. No register was
+activated. The exact image returned HTTP 200 after collecting static assets.
+
+A compressed backup of that rehearsal database took 70 seconds and used
+403,645,491 bytes. Restoring a second database on the same isolated host took
+141.1 seconds. The restore matched the loan count, 169 forced-RLS tables and
+zero activated registers. With the dump and both databases present, 12.2 GiB
+remained free. During the restore, 12 public-page requests through the existing
+rehearsal proxy had a 0.271 second median and a 1.675 second maximum while the
+existing workers were running. This measures public-page response during the
+restore. Authenticated counter load and exact-candidate worker performance
+still need verification.
+
+The Nanode read from both R2 buckets. One saved PDF per Workspace matched the
+hash recorded at issuance. Production traffic remained on the old server.
+The production backup health and cutover recovery checks are still open.
+
 ## Forward-only pawn numbering preview (2 December 2026)
 
 Published business setup package formats retain their existing schemas.

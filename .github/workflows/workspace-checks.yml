@@ -316,9 +316,10 @@ jobs:
       - name: Loans regressions
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'loans' }}
         run: python scripts/ci_loan_tests.py --shard ${{ matrix.shard }} --shards 3
-      - name: Build application image (never publish)
+      - name: Build application image from committed source
         if: matrix.suite == 'foundation'
-        run: docker build -t rokkad-ci .
+        shell: bash
+        run: git archive HEAD | docker build --build-arg "ROKKAD_REVISION=$GITHUB_SHA" -t rokkad-ci -
       - name: Verify image runtime and static assets with no owner credentials
         if: matrix.suite == 'foundation'
         run: |
@@ -332,6 +333,23 @@ jobs:
             -e CLOUDFLARE_R2_BUCKET -e CLOUDFLARE_R2_ACCESS_KEY \
             -e CLOUDFLARE_R2_SECRET_KEY -e CLOUDFLARE_R2_BUCKET_ENDPOINT \
             rokkad-ci python scripts/start_web.py python manage.py collectstatic --noinput
+      - name: Save the tested release image
+        if: matrix.suite == 'foundation' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/release"
+          docker save rokkad-ci | gzip -1 > "$RUNNER_TEMP/release/image.tar.gz"
+          cd "$RUNNER_TEMP/release"
+          sha256sum image.tar.gz > image.sha256
+          docker image inspect --format '{{.Id}}' rokkad-ci > image.id
+      - uses: actions/upload-artifact@v4
+        if: matrix.suite == 'foundation' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        with:
+          name: tested-release-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/release/
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
   result:
     name: CI result
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
