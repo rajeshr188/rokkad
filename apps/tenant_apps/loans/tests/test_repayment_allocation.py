@@ -41,12 +41,15 @@ class PawnRepaymentAllocationTests(TestCase):
         queryset.select_for_update.return_value = queryset
         queryset.get.side_effect = [PawnLoan.DoesNotExist, PawnLoan.DoesNotExist]
 
-        with patch(
-            "apps.tenant_apps.loans.services.pawn_repayment.current_tenant_workspace_id",
-            side_effect=[101, 202],
-        ), patch(
-            "apps.tenant_apps.loans.services.pawn_repayment.PawnLoan.objects",
-            queryset,
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.action_access.current_tenant_workspace_id",
+                side_effect=[101, 202],
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.pawn_repayment.PawnLoan.objects",
+                queryset,
+            ),
         ):
             for request_key in ("workspace-101", "workspace-202"):
                 with self.assertRaises(PawnRepaymentError):

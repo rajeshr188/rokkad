@@ -1,10 +1,21 @@
-"""Actor authorization for loan commands, independent of HTTP requests."""
+"""Workspace scope and actor authorization for loan commands."""
 
 from django.core.exceptions import PermissionDenied
 
 from apps.orgs.access import resolve_workspace_access
 from apps.orgs.models import Company
-from apps.tenant_apps.loans.models import current_tenant_workspace_id
+from apps.tenant_apps.loans.models import PawnLoan, current_tenant_workspace_id
+
+
+def get_scoped_pawn_loan(queryset, loan_id, *, error, missing_workspace):
+    """Apply the active Workspace to the caller's read or locking query."""
+    workspace_id = current_tenant_workspace_id()
+    if workspace_id is None:
+        raise error(missing_workspace)
+    try:
+        return queryset.get(pk=loan_id, workspace_id=workspace_id)
+    except PawnLoan.DoesNotExist as exc:
+        raise error("PawnLoan was not found in the active workspace.") from exc
 
 
 def require_loan_action(loan, actor, *actions):
@@ -18,6 +29,7 @@ def require_workspace_action(workspace, actor, *actions):
         access.require(action)
     if any(action not in {"data.view", "data.export"} for action in actions):
         from apps.subscriptions.access_policy import require_business_write
+
         require_business_write(workspace)
 
 
@@ -30,4 +42,5 @@ def require_setup_administration(workspace_id, actor):
         "workspace.settings.manage"
     )
     from apps.subscriptions.access_policy import require_business_write
+
     require_business_write(workspace)

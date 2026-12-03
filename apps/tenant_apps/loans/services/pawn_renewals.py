@@ -14,7 +14,10 @@ from django.db import transaction
 from apps.orgs.models import Company
 from django.utils import timezone
 
-from apps.tenant_apps.loans.services.action_access import require_loan_action
+from apps.tenant_apps.loans.services.action_access import (
+    require_loan_action,
+    get_scoped_pawn_loan,
+)
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     PawnLoanEventKind,
@@ -1504,37 +1507,25 @@ def _renewal_plan_fingerprint(**values):
 
 
 def _locked_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnRenewalError("PawnLoan renewal requires an active tenant schema.")
-    try:
-        return (
-            PawnLoan.objects.select_for_update(of=("self",))
-            .select_related("workspace", "borrower", "policy_snapshot")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnRenewalError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_for_update(of=("self",)).select_related(
+            "workspace", "borrower", "policy_snapshot"
+        ),
+        loan_id,
+        error=PawnRenewalError,
+        missing_workspace="PawnLoan renewal requires an active tenant schema.",
+    )
 
 
 def _tenant_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnRenewalError("PawnLoan renewal requires an active tenant schema.")
-    try:
-        return (
-            PawnLoan.objects.select_related(
-                "workspace", "license", "series", "borrower", "policy_snapshot"
-            )
-            .prefetch_related("collateral_items")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnRenewalError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_related(
+            "workspace", "license", "series", "borrower", "policy_snapshot"
+        ).prefetch_related("collateral_items"),
+        loan_id,
+        error=PawnRenewalError,
+        missing_workspace="PawnLoan renewal requires an active tenant schema.",
+    )
 
 
 def _locked_renewal(renewal_id):

@@ -40,6 +40,7 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
+from apps.tenant_apps.loans.services.action_access import get_scoped_pawn_loan
 from apps.tenant_apps.loans.services.event_recording import record_loan_event
 from apps.tenant_apps.loans.services.pawn_disbursal import (
     assert_pawn_loan_financial_actions_allowed,
@@ -1104,19 +1105,14 @@ def _record_auction_accrual(loan, *, preview, actor):
 
 
 def _locked_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnAuctionError("PawnLoan auction requires an active tenant schema.")
-    try:
-        return (
-            PawnLoan.objects.select_for_update(of=("self",))
-            .select_related("workspace", "borrower", "policy_snapshot")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnAuctionError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_for_update(of=("self",)).select_related(
+            "workspace", "borrower", "policy_snapshot"
+        ),
+        loan_id,
+        error=PawnAuctionError,
+        missing_workspace="PawnLoan auction requires an active tenant schema.",
+    )
 
 
 def _locked_auction(auction_id):

@@ -6,7 +6,10 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from apps.tenant_apps.loans.services.action_access import require_loan_action
+from apps.tenant_apps.loans.services.action_access import (
+    require_loan_action,
+    get_scoped_pawn_loan,
+)
 from apps.tenant_apps.loans.domain import (
     PawnLoanEventKind,
     PawnLoanState,
@@ -21,7 +24,6 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanEvent,
     PawnLoanRepaymentAllocationLine,
-    current_tenant_workspace_id,
 )
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.loans.services.event_recording import (
@@ -615,31 +617,21 @@ def allocate_repayment(
 
 
 def _locked_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnRepaymentError("PawnLoan repayment requires an active tenant schema.")
-    try:
-        return PawnLoan.objects.select_for_update().get(
-            pk=loan_id, workspace_id=workspace_id
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnRepaymentError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_for_update(),
+        loan_id,
+        error=PawnRepaymentError,
+        missing_workspace="PawnLoan repayment requires an active tenant schema.",
+    )
 
 
 def _tenant_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnRepaymentError("PawnLoan repayment requires an active tenant schema.")
-    try:
-        return PawnLoan.objects.select_related("borrower", "policy_snapshot").get(
-            pk=loan_id, workspace_id=workspace_id
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnRepaymentError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_related("borrower", "policy_snapshot"),
+        loan_id,
+        error=PawnRepaymentError,
+        missing_workspace="PawnLoan repayment requires an active tenant schema.",
+    )
 
 
 def _existing_result(loan, request_key, amount):

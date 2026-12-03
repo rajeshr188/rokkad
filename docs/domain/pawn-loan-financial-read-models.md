@@ -10,6 +10,10 @@ related:
 
 # PawnLoan Financial Read Models
 
+Retained interest, repayment, release, renewal and auction services use one
+Workspace-scoped loan lookup. Each caller supplies the query and lock scope it
+needs. Actor authorization remains a separate service check.
+
 Current-state payments, closures, renewals, cancellations and corrections
 advance the accepted balance revision and refresh its actor and fingerprint
 through the balance model. The fingerprint covers the accepted amounts,
