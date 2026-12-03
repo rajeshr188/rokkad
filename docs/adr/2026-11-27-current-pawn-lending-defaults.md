@@ -37,6 +37,10 @@ their prospective quotes. For today's entry, the resolver checks the retained
 configuration at unconverted scopes in the same lookup. A missing calculation
 rule or metal rate stops the quote or issue with a setup error. Earlier loan
 dates still use the dated policy path.
+The dated calculation rule and metal-rate readers share the same register,
+licence and Workspace precedence. Each selects the applicable row in a single
+policy query after scope validation, retaining the effective-date and
+recorded-before filters used to reproduce earlier agreements.
 The write validates the effective configuration,
 serializes changes, rejects a stale edit and records before and after values.
 Current settings validate in the shared calculation policy directly. Imported

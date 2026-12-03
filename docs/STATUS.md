@@ -30,6 +30,12 @@ Current defaults and earlier-agreement confirmation now share field
 definitions with dated setup without depending on the dated form class.
 The 14 field definitions and their order matched before and after the
 move. All 40 local lending form and agreement tests passed.
+Dated calculation rules and metal rates now share one scoped policy
+lookup. Each reader uses one selection query after validating the chosen
+licence and register, including when it inherits from the Workspace.
+Effective end dates and historical recorded-before filters still govern
+which rows are eligible. All 82 local PostgreSQL policy, lending setup,
+economics, earlier-entry and rate-readiness tests passed.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test
