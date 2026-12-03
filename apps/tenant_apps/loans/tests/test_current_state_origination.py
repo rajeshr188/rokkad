@@ -2843,7 +2843,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(client.get(export_url), "Principal outstanding")
 
     def test_borrower_statement_uses_accepted_balance_only_from_its_position_date(self):
-        from apps.tenant_apps.loans.selectors.reports import get_pawn_party_statement
+        from apps.tenant_apps.loans.selectors.reports import (
+            get_pawn_loan_reports,
+            get_pawn_party_statement,
+        )
+        from apps.tenant_apps.loans.services.report_exports import (
+            build_pawn_loan_report_dataset,
+        )
 
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20
@@ -2854,12 +2860,27 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(current.total_principal_outstanding, Decimal("500"))
         self.assertEqual(current.total_due, loan.current_balance.total_due)
 
+        report = get_pawn_loan_reports(as_of_date=self.today)
+        row = next(row for row in report.portfolio if row.loan.pk == loan.pk)
+        self.assertEqual(row.balance, current.loans[0].balance)
+        self.assertNotIn(
+            "MISSING_DISBURSAL_EVENT",
+            {issue.code for issue in report.issues if issue.loan.pk == loan.pk},
+        )
+        dataset = build_pawn_loan_report_dataset(report, "interest_due")
+        exported = next(row for row in dataset.rows if row[0] == loan.loan_number)
+        self.assertEqual(exported[2:7], (row.balance.due_date, 500, 20, 0, 520))
+
         earlier = get_pawn_party_statement(
             party_id=loan.borrower_id, as_of_date=self.today - timedelta(days=1)
         )
         self.assertIsNone(earlier.loans[0].balance)
         self.assertIsNone(earlier.total_due)
         self.assertIsNone(earlier.total_principal_outstanding)
+        past_report = get_pawn_loan_reports(as_of_date=earlier.as_of_date)
+        past_row = next(row for row in past_report.portfolio if row.loan.pk == loan.pk)
+        self.assertIsNone(past_row.balance)
+        self.assertIn("before their position date", past_row.balance_error)
 
     def test_monthly_statement_reads_accepted_balance_without_projecting_backwards(
         self,
