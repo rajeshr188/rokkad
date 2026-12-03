@@ -43,6 +43,11 @@ scope comparison is still pending.
 The PostgreSQL command test also verified that current terms, a future rate
 and today's expiry appear together without writing a settings record.
 
+Renewal now selects the accepted current balance through the same rule as
+ordinary servicing. The rollout switch still gates issuing a successor.
+Seven local PostgreSQL checks covered that gate, chronological and retained
+opening renewals, settlement, custody, rollback and retries.
+
 ## Isolated Nanode release rehearsal (2 December 2026)
 
 The Nanode loaded and verified the merged `b92da111` archive. Migration
