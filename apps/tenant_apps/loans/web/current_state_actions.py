@@ -26,6 +26,10 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
+from apps.tenant_apps.loans.selectors.assessment_evidence import (
+    snapshot_coverage_usable,
+    snapshot_financial_usable,
+)
 from apps.tenant_apps.loans.selectors.loan_cash import (
     current_payout_cash,
     current_release_payment,
@@ -747,6 +751,9 @@ def detail(request, pk):
             ),
             "risk": risk,
             "risk_is_current": risk_is_current,
+            "risk_financial_usable": risk_is_current
+            and snapshot_financial_usable(risk),
+            "risk_coverage_usable": risk_is_current and snapshot_coverage_usable(risk),
             "monitoring_inputs": monitoring_inputs,
             "can_record_payment": (
                 access.can("loan.repay")
