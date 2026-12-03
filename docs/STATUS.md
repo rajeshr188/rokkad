@@ -46,6 +46,9 @@ historical bindings remain supported. Forty-one local checks passed.
 The remaining paper-entry, lending-terms, split and replacement paths now
 reuse that lookup. Sixty-one local tests passed, including an exact split
 retry after its original product version was retired.
+Borrower correction now has one service import path. The correction tests
+use the same service as the view after removal of its old re-export module.
+All 20 local borrower correction tests passed.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
