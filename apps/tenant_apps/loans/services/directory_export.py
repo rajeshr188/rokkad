@@ -184,7 +184,7 @@ def export_loan_directory(*, workspace, loan_filter, as_of_date):
         summary_sheet,
         (
             "Interest",
-            "Current collection position includes eligible unposted interest; export does not post it. Legacy contracts retain recorded-debt semantics.",
+            "Accepted balances show recorded interest. Earlier contracts may include eligible unposted interest in the collection amount; export does not post interest.",
         ),
     )
     _append(
