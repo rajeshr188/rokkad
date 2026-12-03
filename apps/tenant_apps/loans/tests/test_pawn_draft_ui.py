@@ -1759,6 +1759,10 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(PawnLoan.objects.count(), 3)
 
     def test_split_screen_batch_preview_confirm_and_exact_http_retry(self):
+        from apps.tenant_apps.loans.services.product_catalog import (
+            retire_product_version,
+        )
+
         source, items, arguments = self._split_source()
         url = reverse("loans:pawn_loan_split", args=[source.pk])
         response = self.client.get(url)
@@ -1796,6 +1800,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
             source.series.number_sequences.get(document_kind="PAWN_LOAN").next_number, 1
         )
         LoanSeries.objects.filter(pk=source.series_id).update(is_active=False)
+        retire_product_version(source.product_version_id, actor=self.owner)
         response = self.client.post(url, data, follow=True)
         self.assertContains(response, "Split completed")
         self.assertEqual(PawnLoan.objects.count(), 3)
