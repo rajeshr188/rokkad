@@ -164,6 +164,13 @@ dedicated local database, including entry guidance, settings conversion,
 opening import, position, release batches, auctions, counter work and
 notices. This is separate from browser, recovery and production acceptance.
 
+Chromium on `363fb06c` passed the desktop and mobile current-state counter
+journeys through payment and release. The first-loan desktop and mobile
+journeys and the earlier-loan mobile journey stopped at the same three
+navigation actions on both `363fb06c` and baseline `cddee020`: Add borrower,
+Existing loan monitoring and Quick actions. These baseline failures leave
+the three end-to-end journeys unverified.
+
 The 2 December production checkpoint comparison covered all eight active
 registers for JCL, JSK and Lakshmi under a restricted read-only login. The
 merged current resolver returned the same effective terms and configured
