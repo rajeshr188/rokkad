@@ -34,6 +34,9 @@ remaining production validation.
 The dated setup checklist now uses the same entry resolver as rate readiness
 for calculation rules and per-metal rates. Thirty-six local PostgreSQL setup
 and readiness checks passed.
+Current origination, payment and renewal share one entered-money parser.
+Existing paise precision and workflow-specific validation errors were
+preserved. Six local financial workflow checks passed.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its

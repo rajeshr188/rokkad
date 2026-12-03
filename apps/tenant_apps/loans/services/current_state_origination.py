@@ -2,12 +2,13 @@
 
 from datetime import date
 from dataclasses import replace
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind
+from apps.tenant_apps.loans.domain.money import nonnegative_money
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanNumberSequence,
@@ -41,12 +42,9 @@ class CurrentStateOriginationError(ValueError):
 
 def _money(value, label):
     try:
-        amount = Decimal(str(value)).quantize(Decimal("0.01"))
-    except (InvalidOperation, TypeError, ValueError) as exc:
-        raise CurrentStateOriginationError(f"{label} must be a valid amount.") from exc
-    if not amount.is_finite() or amount < 0:
-        raise CurrentStateOriginationError(f"{label} must be nonnegative.")
-    return amount
+        return nonnegative_money(value, label)
+    except ValueError as exc:
+        raise CurrentStateOriginationError(str(exc)) from exc
 
 
 @transaction.atomic
