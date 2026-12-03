@@ -16,6 +16,7 @@ from apps.tenant_apps.loans.domain import (
 from apps.tenant_apps.loans.models import (
     LoanLicense,
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     PawnLoanInterestAccrual,
     PawnLoanRelease,
@@ -41,11 +42,22 @@ class PawnLoanPortfolioRow:
 
 
 @dataclass(frozen=True)
-class BorrowerStatementBalance:
+class CurrentReportBalance:
     principal_outstanding: Decimal
     interest_outstanding: Decimal
     fees_outstanding: Decimal
     total_due: Decimal
+    due_date: date | None
+    is_overdue: bool
+    collateral_return_complete: bool
+
+    @property
+    def financially_settled(self):
+        return self.total_due == ZERO
+
+    @property
+    def closure_ready(self):
+        return self.financially_settled and self.collateral_return_complete
 
 
 @dataclass(frozen=True)
@@ -440,6 +452,17 @@ def get_pawn_report_page(*, section, as_of_date, page=None, query=""):
 def build_pawn_loan_reports(
     loans, *, as_of_date, license_expiry=(), include_evidence_quality=False
 ):
+    loans = tuple(loans)
+    current_ids = {
+        loan.pk
+        for loan in loans
+        if PawnLoanCurrentBalance.accepted_for(loan) is not None
+    }
+    accepted = (
+        get_current_state_position_overrides(current_ids, as_of_date=as_of_date)
+        if current_ids
+        else None
+    )
     portfolio = []
     accruals = []
     repayments = []
@@ -456,6 +479,8 @@ def build_pawn_loan_reports(
             collateral,
             as_of_date=as_of_date,
             include_evidence_quality=include_evidence_quality,
+            current=accepted.positions.get(loan.pk) if accepted else None,
+            balance_error=accepted.errors.get(loan.pk, "") if accepted else "",
         )
         portfolio.append(row)
         if row.balance is None:
@@ -473,7 +498,15 @@ def build_pawn_loan_reports(
         if renewal is not None:
             renewals.append(restated_renewal(renewal))
         custody_items.extend(collateral)
-        issues.extend(_loan_issues(loan, events, collateral, row.balance))
+        issues.extend(
+            _loan_issues(
+                loan,
+                events,
+                collateral,
+                row.balance,
+                current_state=loan.pk in current_ids,
+            )
+        )
     return PawnLoanReportBundle(
         as_of_date=as_of_date,
         portfolio=tuple(portfolio),
@@ -537,11 +570,15 @@ def _portfolio_row(
     balance = None
     status = loan.state
     if current is not None:
-        balance = BorrowerStatementBalance(
+        balance = CurrentReportBalance(
             current.principal_outstanding,
             current.recorded_interest_outstanding,
             current.fees_outstanding,
             current.recorded_total_due,
+            current.maturity_date,
+            bool(current.days_past_due),
+            bool(collateral)
+            and all(item.custody_state == "WITH_CUSTOMER" for item in collateral),
         )
         if status == PawnLoanState.ACTIVE.value and current.days_past_due:
             status = "OVERDUE"
@@ -572,7 +609,7 @@ def _portfolio_row(
     )
 
 
-def _loan_issues(loan, events, collateral, balance):
+def _loan_issues(loan, events, collateral, balance, *, current_state=False):
     issues = []
     if (
         getattr(loan, "is_imported_closed_position", False)
@@ -590,17 +627,22 @@ def _loan_issues(loan, events, collateral, balance):
                 )
             )
         return issues
-    if loan.state in {
-        PawnLoanState.ACTIVE.value,
-        PawnLoanState.CLOSED.value,
-    } and not any(
-        event.event_kind
+    if (
+        not current_state
+        and loan.state
         in {
-            TransactionKind.DISBURSAL.value,
-            TransactionKind.RENEWAL_OPENING.value,
-            TransactionKind.MIGRATION_OPENING.value,
+            PawnLoanState.ACTIVE.value,
+            PawnLoanState.CLOSED.value,
         }
-        for event in events
+        and not any(
+            event.event_kind
+            in {
+                TransactionKind.DISBURSAL.value,
+                TransactionKind.RENEWAL_OPENING.value,
+                TransactionKind.MIGRATION_OPENING.value,
+            }
+            for event in events
+        )
     ):
         issues.append(
             _issue(

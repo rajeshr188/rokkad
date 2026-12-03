@@ -404,6 +404,26 @@ agreements require their own checks.
 
 ## Milestones and acceptance
 
+### Architectural consolidation progress estimate
+
+As of 3 December 2026, the ten milestones in the architectural consolidation
+brief average approximately **65%** complete. Each milestone carries equal
+weight in this tracking estimate. Partial credit reflects implementation and
+verified evidence, and each remaining gate is tracked separately.
+
+| Milestone | Estimate | Remaining gate |
+| --- | ---: | --- |
+| 1. Canonical pawn lending | 80% | Verify the remaining admitted record cohorts and retire superseded ordinary writers. |
+| 2. Chronological numbering | 45% | Reconcile paper slots, convert eligible registers in place, and retire pawn-counter dependencies. |
+| 3. Lending settings and policy | 60% | Compare and convert active scopes and isolate the remaining fee and product dependencies. |
+| 4. Economics, servicing and corrections | 80% | Finish historical parity and retirement review across the remaining corrections. |
+| 5. Monitoring | 75% | Verify representative sustained load and retire any redundant calculation or refresh paths supported by the results. |
+| 6. Reports, documents and data portability | 75% | Verify exact-candidate paired recovery and remaining representative workloads. |
+| 7. Repository architecture | 70% | Complete the responsibility map after retiring the remaining ordinary compatibility paths. |
+| 8. Legacy and repository cleanup | 40% | Finish dependency-led source and schema retirement and verify upgrade and recovery. |
+| 9. Documentation and agent context | 80% | Update the canonical guides and inventories once the final dependencies settle. |
+| 10. Integrated verification and acceptance | 45% | Finish full regression, check the final candidate and record the release and acceptance evidence. |
+
 The starting ratings are the owner's qualitative audit. Repeat the same
 assessment in H using comparison evidence from these milestones.
 
