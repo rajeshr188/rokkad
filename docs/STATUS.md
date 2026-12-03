@@ -55,7 +55,9 @@ entries and renewal, saved batches and PDF and Excel output.
 
 The loan portfolio and its exports use the same dated accepted balance as
 the borrower statement. Earlier report dates keep the balance unavailable
-when it cannot be reconstructed. Twenty local report tests passed.
+when it cannot be reconstructed. Both report paths reuse the balance and
+custody already loaded by the report query. Thirty-two local PostgreSQL
+position and report tests passed.
 
 ## Isolated Nanode release rehearsal (2 December 2026)
 

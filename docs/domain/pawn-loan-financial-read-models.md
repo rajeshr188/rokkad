@@ -10,6 +10,11 @@ related:
 
 # PawnLoan Financial Read Models
 
+The loan portfolio and borrower statement both resolve a dated accepted
+position from the balance and custody already loaded with the loan. A report
+date before that balance's position date shows an unavailable position.
+Loans without an accepted record still use their historical evidence.
+
 The Portfolio metrics page groups held custody separately from active loan
 risk. Held pure weight is net grams multiplied by purity, with missing
 measurements counted alongside known subtotals. Principal per pure gram
