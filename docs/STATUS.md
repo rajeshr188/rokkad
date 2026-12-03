@@ -17,6 +17,12 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 
 ## Consolidation follow-up
 
+On `eb4df561`, all 334 changed-module and adjacent regressions passed in
+three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
+checks passed. The separate full Loans run on `2bb347d8` lost its process
+before reporting a result. Hosted verification remains pending for draft PR
+#71 and will cover the complete candidate.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior
