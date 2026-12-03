@@ -29,6 +29,10 @@ The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
 fallback for unconverted registers. Unnumbered historical drafts,
 reservations and release documents have their own callers to verify.
+In three fictional restored registers, activation rejected a stale review,
+issued the next ticket in the same register, and preserved ten retained
+tickets, nine stored document hashes and the independent release counters.
+All rehearsal writes rolled back.
 
 The notice register now uses the same loan-level retry rule as the retry
 endpoint. Delivery history stays visible after conversion, and a failed
