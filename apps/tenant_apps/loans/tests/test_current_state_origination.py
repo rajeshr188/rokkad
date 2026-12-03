@@ -209,6 +209,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         client.force_login(self.actor)
         url = reverse("workspace_loans:loan_closing_create", args=[self.tenant.slug])
         ids = [loan.pk for loan in loans]
+        with override_settings(
+            CURRENT_STATE_LENDING_ENABLED=True,
+            CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+        ):
+            for selection in ([ids[0], self.loan.pk], [self.loan.pk]):
+                review = client.get(url, {"loans": selection})
+                self.assertEqual(review.context["closing_purpose"], "")
+                self.assertContains(review, "Record a settlement already completed")
+                self.assertNotContains(review, "Complete selected releases")
         with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
             response = client.get(url, {"loans": ids, "settlement_date": "invalid"})
             self.assertContains(
