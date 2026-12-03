@@ -104,6 +104,26 @@ class ResolvedLoanPolicy:
     def __post_init__(self):
         _validate_policy_values(self)
 
+    @classmethod
+    def from_values(cls, values, **extra):
+        return cls(
+            interest_method=InterestMethod(values["interest_method"]),
+            partial_month_method=PartialMonthMethod(values["partial_month_method"]),
+            partial_month_cutoff_days=int(values["partial_month_cutoff_days"]),
+            partial_month_lower_fraction=Decimal(
+                values["partial_month_lower_fraction"]
+            ),
+            capitalization_interval_periods=int(
+                values["capitalization_interval_periods"]
+            ),
+            valuation_method=ValuationMethod(values["valuation_method"]),
+            maximum_ltv_ratio=Decimal(values["maximum_ltv_ratio"]),
+            rounding_method=RoundingMethod(values["rounding_method"]),
+            currency_quantum=Decimal(values["currency_quantum"]),
+            minimum_first_month=values.get("minimum_first_month", False),
+            **extra,
+        )
+
     def to_disbursal_snapshot(self):
         return DisbursalPolicySnapshot(**self.__dict__)
 
@@ -134,23 +154,7 @@ class DisbursalPolicySnapshot(ResolvedLoanPolicy):
 
     @classmethod
     def from_dict(cls, payload):
-        return cls(
-            policy_version=int(payload["policy_version"]),
-            interest_method=InterestMethod(payload["interest_method"]),
-            partial_month_method=PartialMonthMethod(payload["partial_month_method"]),
-            partial_month_cutoff_days=int(payload["partial_month_cutoff_days"]),
-            partial_month_lower_fraction=Decimal(
-                payload["partial_month_lower_fraction"]
-            ),
-            capitalization_interval_periods=int(
-                payload["capitalization_interval_periods"]
-            ),
-            valuation_method=ValuationMethod(payload["valuation_method"]),
-            maximum_ltv_ratio=Decimal(payload["maximum_ltv_ratio"]),
-            rounding_method=RoundingMethod(payload["rounding_method"]),
-            currency_quantum=Decimal(payload["currency_quantum"]),
-            minimum_first_month=payload.get("minimum_first_month", False),
-        )
+        return cls.from_values(payload, policy_version=int(payload["policy_version"]))
 
 
 def resolve_policy(workspace_defaults=None, license_overrides=None):

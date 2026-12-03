@@ -58,6 +58,11 @@ fallback uses the licences already selected with the available registers.
 Onboarding, lending setup, counter entry and Business Data recovery passed
 68 local PostgreSQL tests, including restored preferences, dated
 inheritance and preservation of an existing agreement.
+Saving current lending defaults now validates calculation rules directly,
+independently of payout snapshot versions. Historical imports still decode
+the original version through the same calculation rules. Forty local
+policy, setup, issuance and renewal tests and 58 historical import tests
+passed.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its

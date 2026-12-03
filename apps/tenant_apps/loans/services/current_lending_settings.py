@@ -13,9 +13,9 @@ from django.utils import timezone
 from apps.orgs.audit import AuditLog
 from apps.orgs.models import Company
 from apps.tenant_apps.loans.domain.policies import (
-    DisbursalPolicySnapshot,
     InterestMethod,
     PartialMonthMethod,
+    ResolvedLoanPolicy,
     RoundingMethod,
     ValuationMethod,
 )
@@ -101,7 +101,7 @@ def _validate_effective_policy(values):
     if not 0 <= values["advance_interest_periods"] <= 12:
         raise ValidationError({"advance_interest_periods": "Enter 0 to 12 periods."})
     try:
-        DisbursalPolicySnapshot.from_dict({**values, "policy_version": 1})
+        ResolvedLoanPolicy.from_values(values)
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
 
