@@ -136,6 +136,12 @@ database matched all 12 loan rows, including two with release evidence.
 The Loans query went from 19 release lookups to one. All 46 targeted
 workbook and source-evidence tests passed.
 
+The Collateral sheet also reads each item's release number and return time
+together. Its query now looks up the loan's latest unreversed release once
+and the matching item once. All 12 collateral rows matched the previous
+output on the restored fictional database, including two with release evidence.
+All 46 targeted workbook and source-evidence tests passed again.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior
