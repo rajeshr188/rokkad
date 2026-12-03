@@ -44,9 +44,9 @@ from apps.tenant_apps.loans.models import (
     PawnLoanRenewalReversal,
     current_tenant_workspace_id,
 )
-from apps.tenant_apps.loans.selectors import (
-    get_pawn_loan_balance,
-    get_pawn_loan_release_readiness,
+from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
+from apps.tenant_apps.loans.selectors.release_readiness import (
+    release_readiness_from_balance,
 )
 from apps.tenant_apps.loans.services.event_recording import (
     record_loan_event,
@@ -239,10 +239,11 @@ def preview_pawn_loan_renewal_source(
         )
         partial = preparation.catch_up_accrual
         balance = preparation.balance_before_catch_up
-        readiness = get_pawn_loan_release_readiness(
-            source.pk,
+        readiness = release_readiness_from_balance(
+            source,
+            balance=preparation.continuation.recorded_balance,
+            collateral_items=items,
             selected_item_ids=tuple(item.pk for item in items),
-            as_of_date=effective_date,
         )
         if readiness.blockers:
             raise PawnRenewalError(
@@ -601,10 +602,11 @@ def renew_pawn_loan(
             additional_collateral=additional_collateral,
             successor_principal=successor_principal,
         )
-        readiness = get_pawn_loan_release_readiness(
-            source.pk,
+        readiness = release_readiness_from_balance(
+            source,
+            balance=balance,
+            collateral_items=items,
             selected_item_ids=tuple(item.pk for item in items),
-            as_of_date=renewal_date,
         )
         if readiness.blockers:
             raise PawnRenewalError(
