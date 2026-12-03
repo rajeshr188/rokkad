@@ -180,7 +180,7 @@ class PledgeBookReportTests(TransactionTestCase):
                 self.assertFalse(m.PledgeBookReportJob.objects.exists())
             client = WorkspaceClient(self.workspace, enforce_csrf_checks=True)
             client.force_login(self.actor)
-            page = client.get(url)
+            client.get(url, {"form_e": "1"})
             denied = client.post(
                 prepare_url, dict(parameters, request_key=str(uuid4()))
             )

@@ -1,7 +1,7 @@
 {% extends "base_tenant.html" %}
 {% block title %}Pledge-book PDF{% endblock %}
 {% block workspace_content %}
-<a href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}">&larr; Pledge book (Form E)</a>
+<a href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}?form_e=1">&larr; Pledge book (Form E)</a>
 <h1 class="h3 mt-3">Pledge-book PDF</h1>
 <p>Loan dates {{ job.parameters.start }} to {{ job.parameters.end }}. Activity through {{ job.parameters.cutoff }}.</p>
 {% if pending %}

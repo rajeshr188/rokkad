@@ -7,6 +7,14 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Pledge book downloads (3 December 2026)
+
+The everyday pledge book offers PDF and Excel snapshots of active and closed
+issued loans across the Workspace, ordered by licence and register. Downloads
+require export permission. The statutory Form E workflow and saved reprints
+remain accessible from the pledge book. Forty-three focused PostgreSQL checks
+passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
+
 ## Consolidation follow-up
 
 The local review branch shares accepted-balance selection across ordinary
