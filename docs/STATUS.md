@@ -24,6 +24,8 @@ before reporting a result. [PR #71](https://github.com/rajeshr188/rokkad/pull/71
 passed hosted verification on `9db40918` in
 [run 47112968205](https://github.com/rajeshr188/rokkad/actions/runs/47112968205)
 and merged into `main` as `9410fd67` on 3 December.
+The [post-merge run](https://github.com/rajeshr188/rokkad/actions/runs/47117961261)
+passed and retained the tested image for that exact `main` revision.
 
 On the same revision, a local PostgreSQL rehearsal converted nine fictional
 lending settings scopes. Ten existing agreements retained their terms,
@@ -69,6 +71,18 @@ checks. Browser submissions retain their existing retry and photo rollback
 boundary. The legacy draft flow records its draft audit as part of saving.
 All 101 targeted PostgreSQL checks passed. The origination regression
 observed one audit write for the accepted loan.
+
+Release readiness now calculates settlement for the full outstanding pledge.
+A partial selection returns a full-release requirement before quoting an
+amount or looking up rates. The retired partial-release URL gives HTTP 410
+and directs the operator to full release or renewal. Renewal still selects
+the collateral carried into the successor loan, and release documents keep
+their existing settlement evidence fields. Before-and-after output matched
+in 24 full-release cases covering saved valuations, missing values,
+previously returned items and a funding-lender custody blocker.
+All 99 targeted PostgreSQL tests passed across full release, paper closure,
+opening-loan renewal, settlement continuation, lending limits and the retired
+partial-release route.
 
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.

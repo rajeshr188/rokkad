@@ -41,10 +41,12 @@ class PawnLoanReleaseReadinessTests(SimpleTestCase):
                 if method != ValuationMethod.LATEST_APPRAISAL:
                     self.assertEqual(snapshot.rate_id, 71)
                     self.assertEqual(snapshot.rate_per_unit, Decimal("6000"))
-                    self.assertEqual(snapshot.calculated_metal_value, Decimal("49464.00"))
+                    self.assertEqual(
+                        snapshot.calculated_metal_value, Decimal("49464.00")
+                    )
                     self.assertEqual(snapshot.rate_source_name, "Market feed")
 
-    def test_partial_release_settles_dues_then_reduces_principal_to_ltv(self):
+    def test_partial_selection_does_not_get_a_settlement_quote(self):
         readiness = self._calculate(
             items=(
                 self._item(1, appraisal="10000"),
@@ -55,36 +57,14 @@ class PawnLoanReleaseReadinessTests(SimpleTestCase):
             balance=self._balance(principal="50000", interest="2000", fees="500"),
         )
 
-        self.assertTrue(readiness.ready)
+        self.assertFalse(readiness.ready)
         self.assertFalse(readiness.is_full_release)
-        self.assertEqual(readiness.selected_collateral_value, Decimal("10000.00"))
-        self.assertEqual(readiness.retained_collateral_value, Decimal("50000.00"))
         self.assertEqual(readiness.fees_and_interest_settlement, Decimal("2500.00"))
-        self.assertEqual(readiness.principal_reduction_required, Decimal("10000.00"))
-        self.assertEqual(readiness.minimum_settlement, Decimal("12500.00"))
         self.assertEqual(
-            readiness.principal_after_minimum_settlement,
-            Decimal("40000.00"),
+            [blocker.code for blocker in readiness.blockers], ["FULL_RELEASE_REQUIRED"]
         )
-        self.assertEqual(readiness.retained_ltv_after_minimum_settlement, Decimal("0.8"))
-
-    def test_ltv_boundary_rounds_allowed_principal_down(self):
-        readiness = self._calculate(
-            items=(
-                self._item(1, appraisal="10000"),
-                self._item(2, appraisal="50000.01"),
-            ),
-            selected=(1,),
-            policy=self._policy(ValuationMethod.LATEST_APPRAISAL),
-            balance=self._balance(principal="40000.01"),
-        )
-
-        self.assertEqual(readiness.retained_collateral_value, Decimal("50000.01"))
-        self.assertEqual(readiness.principal_reduction_required, Decimal("0.01"))
-        self.assertLessEqual(
-            readiness.retained_ltv_after_minimum_settlement,
-            Decimal("0.80"),
-        )
+        self.assertIsNone(readiness.minimum_settlement)
+        self.assertIsNone(readiness.principal_reduction_required)
 
     def test_full_release_requires_the_entire_balance(self):
         readiness = self._calculate(
@@ -149,37 +129,45 @@ class PawnLoanReleaseReadinessTests(SimpleTestCase):
         )
         self.assertIsNone(readiness.minimum_settlement)
 
-    def test_missing_rate_and_appraisal_are_actionable(self):
-        missing_rate = lambda **_kwargs: SimpleNamespace(
-            status=RATE_MISSING,
-            rate=None,
-        )
+    def test_partial_selection_skips_rate_lookup(self):
+        def unexpected_rate_lookup(**_kwargs):
+            self.fail("A partial selection should not look up a rate.")
+
         readiness = calculate_pawn_loan_release_readiness(
             self._loan(),
-            collateral_items=(self._item(1, appraisal=None), self._item(2, appraisal="20000")),
+            collateral_items=(
+                self._item(1, appraisal=None),
+                self._item(2, appraisal="20000"),
+            ),
             balance=self._balance(),
             policy_snapshot=self._policy(
                 ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL
             ),
             selected_item_ids=(1,),
             as_of_date=self.as_of_date,
-            rate_resolver=missing_rate,
+            rate_resolver=unexpected_rate_lookup,
         )
 
         self.assertEqual(
             {blocker.code for blocker in readiness.blockers},
-            {
-                "METAL_RATE_MISSING_RATE",
-                "LATEST_APPRAISAL_REQUIRED",
-            },
+            {"FULL_RELEASE_REQUIRED"},
         )
         self.assertIsNone(readiness.item_valuations[0].valuation_amount)
 
     def test_full_settlement_does_not_require_collateral_valuation(self):
-        readiness = calculate_pawn_loan_release_readiness(self._loan(),
-            collateral_items=(self._item(1, appraisal=None),), balance=self._balance(interest="200", fees="10"),
-            policy_snapshot=self._policy(ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL), selected_item_ids=(1,),
-            as_of_date=self.as_of_date, rate_resolver=lambda **kwargs: SimpleNamespace(status=RATE_MISSING, rate=None))
+        readiness = calculate_pawn_loan_release_readiness(
+            self._loan(),
+            collateral_items=(self._item(1, appraisal=None),),
+            balance=self._balance(interest="200", fees="10"),
+            policy_snapshot=self._policy(
+                ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL
+            ),
+            selected_item_ids=(1,),
+            as_of_date=self.as_of_date,
+            rate_resolver=lambda **kwargs: SimpleNamespace(
+                status=RATE_MISSING, rate=None
+            ),
+        )
         self.assertTrue(readiness.ready)
         self.assertTrue(readiness.is_full_release)
         self.assertEqual(readiness.minimum_settlement, Decimal("10210"))
@@ -243,7 +231,9 @@ class PawnLoanReleaseReadinessTests(SimpleTestCase):
             net_weight=Decimal(net_weight),
             purity_percentage=Decimal(purity),
             latest_appraised_value=Decimal("999999"),
-            approved_appraisal_value=(Decimal(appraisal) if appraisal is not None else None),
+            approved_appraisal_value=(
+                Decimal(appraisal) if appraisal is not None else None
+            ),
             custody_state=custody.value,
         )
 
