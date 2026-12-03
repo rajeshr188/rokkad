@@ -70,6 +70,9 @@ the five focused JavaScript tests. Chromium also passed the earlier-date
 terms and historical entry through selected release journeys.
 Workbook preview and apply now keep previously skipped paper numbers
 reserved below a forward-only cutoff alongside reviewed paper slot aliases.
+Cutoff approvals now bind the legacy reservation settings. Editing a skipped
+number invalidates an earlier approval even if the counter is unchanged.
+All 12 local chronology, cutoff and workbook checks passed.
 Loan Health applies the shared borrower-notice eligibility rule before
 looking up delivery options. Alerts for accepted current loans remain visible,
 while eligible retained alerts can still offer a notice preview. The combined

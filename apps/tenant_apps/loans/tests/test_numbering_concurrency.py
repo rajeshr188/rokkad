@@ -691,6 +691,48 @@ class NumberingConcurrencyTests(TransactionTestCase):
             self.assertTrue(corrected["ready"])
             self.assertEqual(corrected["conflicting_slots"], {})
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_forward_cutoff_review_binds_skipped_paper_numbers(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            apply_forward_ticket_cutoff,
+            review_forward_ticket_cutoff,
+        )
+
+        with workspace_context(self.tenant.pk):
+            sequence = m.LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            )
+            sequence.next_number = 8
+            sequence.skipped_earlier_numbers = [5]
+            sequence.save(update_fields=("next_number", "skipped_earlier_numbers"))
+            options = {"minimum": 8, "cutoff": timezone.localdate()}
+            review = review_forward_ticket_cutoff(self.series, **options)
+            self.assertTrue(review["ready"])
+            self.assertEqual(review["highest_reserved"], 5)
+
+            sequence.skipped_earlier_numbers = [6]
+            sequence.save(update_fields=("skipped_earlier_numbers",))
+            with self.assertRaisesMessage(TicketNumberError, "review does not match"):
+                apply_forward_ticket_cutoff(
+                    self.series,
+                    expected_digest=review["digest"],
+                    actor=self.owner,
+                    **options,
+                )
+            current_review = review_forward_ticket_cutoff(self.series, **options)
+            self.assertTrue(current_review["ready"])
+            self.assertEqual(current_review["legacy_skipped_numbers"], [6])
+
+            sequence.skipped_earlier_numbers = [8]
+            sequence.save(update_fields=("skipped_earlier_numbers",))
+            blocked = review_forward_ticket_cutoff(self.series, **options)
+            self.assertFalse(blocked["ready"])
+            self.assertEqual(blocked["highest_reserved"], 8)
+
     def test_exhausted_current_state_issue_leaves_no_partial_loan(self):
         from apps.tenant_apps.loans.services.number_allocation import (
             SequenceExhaustedError,

@@ -132,9 +132,11 @@ approved cutoff.
 
 `reconcile_pawn_ticket_register --forward-cutoff YYYY-MM-DD` previews the
 boundary with the existing Workspace, series and minimum options. It hashes
-the reviewed records and retained aliases without assigning numeric identities
-to historical loans. Run the same command with `--apply`, the exact reviewed
-`--expected-digest` and `--actor-id` to request activation. The command
+the reviewed records, retained aliases and legacy reservations without assigning
+numeric identities to historical loans. Previously skipped paper numbers still
+reserve their slots. A change to those reservations requires a fresh review,
+even when the saved counter is unchanged. Run the same command with `--apply`,
+the exact reviewed `--expected-digest` and `--actor-id` to request activation. The command
 rechecks readiness under lock and saves the new boundary on the existing
 sequence. Origination and renewal share sequential issuance, and correction
 and workbook writes check the same boundary.

@@ -164,12 +164,18 @@ def review_forward_ticket_cutoff(
     )
     retained = sorted(ticket_reference_index(series.workspace_id, series.pk))
     prefix = identity(sequence.prefix + "0").removesuffix("0")
+    skipped = sequence.skipped_earlier_numbers
+    if not isinstance(skipped, list) or any(
+        type(number) is not int or number <= 0 for number in skipped
+    ):
+        raise TicketNumberError("Reconcile the register's skipped paper numbers.")
     reserved = {
         number
         for ref in retained
         if (number := number_from_current_format(ref, prefix, sequence.width))
         is not None
     }
+    reserved.update(skipped)
     unresolved = []
     retained_numbers = retained_numbers or {}
     reviewed_references = set()
@@ -224,6 +230,11 @@ def review_forward_ticket_cutoff(
         "prefix": sequence.prefix,
         "width": sequence.width,
         "saved_next_number": sequence.next_number,
+        "legacy_starting_number": sequence.starting_number,
+        "legacy_start_date": (
+            sequence.live_start_date.isoformat() if sequence.live_start_date else None
+        ),
+        "legacy_skipped_numbers": sorted(set(skipped)),
         "highest_reserved": highest_reserved,
         "latest_issue_date": latest_issued.isoformat() if latest_issued else None,
         "issued_tickets": len(historical),
