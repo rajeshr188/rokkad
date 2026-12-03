@@ -20,6 +20,19 @@ from django.urls import reverse
 from django_project.test_mvp_operator_journey import MVPOperatorJourneyTests
 
 
+def _use_offline_bootstrap(context):
+    from scripts.browser_fixtures import bootstrap_assets
+
+    bootstrap = bootstrap_assets()
+    context.route(
+        "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/**",
+        lambda route: route.fulfill(
+            path=bootstrap[route.request.url.rsplit("/", 1)[-1]],
+            headers={"Access-Control-Allow-Origin": "*"},
+        ),
+    )
+
+
 @override_settings(
     BILLING_ALLOW_TRIAL_START=True,
     ALLOWED_HOSTS=["testserver", "localhost"],
@@ -74,6 +87,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
 
         with sync_playwright() as playwright, playwright.chromium.launch() as browser:
             context = browser.new_context(viewport={"width": width, "height": height})
+            _use_offline_bootstrap(context)
             context.add_cookies(
                 [
                     {
@@ -680,6 +694,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         artifacts.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as playwright, playwright.chromium.launch() as browser:
             context = browser.new_context(viewport={"width": width, "height": height})
+            _use_offline_bootstrap(context)
             context.add_cookies(
                 [
                     {
@@ -933,7 +948,6 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         from apps.tenancy.context import workspace_context
         from apps.tenant_apps.loans.models import LoanEntryPreference, PawnLoan
         from apps.tenant_apps.party.models import Party
-        from scripts.browser_fixtures import bootstrap_assets
 
         with workspace_context(self.workspace.pk):
             LoanEntryPreference.objects.update_or_create(
@@ -964,14 +978,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             ) as browser,
         ):
             context = browser.new_context(viewport={"width": width, "height": height})
-            bootstrap = bootstrap_assets()
-            context.route(
-                "https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/**",
-                lambda route: route.fulfill(
-                    path=bootstrap[route.request.url.rsplit("/", 1)[-1]],
-                    headers={"Access-Control-Allow-Origin": "*"},
-                ),
-            )
+            _use_offline_bootstrap(context)
             context.add_cookies(
                 [
                     {
