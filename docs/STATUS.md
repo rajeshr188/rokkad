@@ -77,6 +77,11 @@ Loan Health now loads reviewed Rokkad-only collateral and recognition
 evidence in two batched reads. Local PostgreSQL verified equivalent
 disclosures to the individual reads and no extra queries for an unreviewed
 page. All 44 monitoring, capture review and notice-readiness tests passed.
+The local monitoring workload verified 100 loans issued through the
+current workflow across two fictional Workspaces. Restricted workers
+processed the pool alongside 51 portfolio reads and payment reversals.
+The final assessments matched the canonical current positions and expected collateral
+values. The roadmap records timing and the remaining sustained load checks.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
