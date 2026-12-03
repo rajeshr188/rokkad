@@ -190,6 +190,13 @@ in 2.16 seconds and a 10,000-row Excel file in 1.56 seconds from
 10,000 fictional rows. The check verified the last PDF ticket and
 the Excel row count. It excludes query time, HTTP and Nanode load.
 
+The later combined local run at `8195d0e5` passed 222 PostgreSQL tests in
+487 seconds. It covered current origination and positions, opening renewals,
+lending setup concurrency, notices, collateral corrections, pledge-book
+reports and downloads, and borrower statements and exports. The format-only
+commit `207b8d0c` preserved all five affected Python syntax trees. The full
+Loans suite on `363fb06c` is tracked separately.
+
 The dedicated portability run passed 81 tests on the same application
 revision. It covered simple business workbooks, setup compatibility,
 source evidence, version-four loan history and guided opening imports.
@@ -392,6 +399,14 @@ the three comparison fields stay equal. Before copying a scope, review its
 `scheduled_dated_changes` for future policy starts and active policy expiry
 dates that the copy could bypass. Fees, product bindings and historical
 agreements require their own checks.
+
+The 3 December rehearsal on the freshly restored fictional candidate copied
+six licence and register scopes across three Workspaces using the existing
+reviewed settings writer. All effective values, inheritance sources and ten
+existing agreements matched. The Workspace-level records were absent, and
+each register lookup still queried dated calculation and rate policies for
+that ancestor. A Workspace owner must review complete Workspace defaults
+before its remaining fallback can retire. All rehearsal writes rolled back.
 
 ### Numbering dependencies to retire after register conversion
 

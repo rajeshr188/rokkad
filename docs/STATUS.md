@@ -42,6 +42,10 @@ inheritance, stale edits and preservation of saved terms. Production
 scope comparison is still pending.
 The PostgreSQL command test also verified that current terms, a future rate
 and today's expiry appear together without writing a settings record.
+On the fictional restored database, a rollback rehearsal copied six licence
+and register scopes across three Workspaces. Effective values, inheritance
+sources and all ten existing agreements matched. Each Workspace lacked
+Workspace-level defaults, so its register reads still consulted dated policy.
 
 Renewal now selects the accepted current balance through the same rule as
 ordinary servicing. The rollout switch still gates issuing a successor.
@@ -63,6 +67,10 @@ The local paired recovery passed at `207b8d0c`. The fictional database
 advanced through Loans `0134` and a fresh database dump and private-media
 archive restored into an empty target. The restricted reader matched
 twelve loans, nine issued PDFs, the auction catalogue and three attachments.
+
+The combined local PostgreSQL run passed 222 tests on `8195d0e5`.
+The next commit, `207b8d0c`, changed formatting in five files. The Python
+syntax trees matched before and after that commit.
 
 ## Isolated Nanode release rehearsal (2 December 2026)
 
