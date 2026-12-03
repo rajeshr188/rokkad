@@ -36,6 +36,10 @@ licence and register, including when it inherits from the Workspace.
 Effective end dates and historical recorded-before filters still govern
 which rows are eligible. All 82 local PostgreSQL policy, lending setup,
 economics, earlier-entry and rate-readiness tests passed.
+On the same fictional restored register, the dated rule and metal-rate
+read took eight queries with the `683eb630` readers and six with the
+`e1011e11` readers, including licence and register validation. Ten paired
+reads per revision selected the same saved policy and rate rows.
 Fee policies now select one eligible row per fee code in a single query
 after licence validation. Loan quotes and the setup worked example share
 the conversion to calculation inputs. All 195 local PostgreSQL checks
