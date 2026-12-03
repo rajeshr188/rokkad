@@ -20,6 +20,9 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test
 results and approvals are retained in their source documents and Git history.
+The branch footprint at `925da00b` has 20 Loans runtime files referencing
+the rollout switch, down from 22 on the follow-up base. Loans runtime code
+grew by 352 net lines, and Python dependency manifests and locks match.
 
 The local review branch shares accepted-balance selection across ordinary
 servicing, loan detail, auction, release and counter routing. The New Loan

@@ -84,6 +84,31 @@ schema retirement. Retiring legacy tables, indexes or fields still requires a
 production-shaped dependency review and verified database and private-media
 recovery evidence.
 
+### Follow-up source footprint
+
+These counts use committed Git trees and the same paths at every revision.
+Loans runtime Python excludes `tests/` and `migrations/`. The rollout count
+is the number of runtime Python files containing `current_state_lending_enabled`.
+
+| Measure | Starting GitHub base `8ed35099` | Follow-up base `cddee020` | Local follow-up `925da00b` |
+| --- | ---: | ---: | ---: |
+| Tracked files under `docs/` | 1,366 | 1,367 | 1,367 |
+| Tracked files under `apps/tenant_apps/loans/` | 881 | 883 | 885 |
+| Loans runtime Python files | 483 | 483 | 485 |
+| Loans templates | 236 | 236 | 237 |
+| Loans migration Python files | 137 | 138 | 138 |
+| Loans runtime files referencing the rollout switch | 25 | 22 | 20 |
+| Agent memory lines | 316 | 324 | 110 |
+
+Against `cddee020`, the follow-up adds 629 and removes 277 Loans runtime
+lines. The added runtime files are the current-defaults comparison command
+and the Workspace-wide pledge-book snapshot service. The portfolio and
+risk-alert notice routes dropped their direct rollout checks in favor of
+the shared loan-level rule. Python dependency manifests and locks match
+both baselines. No follow-up migration files changed. The narrower caller
+set establishes some consolidation. The larger source footprint and the
+remaining ordinary compatibility paths leave both assessment scores at 5/10.
+
 ### Candidate acceptance gaps
 
 | Requirement | Local evidence | Remaining acceptance |
