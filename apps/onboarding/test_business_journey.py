@@ -371,7 +371,7 @@ class BusinessJourneyTests(WorkspaceTestCase):
                     'FROM "loans_pawnloanfeepolicy"' in query["sql"]
                     for query in queries
                 ),
-                2,
+                1,
             )
         self.assertFalse(Party.objects.filter(workspace=self.tenant).exists())
 
