@@ -12,10 +12,12 @@ from django.db.models import (
     DecimalField,
     F,
     Func,
+    Prefetch,
     Q,
     Sum,
     Value,
     When,
+    prefetch_related_objects,
 )
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.functions import Cast, Coalesce
@@ -26,6 +28,7 @@ from django.utils.dateparse import parse_datetime
 from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanCurrentBalance,
+    PawnLoanInterestAccrual,
     current_tenant_workspace_id,
 )
 from .assessment_evidence import (
@@ -34,6 +37,7 @@ from .assessment_evidence import (
     usable_financial_assessment,
     usable_coverage_assessment,
 )
+from .transaction_completeness import latest_transaction_review
 
 SNAPSHOT_CONTRACT = "LOAN_RISK_SNAPSHOT_V13"
 EVIDENCE_DEADLINE_FORMAT = (
@@ -202,8 +206,9 @@ def get_risk_portfolio(
     as_of_date=None,
     attention=None,
 ):
+    as_of_date = as_of_date or timezone.localdate()
     queryset = (
-        _active_portfolio(as_of_date or timezone.localdate())
+        _active_portfolio(as_of_date)
         .select_related(
             "borrower", "product_version__product", "risk_snapshot", "policy_snapshot"
         )
@@ -273,10 +278,24 @@ def get_risk_portfolio(
     result = Paginator(queryset, min(max(int(page_size), 1), 200)).get_page(page)
     from .evidence_quality import loan_evidence_quality
 
+    continued_capture = [
+        loan
+        for loan in result.object_list
+        if (review := latest_transaction_review(loan))
+        and review.future_capture == "ROKKAD_ONLY"
+        and review.through_date <= as_of_date
+    ]
+    prefetch_related_objects(
+        continued_capture,
+        Prefetch("collateral_items", to_attr="capture_review_collateral"),
+        Prefetch(
+            "interest_accruals",
+            queryset=PawnLoanInterestAccrual.objects.only("loan_id", "loan_event_id"),
+            to_attr="capture_review_accruals",
+        ),
+    )
     for loan in result.object_list:
-        loan.evidence_quality = loan_evidence_quality(
-            loan, as_of_date=as_of_date or timezone.localdate()
-        )
+        loan.evidence_quality = loan_evidence_quality(loan, as_of_date=as_of_date)
     return result
 
 
