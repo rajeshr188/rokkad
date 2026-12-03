@@ -162,9 +162,7 @@ def correct_mistaken_current_release(
     balance.principal_outstanding = release.principal_amount
     balance.interest_outstanding = release.interest_amount
     balance.fees_outstanding = release.fee_amount
-    balance.revision += 1
-    balance.updated_by = actor
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     balance.save()
     LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,

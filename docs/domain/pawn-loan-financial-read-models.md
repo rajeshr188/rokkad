@@ -10,6 +10,15 @@ related:
 
 # PawnLoan Financial Read Models
 
+Current-state payments, closures, renewals, cancellations and corrections
+advance the accepted balance revision and refresh its actor and fingerprint
+through the balance model. The fingerprint covers the accepted amounts,
+position date, loan state, revision and any saved interest or hold details.
+When auction completion records a remittance payment, the payment advances
+the revision and the sale refreshes the fingerprint for the final loan state
+and position date on that same revision. Legacy activation retains the
+source fingerprint verified during the conversion.
+
 The loan portfolio and borrower statement both resolve a dated accepted
 position from the balance and custody already loaded with the loan. A report
 date before that balance's position date shows an unavailable position.

@@ -118,9 +118,7 @@ def cancel_mistaken_current_issuance(
     ) = 0
     balance.interest_position = None
     balance.interest_review_required = False
-    balance.revision += 1
-    balance.updated_by = actor
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     balance.save()
     invalidate_loan_monitoring(loan, message="Loan issuance cancelled.")
     return LoanChangeLog.objects.create(

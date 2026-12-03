@@ -692,8 +692,6 @@ def _complete_current_state_sale(
         balance.principal_outstanding -= principal
         balance.interest_outstanding -= interest
         balance.fees_outstanding -= fees
-        balance.revision += 1
-        balance.updated_by = actor
     auction.state = PawnLoanAuctionState.COMPLETED.value
     auction.completed_at = timezone.now()
     auction.buyer_name = buyer_name
@@ -717,7 +715,10 @@ def _complete_current_state_sale(
     loan.save(update_fields=["state", "updated_by", "updated_at"])
     balance.position_date = effective_date
     balance.interest_position = None
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    if payment is None:
+        balance.revise_accepted(loan.state, actor=actor)
+    else:
+        balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save(
         update_fields=[
             "principal_outstanding",

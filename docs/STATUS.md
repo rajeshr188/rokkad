@@ -142,6 +142,12 @@ and the matching item once. All 12 collateral rows matched the previous
 output on the restored fictional database, including two with release evidence.
 All 46 targeted workbook and source-evidence tests passed again.
 
+Seven lending services now share the accepted balance revision, actor and
+fingerprint update. Sale completion uses the revision already advanced by
+a remittance recorded with the sale. Sale completion without a remittance
+advances the revision itself. All 107 targeted PostgreSQL tests passed.
+The Django migration check found no changes.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior

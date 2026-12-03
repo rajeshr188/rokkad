@@ -3996,6 +3996,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(loan.current_balance.total_due, 45 if shortfall else 0)
             self.assertEqual(loan.current_balance.position_date, sale_date)
             self.assertEqual(
+                loan.current_balance.revision, data["expected_revision"] + 1
+            )
+            self.assertEqual(loan.current_balance.updated_by, self.actor)
+            self.assertEqual(
+                loan.current_balance.source_fingerprint,
+                loan.current_balance.accepted_fingerprint(loan.state),
+            )
+            self.assertEqual(
                 loan.collateral_items.get().custody_state, "AUCTION_DISPOSED"
             )
             self.assertContains(client.get(detail_url), "Surplus")
