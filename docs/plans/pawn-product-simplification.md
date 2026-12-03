@@ -462,7 +462,7 @@ in `30237fb3`.
 
 | Caller | Dependency and retirement condition |
 | --- | --- |
-| Current-state New Loan | The chronological path assigns the ticket under a register lock and checks retained references. Registers still on counters either preserve the submitted paper reference or allocate the next unused pawn reference. Remove this fallback once every register that can issue new pawn tickets has a verified chronological path. |
+| Current-state New Loan | The chronological path assigns the ticket under a register lock and checks retained references. A register still on a counter allocates the next unused pawn reference. Remove that fallback after every issuing register has a verified chronological path. Existing paper tickets use chronological historical entry where eligible or the supported historical admission workflow. |
 | Historical draft approval | `approve_pawn_loan` still allocates a pawn reference when an existing draft has none. Before retiring this writer, prove that every such draft can be resolved through the supported issuance or disposition workflow. |
 | Register reservation and licence continuation | Both call `reserve_sequence_through`. Reconcile their pawn-ticket dependencies before removing pawn reservations. Keep coverage for the document kinds these operations still support. |
 | Release documents | Current-state closure and historical release both allocate a release document number. Regression checks must verify that pawn-ticket conversion preserves release numbering. |

@@ -112,6 +112,11 @@ parser for pawn and release references. Restoring a reference beyond
 minimum padding keeps its printed identity and advances only the applicable
 counter. All 41 Business Data PostgreSQL tests passed, including forward-only
 workbook validation and release round trips.
+Removed the unused earlier-ticket suggestion and paper-number override
+from current origination. New Loan keeps chronological historical entry
+for eligible registers, and historical Business Data import remains
+available for counter registers. All 165 local PostgreSQL origination,
+submission, numbering and Business Data tests passed.
 In three fictional restored registers, activation rejected a stale review,
 issued the next ticket in the same register, and preserved ten retained
 tickets, nine stored document hashes and the independent release counters.
