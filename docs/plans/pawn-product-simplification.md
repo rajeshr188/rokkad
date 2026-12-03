@@ -1532,11 +1532,30 @@ quote, and both Workspaces stayed isolated.
 | Monitoring list and summary | 51 | 0.088 s | 0.125 s |
 | Current payment and void | 51 | 0.070 s | 0.118 s |
 
-This run measures first assessment and concurrent service calls on the
-local host. Sustained quote changes, HTTP rendering and production capacity
-still need verification. The local driver and output are
+This run measured first assessment and concurrent service calls on the
+local host. The local driver and output are
 `.tmp/current_monitoring_benchmark.py` and
 `.tmp/current-monitoring-3029e771.log`.
+
+A follow-up at `aa177e58` ran four consecutive quote waves against the same
+100-loan workload. Before each refresh, publishing the new quote cleared the
+current assessment count in each Workspace. After each refresh, all 100
+assessments referenced their own Workspace's new quote and matched both the
+updated collateral value and the canonical balance. The two workers recorded
+no errors across 400 verified assessments and 168 foreground operation pairs.
+
+| Quote | Worker time through catch-up | Portfolio median | Payment and void median |
+| --- | ---: | ---: | ---: |
+| ₹3,000 | 7.95 s | 0.096 s | 0.070 s |
+| ₹3,200 | 7.31 s | 0.137 s | 0.073 s |
+| ₹2,800 | 7.77 s | 0.130 s | 0.073 s |
+| ₹3,300 | 8.68 s | 0.089 s | 0.071 s |
+
+Each wave finished before the next quote was published. Overlapping quote
+waves, sustained production-scale activity, and HTTP rendering remain outside
+this local service measurement. The local driver and output are
+`.tmp/current_monitoring_quote_waves.py` and
+`.tmp/current-monitoring-quote-waves-aa177e58.log`.
 
 The authenticated loan directory was also measured on the retained
 read-only JCL, JSK and Lakshmi copy at published draft `0553bba0`. Three
