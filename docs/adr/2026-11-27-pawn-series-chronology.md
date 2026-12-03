@@ -19,6 +19,9 @@ recording while existing servicing remains available. The next suggestion
 comes from saved identities rather than a persistent loan counter. A staff
 member can confirm a different eligible number and date. Recheck eligibility
 under a series lock and reject stale conflicts with the entered values intact.
+When the sequence is already loaded, chronological previews and writes use
+that row for both validation and printed formatting. Issuance uses the locked
+row and checks the retained ticket identities before saving.
 
 ## Compatibility sequence
 

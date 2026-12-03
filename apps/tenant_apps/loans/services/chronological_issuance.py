@@ -35,7 +35,8 @@ def _locked_sequence(series):
         pk=series.pk, workspace_id=series.workspace_id
     )
     return (
-        LoanNumberSequence.objects.select_for_update()
+        LoanNumberSequence.objects.select_for_update(of=("self",))
+        .select_related("series")
         .filter(
             workspace_id=series.workspace_id,
             series_id=series.pk,
@@ -386,7 +387,7 @@ def enable_chronological_tickets(
     if type(minimum) is not int or not 1 <= minimum <= sequence.maximum_number:
         raise TicketNumberError("Choose a minimum within the configured ticket range.")
     register = read_ticket_register(
-        workspace_id=series.workspace_id, series_id=series.pk
+        workspace_id=series.workspace_id, series_id=series.pk, sequence=sequence
     )
     references = (
         PawnLoan.objects.filter(workspace_id=series.workspace_id, series_id=series.pk)
@@ -449,7 +450,7 @@ def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
         )
     assert_series_can_issue(loan.series, as_of_date=loan.loan_date)
     number, _ = chronological_ticket_proposal(
-        loan.series, day=loan.loan_date, number=number
+        loan.series, day=loan.loan_date, number=number, sequence=sequence
     )
     reference = format_ticket_reference(number, sequence.prefix, sequence.width)
     if identity(reference) in ticket_reference_index(loan.workspace_id, loan.series_id):
@@ -459,9 +460,9 @@ def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
     return number, reference
 
 
-def chronological_ticket_proposal(series, *, day=None, number=None):
+def chronological_ticket_proposal(series, *, day=None, number=None, sequence=None):
     register = read_ticket_register(
-        workspace_id=series.workspace_id, series_id=series.pk
+        workspace_id=series.workspace_id, series_id=series.pk, sequence=sequence
     )
     if register.locked:
         raise TicketNumberError("This register is locked for new loans.")

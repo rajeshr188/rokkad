@@ -101,6 +101,12 @@ The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
 fallback for unconverted registers. Unnumbered historical drafts,
 reservations and release documents have their own callers to verify.
+Chronological previews and issuance reuse the chosen pawn sequence when
+validating the register and formatting the printable ticket. A scoped test
+confirmed that a loaded sequence needs only one identity query and that
+release sequences are rejected. All 38 local PostgreSQL numbering tests
+passed, including legacy and chronological issue, release, renewal,
+populated upgrades, and concurrent issue and retry.
 In three fictional restored registers, activation rejected a stale review,
 issued the next ticket in the same register, and preserved ten retained
 tickets, nine stored document hashes and the independent release counters.

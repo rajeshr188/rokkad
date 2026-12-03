@@ -1030,15 +1030,8 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
     suggested_number = form.data.get("suggested_sequence_number", "")
     if current_state and "sequence_number" in form.fields:
         series = next((row for row in series_rows if str(row.pk) == selected), None)
-        sequence = (
-            next(
-                (row for row in series.number_sequences.all() if row.chronological),
-                None,
-            )
-            if series
-            else None
-        )
-        if sequence is not None:
+        sequence = series.pawn_ticket_sequence if series else None
+        if sequence is not None and sequence.chronological:
             from apps.tenant_apps.loans.services.chronological_issuance import (
                 chronological_ticket_proposal,
             )
@@ -1063,7 +1056,7 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
                     else form.fields["loan_date"].clean(form["loan_date"].value())
                 )
                 number, bounds = chronological_ticket_proposal(
-                    series, day=day, number=number
+                    series, day=day, number=number, sequence=sequence
                 )
             except (ValidationError, ValueError) as exc:
                 chronological_preview = {
