@@ -115,7 +115,6 @@ from .pawn_release import (
     PawnFullReleaseResult,
     PawnReleaseError,
     preview_pawn_loan_full_release,
-    release_pawn_loan_partially,
     release_pawn_loan_in_full,
 )
 from .documents import (
@@ -376,7 +375,6 @@ __all__ = (
     "PawnFullReleaseResult",
     "PawnReleaseError",
     "preview_pawn_loan_full_release",
-    "release_pawn_loan_partially",
     "release_pawn_loan_in_full",
     "PawnLoanDocumentError",
     "FundingLoanDocumentService",

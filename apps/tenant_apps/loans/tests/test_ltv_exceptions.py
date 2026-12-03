@@ -356,7 +356,7 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
             approval.payload["ltv_exception_authorization"]["actor_id"], self.owner.pk
         )
 
-    def test_each_item_still_obeys_exception_and_retained_value_uses_saved_limit(self):
+    def test_each_item_obeys_exception_and_renewal_reads_saved_source_limit(self):
         data = self._payload(self.license, self.series)
         data.pop("collateral-0-photograph")
         for key, value in list(data.items()):
@@ -392,17 +392,14 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
         loan = m.PawnLoan.objects.get()
         review = self.client.get(response.url)
         self.assertEqual(self.confirm(response.url, review).status_code, 302)
-        from apps.tenant_apps.loans.selectors.release_readiness import (
-            get_pawn_loan_release_readiness,
+        from apps.tenant_apps.loans.services.pawn_renewals import (
+            preview_pawn_loan_renewal_source,
         )
 
-        readiness = get_pawn_loan_release_readiness(
-            loan.pk,
-            selected_item_ids=[loan.collateral_items.first().pk],
-            as_of_date=loan.loan_date,
-        )
-        self.assertEqual(readiness.retained_collateral_value, Decimal("5000"))
-        self.assertEqual(readiness.principal_reduction_required, Decimal("4500"))
+        readiness = preview_pawn_loan_renewal_source(loan.pk).readiness
+        self.assertEqual(readiness.maximum_ltv_ratio, Decimal(".9"))
+        self.assertEqual(readiness.selected_collateral_value, Decimal("10000"))
+        self.assertEqual(readiness.principal_reduction_required, Decimal("9000"))
 
     def test_portable_exception_roundtrip_and_no_downgrade(self):
         from datetime import date

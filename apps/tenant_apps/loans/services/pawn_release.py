@@ -74,7 +74,10 @@ class PawnFullReleasePreview:
 
     @property
     def release_day_catch_up_interest(self):
-        return sum((row.recognized_interest for row in self.completed_period_accruals), Decimal("0")) + (
+        return sum(
+            (row.recognized_interest for row in self.completed_period_accruals),
+            Decimal("0"),
+        ) + (
             self.release_day_accrual.recognized_interest
             if self.release_day_accrual is not None
             else Decimal("0")
@@ -100,7 +103,9 @@ class PawnFullReleasePreview:
         return self.readiness.blockers
 
 
-def preview_pawn_loan_full_release(loan_id: int, *, as_of_date=None) -> PawnFullReleasePreview:
+def preview_pawn_loan_full_release(
+    loan_id: int, *, as_of_date=None
+) -> PawnFullReleasePreview:
     """Return the exact current-date full-release quote without mutation."""
     loan = _tenant_loan(loan_id)
     if loan.state != PawnLoanState.ACTIVE.value:
@@ -134,18 +139,42 @@ def release_pawn_loan_in_full(
     concession_reason="",
 ) -> PawnFullReleaseResult:
     """Settle an active loan and return every item in one durable transaction."""
-    return _release_pawn_loan_in_full_at(loan_id, settlement_amount=settlement_amount,
-        request_key=request_key, actor=actor, interest_concession=interest_concession,
-        concession_reason=concession_reason, effective_date=timezone.localdate())
+    return _release_pawn_loan_in_full_at(
+        loan_id,
+        settlement_amount=settlement_amount,
+        request_key=request_key,
+        actor=actor,
+        interest_concession=interest_concession,
+        concession_reason=concession_reason,
+        effective_date=timezone.localdate(),
+    )
 
 
-def _release_pawn_loan_in_full_at(loan_id, *, settlement_amount, request_key, actor,
-        interest_concession, concession_reason, effective_date, historical_number=None, returned_at=None,
-        paper_evidence=None, recorded_number=None, occurred_at=None):
+def _release_pawn_loan_in_full_at(
+    loan_id,
+    *,
+    settlement_amount,
+    request_key,
+    actor,
+    interest_concession,
+    concession_reason,
+    effective_date,
+    historical_number=None,
+    returned_at=None,
+    paper_evidence=None,
+    recorded_number=None,
+    occurred_at=None,
+):
     """Shared writer; historical parameters are only used by atomic opening restore."""
     loan = _locked_loan(loan_id)
-    paper_settlement = bool(paper_evidence and paper_evidence.get("closure_basis") == "PAPER_SETTLEMENT")
-    target_custody = CollateralCustodyState.PAPER_CLOSED.value if paper_settlement else CollateralCustodyState.WITH_CUSTOMER.value
+    paper_settlement = bool(
+        paper_evidence and paper_evidence.get("closure_basis") == "PAPER_SETTLEMENT"
+    )
+    target_custody = (
+        CollateralCustodyState.PAPER_CLOSED.value
+        if paper_settlement
+        else CollateralCustodyState.WITH_CUSTOMER.value
+    )
     require_loan_action(loan, actor, "loan.release")
     request_key = _request_key(request_key)
     amount = _money_amount(settlement_amount, loan)
@@ -154,13 +183,20 @@ def _release_pawn_loan_in_full_at(loan_id, *, settlement_amount, request_key, ac
     if concession:
         require_loan_action(loan, actor, LOANS_ADMIN_ACTION)
         if not reason or len(reason) > 255:
-            raise PawnReleaseError("An interest concession requires a reason of 1 to 255 characters.")
+            raise PawnReleaseError(
+                "An interest concession requires a reason of 1 to 255 characters."
+            )
     elif reason:
-        raise PawnReleaseError("A concession reason requires a positive interest concession.")
+        raise PawnReleaseError(
+            "A concession reason requires a positive interest concession."
+        )
     existing = loan.releases.filter(request_key=request_key).first()
     if existing:
-        if (existing.settlement_amount != amount or existing.interest_concession_amount != concession or
-                existing.interest_concession_reason != reason):
+        if (
+            existing.settlement_amount != amount
+            or existing.interest_concession_amount != concession
+            or existing.interest_concession_reason != reason
+        ):
             raise PawnReleaseError(
                 "Release request key was already used with a different amount or concession."
             )
@@ -174,24 +210,51 @@ def _release_pawn_loan_in_full_at(loan_id, *, settlement_amount, request_key, ac
         raise PawnReleaseError("Only an active PawnLoan can be released.")
 
     from .recorded_collections import recording_for
+
     recorded = recording_for(loan)
     from .servicing_eligibility import servicing_eligibility
-    servicing_eligibility(loan, operation="FULL_RELEASE", purpose="PAPER" if paper_evidence else "CURRENT",
-        effective_date=effective_date, occurred_at=occurred_at).require()
-    if paper_settlement and paper_evidence.get("profile") != "recorded-history-closure/1":
-        raise PawnReleaseError("Paper-only closure requires reviewed completed-settlement evidence.")
-    if recorded_number is not None and (not paper_evidence or paper_evidence.get("profile") != "recorded-history-closure/1" or historical_number is not None):
-        raise PawnReleaseError("A recorded original release number requires reviewed paper closure evidence.")
+
+    servicing_eligibility(
+        loan,
+        operation="FULL_RELEASE",
+        purpose="PAPER" if paper_evidence else "CURRENT",
+        effective_date=effective_date,
+        occurred_at=occurred_at,
+    ).require()
+    if (
+        paper_settlement
+        and paper_evidence.get("profile") != "recorded-history-closure/1"
+    ):
+        raise PawnReleaseError(
+            "Paper-only closure requires reviewed completed-settlement evidence."
+        )
+    if recorded_number is not None and (
+        not paper_evidence
+        or paper_evidence.get("profile") != "recorded-history-closure/1"
+        or historical_number is not None
+    ):
+        raise PawnReleaseError(
+            "A recorded original release number requires reviewed paper closure evidence."
+        )
 
     opening_origin = loan.loan_events.filter(event_kind="MIGRATION_OPENING").first()
-    if historical_number is not None and (opening_origin is None or returned_at is None):
-        raise PawnReleaseError("Historical release restoration requires a reviewed opening and return timestamp.")
+    if historical_number is not None and (
+        opening_origin is None or returned_at is None
+    ):
+        raise PawnReleaseError(
+            "Historical release restoration requires a reviewed opening and return timestamp."
+        )
     from .settlement_preparation import _recognize_settlement_interest
-    _recognize_settlement_interest(loan, operation="FULL_RELEASE", effective_date=effective_date,
-        actor=actor, request_key=request_key, occurred_at=occurred_at)
-    collateral = tuple(
-        PawnCollateralItem.objects.select_for_update().filter(loan=loan)
+
+    _recognize_settlement_interest(
+        loan,
+        operation="FULL_RELEASE",
+        effective_date=effective_date,
+        actor=actor,
+        request_key=request_key,
+        occurred_at=occurred_at,
     )
+    collateral = tuple(PawnCollateralItem.objects.select_for_update().filter(loan=loan))
     if not collateral:
         raise PawnReleaseError("A PawnLoan without collateral cannot be released.")
     outstanding_collateral = tuple(
@@ -230,23 +293,34 @@ def _release_pawn_loan_in_full_at(loan_id, *, settlement_amount, request_key, ac
         fee_amount = balance.fees_outstanding
         interest_amount = balance_interest - fee_amount + catch_up_interest
         if concession > interest_amount:
-            raise PawnReleaseError("Interest concession cannot reduce principal, capitalized interest or fees.")
+            raise PawnReleaseError(
+                "Interest concession cannot reduce principal, capitalized interest or fees."
+            )
         principal_amount = required_settlement - balance_interest - catch_up_interest
         interest_amount -= concession
         from .settlement_preparation import settlement_scheduled_interest
-        scheduled_interest_amount = settlement_scheduled_interest(loan, effective_date=effective_date, amount=interest_amount)
+
+        scheduled_interest_amount = settlement_scheduled_interest(
+            loan, effective_date=effective_date, amount=interest_amount
+        )
         capitalized_principal = min(
             principal_amount,
             balance.capitalized_interest_principal_outstanding,
         )
         try:
-            tranche_balances = get_pawn_principal_tranche_balances(loan, as_of_date=effective_date)
+            tranche_balances = get_pawn_principal_tranche_balances(
+                loan, as_of_date=effective_date
+            )
         except PawnTrancheBalanceError as exc:
             raise PawnReleaseError(str(exc)) from exc
         original_principal = principal_amount - capitalized_principal
-        if tranche_balances and sum(
-            (row.principal_outstanding for row in tranche_balances), Decimal("0")
-        ) != original_principal:
+        if (
+            tranche_balances
+            and sum(
+                (row.principal_outstanding for row in tranche_balances), Decimal("0")
+            )
+            != original_principal
+        ):
             raise PawnReleaseError(
                 "Full-release item principal does not reconcile to original principal."
             )
@@ -257,18 +331,33 @@ def _release_pawn_loan_in_full_at(loan_id, *, settlement_amount, request_key, ac
 
     if recorded_number is not None:
         from .recorded_numbers import claim_number
-        claim_number(loan.series, recorded_number, kind="PAWN_LOAN_RELEASE", actor=actor)
+
+        claim_number(
+            loan.series, recorded_number, kind="PAWN_LOAN_RELEASE", actor=actor
+        )
         release_number = recorded_number
     elif historical_number is None:
         release_number = allocate_release_number(series=loan.series, actor=actor).value
     else:
         from .history_setup import _check_number
+
         _check_number(loan.workspace_id, historical_number, "PAWN_LOAN_RELEASE")
         release_number = historical_number
     collection_detail = None
-    if opening_origin and (opening_origin.payload["opening"]["review"]["profile"] == "loan-opening-review/5" or loan.loan_events.filter(event_kind="REPAYMENT").exists()):
+    if opening_origin and (
+        opening_origin.payload["opening"]["review"]["profile"]
+        == "loan-opening-review/5"
+        or loan.loan_events.filter(event_kind="REPAYMENT").exists()
+    ):
         from .opening_servicing import payment_collection_detail
-        collection_detail = payment_collection_detail(loan, as_of_date=effective_date, request_key=request_key, operation="RELEASE_RECEIPT", occurred_at=occurred_at)
+
+        collection_detail = payment_collection_detail(
+            loan,
+            as_of_date=effective_date,
+            request_key=request_key,
+            operation="RELEASE_RECEIPT",
+            occurred_at=occurred_at,
+        )
     catch_up_row = None
     if partial_accrual:
         catch_up_row = _record_release_accrual(
@@ -300,9 +389,15 @@ def _release_pawn_loan_in_full_at(loan_id, *, settlement_amount, request_key, ac
     writer = record_loan_event
     if opening_origin:
         from .opening_servicing import _record_opening_servicing_event
+
         writer = _record_opening_servicing_event
-        payload["opening_collection"] = collection_detail or {"profile": "opening-release/1", "opening_event_id": opening_origin.pk}
-        payload["release"]["unscheduled_interest_paid"] = str(interest_amount - scheduled_interest_amount)
+        payload["opening_collection"] = collection_detail or {
+            "profile": "opening-release/1",
+            "opening_event_id": opening_origin.pk,
+        }
+        payload["release"]["unscheduled_interest_paid"] = str(
+            interest_amount - scheduled_interest_amount
+        )
     event, _ = writer(
         loan.pk,
         event_kind=TransactionKind.RELEASE_RECEIPT,
@@ -385,18 +480,26 @@ def _release_pawn_loan_in_full_at(loan_id, *, settlement_amount, request_key, ac
         item.custody_state = target_custody
         item.save(update_fields=["custody_state", "updated_at"])
 
-    if PawnCollateralItem.objects.filter(loan=loan).exclude(
-        custody_state=target_custody
-    ).exists():
-        raise PawnReleaseError("Loan cannot close until every item agrees with its recorded closing evidence.")
+    if (
+        PawnCollateralItem.objects.filter(loan=loan)
+        .exclude(custody_state=target_custody)
+        .exists()
+    ):
+        raise PawnReleaseError(
+            "Loan cannot close until every item agrees with its recorded closing evidence."
+        )
     LoanChangeLog.objects.create(
         loan=loan,
         event_kind=PawnLoanEventKind.RELEASE_COMPLETED.value,
         from_state=PawnLoanState.ACTIVE.value,
         to_state=PawnLoanState.ACTIVE.value,
         actor=actor,
-        metadata={"release_id": release.pk, "release_number": release.release_number,
-                  "interest_concession": str(concession), "concession_reason": reason},
+        metadata={
+            "release_id": release.pk,
+            "release_number": release.release_number,
+            "interest_concession": str(concession),
+            "concession_reason": reason,
+        },
     )
     loan.state = PawnLoanState.CLOSED.value
     loan.updated_by = actor
@@ -410,21 +513,6 @@ def _release_pawn_loan_in_full_at(loan_id, *, settlement_amount, request_key, ac
         metadata={"release_id": release.pk},
     )
     return PawnFullReleaseResult(loan, release, event)
-
-
-def release_pawn_loan_partially(
-    loan_id: int,
-    *,
-    selected_item_ids,
-    settlement_amount,
-    request_key: str,
-    actor=None,
-) -> PawnFullReleaseResult:
-    """Fail closed: collateral return requires full release or renewal."""
-    raise PawnReleaseError(
-        "Partial collateral release is not supported. Use full release or "
-        "release and renew into a newly numbered PawnLoan."
-    )
 
 
 def _locked_loan(loan_id):
@@ -468,7 +556,14 @@ def _build_full_release_preview(
     occurred_at=None,
 ):
     from .settlement_preparation import prepare_loan_settlement
-    preparation = prepare_loan_settlement(loan, operation="FULL_RELEASE", effective_date=effective_date, lock=lock, occurred_at=occurred_at)
+
+    preparation = prepare_loan_settlement(
+        loan,
+        operation="FULL_RELEASE",
+        effective_date=effective_date,
+        lock=lock,
+        occurred_at=occurred_at,
+    )
     from .physical_verification import (
         PawnPhysicalVerificationBlockerError,
         assert_physical_verification_clear,
@@ -481,19 +576,29 @@ def _build_full_release_preview(
     except PawnPhysicalVerificationBlockerError as exc:
         raise PawnReleaseError(str(exc)) from exc
     readiness = get_pawn_loan_release_readiness(
-        loan.pk, selected_item_ids=tuple(item.pk for item in outstanding_collateral), as_of_date=effective_date,
+        loan.pk,
+        selected_item_ids=tuple(item.pk for item in outstanding_collateral),
+        as_of_date=effective_date,
     )
     if preparation.recorded_collection:
         from dataclasses import replace
+
         extra = preparation.continuation.recognition.additional_interest
-        readiness = replace(readiness, fees_and_interest_settlement=readiness.fees_and_interest_settlement + extra,
-            minimum_settlement=readiness.minimum_settlement + extra if readiness.minimum_settlement is not None else None)
+        readiness = replace(
+            readiness,
+            fees_and_interest_settlement=readiness.fees_and_interest_settlement + extra,
+            minimum_settlement=(
+                readiness.minimum_settlement + extra
+                if readiness.minimum_settlement is not None
+                else None
+            ),
+        )
         return PawnFullReleasePreview(readiness, None, readiness.minimum_settlement)
     completed = preparation.completed_period_accruals
     partial_accrual = preparation.catch_up_accrual
-    catch_up_interest = sum((row.recognized_interest for row in completed), Decimal("0")) + (
-        partial_accrual.recognized_interest if partial_accrual else Decimal("0")
-    )
+    catch_up_interest = sum(
+        (row.recognized_interest for row in completed), Decimal("0")
+    ) + (partial_accrual.recognized_interest if partial_accrual else Decimal("0"))
     minimum_settlement = (
         readiness.minimum_settlement + catch_up_interest
         if readiness.minimum_settlement is not None
@@ -516,7 +621,9 @@ def _request_key(value):
     return value
 
 
-def _record_release_accrual(loan, *, preview, actor, request_key=None, collection_detail=None):
+def _record_release_accrual(
+    loan, *, preview, actor, request_key=None, collection_detail=None
+):
     """Persist the coupled catch-up before its release or opening payment."""
     policy = loan.policy_snapshot
     event = None
@@ -533,19 +640,33 @@ def _record_release_accrual(loan, *, preview, actor, request_key=None, collectio
         origin = loan.loan_events.filter(event_kind="MIGRATION_OPENING").first()
         if origin:
             from .opening_servicing import _record_opening_servicing_event
+
             writer = _record_opening_servicing_event
             payload["values"]["interest"] = str(preview.recognized_interest)
             payload["opening_collection"] = {
-                "profile": "opening-release/1", "opening_event_id": origin.pk, "request_key": request_key,
-                "baseline_at_cutover": origin.payload["opening"]["review"]["continuation"]["recognized_interest"],
-                "baseline_as_of": str(Decimal(origin.payload["opening"]["review"]["continuation"]["recognized_interest"]) + preview.recognized_interest),
+                "profile": "opening-release/1",
+                "opening_event_id": origin.pk,
+                "request_key": request_key,
+                "baseline_at_cutover": origin.payload["opening"]["review"][
+                    "continuation"
+                ]["recognized_interest"],
+                "baseline_as_of": str(
+                    Decimal(
+                        origin.payload["opening"]["review"]["continuation"][
+                            "recognized_interest"
+                        ]
+                    )
+                    + preview.recognized_interest
+                ),
                 "rule": origin.payload["opening"]["review"]["terms"]["rule_id"],
                 "calculation": "CUMULATIVE_BASELINE_LESS_CUTOVER",
             }
             payload["accrual"]["calculation_kind"] = "OPENING_COLLECTION_CATCH_UP"
             if collection_detail is not None:
                 payload["opening_collection"] = collection_detail
-                payload["accrual"]["release_catch_up"] = collection_detail["operation"] == "RELEASE_RECEIPT"
+                payload["accrual"]["release_catch_up"] = (
+                    collection_detail["operation"] == "RELEASE_RECEIPT"
+                )
                 payload["accrual"]["collection_catch_up"] = True
         event, _ = writer(
             loan.pk,
@@ -555,6 +676,7 @@ def _record_release_accrual(loan, *, preview, actor, request_key=None, collectio
             actor=actor,
         )
     from .agreement_corrections import agreement_revision
+
     accrual = PawnLoanInterestAccrual.objects.create(
         loan=loan,
         agreement_revision=agreement_revision(loan),
@@ -579,7 +701,8 @@ def _record_release_accrual(loan, *, preview, actor, request_key=None, collectio
             "period_number": preview.period_number,
             "period_fraction": str(preview.period_fraction),
             "recognized_interest": str(preview.recognized_interest),
-            "release_catch_up": collection_detail is None or collection_detail["operation"] == "RELEASE_RECEIPT",
+            "release_catch_up": collection_detail is None
+            or collection_detail["operation"] == "RELEASE_RECEIPT",
             **({"collection_catch_up": True} if collection_detail is not None else {}),
             "loan_event_id": event.pk if event else None,
         },
@@ -596,7 +719,9 @@ def _money_amount(value, loan):
     if loan.policy_snapshot.policy_version == 2:
         quantum = Decimal("0.01")
     if not amount.is_finite() or not 0 <= amount < Decimal("1e14"):
-        raise PawnReleaseError("Settlement and concession amounts must be finite, non-negative and below 1e14.")
+        raise PawnReleaseError(
+            "Settlement and concession amounts must be finite, non-negative and below 1e14."
+        )
     if amount != amount.quantize(quantum):
         raise PawnReleaseError(
             f"Settlement amount must be non-negative and use precision {quantum}."
@@ -611,9 +736,7 @@ def _readiness_snapshot(readiness, *, catch_up_interest):
         "maximum_ltv_ratio": str(readiness.maximum_ltv_ratio),
         "selected_collateral_value": str(readiness.selected_collateral_value),
         "retained_collateral_value": str(readiness.retained_collateral_value),
-        "principal_reduction_required": str(
-            readiness.principal_reduction_required
-        ),
+        "principal_reduction_required": str(readiness.principal_reduction_required),
         "principal_after_minimum_settlement": str(
             readiness.principal_after_minimum_settlement
         ),
@@ -622,9 +745,7 @@ def _readiness_snapshot(readiness, *, catch_up_interest):
         ),
         "base_minimum_settlement": str(readiness.minimum_settlement),
         "release_day_catch_up_interest": str(catch_up_interest),
-        "minimum_settlement": str(
-            readiness.minimum_settlement + catch_up_interest
-        ),
+        "minimum_settlement": str(readiness.minimum_settlement + catch_up_interest),
     }
 
 
