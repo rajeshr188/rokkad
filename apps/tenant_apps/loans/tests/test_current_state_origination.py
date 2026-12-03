@@ -2843,6 +2843,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(client.get(export_url), "Principal outstanding")
 
     def test_borrower_statement_uses_accepted_balance_only_from_its_position_date(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
         from apps.tenant_apps.loans.selectors.reports import (
             get_pawn_loan_reports,
             get_pawn_party_statement,
@@ -2854,8 +2857,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20
         )
-        current = get_pawn_party_statement(
-            party_id=loan.borrower_id, as_of_date=self.today
+        with CaptureQueriesContext(connection) as queries:
+            current = get_pawn_party_statement(
+                party_id=loan.borrower_id, as_of_date=self.today
+            )
+        self.assertFalse(
+            any(
+                'FROM "loans_pawnloancurrentbalance"' in query["sql"]
+                for query in queries
+            )
         )
         self.assertEqual(current.total_principal_outstanding, Decimal("500"))
         self.assertEqual(current.total_due, loan.current_balance.total_due)

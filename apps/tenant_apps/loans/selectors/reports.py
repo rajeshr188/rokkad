@@ -26,7 +26,7 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.selectors.balances import calculate_pawn_loan_balance
-from .current_position import get_current_state_position_overrides
+from .current_position import CurrentLoanPositionError, position_from_accepted_balance
 
 ZERO = Decimal("0")
 
@@ -452,17 +452,6 @@ def get_pawn_report_page(*, section, as_of_date, page=None, query=""):
 def build_pawn_loan_reports(
     loans, *, as_of_date, license_expiry=(), include_evidence_quality=False
 ):
-    loans = tuple(loans)
-    current_ids = {
-        loan.pk
-        for loan in loans
-        if PawnLoanCurrentBalance.accepted_for(loan) is not None
-    }
-    accepted = (
-        get_current_state_position_overrides(current_ids, as_of_date=as_of_date)
-        if current_ids
-        else None
-    )
     portfolio = []
     accruals = []
     repayments = []
@@ -479,8 +468,6 @@ def build_pawn_loan_reports(
             collateral,
             as_of_date=as_of_date,
             include_evidence_quality=include_evidence_quality,
-            current=accepted.positions.get(loan.pk) if accepted else None,
-            balance_error=accepted.errors.get(loan.pk, "") if accepted else "",
         )
         portfolio.append(row)
         if row.balance is None:
@@ -504,7 +491,7 @@ def build_pawn_loan_reports(
                 events,
                 collateral,
                 row.balance,
-                current_state=loan.pk in current_ids,
+                current_state=PawnLoanCurrentBalance.accepted_for(loan) is not None,
             )
         )
     return PawnLoanReportBundle(
@@ -530,9 +517,6 @@ def get_pawn_party_statement(*, party_id: int, as_of_date: date) -> PawnPartySta
         .filter(borrower=party)
         .order_by("loan_number")
     )
-    accepted = get_current_state_position_overrides(
-        (loan.pk for loan in loans), as_of_date=as_of_date
-    )
     rows, transactions = [], []
     for loan in loans:
         events = tuple(loan.loan_events.all())
@@ -543,8 +527,6 @@ def get_pawn_party_statement(*, party_id: int, as_of_date: date) -> PawnPartySta
                 tuple(loan.collateral_items.all()),
                 as_of_date=as_of_date,
                 include_evidence_quality=True,
-                current=accepted.positions.get(loan.pk),
-                balance_error=accepted.errors.get(loan.pk, ""),
             )
         )
         transactions.extend(
@@ -561,14 +543,24 @@ def _portfolio_row(
     *,
     as_of_date,
     include_evidence_quality,
-    current=None,
-    balance_error="",
 ):
     from .evidence_quality import loan_evidence_quality
     from .transaction_completeness import transaction_completeness
 
     balance = None
+    balance_error = ""
     status = loan.state
+    accepted = PawnLoanCurrentBalance.accepted_for(loan)
+    current = None
+    if accepted is not None:
+        try:
+            current = position_from_accepted_balance(
+                accepted,
+                as_of_date=as_of_date,
+                custody_states=tuple(item.custody_state for item in collateral),
+            )
+        except CurrentLoanPositionError as exc:
+            balance_error = str(exc)
     if current is not None:
         balance = CurrentReportBalance(
             current.principal_outstanding,
@@ -582,7 +574,7 @@ def _portfolio_row(
         )
         if status == PawnLoanState.ACTIVE.value and current.days_past_due:
             status = "OVERDUE"
-    elif not balance_error:
+    elif accepted is None:
         try:
             balance = calculate_pawn_loan_balance(
                 loan,

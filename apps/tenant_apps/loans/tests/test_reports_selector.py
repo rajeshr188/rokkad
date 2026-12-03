@@ -43,11 +43,6 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
             patch.object(reports, "current_tenant_workspace_id", return_value=1),
             patch.object(reports.Party.objects, "get", return_value=party),
             patch.object(reports, "_report_loans") as loans,
-            patch.object(
-                reports,
-                "get_current_state_position_overrides",
-                return_value=SimpleNamespace(positions={}, errors={}),
-            ),
             patch.object(reports, "_portfolio_row", return_value=row) as portfolio,
             patch.object(reports, "build_pawn_loan_reports") as full_report,
         ):
@@ -65,8 +60,6 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
             (),
             as_of_date=self.as_of,
             include_evidence_quality=True,
-            current=None,
-            balance_error="",
         )
         self.assertEqual(statement.loans, (row,))
         self.assertEqual(statement.transactions, (earlier, first_today, later_today))
