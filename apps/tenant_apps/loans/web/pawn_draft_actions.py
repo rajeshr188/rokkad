@@ -341,13 +341,15 @@ def pawn_loan_create(request):
             pass
         else:
             if series:
+                from apps.tenant_apps.loans.services.current_lending_settings import (
+                    resolve_entry_lending_terms,
+                )
                 from apps.tenant_apps.loans.services.economic_policies import (
                     PawnEconomicPolicyError,
-                    resolve_pawn_loan_economic_policy,
                 )
 
                 try:
-                    policy = resolve_pawn_loan_economic_policy(
+                    terms = resolve_entry_lending_terms(
                         workspace_id=request.loans_workspace.pk,
                         license_id=series.license_id,
                         series_id=series.pk,
@@ -357,9 +359,10 @@ def pawn_loan_create(request):
                 except PawnEconomicPolicyError:
                     pass
                 else:
-                    if policy.default_tenure_months:
+                    tenure = terms["default_tenure_months"]
+                    if tenure:
                         form.data = form.data.copy()
-                        form.data["tenure_months"] = str(policy.default_tenure_months)
+                        form.data["tenure_months"] = str(tenure)
     from .direct_entry_layout import direct_entry_layout_context
 
     layout_context = direct_entry_layout_context(request, form)
