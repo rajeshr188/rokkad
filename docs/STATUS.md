@@ -63,6 +63,10 @@ independently of payout snapshot versions. Historical imports still decode
 the original version through the same calculation rules. Forty local
 policy, setup, issuance and renewal tests and 58 historical import tests
 passed.
+Today's entry and renewal use the current defaults lookup for missing
+calculation rules or metal rates as well as configured values. The resolver
+still checks dated rules at unconverted scopes once. Forty-one focused
+PostgreSQL checks and all 57 current-state origination tests passed locally.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its

@@ -245,7 +245,7 @@ def resolve_entry_lending_context(*, as_of_date, current_settings, **scope):
     defaults = resolve_entry_current_defaults(
         as_of_date=as_of_date, current_settings=current_settings, **scope
     )
-    if defaults is not None and (defaults.has_settings or defaults.legacy_policy):
+    if defaults is not None:
         return defaults.require_policy(), defaults.monthly_rate
     policy = resolve_pawn_loan_economic_policy(as_of_date=as_of_date, **scope)
 

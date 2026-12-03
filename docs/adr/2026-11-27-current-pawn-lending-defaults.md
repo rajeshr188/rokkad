@@ -33,7 +33,11 @@ use the same filter for new destinations. A completed split retry can use
 the exact saved product version after retirement.
 
 The current-state entry and renewal paths consume the same current defaults as
-their prospective quotes. The write validates the effective configuration,
+their prospective quotes. For today's entry, the resolver checks the retained
+configuration at unconverted scopes in the same lookup. A missing calculation
+rule or metal rate stops the quote or issue with a setup error. Earlier loan
+dates still use the dated policy path.
+The write validates the effective configuration,
 serializes changes, rejects a stale edit and records before and after values.
 Current settings validate in the shared calculation policy directly. Imported
 payout snapshots use the same calculation checks and validate their saved
