@@ -16,7 +16,8 @@ records source, release and recovery evidence.
 
 Open the primary `rokkad` folder in VS Code for consolidation.
 `git branch --show-current` confirms the open branch. The review is based
-on `main` at `cddee020` and remains local. Production moved to the Nanode
+on `main` at `cddee020`. GitHub's task branch is at `37849ddd`; the commits
+after it are local. Production moved to the Nanode
 on 3 December with Loans migration `0134`. The Nanode cutover branch
 retains the deployment and recovery evidence. An earlier browser or
 database review applies to its recorded revision.
@@ -24,7 +25,7 @@ database review applies to its recorded revision.
 | Ref or checkout | Current purpose |
 | --- | --- |
 | Primary checkout on `work/consolidation-followup-20261203` | Consolidation implementation and roadmap evidence. |
-| `.worktrees/consolidation-verification-20261203` at `363fb06c` | Exact application revision of the completed 3,363-test Loans run. Retain for verification until the follow-up is integrated. |
+| `.worktrees/consolidation-verification-20261203` at `2bb347d8` | Exact application revision for the current 3,376-test Loans run. The previous 3,363-test result remains recorded against `363fb06c`. |
 | `.worktrees/owner-license-edit-20261203` at `5db8a45b` | Separate, locally committed owner licence edit. |
 | `.worktrees/release-recovery-20261113` on `work/release-recovery-compatibility-20261113` | Clean, compatible recovery checkout at `7f0721aa`. Open it for recovery work. |
 | `work/nanode-cutover-rehearsal-20261202` | Retained cutover evidence and the separate, undeployed licence continuation migration. |
