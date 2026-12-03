@@ -35,6 +35,9 @@ the exact saved product version after retirement.
 The current-state entry and renewal paths consume the same current defaults as
 their prospective quotes. The write validates the effective configuration,
 serializes changes, rejects a stale edit and records before and after values.
+Current settings validate in the shared calculation policy directly. Imported
+payout snapshots use the same calculation checks and validate their saved
+snapshot version when loading.
 The new table uses direct Workspace ownership, forced RLS and database scope
 guards. Matching-schema native recovery includes the settings records.
 
