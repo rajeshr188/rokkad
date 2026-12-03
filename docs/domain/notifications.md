@@ -12,6 +12,11 @@ facts behind it; delivery attempts and provider outcomes do not determine loan
 state. Customer notice creation/retry and internal scheduled delivery have separate
 authorization boundaries. Keep batching, retries and delivery evidence testable.
 
+The loan portfolio uses the same loan-level delivery rule as the notice
+endpoint and register. Accepted current loans have retired digital borrower
+notices even when the issuance switch is off. The portfolio still offers the
+notice action for eligible retained loans.
+
 A borrower correction binds later loan notices to the current Party and the
 immutable correction identity. Previously queued notices cannot inherit that
 identity, even when both Parties share an email/phone address; the corrected Party

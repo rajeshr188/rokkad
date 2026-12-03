@@ -40,6 +40,9 @@ The notice register now uses the same loan-level retry rule as the retry
 endpoint. Delivery history stays visible after conversion, and a failed
 notice offers Retry only when the loan still supports legacy delivery.
 All 13 local PostgreSQL notice tests passed.
+The loan portfolio now uses the same loan-level notice rule. Its overdue
+notice link stays available for eligible retained loans and stays hidden for
+accepted current loans when issuance is off. Twenty-one local tests passed.
 
 The read-only lending defaults check captures local values, effective
 values and inheritance sources for each active scope before and after

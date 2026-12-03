@@ -177,7 +177,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
 
         self.start_active_trial()
-        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=20
+        )
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse(
@@ -189,6 +191,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
             self.assertNotContains(client.get(legacy_detail, follow=True), url)
             self.assertEqual(client.get(url).status_code, 404)
+            report = client.get(
+                reverse("workspace_loans:pawn_loan_reports", args=[self.tenant.slug])
+            )
+            self.assertContains(report, loan.loan_number)
+            self.assertNotContains(report, url)
             with self.assertRaisesMessage(PawnLoanNoticeError, "notices are retired"):
                 create_pawn_loan_notice(
                     loan.pk,
