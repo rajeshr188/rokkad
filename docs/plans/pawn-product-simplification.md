@@ -151,6 +151,15 @@ evidence still needed for retirement.
 
 ### Canonical operation map
 
+A fresh read-only Nanode inventory found nine active loan registers and
+zero chronological or forward-only activations. The original seven flagged
+registers still show date-order or format exceptions. JCL LINODE-11 had no
+exceptions across 885 numbered loans. JSK2 adds a distinct import cohort:
+1,470 of 1,471 retained references do not match its present numbering format.
+The chronological audit cannot establish date-order parity for references it
+could not parse. Reconcile those references to their occupied paper numbers
+before a cutoff, keeping the existing register and printed ticket identities.
+
 The follow-up review at `71cd4f37` is based on `main` at `cddee020`.
 It removes 55 net lines across 19 non-test Loans files. Accepted-balance
 selection is shared across servicing and counter routes, and entry
