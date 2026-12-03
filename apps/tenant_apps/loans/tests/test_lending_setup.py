@@ -25,7 +25,7 @@ from apps.tenant_apps.loans.services.economic_policy_reviews import (
     confirm_economic_change,
 )
 from apps.tenant_apps.loans.services.entry_purpose import (
-    new_loan_entry_purpose as default_entry_purpose,
+    new_loan_entry_purpose,
 )
 
 
@@ -136,8 +136,8 @@ class LendingSetupTests(WorkspaceTestCase):
         return review, result, token
 
     def test_entry_preference_is_independent_and_retains_legacy_scope_inheritance(self):
-        from apps.tenant_apps.loans.services.entry_purpose import (
-            default_entry_purpose as servicing_default,
+        m.LoanNumberSequence.objects.create(
+            workspace=self.tenant, series=self.series, document_kind="PAWN_LOAN"
         )
 
         before = {
@@ -151,23 +151,24 @@ class LendingSetupTests(WorkspaceTestCase):
             )
         }
         self.assertEqual(
-            default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
+            new_loan_entry_purpose(workspace=self.tenant),
             "PAPER",
         )
         # Legacy scope preferences remain readable, but the new setting is
         # Workspace-wide and overrides them for ordinary New loan navigation.
-        m.LoanEntryPreference.objects.create(
+        scoped = m.LoanEntryPreference.objects.create(
             workspace=self.tenant,
             license=self.license,
             series=self.series,
-            purpose="PAPER",
+            purpose="DIRECT",
         )
-        args = self.reviewed("entry", purpose="DIRECT")
+        self.assertEqual(new_loan_entry_purpose(workspace=self.tenant), "DIRECT")
+        args = self.reviewed("entry", purpose="PAPER")
         review, result, token = self.save(args)
         self.assertTrue(review["entry_preference"])
         self.assertEqual(
-            default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
-            "DIRECT",
+            new_loan_entry_purpose(workspace=self.tenant),
+            "PAPER",
         )
         self.assertTrue(
             confirm_economic_change(**args, token=token, acknowledged=True)[
@@ -175,13 +176,8 @@ class LendingSetupTests(WorkspaceTestCase):
             ]
         )
         self.assertEqual(m.LoanEntryPreference.objects.count(), 2)
-        self.assertEqual(
-            servicing_default(workspace=self.tenant, series_id=self.series.pk), "PAPER"
-        )
-        self.assertEqual(
-            default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
-            "DIRECT",
-        )
+        scoped.refresh_from_db()
+        self.assertEqual(scoped.purpose, "DIRECT")
         for model in (
             m.PawnLoanEconomicPolicy,
             m.PawnMetalInterestRatePolicy,

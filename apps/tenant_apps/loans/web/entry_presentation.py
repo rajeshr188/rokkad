@@ -7,7 +7,7 @@ from django.http import QueryDict
 
 from apps.tenant_apps.loans.services.entry_purpose import (
     WorkspaceEntryPathConflict,
-    new_loan_entry_purpose as default_entry_purpose,
+    new_loan_entry_purpose,
 )
 
 ENTRY_FIELD_NAMES = {
@@ -72,7 +72,7 @@ def entry_presentation(request, *, current_state=False):
         entry_path_blocked = False
     else:
         try:
-            purpose = default_entry_purpose(workspace=request.loans_workspace).lower()
+            purpose = new_loan_entry_purpose(workspace=request.loans_workspace).lower()
             workspace_default = True
             entry_path_blocked = False
         except WorkspaceEntryPathConflict as exc:
