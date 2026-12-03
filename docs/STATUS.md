@@ -62,6 +62,11 @@ Closed-loan diagnostics also use the shared custody states. Auctioned and
 renewed pledges reconcile at zero balance, and a paper settlement still
 shows an unconfirmed handover warning. All 58 focused report, balance and
 current auction checks passed for this follow-up.
+Cash daybook and Daily activity now count zero cash for a mistaken closure
+and its exact linked reversal when the reviewed evidence confirms no
+receipt and continuous custody. Other reversals remain unresolved without
+cash evidence. All 71 local owner report and paper closure checks passed,
+including a mixed-cohort day with a genuine INR 125 receipt.
 Register and date changes on the direct entry form now use the shared
 lending-terms reader to suggest tenure when the operator leaves it blank.
 The form uses current defaults for today's enabled workflow and dated
