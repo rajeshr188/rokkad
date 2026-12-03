@@ -32,6 +32,9 @@ from apps.tenant_apps.loans.selectors.balances import (
 from .current_position import CurrentLoanPositionError, position_from_accepted_balance
 
 ZERO = Decimal("0")
+CLOSED_REPORT_CUSTODY_STATES = RESOLVED_COLLATERAL_CUSTODY_STATES | {
+    CollateralCustodyState.PAPER_CLOSED.value,
+}
 
 
 @dataclass(frozen=True)
@@ -667,19 +670,14 @@ def _loan_issues(loan, events, collateral, balance, *, current_state=False):
         seen_intents.add(intent)
     issues.extend(_custody_issues(loan, collateral))
     issues.extend(_principal_evidence_issues(loan, events, collateral))
-    renewal_completed = bool(collateral) and all(
-        item.custody_state
-        in {
-            CollateralCustodyState.RENEWAL_TRANSFERRED.value,
-            CollateralCustodyState.WITH_CUSTOMER.value,
-            CollateralCustodyState.PAPER_CLOSED.value,
-        }
-        for item in collateral
+    supported_closed_custody = bool(collateral) and all(
+        item.custody_state in CLOSED_REPORT_CUSTODY_STATES for item in collateral
     )
     closed_reconciled = bool(
         balance
         and (
-            balance.closure_ready or (balance.financially_settled and renewal_completed)
+            balance.closure_ready
+            or (balance.financially_settled and supported_closed_custody)
         )
     )
     if loan.state == PawnLoanState.CLOSED.value and not closed_reconciled:
@@ -687,8 +685,8 @@ def _loan_issues(loan, events, collateral, balance, *, current_state=False):
             _issue(
                 "CLOSED_LOAN_NOT_RECONCILED",
                 loan,
-                "Closed loan does not have zero balance and completed release or renewal custody.",
-                action="Review releases, custody history, and event reversals.",
+                "Closed loan needs a zero balance and a supported custody outcome.",
+                action="Review releases, auction or renewal records, custody history, and event reversals.",
             )
         )
     return issues
@@ -718,16 +716,15 @@ def _custody_issues(loan, collateral):
                     "Pre-disbursal or cancelled loan has collateral outside the vault.",
                 )
             )
-        if loan.state == PawnLoanState.CLOSED.value and item.custody_state not in {
-            CollateralCustodyState.WITH_CUSTOMER.value,
-            CollateralCustodyState.RENEWAL_TRANSFERRED.value,
-            CollateralCustodyState.PAPER_CLOSED.value,
-        }:
+        if (
+            loan.state == PawnLoanState.CLOSED.value
+            and item.custody_state not in CLOSED_REPORT_CUSTODY_STATES
+        ):
             issues.append(
                 _custody_issue(
                     loan,
                     item,
-                    "Closed loan still has collateral outside customer custody.",
+                    "Closed loan has collateral without a supported custody outcome.",
                 )
             )
         if item.custody_state == CollateralCustodyState.PAPER_CLOSED.value:
