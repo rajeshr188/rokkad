@@ -24,6 +24,9 @@ remain open.
 The current setup checklist resolves fees once per licence for its date, and
 the worked example reuses that result. New Loan and renewal still resolve
 fees when quoting, and a loan retains its recorded deductions after issue.
+Setup, draft entry and renewal share the active-product lookup for the
+Workspace. Current entry still selects the applicable flexible version.
+Existing agreements keep their saved product version and calculation inputs.
 
 The current-state entry and renewal paths consume the same current defaults as
 their prospective quotes. The write validates the effective configuration,

@@ -27,6 +27,10 @@ from apps.tenant_apps.loans.models import (
     LoanProductVersion,
     PawnCollateralItem,
 )
+from apps.tenant_apps.loans.services.product_catalog import (
+    active_product_versions,
+    current_state_product_version,
+)
 from apps.tenant_apps.loans.web.custody_forms import (
     PawnStorageLocationForm,
     PawnStorageTransferForm,
@@ -199,11 +203,7 @@ class PawnDraftForm(forms.Form):
             self.fields["series"].queryset = running_series(workspace)
             self.fields["series"].help_text += " Only running series are listed."
         self.fields["product_version"].queryset = (
-            LoanProductVersion.objects.filter(
-                product__workspace=workspace,
-                product__is_active=True,
-                status=LoanProductVersionStatus.ACTIVE.value,
-            )
+            active_product_versions(workspace.pk)
             .select_related("product")
             .order_by("product__name", "version")
         )
@@ -275,8 +275,6 @@ class PawnDraftForm(forms.Form):
     def clean(self):
         values = super().clean()
         if self.automatic_product and values.get("loan_date"):
-            from .services.product_catalog import current_state_product_version
-
             try:
                 values["product_version"] = current_state_product_version(
                     self.product_workspace.pk,
@@ -590,10 +588,8 @@ class PawnDraftSplitForm(forms.Form):
         self.fields["series"].queryset = LoanSeries.objects.filter(
             license__workspace=workspace, is_active=True
         ).select_related("license")
-        self.fields["product_version"].queryset = LoanProductVersion.objects.filter(
-            product__workspace=workspace,
-            product__is_active=True,
-            status=LoanProductVersionStatus.ACTIVE.value,
+        self.fields["product_version"].queryset = active_product_versions(
+            workspace.pk
         ).select_related("product")
         if completed:
             details = completed.metadata["draft_split_out"]
@@ -1396,12 +1392,8 @@ class PawnRenewalForm(forms.Form):
     def __init__(self, *args, workspace, opening=False, **kwargs):
         super().__init__(*args, **kwargs)
         if opening:
-            self.fields["successor_product_version"].queryset = (
-                LoanProductVersion.objects.filter(
-                    product__workspace=workspace,
-                    product__is_active=True,
-                    status=LoanProductVersionStatus.ACTIVE.value,
-                )
+            self.fields["successor_product_version"].queryset = active_product_versions(
+                workspace.pk
             )
         else:
             del self.fields["successor_product_version"]

@@ -40,6 +40,9 @@ preserved. Six local financial workflow checks passed.
 The business setup review reuses the checklist's resolved fees for the
 same licence and date. Thirty-eight local tests passed, including a query
 count check and unchanged example payout under both rollout settings.
+Setup, draft entry, current renewal and draft validation share the scoped
+active-product lookup. The automatic flexible product choice and saved
+historical bindings remain supported. Forty-one local checks passed.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its

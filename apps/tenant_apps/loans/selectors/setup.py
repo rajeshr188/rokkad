@@ -2,7 +2,6 @@
 
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
-from django.db.models import Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind, ValuationMethod
@@ -10,6 +9,7 @@ from apps.tenant_apps.loans.services.number_allocation import EarlierTicketGapsO
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.product_catalog import (
     LoanProductCatalogError,
+    active_product_versions,
     current_state_product_version,
 )
 from apps.tenant_apps.loans.services.economic_policies import (
@@ -25,7 +25,6 @@ from .rate_readiness import get_metal_rate_readiness
 from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_policy
 from apps.tenant_apps.loans.models import (
     LoanLicense,
-    LoanProductVersion,
     LoanSeries,
     current_tenant_workspace_id,
 )
@@ -69,17 +68,7 @@ def _setup_requirement_steps(
                 "New Loan and Renewal select flexible partial payment automatically."
             )
     else:
-        product_ready = (
-            LoanProductVersion.objects.filter(
-                workspace=workspace,
-                product__workspace=workspace,
-                product__is_active=True,
-                status="ACTIVE",
-            )
-            .filter(Q(available_from__isnull=True) | Q(available_from__lte=today))
-            .filter(Q(available_until__isnull=True) | Q(available_until__gte=today))
-            .exists()
-        )
+        product_ready = active_product_versions(workspace.pk, on=today).exists()
         product_description = _(
             "Review and enable the flexible bullet repayment type. Principal part-payments are allowed before final closure. Existing other products remain available. Check the allowed tenure and availability dates."
         )
