@@ -1,4 +1,3 @@
-from copy import deepcopy
 from decimal import Decimal
 
 from django import forms
@@ -30,9 +29,7 @@ from apps.tenant_apps.loans.services.product_catalog import (
     active_product_versions,
     current_state_product_version,
 )
-from apps.tenant_apps.loans.web.economic_forms import (
-    PawnEconomicConfigurationForm as _PawnEconomicConfigurationForm,
-)
+from apps.tenant_apps.loans.web.lending_rule_fields import lending_rule_field
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
 
@@ -812,7 +809,7 @@ class PawnCurrentStateConfirmationForm(forms.Form):
                         empty_value=None,
                     )
                 else:
-                    field = deepcopy(_PawnEconomicConfigurationForm.base_fields[name])
+                    field = lending_rule_field(name)
                     if isinstance(field, forms.ChoiceField):
                         field.choices = [("", _("Choose")), *field.choices]
                 field.initial = None
