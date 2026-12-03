@@ -43,6 +43,13 @@ statements instead of twelve and returned the same number and date bounds.
 All 68 targeted PostgreSQL tests passed, including chronological and counter
 origination, release, and renewal.
 
+Interest ageing and the Loans directory export now use the same dated loan
+summary. Both showed an unavailable amount before the accepted balance date.
+Interest ageing still reports monthly attribution separately and preloads
+retained receipt reversals for the selected loans. A three-receipt comparison
+matched the report rows and totals while issuing 19 SQL statements instead of
+21. All 49 targeted report and export tests passed.
+
 On `eb4df561`, all 334 changed-module and adjacent regressions passed in
 three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
 checks passed. The separate full Loans run on `2bb347d8` lost its process

@@ -20,6 +20,7 @@ ZERO = Decimal("0")
 MONTHS_BASIS = (
     "Oldest monthly charges covered first; a partly unpaid month counts as one."
 )
+ACCEPTED_MONTHS_BASIS = "Monthly attribution unavailable from accepted balance"
 
 
 def collateral_preview(items, *, provisional=False):
@@ -130,7 +131,7 @@ def get_loan_summary(loan, *, as_of_date):
         return LoanSummary(None, age, None, "Not yet disbursed", "Not yet disbursed")
     current = PawnLoanCurrentBalance.accepted_for(loan)
     if current is not None:
-        months_basis = "Monthly attribution unavailable from accepted balance"
+        months_basis = ACCEPTED_MONTHS_BASIS
         workspace_id = current_tenant_workspace_id()
         if current.workspace_id != workspace_id or loan.workspace_id != workspace_id:
             return LoanSummary(None, age, None, months_basis, "Unavailable")

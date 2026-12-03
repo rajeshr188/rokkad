@@ -35,7 +35,7 @@ from .loan_cash import (
     current_renewal_cash,
     event_cash,
 )
-from .loan_summary import completed_months, get_loan_summary, MONTHS_BASIS
+from .loan_summary import ACCEPTED_MONTHS_BASIS, get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
 from .portfolio_analysis import iter_recorded_portfolio_balances
 from .risk_portfolio import snapshot_is_current
@@ -1125,7 +1125,9 @@ def _daybook(loans, start, end, page, export, *, daily=False):
 
 def _ageing(loans, on, page, export):
     selected, page_obj = _paged(
-        loans.filter(state="ACTIVE").select_related("current_balance"),
+        loans.filter(state="ACTIVE")
+        .select_related("current_balance")
+        .prefetch_related("loan_events__reversed_by_event"),
         page,
         export,
         AGEING_EXPORT_LIMIT,
@@ -1133,7 +1135,7 @@ def _ageing(loans, on, page, export):
     selected = list(selected)
     workspace_id = current_tenant_workspace_id()
     accepted = {
-        loan.pk: balance
+        loan.pk
         for loan in selected
         if (balance := PawnLoanCurrentBalance.accepted_for(loan)) is not None
         and balance.workspace_id == workspace_id
@@ -1164,34 +1166,22 @@ def _ageing(loans, on, page, export):
         0,
     )
     for loan in selected:
-        current = accepted.get(loan.pk)
-        if current is not None:
-            age = completed_months(loan.loan_date, on)
-            balance = current if on >= current.position_date else None
+        summary = get_loan_summary(loan, as_of_date=on)
+        balance, months = summary.balance, summary.unpaid_interest_months
+        months_basis = summary.months_basis
+        if loan.pk in accepted:
             months = None
-            balance_basis = (
-                "Recorded balance" if balance else "Unavailable before balance date"
-            )
-            months_basis = "Monthly attribution unavailable from accepted balance"
-            last_receipt = max(
-                filter(
-                    None,
-                    (
-                        current_receipts.get(loan.pk),
-                        _last_retained_interest_receipt(loan, on),
-                    ),
+            months_basis = ACCEPTED_MONTHS_BASIS
+        last_receipt = max(
+            filter(
+                None,
+                (
+                    current_receipts.get(loan.pk),
+                    _last_retained_interest_receipt(loan, on),
                 ),
-                default=None,
-            )
-        else:
-            summary = get_loan_summary(loan, as_of_date=on)
-            balance, months = summary.balance, summary.unpaid_interest_months
-            age, balance_basis, months_basis = (
-                summary.age_months,
-                summary.balance_basis,
-                summary.months_basis,
-            )
-            last_receipt = _last_retained_interest_receipt(loan, on)
+            ),
+            default=None,
+        )
         band = (
             "Monthly attribution unavailable"
             if months is None
@@ -1229,11 +1219,11 @@ def _ageing(loans, on, page, export):
                     loan.loan_number,
                     loan.borrower.display_name,
                     *amounts,
-                    age,
+                    summary.age_months,
                     months,
                     band,
                     last_receipt or "No later interest receipt recorded",
-                    balance_basis,
+                    summary.balance_basis,
                     months_basis,
                 ),
                 loan,
