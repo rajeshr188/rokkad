@@ -146,6 +146,12 @@ without advancing the old counter. Historical preview applies the same check
 read-only. The five-sheet workbook format is unchanged. Restore requires matching
 destination setup. Legacy destinations keep their existing exchange behavior.
 
+Register review, single historical admission and batch admission share the
+same retained import alias reader. A mapped source reference stays reserved
+even when the destination uses a different printed ticket. Register review
+scopes mapped aliases to their register, and legacy admission checks the
+Workspace for duplicates. Batch admission also checks the saved position alias.
+
 ### Reviewed conversion of an existing register
 
 On a verified isolated copy, run

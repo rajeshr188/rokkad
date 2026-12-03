@@ -14,6 +14,24 @@ def identity(value):
     return " ".join(unicodedata.normalize("NFKC", str(value)).split()).casefold()
 
 
+def _retained_import_numbers(imports, *, include_position=False):
+    # A closed-position import uses its ordinary loan number, without other aliases.
+    imports = imports.filter(loan__is_imported_closed_position=False)
+    fields = (
+        "document__source__number",
+        "document__loan__number",
+        "document__loan__loan_number",
+        "document__review__source__number",
+        "document__history__number",
+    )
+    if include_position:
+        fields += ("document__position__loan__number",)
+    for aliases in imports.values_list(*fields).iterator():
+        yield from (
+            identity(reference) for reference in aliases if reference is not None
+        )
+
+
 def ticket_reference_index(workspace_id, series_id):
     """Known register references and unassigned archive references."""
     numbers = {
@@ -31,21 +49,10 @@ def ticket_reference_index(workspace_id, series_id):
     ).values_list("search_loan_number", flat=True):
         if reference is not None:
             numbers.add(identity(reference))
-    paths = (
-        "source__number",
-        "loan__number",
-        "loan__loan_number",
-        "review__source__number",
-        "history__number",
+    imports = m.HistoricalLoanImport.objects.filter(
+        workspace_id=workspace_id, loan__series_id=series_id
     )
-    for aliases in m.HistoricalLoanImport.objects.filter(
-        workspace_id=workspace_id,
-        loan__series_id=series_id,
-        loan__is_imported_closed_position=False,
-    ).values_list(*(f"document__{path}" for path in paths)):
-        numbers.update(
-            identity(reference) for reference in aliases if reference is not None
-        )
+    numbers.update(_retained_import_numbers(imports))
     return numbers
 
 
@@ -79,21 +86,8 @@ class LockedNumberClaims:
         ).values_list("pk", "search_loan_number"):
             if number is not None:
                 self.archives[identity(number)].add(pk)
-        # Extract only aliases in SQL, never load all retained source graphs.
-        paths = (
-            "source__number",
-            "loan__number",
-            "loan__loan_number",
-            "review__source__number",
-            "history__number",
-            "position__loan__number",
-        )
-        # Guarded closed-position number equals its ordinary loan number above;
-        # it has no separate aliases. Avoid decompressing its source graphs.
-        for numbers in m.HistoricalLoanImport.objects.filter(
-            workspace_id=workspace_id, loan__is_imported_closed_position=False
-        ).values_list(*(f"document__{p}" for p in paths)):
-            self.numbers.update(identity(n) for n in numbers if n is not None)
+        imports = m.HistoricalLoanImport.objects.filter(workspace_id=workspace_id)
+        self.numbers.update(_retained_import_numbers(imports, include_position=True))
 
     def reject(self, number, archive_ids):
         key = identity(number)
@@ -129,20 +123,11 @@ def reject_existing_source(
             raise ValueError(
                 f"{number} is retained in historical evidence. Use reviewed archive admission; do not enter it twice."
             )
-    paths = (
-        "source__number",
-        "loan__number",
-        "loan__loan_number",
-        "review__source__number",
-        "history__number",
-    )
-    for numbers in m.HistoricalLoanImport.objects.filter(
-        workspace_id=workspace_id, loan__is_imported_closed_position=False
-    ).values_list(*(f"document__{p}" for p in paths)):
-        if key in {identity(n) for n in numbers if n is not None}:
-            raise ValueError(
-                f"{number} already has an imported financial origin. Reconcile its identity first."
-            )
+    imports = m.HistoricalLoanImport.objects.filter(workspace_id=workspace_id)
+    if key in _retained_import_numbers(imports):
+        raise ValueError(
+            f"{number} already has an imported financial origin. Reconcile its identity first."
+        )
 
 
 def claim_number(
