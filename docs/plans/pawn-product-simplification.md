@@ -379,6 +379,15 @@ readiness and surplus recording already exist. Confirm exact coverage
 against the [workflow map](../domain/pawn-mvp-workflows.md) and
 [statutory traceability](../domain/pawn-mvp-statutory-traceability.md).
 
+### Numbering dependencies to retire after register conversion
+
+| Caller | Dependency and retirement condition |
+| --- | --- |
+| Current-state New Loan | The chronological path assigns the ticket under a register lock and checks retained references. Registers still on counters either preserve the submitted paper reference or allocate the next unused pawn reference. Remove this fallback once every register that can issue new pawn tickets has a verified chronological path. |
+| Historical draft approval | `approve_pawn_loan` still allocates a pawn reference when an existing draft has none. Before retiring this writer, prove that every such draft can be resolved through the supported issuance or disposition workflow. |
+| Register reservation and licence continuation | Both call `reserve_sequence_through`. Reconcile their pawn-ticket dependencies before removing pawn reservations. Keep coverage for the document kinds these operations still support. |
+| Release documents | Current-state closure and historical release both allocate a release document number. Regression checks must verify that pawn-ticket conversion preserves release numbering. |
+
 ## Milestones and acceptance
 
 The starting ratings are the owner's qualitative audit. Repeat the same
