@@ -7,12 +7,13 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Case, Max, Q, When
+from django.db.models import Case, F, Max, Q, When
 from django.utils import timezone
 
 from .action_access import require_setup_administration
 from apps.tenant_apps.loans.domain import (
     CollateralMetal,
+    DisbursalFeeInput,
     FeeCalculationType,
     InterestMethod,
     PartialMonthMethod,
@@ -351,10 +352,31 @@ def resolve_pawn_loan_fee_policies(
     current = _current_rows(PawnLoanFeePolicy, workspace_id, as_of_date)
     if recorded_before is not None:
         current = current.filter(created_at__lt=recorded_before)
-    resolved = _latest_by_code(current.filter(license__isnull=True))
+    scopes = Q(license__isnull=True)
     if license_id is not None:
-        resolved.update(_latest_by_code(current.filter(license_id=license_id)))
-    return tuple(resolved[code] for code in sorted(resolved))
+        scopes |= Q(license_id=license_id)
+    resolved = (
+        current.filter(scopes)
+        .order_by(
+            "code", F("license_id").desc(nulls_last=True), "-effective_from", "-id"
+        )
+        .distinct("code")
+    )
+    # Preserve the caller-visible code order independently of database collation.
+    return tuple(sorted(resolved, key=lambda policy: policy.code))
+
+
+def disbursal_fee_inputs(policies) -> tuple[DisbursalFeeInput, ...]:
+    return tuple(
+        DisbursalFeeInput(
+            code=policy.code,
+            name=policy.name,
+            calculation_type=policy.calculation_type,
+            value=policy.value,
+            deducted_at_disbursal=policy.deducted_at_disbursal,
+        )
+        for policy in policies
+    )
 
 
 def _lock_policy_workspace(workspace):
@@ -380,13 +402,6 @@ def _current_rows(model, workspace_id, as_of_date):
         is_active=True,
         effective_from__lte=as_of_date,
     ).filter(Q(effective_until__isnull=True) | Q(effective_until__gte=as_of_date))
-
-
-def _latest_by_code(queryset):
-    resolved = {}
-    for policy in queryset.order_by("code", "-effective_from", "-id"):
-        resolved.setdefault(policy.code, policy)
-    return resolved
 
 
 def _require_scope(workspace_id, license):
@@ -423,6 +438,7 @@ __all__ = [
     "create_pawn_loan_economic_policy",
     "create_pawn_loan_fee_policy",
     "create_pawn_metal_interest_rate_policy",
+    "disbursal_fee_inputs",
     "resolve_pawn_loan_economic_policy",
     "resolve_pawn_loan_fee_policies",
     "resolve_pawn_metal_interest_rate_policy",

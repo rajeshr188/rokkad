@@ -4,7 +4,6 @@ from datetime import timedelta
 from decimal import Decimal
 
 from apps.tenant_apps.loans.domain.collateral_economics import (
-    DisbursalFeeInput,
     _calculate_fee,
 )
 from apps.tenant_apps.loans.domain.interest import (
@@ -34,20 +33,7 @@ def calculate_setup_example(*, terms, monthly_rate, fees, principal, start, end)
     quantum = terms["currency_quantum"].normalize()
     monthly = item_monthly_interest(principal, monthly_rate, quantum)
     advance = monthly * terms["advance_interest_periods"]
-    fee_rows = tuple(
-        _calculate_fee(
-            DisbursalFeeInput(
-                code=fee.code,
-                name=fee.name,
-                calculation_type=fee.calculation_type,
-                value=fee.value,
-                deducted_at_disbursal=fee.deducted_at_disbursal,
-            ),
-            principal,
-            Decimal("0.01"),
-        )
-        for fee in fees
-    )
+    fee_rows = tuple(_calculate_fee(fee, principal, Decimal("0.01")) for fee in fees)
     deducted = sum(
         (fee.amount for fee in fee_rows if fee.deducted_at_disbursal), Decimal("0")
     )
