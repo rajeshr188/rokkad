@@ -42,6 +42,11 @@ financial evidence is unavailable. An explicit null calculation status
 makes the saved evidence unavailable in both reads. Earlier snapshots
 that omit the status can still qualify through their reconciled amounts
 and integrity evidence.
+Loan Health reads collateral and recognized interest evidence in batches
+for page rows whose latest book review declares Rokkad-only capture. The
+selector still verifies the reviewed agreement and the activity after the
+checkpoint. The local test read that evidence in two queries and matched
+the disclosure from individual reads.
 Missing recording basis is unknown; partial totals disclose their exclusions.
 See the [decision](../adr/2026-10-16-consistent-monitoring-disclosures.md).
 

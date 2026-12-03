@@ -20,7 +20,10 @@ from apps.tenant_apps.loans.selectors.dashboard_health import (
 from apps.tenant_apps.loans.selectors.evidence_quality import loan_evidence_quality
 from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
-from apps.tenant_apps.loans.selectors.risk_portfolio import get_risk_portfolio_summary
+from apps.tenant_apps.loans.selectors.risk_portfolio import (
+    get_risk_portfolio,
+    get_risk_portfolio_summary,
+)
 from apps.tenant_apps.loans.services.risk_snapshots import (
     refresh_loan_risk_snapshot,
     RiskSnapshotRefreshError,
@@ -179,6 +182,49 @@ class MonitoringPresentationTests(WorkspaceTestCase):
         self.assertEqual(quality["assessment"]["status"], "CURRENT")
         self.assertEqual(quality["transactions"]["status"], "RECORDED_POSITION")
         self.assertTrue(quality["transactions"]["complete"])
+
+    def test_portfolio_reads_capture_evidence_in_batches(self):
+        from apps.tenant_apps.loans.services.pawn_repayment import (
+            record_pawn_loan_repayment,
+        )
+
+        with self.assertNumQueries(4):
+            get_risk_portfolio(as_of_date=self.today)
+
+        data = dict(
+            through_date=self.today,
+            confirmed_complete=True,
+            future_capture="ROKKAD_ONLY",
+            source_reference="Checked original paper records",
+            request_key=uuid4().hex,
+        )
+        _, token = preview_transaction_review(self.loan.pk, actor=self.actor, **data)
+        confirm_transaction_review(
+            self.loan.pk,
+            actor=self.actor,
+            review_token=token,
+            acknowledged=True,
+            **data,
+        )
+        record_pawn_loan_repayment(
+            self.loan.pk, amount="400", request_key="after-review", actor=self.actor
+        )
+        self.assertTrue(
+            self.loan.interest_accruals.filter(loan_event__isnull=False).exists()
+        )
+        with self.assertNumQueries(6):
+            page = get_risk_portfolio(as_of_date=self.today)
+        quality = page.object_list[0].evidence_quality
+        self.assertEqual(quality["capture"]["status"], "ROKKAD_ONLY")
+        with (
+            patch(
+                "apps.tenant_apps.loans.selectors.risk_portfolio.prefetch_related_objects"
+            ),
+            CaptureQueriesContext(connection) as individual_reads,
+        ):
+            individual = get_risk_portfolio(as_of_date=self.today)
+        self.assertGreater(len(individual_reads), 6)
+        self.assertEqual(individual.object_list[0].evidence_quality, quality)
 
     def test_dashboard_and_portfolio_exclude_the_same_unusable_saved_amounts(self):
         self.amend(valuation_basis="CALCULATED_METAL_VALUE")

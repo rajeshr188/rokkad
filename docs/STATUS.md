@@ -73,6 +73,10 @@ saved financial and coverage values are usable. The detail preserves the
 last assessment time and displays unavailable values when saved evidence
 fails the checks. Twenty-three monitoring tests and four current-state
 workflow tests passed on local PostgreSQL.
+Loan Health now loads reviewed Rokkad-only collateral and recognition
+evidence in two batched reads. Local PostgreSQL verified equivalent
+disclosures to the individual reads and no extra queries for an unreviewed
+page. All 44 monitoring, capture review and notice-readiness tests passed.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
