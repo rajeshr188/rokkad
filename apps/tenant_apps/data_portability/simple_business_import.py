@@ -6,7 +6,6 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
 import json
-import re
 import uuid
 import zipfile
 
@@ -38,6 +37,7 @@ from apps.tenant_apps.loans.domain.representative_handover import (
 from apps.tenant_apps.loans.domain.series_numbering import (
     TicketNumberError,
     TicketRegister,
+    number_from_current_format,
 )
 
 from apps.tenant_apps.loans.models import (
@@ -63,9 +63,6 @@ from apps.tenant_apps.loans.services.current_state_payoff import store_interest_
 from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
     ticket_reference_index,
-)
-from apps.tenant_apps.loans.domain.series_numbering import (
-    number_from_current_format,
 )
 from apps.tenant_apps.loans.selectors.series_chronology import read_ticket_register
 from apps.tenant_apps.party.models import Party, PartyAddress
@@ -1147,16 +1144,15 @@ def _advance_sequence(
     if sequence.chronological:
         return  # Validated together with dates before writing any loan.
     largest = 0
-    pattern = re.compile(rf"^{re.escape(sequence.prefix)}(\d{{{sequence.width}}})$")
     for reference in references:
-        match = pattern.fullmatch(reference)
-        if not match:
+        number = number_from_current_format(reference, sequence.prefix, sequence.width)
+        if number is None:
             if mapped and reference in closed_references:
                 continue
             raise SimpleBusinessImportError(
                 f"Reference {reference} does not match the configured {document_kind} sequence."
             )
-        largest = max(largest, int(match.group(1)))
+        largest = max(largest, number)
     if largest > sequence.maximum_number:
         raise SimpleBusinessImportError(
             f"{document_kind} reference exceeds the configured sequence."
@@ -1179,7 +1175,7 @@ def _chronological_workbook_numbers(rows, series, sequence):
     """Validate the whole merged register before creating any business rows."""
     try:
         register = read_ticket_register(
-            workspace_id=series.workspace_id, series_id=series.pk
+            workspace_id=series.workspace_id, series_id=series.pk, sequence=sequence
         )
         if register.locked:
             raise TicketNumberError("This register is locked for new loans.")
@@ -1265,7 +1261,6 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
         raise SimpleBusinessImportError(
             "Historical import requires a verified live starting number and date for this series."
         )
-    pattern = re.compile(rf"{re.escape(sequence.prefix)}([0-9]{{{sequence.width}}})")
     occupied = (
         set()
         if chronological
@@ -1283,14 +1278,14 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     for row in preview.rows["Loans"]:
         number = _text(row["loan_number"], "Loan number", required=True)
         if not chronological:
-            match = pattern.fullmatch(number)
-            if not match or int(match.group(1)) < 1:
+            ticket = number_from_current_format(number, sequence.prefix, sequence.width)
+            if ticket is None:
                 errors.append(f"Loan {number} does not match the selected series.")
-            elif int(match.group(1)) >= sequence.starting_number:
+            elif ticket >= sequence.starting_number:
                 errors.append(
                     f"Loan {number} is not below the live starting number {sequence.starting_number}."
                 )
-            elif int(match.group(1)) in sequence.skipped_earlier_numbers:
+            elif ticket in sequence.skipped_earlier_numbers:
                 errors.append(f"Loan {number} was marked as skipped.")
         if number in occupied:
             errors.append(f"Loan {number} is already recorded.")
