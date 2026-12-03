@@ -27,7 +27,7 @@ from .pawn_drafts import (
     CollateralDraftInput,
     CreatePawnDraftCommand,
     _active_product_version,
-    create_pawn_draft,
+    prepare_pawn_loan_for_issue,
 )
 from .pawn_economics import resolve_pawn_draft_economics
 from .physical_verification import assert_physical_verification_clear
@@ -259,7 +259,7 @@ def renew_current_state_loan(
     if review.net_payout < 0:
         require_loan_action(loan, actor, "loan.repay")
 
-    successor = create_pawn_draft(review.command, actor=actor)
+    successor = prepare_pawn_loan_for_issue(review.command, actor=actor)
     successor_items = tuple(successor.collateral_items.order_by("pk"))
     for old, new in zip(items, successor_items, strict=True):
         new.renewed_from = old

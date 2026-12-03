@@ -11,7 +11,11 @@ from apps.orgs.models import Company
 from apps.tenancy.context import current_workspace_id
 from apps.tenant_apps.loans.models import PawnLoan
 from .action_access import require_workspace_action
-from .pawn_drafts import create_pawn_draft_with_photos
+from .pawn_drafts import (
+    create_pawn_draft_with_photos,
+    prepare_pawn_loan_for_issue,
+    save_draft_with_photos,
+)
 
 SALT = "loans.new-draft-submission.v1"
 
@@ -63,6 +67,26 @@ def saved_draft_submission(*, workspace, actor, token):
 
 @transaction.atomic
 def submit_new_draft(command, *, actor, token, photos=()):
+    return _submit_loan(
+        command,
+        actor=actor,
+        token=token,
+        photos=photos,
+        save=create_pawn_draft_with_photos,
+    )
+
+
+def _prepare_issue_with_photos(command, *, actor, submission_id, photos):
+    return save_draft_with_photos(
+        lambda: prepare_pawn_loan_for_issue(
+            command, actor=actor, submission_id=submission_id
+        ),
+        photos=photos,
+        actor=actor,
+    )
+
+
+def _submit_loan(command, *, actor, token, photos, save):
     if command.workspace_id != current_workspace_id():
         raise PermissionDenied("Draft submission requires the active Workspace.")
     # Lock before number allocation or storage writes. A second worker waits for
@@ -73,9 +97,7 @@ def submit_new_draft(command, *, actor, token, photos=()):
     existing = _existing(workspace, actor, submission_id)
     if existing is not None:
         return existing, False
-    loan = create_pawn_draft_with_photos(
-        command, photos=photos, actor=actor, submission_id=submission_id
-    )
+    loan = save(command, photos=photos, actor=actor, submission_id=submission_id)
     return loan, True
 
 
@@ -96,8 +118,6 @@ def submit_and_complete_new_loan(
     payout_review="",
 ):
     """Create a loan and record its payout as one atomic user action."""
-    from .loan_workflow import make_review, review_and_disburse
-
     stored_files = []
     try:
         with transaction.atomic():
@@ -109,8 +129,16 @@ def submit_and_complete_new_loan(
                 command = prepare_current_state_draft(command)
                 if not command.use_recorded_terms:
                     command = replace(command, payout_review=payout_review)
-            loan, created = submit_new_draft(
-                command, actor=actor, token=token, photos=photos
+            loan, created = _submit_loan(
+                command,
+                actor=actor,
+                token=token,
+                photos=photos,
+                save=(
+                    _prepare_issue_with_photos
+                    if current_state
+                    else create_pawn_draft_with_photos
+                ),
             )
             if not created and loan.state == "ACTIVE":
                 return loan, False
@@ -146,6 +174,8 @@ def submit_and_complete_new_loan(
                     ),
                     True,
                 )
+            from .loan_workflow import make_review, review_and_disburse
+
             _, review_token = make_review(
                 loan, actor=actor, effective_date=effective_date
             )
