@@ -86,6 +86,10 @@ The follow-up repeated four quote waves. Each wave refreshed all 100 loans
 in 7.31 to 8.68 seconds while the foreground ran 168 portfolio read and
 payment-void pairs in total. All 400 saved assessments matched the new
 Workspace quote and canonical position.
+The authenticated Loan Health workload also passed through Django middleware
+and template rendering. All 79 timed requests returned HTTP 200 with the
+expected Workspace rows. Per-wave medians were 0.250 to 0.264 seconds
+while restricted workers refreshed the same 100-loan portfolio.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
