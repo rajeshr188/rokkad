@@ -71,6 +71,7 @@ class PawnFullReleasePreview:
     readiness: object
     release_day_accrual: object | None
     minimum_settlement: Decimal | None
+    fees_outstanding: Decimal
     completed_period_accruals: tuple = ()
 
     @property
@@ -548,9 +549,10 @@ def _build_full_release_preview(loan, collateral, outstanding_collateral, prepar
         )
     except PawnPhysicalVerificationBlockerError as exc:
         raise PawnReleaseError(str(exc)) from exc
+    balance = preparation.continuation.recorded_balance
     readiness = release_readiness_from_balance(
         loan,
-        balance=preparation.continuation.recorded_balance,
+        balance=balance,
         collateral_items=collateral,
         selected_item_ids=tuple(item.pk for item in outstanding_collateral),
     )
@@ -567,7 +569,12 @@ def _build_full_release_preview(loan, collateral, outstanding_collateral, prepar
                 else None
             ),
         )
-        return PawnFullReleasePreview(readiness, None, readiness.minimum_settlement)
+        return PawnFullReleasePreview(
+            readiness=readiness,
+            release_day_accrual=None,
+            minimum_settlement=readiness.minimum_settlement,
+            fees_outstanding=balance.fees_outstanding,
+        )
     completed = preparation.completed_period_accruals
     partial_accrual = preparation.catch_up_accrual
     catch_up_interest = sum(
@@ -582,6 +589,7 @@ def _build_full_release_preview(loan, collateral, outstanding_collateral, prepar
         readiness=readiness,
         release_day_accrual=partial_accrual,
         minimum_settlement=minimum_settlement,
+        fees_outstanding=balance.fees_outstanding,
         completed_period_accruals=tuple(completed),
     )
 
