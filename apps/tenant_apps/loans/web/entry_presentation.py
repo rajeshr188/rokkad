@@ -1,7 +1,5 @@
 """Read-only changes to the New loan presentation; never save a loan here."""
 
-import json
-
 from django.forms.utils import ErrorDict
 from django.http import QueryDict
 
@@ -32,7 +30,7 @@ ITEM_FACTS = (
 EXCLUDED = {
     "csrfmiddlewaretoken",
     "action",
-    "entry_values",
+    "entry_values",  # Older open forms can still post the retired field.
     "review_token",
     "payout_review",
     "confirm_review",
@@ -62,48 +60,25 @@ def entry_presentation(request, *, current_state=False):
         else request.GET.get("archive")
     )
     purpose, error = "direct", ""
-    if current_state:
-        workspace_default = True
-        entry_path_blocked = False
-    elif archive or old_series:
-        purpose = "paper"
-        changing = False
-        workspace_default = False
-        entry_path_blocked = False
-    else:
-        try:
-            purpose = new_loan_entry_purpose(workspace=request.loans_workspace).lower()
-            workspace_default = True
-            entry_path_blocked = False
-        except WorkspaceEntryPathConflict as exc:
-            purpose = "direct"
-            error = str(exc)
-            workspace_default = False
-            entry_path_blocked = True
-    state = {}
-    try:
-        raw = request.POST.get("entry_values", "") if posted else ""
-        candidate = json.loads(raw) if raw and len(raw) <= 150000 else {}
-        if isinstance(candidate, dict):
-            for mode in ("paper", "direct"):
-                values = candidate.get(mode, {})
-                if isinstance(values, dict):
-                    state[mode] = {
-                        key: value
-                        for key, value in values.items()
-                        if isinstance(key, str)
-                        and isinstance(value, str)
-                        and key not in EXCLUDED
-                    }
-    except ValueError, TypeError:
-        pass
+    entry_path_blocked = False
+    if not current_state:
+        if archive or old_series:
+            purpose = "paper"
+            changing = False
+        else:
+            try:
+                purpose = new_loan_entry_purpose(
+                    workspace=request.loans_workspace
+                ).lower()
+            except WorkspaceEntryPathConflict as exc:
+                error = str(exc)
+                entry_path_blocked = True
     if changing:
         values = {
             key: request.POST.get(key, "")
             for key in request.POST
             if key not in EXCLUDED
         }
-        state[purpose] = values
         target = values.copy()
         for semantic_name in CROSS_MODE_FIELDS:
             field_name = ENTRY_FIELD_NAMES[semantic_name][purpose]
@@ -146,9 +121,7 @@ def entry_presentation(request, *, current_state=False):
         request.POST = data
     return purpose, {
         "entry_selection": "auto",
-        "entry_purpose_is_workspace_default": workspace_default,
         "entry_path_blocked": entry_path_blocked,
-        "entry_values": json.dumps(state),
         "direct_new_entry": purpose == "direct",
         "entry_changing": changing,
         "entry_change_error": error,

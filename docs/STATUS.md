@@ -57,6 +57,13 @@ Register and date changes on the direct entry form now use the shared
 lending-terms reader to suggest tenure when the operator leaves it blank.
 The form uses current defaults for today's enabled workflow and dated
 rules for earlier entry. All 78 local entry and origination checks passed.
+Direct and paper entry no longer send or read the retired cross-mode form
+state. An already-open form can still use the read-only refresh action. The
+refresh ignores the old hidden field, preserves entered facts, and retains
+the selected photo in the live browser input until save. All 87 local
+direct-entry, paper-entry and register availability checks passed, as did
+the five focused JavaScript tests. Chromium also passed the earlier-date
+terms and historical entry through selected release journeys.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test

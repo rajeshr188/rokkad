@@ -62,6 +62,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         data.update(
             entry_mode="direct",
             entry_selection="auto",
+            entry_values='{"direct":{"tenure_months":"999"}}',
             action="layout_change",
             direct_layout="current",
         )
@@ -77,6 +78,7 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         self.assertEqual(result.context["form"]["tenure_months"].value(), "3")
         self.assertContains(result, "data-direct-item-fields")
         self.assertNotContains(result, 'name="direct_layout"')
+        self.assertNotContains(result, 'name="entry_values"')
         self.assertEqual(
             counts, (m.PawnLoan.objects.count(), m.PawnLoanEvent.objects.count())
         )
