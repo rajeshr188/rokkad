@@ -129,7 +129,7 @@ def _events(loans, start, end):
             loan_id__in=loans.values("pk"),
             effective_date__range=(start, end),
         )
-        .select_related("loan__borrower", "created_by")
+        .select_related("loan__borrower", "created_by", "reversal_of")
         .prefetch_related("reversed_by_event")
         .order_by("effective_date", "pk")
     )
