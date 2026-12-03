@@ -53,6 +53,10 @@ rule for customer handover, auction disposal and renewal transfer. The
 report regression distinguishes settled loans with resolved custody from
 settled loans whose pledges are still held. All 59 local balance, portfolio,
 owner report and current auction checks passed.
+Closed-loan diagnostics also use the shared custody states. Auctioned and
+renewed pledges reconcile at zero balance, and a paper settlement still
+shows an unconfirmed handover warning. All 58 focused report, balance and
+current auction checks passed for this follow-up.
 Register and date changes on the direct entry form now use the shared
 lending-terms reader to suggest tenure when the operator leaves it blank.
 The form uses current defaults for today's enabled workflow and dated

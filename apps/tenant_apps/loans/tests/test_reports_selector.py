@@ -282,10 +282,11 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
         self.assertIn("IMPOSSIBLE_CUSTODY", codes)
         self.assertIn("CLOSED_LOAN_NOT_RECONCILED", codes)
 
-    def test_accepted_closed_position_recognizes_auction_and_renewal_custody(self):
+    def test_accepted_closed_position_distinguishes_resolved_and_unknown_custody(self):
         for custody in (
             CollateralCustodyState.AUCTION_DISPOSED,
             CollateralCustodyState.RENEWAL_TRANSFERRED,
+            CollateralCustodyState.PAPER_CLOSED,
             CollateralCustodyState.IN_VAULT,
         ):
             with self.subTest(custody=custody):
@@ -313,15 +314,16 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
                     report = build_pawn_loan_reports((loan,), as_of_date=self.as_of)
 
                 still_held = custody == CollateralCustodyState.IN_VAULT
+                paper_closure = custody == CollateralCustodyState.PAPER_CLOSED
                 self.assertEqual(
-                    report.portfolio[0].balance.closure_ready, not still_held
+                    report.portfolio[0].balance.closure_ready,
+                    not (still_held or paper_closure),
                 )
+                codes = {issue.code for issue in report.issues}
+                self.assertEqual("CLOSED_LOAN_NOT_RECONCILED" in codes, still_held)
+                self.assertEqual("IMPOSSIBLE_CUSTODY" in codes, still_held)
                 self.assertEqual(
-                    any(
-                        issue.code == "CLOSED_LOAN_NOT_RECONCILED"
-                        for issue in report.issues
-                    ),
-                    still_held,
+                    "PAPER_CLOSURE_HANDOVER_UNCONFIRMED" in codes, paper_closure
                 )
 
     def test_interest_accrual_is_valid_operational_history(self):
