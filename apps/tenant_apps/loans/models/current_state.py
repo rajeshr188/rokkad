@@ -102,6 +102,12 @@ class PawnLoanCurrentBalance(WorkspaceOwnedModel):
             "fees": format(self.fees_outstanding, "f"),
         }
 
+    def revise_accepted(self, loan_state, *, actor):
+        """Refresh revision metadata before the service saves an accepted update."""
+        self.revision += 1
+        self.updated_by = actor
+        self.source_fingerprint = self.accepted_fingerprint(loan_state)
+
     def accepted_fingerprint(self, loan_state):
         payload = {
             **self.recorded_amounts(),

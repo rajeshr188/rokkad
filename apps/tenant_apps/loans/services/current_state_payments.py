@@ -138,13 +138,11 @@ def record_current_state_payment(
     balance.interest_outstanding -= interest
     balance.fees_outstanding -= fees
     balance.position_date = max(balance.position_date, payment_date)
-    balance.revision += 1
-    balance.updated_by = actor
     if auction and not balance.total_due:
         loan.state = "CLOSED"
         loan.updated_by = actor
         loan.save(update_fields=["state", "updated_by", "updated_at"])
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     payment = PawnLoanPayment.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,
@@ -267,9 +265,7 @@ def void_current_state_payment(
     balance.principal_outstanding += payment.principal_paid
     balance.interest_outstanding += payment.interest_paid
     balance.fees_outstanding += payment.fees_paid
-    balance.revision += 1
-    balance.updated_by = actor
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     balance.save()
     payment.status = PawnLoanPayment.Status.VOID
     payment.void_reason = reason

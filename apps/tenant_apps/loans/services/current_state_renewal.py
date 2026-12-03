@@ -315,9 +315,7 @@ def renew_current_state_loan(
     ) = Decimal("0")
     balance.position_date = today
     balance.interest_position = None
-    balance.updated_by = actor
-    balance.revision += 1
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     balance.save()
     invalidate_loan_monitoring(loan)
     LoanChangeLog.objects.create(

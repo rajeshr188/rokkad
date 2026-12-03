@@ -253,9 +253,7 @@ def correct_current_state_position(
     balance.interest_outstanding = interest
     balance.fees_outstanding = fees
     balance.position_date = position_date
-    balance.revision += 1
-    balance.updated_by = actor
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     current = _values(loan, balance)
     if collateral is not None:
         current["collateral"] = revised_items
@@ -521,9 +519,7 @@ def correct_current_state_collateral(
     item.full_clean()
     item.save()
 
-    balance.revision += 1
-    balance.updated_by = actor
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     balance.save(
         update_fields=(
             "revision",

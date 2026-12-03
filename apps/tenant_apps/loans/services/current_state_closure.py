@@ -153,9 +153,7 @@ def set_current_state_release_hold(
     before = balance.release_hold_reference
     balance.release_hold_reference = reference if held else ""
     balance.release_hold_reason = reason if held else ""
-    balance.revision += 1
-    balance.updated_by = actor
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     balance.save(
         update_fields=(
             "release_hold_reference",
@@ -501,9 +499,7 @@ def close_current_state_loan(
     loan.save(update_fields=("state", "updated_by", "updated_at"))
     balance.position_date = max(balance.position_date, effective_date)
     balance.interest_position = None
-    balance.revision += 1
-    balance.updated_by = actor
-    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
+    balance.revise_accepted(loan.state, actor=actor)
     balance.save(
         update_fields=(
             "position_date",
