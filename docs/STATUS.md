@@ -300,6 +300,13 @@ operational checkpoint prefix contained a separate media archive. The
 newer marker supplied no media receipt, and the known Nanode recovery
 directories supplied no matched cutover pair. This inspection transferred
 only metadata and completion JSON.
+The read-only production sizing check covered eight Workspaces and all 19
+registered private file fields. All 32,094 distinct references resolved
+in R2. The matching objects total 1.16 GiB. The live database was 2.06 GiB,
+the last compressed dump was 0.39 GiB, and the Nanode had 32.49 GiB free
+with 1.21 GiB available RAM. The fenced former host had 7.67 GiB free and
+its backup timer was inactive. These are sizing observations for a future
+coordinated capture. Production writers stayed online.
 
 ## Forward-only pawn numbering preview (2 December 2026)
 
