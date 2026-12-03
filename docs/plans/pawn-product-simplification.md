@@ -434,6 +434,14 @@ each register lookup still queried dated calculation and rate policies for
 that ancestor. A Workspace owner must review complete Workspace defaults
 before its remaining fallback can retire. All rehearsal writes rolled back.
 
+The follow-up rehearsal at `0dc338eb` explicitly selected each fictional
+licence's complete terms as its Workspace defaults, then copied all nine
+scopes. Licence and register values and inheritance sources matched their
+pre-conversion state. New Loan quotes matched and made no dated calculation
+or metal-rate queries. Each Workspace issued one trial loan. Ten prior
+agreements were preserved, and all writes rolled back. Real Workspace
+defaults and the remaining fee and product dependencies still require review.
+
 ### Numbering dependencies to retire after register conversion
 
 The local restored-copy rehearsal exercised three fictional registers on the

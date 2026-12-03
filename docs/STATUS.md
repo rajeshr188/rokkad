@@ -71,6 +71,10 @@ On the fictional restored database, a rollback rehearsal copied six licence
 and register scopes across three Workspaces. Effective values, inheritance
 sources and all ten existing agreements matched. Each Workspace lacked
 Workspace-level defaults, so its register reads still consulted dated policy.
+The follow-up rollback rehearsal supplied explicit fictional Workspace
+defaults and converted all nine scopes. Before-and-after loan quotes and
+ten prior agreements matched. Each Workspace issued one trial loan without
+querying dated calculation or metal-rate policies for its quote.
 
 Renewal now selects the accepted current balance through the same rule as
 ordinary servicing. The rollout switch still gates issuing a successor.
