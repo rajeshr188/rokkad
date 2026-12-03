@@ -4,7 +4,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -349,12 +351,28 @@ class BusinessJourneyTests(WorkspaceTestCase):
             deducted_at_disbursal=True,
             effective_from=self.today,
         )
-        response = self.client.get(self.url, {"step": "review"})
-        self.assertEqual(
-            response.context["setup_review"]["example"]["payout"], Decimal("9790")
-        )
-        self.assertContains(response, "EXAMPLE · NOT AN ISSUED DOCUMENT")
-        self.assertContains(response, "Create your first loan")
+        for current in (False, True):
+            with (
+                override_settings(
+                    CURRENT_STATE_LENDING_ENABLED=current,
+                    CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+                ),
+                CaptureQueriesContext(connection) as queries,
+            ):
+                response = self.client.get(self.url, {"step": "review"})
+            self.assertEqual(
+                response.context["setup_review"]["example"]["payout"], Decimal("9790")
+            )
+            self.assertContains(response, "EXAMPLE · NOT AN ISSUED DOCUMENT")
+            if not current:
+                self.assertContains(response, "Create your first loan")
+            self.assertEqual(
+                sum(
+                    'FROM "loans_pawnloanfeepolicy"' in query["sql"]
+                    for query in queries
+                ),
+                2,
+            )
         self.assertFalse(Party.objects.filter(workspace=self.tenant).exists())
 
     def test_multiple_series_require_an_explicit_example_choice(self):

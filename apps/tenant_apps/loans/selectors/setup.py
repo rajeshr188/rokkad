@@ -215,6 +215,7 @@ def get_pawn_setup_checklist(workspace):
     valuation_ready = False
     series_rows = []
     monitoring_by_license = {}
+    fees_by_license = {}
     quote_rows = get_metal_rate_readiness(
         workspace=workspace, as_of_date=today, metals=("GOLD", "SILVER", "BRONZE")
     )
@@ -290,11 +291,13 @@ def get_pawn_setup_checklist(workspace):
                 if defaults.has_settings
                 else policy_source(defaults.legacy_policy)
             )
-            row["fees"] = resolve_pawn_loan_fee_policies(
-                workspace_id=workspace.pk,
-                license_id=series.license_id,
-                as_of_date=today,
-            )
+            if series.license_id not in fees_by_license:
+                fees_by_license[series.license_id] = resolve_pawn_loan_fee_policies(
+                    workspace_id=workspace.pk,
+                    license_id=series.license_id,
+                    as_of_date=today,
+                )
+            row["fees"] = fees_by_license[series.license_id]
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
                 monthly_rate = rate_for_metal(metal)
