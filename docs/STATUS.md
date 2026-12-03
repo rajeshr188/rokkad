@@ -37,6 +37,12 @@ blocked duplicate admission. All 147 targeted PostgreSQL tests passed on
 the final implementation, including chronology, concurrent allocation,
 historical import and Business Data exchange.
 
+New Loan now reads only the selected register's inventory for chronological
+ticket suggestions. On a three-register fixture the preview used three SQL
+statements instead of twelve and returned the same number and date bounds.
+All 68 targeted PostgreSQL tests passed, including chronological and counter
+origination, release, and renewal.
+
 On `eb4df561`, all 334 changed-module and adjacent regressions passed in
 three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
 checks passed. The separate full Loans run on `2bb347d8` lost its process

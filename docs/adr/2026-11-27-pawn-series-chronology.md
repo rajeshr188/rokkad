@@ -22,6 +22,9 @@ under a series lock and reject stale conflicts with the entered values intact.
 When the sequence is already loaded, chronological previews and writes use
 that row for both validation and printed formatting. Issuance uses the locked
 row and checks the retained ticket identities before saving.
+When New Loan shows a chronological ticket editor, it reads only the selected
+register's ticket inventory. The counter preview list serves the legacy form.
+Date validation returns the same neighbour bounds shown by the editor.
 Business Data restore and historical import use the same printed-number
 format. Sequence width sets minimum padding. A number that has grown past
 that width retains its original printed reference, and each import still

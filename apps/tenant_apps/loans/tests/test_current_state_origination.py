@@ -6389,8 +6389,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(sequence.next_number, expected_counter)
         preview = client.get(create_url, {"series": loan.series_id})
+        context_name = (
+            "selected_number_preview"
+            if sequence_number is None
+            else "chronological_preview"
+        )
         self.assertEqual(
-            preview.context["selected_number_preview"]["value"],
+            preview.context[context_name]["value"],
             f"{sequence.prefix}{next_number + 1:0{sequence.width}d}",
         )
         sequence.refresh_from_db()

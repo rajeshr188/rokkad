@@ -483,6 +483,7 @@ def chronological_ticket_proposal(series, *, day=None, number=None, sequence=Non
         if number != register.next_number():
             raise TicketNumberError("Use the next sequential ticket number.")
         day = day or register.today
-    if day is not None:
-        register.validate(number, day)
-    return number, register.date_bounds(number)
+    bounds = (
+        register.date_bounds(number) if day is None else register.validate(number, day)
+    )
+    return number, bounds

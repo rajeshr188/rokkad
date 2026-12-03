@@ -114,6 +114,7 @@ class TicketRegister:
             raise TicketNumberError(
                 f"Issue date cannot follow {bounds.latest:%d/%m/%Y} for this ticket number."
             )
+        return bounds
 
     def first_number_for_date(self, issue_date):
         if self.locked:
