@@ -146,6 +146,11 @@ restore, repeat with `--rehearse`, passing the reviewed
 `--expected-count` and `--expected-collection-interest`. The command
 converts the batch, checks the balances and custody, and rolls back.
 
+Both the one-loan and Workspace commands apply each conversion through the
+same activation service. Under the loan and balance locks, it checks the
+reviewed shadow against one fresh financial read and uses that read for the
+collection-interest check. A payment after review requires a fresh review.
+
 For an approved production window, pause lending writes for that Workspace,
 verify the backup and run the review again on the current business date.
 Get the owner's acceptance of the resulting count and collection interest.

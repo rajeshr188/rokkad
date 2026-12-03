@@ -148,6 +148,13 @@ a remittance recorded with the sale. Sale completion without a remittance
 advances the revision itself. All 107 targeted PostgreSQL tests passed.
 The Django migration check found no changes.
 
+Historical balance activation now uses one financial read under lock to verify
+the reviewed shadow and reconcile collection interest. Both operator commands
+use that activation service. A recorded payment invalidated a prior single-loan
+review in testing. A Workspace rehearsal rolled back its balance and audit,
+and apply replayed the reviewed totals on the fictional fixture. All 75 targeted
+PostgreSQL tests passed, including opening imports and Business Data exchange.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior
