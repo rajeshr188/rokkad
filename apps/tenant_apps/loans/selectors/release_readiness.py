@@ -102,8 +102,26 @@ def get_pawn_loan_release_readiness(
         raise PawnLoanReleaseReadinessError(
             "PawnLoan was not found in the active workspace."
         ) from exc
-    balance = get_pawn_loan_balance(loan.pk, as_of_date=as_of_date)
-    collateral_items = tuple(loan.collateral_items.all())
+    return release_readiness_from_balance(
+        loan,
+        balance=get_pawn_loan_balance(loan.pk, as_of_date=as_of_date),
+        collateral_items=tuple(loan.collateral_items.all()),
+        selected_item_ids=selected_item_ids,
+    )
+
+
+def release_readiness_from_balance(
+    loan, *, balance, collateral_items, selected_item_ids
+) -> PawnLoanReleaseReadiness:
+    if (
+        loan.workspace_id != current_tenant_workspace_id()
+        or balance.loan_id != loan.pk
+        or any(item.loan_id != loan.pk for item in collateral_items)
+    ):
+        raise PawnLoanReleaseReadinessError(
+            "The balance and collateral must match the loan in the active workspace."
+        )
+    as_of_date = balance.as_of_date
     appraisal_values = {}
     from apps.tenant_apps.loans.services.collateral_corrections import (
         invalidated_appraisal_versions,

@@ -27,9 +27,8 @@ from apps.tenant_apps.loans.models import (
     PawnLoanReleaseItem,
     current_tenant_workspace_id,
 )
-from apps.tenant_apps.loans.selectors import (
-    get_pawn_loan_balance,
-    get_pawn_loan_release_readiness,
+from apps.tenant_apps.loans.selectors.release_readiness import (
+    release_readiness_from_balance,
 )
 from apps.tenant_apps.loans.services.event_recording import (
     record_loan_event,
@@ -120,12 +119,14 @@ def preview_pawn_loan_full_release(
     )
     if not outstanding:
         raise PawnReleaseError("Every collateral item has already been returned.")
-    return _build_full_release_preview(
+    from .settlement_preparation import prepare_loan_settlement
+
+    preparation = prepare_loan_settlement(
         loan,
-        outstanding,
+        operation="FULL_RELEASE",
         effective_date=as_of_date or timezone.localdate(),
-        lock=False,
     )
+    return _build_full_release_preview(loan, collateral, outstanding, preparation)
 
 
 @transaction.atomic
@@ -246,7 +247,7 @@ def _release_pawn_loan_in_full_at(
         )
     from .settlement_preparation import _recognize_settlement_interest
 
-    _recognize_settlement_interest(
+    preparation, _ = _recognize_settlement_interest(
         loan,
         operation="FULL_RELEASE",
         effective_date=effective_date,
@@ -266,11 +267,7 @@ def _release_pawn_loan_in_full_at(
         raise PawnReleaseError("Every collateral item has already been returned.")
     try:
         preview = _build_full_release_preview(
-            loan,
-            outstanding_collateral,
-            effective_date=effective_date,
-            lock=True,
-            occurred_at=occurred_at,
+            loan, collateral, outstanding_collateral, preparation
         )
         partial_accrual = preview.release_day_accrual
         readiness = preview.readiness
@@ -288,7 +285,7 @@ def _release_pawn_loan_in_full_at(
                 "Full release cash plus explicit interest concession must equal the current total due of "
                 f"{required_settlement}."
             )
-        balance = get_pawn_loan_balance(loan.pk, as_of_date=effective_date)
+        balance = preparation.continuation.recorded_balance
         balance_interest = readiness.fees_and_interest_settlement
         fee_amount = balance.fees_outstanding
         interest_amount = balance_interest - fee_amount + catch_up_interest
@@ -547,23 +544,7 @@ def _tenant_loan(loan_id):
         ) from exc
 
 
-def _build_full_release_preview(
-    loan,
-    outstanding_collateral,
-    *,
-    effective_date,
-    lock,
-    occurred_at=None,
-):
-    from .settlement_preparation import prepare_loan_settlement
-
-    preparation = prepare_loan_settlement(
-        loan,
-        operation="FULL_RELEASE",
-        effective_date=effective_date,
-        lock=lock,
-        occurred_at=occurred_at,
-    )
+def _build_full_release_preview(loan, collateral, outstanding_collateral, preparation):
     from .physical_verification import (
         PawnPhysicalVerificationBlockerError,
         assert_physical_verification_clear,
@@ -575,10 +556,11 @@ def _build_full_release_preview(
         )
     except PawnPhysicalVerificationBlockerError as exc:
         raise PawnReleaseError(str(exc)) from exc
-    readiness = get_pawn_loan_release_readiness(
-        loan.pk,
+    readiness = release_readiness_from_balance(
+        loan,
+        balance=preparation.continuation.recorded_balance,
+        collateral_items=collateral,
         selected_item_ids=tuple(item.pk for item in outstanding_collateral),
-        as_of_date=effective_date,
     )
     if preparation.recorded_collection:
         from dataclasses import replace

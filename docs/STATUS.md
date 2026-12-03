@@ -90,6 +90,18 @@ before calculating the successor quote. Completed retries continue using
 the saved successor after its product is retired. New Loan, setup and
 renewal share one bounded catalogue query, including when they use a
 fallback. All 14 focused catalogue and renewal tests passed.
+The broader PostgreSQL catalogue, origination and closing run passed
+72 tests on `92c96a2a`.
+
+The retained full-release writer now reuses the recorded balance from
+settlement preparation for readiness and posting. It uses the fresh
+preparation returned after interest recognition under the loan lock.
+On the same fictional concession fixture, the quote and write went from
+57 to 52 and 285 to 235 SQL statements respectively. Quote amounts,
+release number, cash, concession, closing balance and custody matched.
+The 78-test PostgreSQL run covered native and retained closures, renewal,
+concessions, retries and reversals. The readiness selector also verifies
+that the reused balance and collateral belong to the scoped loan.
 
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
