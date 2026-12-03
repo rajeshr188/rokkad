@@ -434,6 +434,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "product": source.product_version_id,
             "tenure_months": 6,
         }
+        with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
+            self.assertEqual(client.get(url).status_code, 404)
+            self.assertEqual(
+                client.post(url, data | {"entry_mode": "paper"}).status_code, 404
+            )
+        self.assertFalse(PawnLoanRenewal.objects.filter(source_loan=source).exists())
+        self.assertFalse(series.pawn_loans.exists())
         reviewed = client.post(url, data | {"action": "preview"})
         self.assertContains(reviewed, "Settlement review")
         self.assertEqual(reviewed.context["review"].net_payout, Decimal("75.00"))
