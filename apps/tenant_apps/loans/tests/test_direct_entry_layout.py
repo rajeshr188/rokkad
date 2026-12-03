@@ -1,5 +1,6 @@
 """Standard direct presentation, shared financial commands and legacy trial safety."""
 
+from django.test import override_settings
 from django.urls import reverse
 
 from apps.tenant_apps.loans import models as m
@@ -82,6 +83,42 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         self.assertEqual(
             self.series.number_sequences.get(document_kind="PAWN_LOAN").next_number, 1
         )
+
+    def test_entry_change_fills_tenure_from_the_applicable_lending_terms(self):
+        m.PawnLoanEconomicPolicy.objects.filter(license=self.license).update(
+            default_tenure_months=6
+        )
+        m.LoanProductVersion.objects.filter(
+            workspace=self.tenant, product__code="GOLD-FLEXIBLE"
+        ).update(status="ACTIVE")
+        m.PawnLendingSettings.objects.create(
+            workspace=self.tenant,
+            license=self.license,
+            series=self.series,
+            overrides={"default_tenure_months": 12},
+            updated_by=self.owner,
+        )
+        for enabled, day, expected in (
+            (False, "2026-07-18", "6"),
+            (True, "2026-07-18", "12"),
+            (True, "2026-07-17", "6"),
+        ):
+            with (
+                self.subTest(enabled=enabled, day=day),
+                override_settings(
+                    CURRENT_STATE_LENDING_ENABLED=enabled,
+                    CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.tenant.slug],
+                ),
+            ):
+                facts = self._payload(self.license, self.series)
+                facts.update(action="entry_change", loan_date=day, tenure_months="")
+                facts.pop("collateral-0-photograph")
+                response = self.client.post(self.path, facts)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    response.context["form"]["tenure_months"].value(), expected
+                )
+        self.assertFalse(m.PawnLoan.objects.filter(workspace=self.tenant).exists())
 
     def test_policy_controls_appraisal_and_missing_tenure_is_disclosed(self):
         for method, name in (

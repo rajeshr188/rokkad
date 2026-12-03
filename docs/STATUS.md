@@ -53,6 +53,10 @@ rule for customer handover, auction disposal and renewal transfer. The
 report regression distinguishes settled loans with resolved custody from
 settled loans whose pledges are still held. All 59 local balance, portfolio,
 owner report and current auction checks passed.
+Register and date changes on the direct entry form now use the shared
+lending-terms reader to suggest tenure when the operator leaves it blank.
+The form uses current defaults for today's enabled workflow and dated
+rules for earlier entry. All 78 local entry and origination checks passed.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test
