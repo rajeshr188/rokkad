@@ -42,6 +42,10 @@ from apps.tenant_apps.loans.services.risk_jobs import reassess_pawn_loans_pass
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans import services as svc
 from apps.tenant_apps.loans.services.product_catalog import activate_product_version
+from apps.tenant_apps.loans.services.pawn_release import (
+    preview_pawn_loan_full_release,
+    release_pawn_loan_in_full,
+)
 from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
 from apps.tenant_apps.rates.models import Rate
@@ -239,8 +243,8 @@ class MixedMonitoringBenchmark(TransactionTestCase):
                 actor=self.actor,
             )
         if closed:
-            quote = svc.preview_pawn_loan_full_release(loan.pk)
-            svc.release_pawn_loan_in_full(
+            quote = preview_pawn_loan_full_release(loan.pk)
+            release_pawn_loan_in_full(
                 loan.pk,
                 settlement_amount=quote.minimum_settlement,
                 request_key="closed-profile",

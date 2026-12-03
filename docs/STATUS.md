@@ -122,6 +122,13 @@ for 12 loans across four Workspaces. All 16 media files matched, including
 13 hashes recorded in PostgreSQL. Authenticated document downloads matched
 the saved bytes. The post-cutover production pair remains a separate gate.
 
+Interest, full release and renewal callers now import their owning service
+modules. The Loans package dropped 23 forwarding exports. The executable
+syntax outside imports matched across the 12 updated callers. Django
+discovered 4,045 Loans and Business Data tests without import failures.
+All 54 targeted PostgreSQL tests passed, including interest, settlement,
+release concessions, renewal and redisbursement.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior

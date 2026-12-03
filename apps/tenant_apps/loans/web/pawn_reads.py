@@ -50,10 +50,8 @@ from apps.tenant_apps.loans.selectors import (
     get_pawn_loan_risk_assessment,
     get_pawn_loan_series_navigation,
 )
-from apps.tenant_apps.loans.services import (
-    assess_pawn_loan_event_reversal,
-    preview_pawn_loan_accruals,
-)
+from apps.tenant_apps.loans.services import assess_pawn_loan_event_reversal
+from apps.tenant_apps.loans.services.pawn_interest import preview_pawn_loan_accruals
 from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 from apps.tenant_apps.loans.web.pawn_draft_actions import get_pawn_draft_readiness
 from apps.tenant_apps.loans.web.pawn_read_helpers import (
