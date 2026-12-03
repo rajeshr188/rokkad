@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.services.current_lending_settings import (
     POLICY_FIELDS,
     RATE_FIELDS,
     resolve_current_lending_defaults,
+    resolve_entry_lending_context,
 )
 from apps.tenant_apps.loans.services.origination_summary import policy_source
 from .rate_readiness import get_metal_rate_readiness
@@ -177,21 +178,14 @@ def get_pawn_setup_requirements(workspace):
             series_id=series.pk,
         )
         try:
-            defaults = resolve_current_lending_defaults(**scope) if current else None
-            if defaults is not None:
-                defaults.require_policy()
-            else:
-                resolve_pawn_loan_economic_policy(**scope, as_of_date=today)
+            _, monthly_rate = resolve_entry_lending_context(
+                **scope, as_of_date=today, current_settings=current
+            )
         except ValueError:
             continue
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
-                if defaults is not None:
-                    defaults.monthly_rate(metal)
-                else:
-                    resolve_pawn_metal_interest_rate_policy(
-                        **scope, metal=metal, as_of_date=today
-                    )
+                monthly_rate(metal)
             except ValueError:
                 continue
             economics_ready = True

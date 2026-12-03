@@ -67,11 +67,7 @@ def servicing_eligibility(
         "AUCTION",
     } or purpose not in {"CURRENT", "PAPER"}:
         raise ValueError("Unsupported servicing operation or purpose.")
-    balance = getattr(loan, "current_balance", None)
-    if (
-        balance is not None
-        and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
-    ):
+    if PawnLoanCurrentBalance.accepted_for(loan) is not None:
         return ServicingEligibility(
             operation,
             purpose,

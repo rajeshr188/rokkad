@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Consolidation follow-up
+
+The local review branch shares accepted-balance selection across ordinary
+servicing, loan detail, auction, release and counter routing. The New Loan
+form, valuation preflight and setup checklist share lending terms and rate
+resolution. Save-time economics uses the same date selection, and a
+register review expires when inherited terms change. The roadmap records
+the production census, local transition and payoff rehearsals, and the
+remaining production validation.
+
 ## Isolated Nanode release rehearsal (2 December 2026)
 
 The Nanode loaded and verified the merged `b92da111` archive. Migration

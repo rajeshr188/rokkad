@@ -35,8 +35,7 @@ def get_workspace_counter_work(*, workspace, as_of_date=None, queryset=None):
     current_ids = {
         loan.pk
         for loan in active
-        if getattr(getattr(loan, "current_balance", None), "source", None)
-        == PawnLoanCurrentBalance.Source.CURRENT_STATE
+        if PawnLoanCurrentBalance.accepted_for(loan) is not None
     }
     current = (
         get_current_state_position_overrides(current_ids, as_of_date=today)
