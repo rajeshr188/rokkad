@@ -632,24 +632,31 @@ def _collateral_rows(workspace_id, balances):
     latest_releases = PawnLoanRelease.objects.filter(
         workspace_id=workspace_id, loan_id=OuterRef("loan_id"), reversal__isnull=True
     ).order_by("-effective_date", "-id")
-    release_items = PawnLoanReleaseItem.objects.filter(
-        workspace_id=workspace_id,
-        collateral_item_id=OuterRef("pk"),
-        release_id=OuterRef("workbook_latest_release_id"),
-    ).order_by()
+    release_items = (
+        PawnLoanReleaseItem.objects.filter(
+            workspace_id=workspace_id,
+            collateral_item_id=OuterRef("pk"),
+            release_id=OuterRef("workbook_latest_release_id"),
+        )
+        .order_by()
+        .annotate(
+            workbook_release=JSONObject(
+                number=F("release__release_number"), returned_at=F("returned_at")
+            )
+        )
+    )
     rows = (
         PawnCollateralItem.objects.filter(workspace_id=workspace_id)
+        .alias(workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]))
         .annotate(
             workbook_loan_state=F("loan__state"),
-            workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]),
-            workbook_item_release_number=Subquery(
-                release_items.values("release__release_number")[:1]
-            ),
-            workbook_returned_at=Subquery(release_items.values("returned_at")[:1]),
+            workbook_release=Subquery(release_items.values("workbook_release")[:1]),
         )
         .order_by("id")
     )
     for item in rows:
+        release = item.workbook_release or {}
+        returned_at = release.get("returned_at")
         order, position = None, {}
         balance = balances.get(item.loan_id)
         if (
@@ -675,12 +682,8 @@ def _collateral_rows(workspace_id, balances):
             item.monthly_interest_rate,
             item.interest_rate_override,
             item.interest_override_reason,
-            item.workbook_item_release_number,
-            (
-                item.workbook_returned_at.isoformat()
-                if item.workbook_returned_at
-                else None
-            ),
+            release.get("number"),
+            datetime.fromisoformat(returned_at).isoformat() if returned_at else None,
             order,
             position.get("principal"),
             position.get("period_principal"),
