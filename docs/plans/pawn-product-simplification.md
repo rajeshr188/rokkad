@@ -146,6 +146,11 @@ The local check plan includes the pinned 3,376-test Loans run and the
 334-test changed-module run on `e1011e11`. Hosted verification for the exact integration revision is
 pending. The separately authorized numbering and production recovery exercises
 remain open after those application checks.
+The dated readers were compared on the same restored fictional register.
+Lending terms and its metal rate selected the same saved rows at both
+revisions. Total SQL statements for the pair fell from eight at `683eb630`
+to six at `e1011e11` across ten runs per revision. This measures the query
+cost of the policy read; sustained workloads remain a separate check.
 
 ### Dependency-led implementation inventory
 
