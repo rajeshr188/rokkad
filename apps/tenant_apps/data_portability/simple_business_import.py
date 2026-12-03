@@ -64,7 +64,10 @@ from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
     ticket_reference_index,
 )
-from apps.tenant_apps.loans.selectors.series_chronology import read_ticket_register
+from apps.tenant_apps.loans.selectors.series_chronology import (
+    read_ticket_register,
+    reviewed_retained_ticket_numbers,
+)
 from apps.tenant_apps.party.models import Party, PartyAddress
 from apps.tenant_apps.rates.models import Rate, RateSource
 
@@ -1180,6 +1183,11 @@ def _chronological_workbook_numbers(rows, series, sequence):
         if register.locked:
             raise TicketNumberError("This register is locked for new loans.")
         occupied = ticket_reference_index(series.workspace_id, series.pk)
+        retained_numbers = (
+            reviewed_retained_ticket_numbers(sequence)
+            if register.cutoff is not None
+            else set()
+        )
         additions = []
         numbers = {}
         for row in rows:
@@ -1206,6 +1214,10 @@ def _chronological_workbook_numbers(rows, series, sequence):
                     )
                 occupied.add(key)
                 if register.cutoff is not None and number < register.minimum:
+                    if number in retained_numbers:
+                        raise TicketNumberError(
+                            "This paper number was reserved by the register's cutoff review."
+                        )
                     if day > register.cutoff:
                         raise TicketNumberError(
                             "A retained ticket below the cutoff must be dated on or before the cutoff."

@@ -165,4 +165,8 @@ apply. Use `PRINTED=outside` only when the evidence establishes that the
 reference occupies no number in the continuing series. These decisions enter
 the review digest and activation audit. They reserve any confirmed numbers
 without rewriting the printed reference or assigning an identity to the old
-loan.
+loan. Adding older tickets to that register through Business Data checks the
+saved review in both preview and locked apply. A second printed reference for
+the same reviewed paper slot is rejected. A full PostgreSQL restore carries
+the activation audit with the register. A standalone workbook carries the loan
+references, while the cutoff review belongs to the source Workspace.

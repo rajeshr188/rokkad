@@ -75,6 +75,7 @@ class ForwardRegisterWorkbookTests(SimpleTestCase):
         with (
             patch(f"{module}.read_ticket_register", return_value=register),
             patch(f"{module}.ticket_reference_index", side_effect=lambda *_: set()),
+            patch(f"{module}.reviewed_retained_ticket_numbers", return_value=set()),
         ):
             self.assertEqual(
                 _chronological_workbook_numbers([new, old], series, sequence),
@@ -510,6 +511,55 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(PawnLoan.objects.get().sequence_number, 7)
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, 1)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_forward_only_import_preserves_reviewed_paper_slots(self):
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            apply_forward_ticket_cutoff,
+            review_forward_ticket_cutoff,
+        )
+
+        original = PawnLoan.objects.create(
+            workspace=self.tenant,
+            license=self.license,
+            series=self.series,
+            product_version=self.product,
+            borrower=Party.objects.create(display_name="Earlier paper borrower"),
+            loan_number="BOOK-07",
+            loan_date=self.today,
+            state="CLOSED",
+            principal_amount=500,
+            monthly_interest_rate=2,
+        )
+        reviewed = {"BOOK-07": 7}
+        boundary = dict(minimum=10, cutoff=self.today, retained_numbers=reviewed)
+        review = review_forward_ticket_cutoff(self.series, **boundary)
+        apply_forward_ticket_cutoff(
+            self.series, expected_digest=review["digest"], actor=self.actor, **boundary
+        )
+        historical = replace(self.config, historical=True)
+        duplicate = self.workbook(loan_number="PL-00007", historical=True)
+        for action in (preview_historical_business_data, apply_simple_business_data):
+            with self.assertRaisesMessage(
+                SimpleBusinessImportError, "reserved by the register's cutoff review"
+            ):
+                action(duplicate, config=historical, actor=self.actor)
+        self.assertEqual(PawnLoan.objects.count(), 1)
+        original.refresh_from_db()
+        self.assertEqual(original.loan_number, "BOOK-07")
+        self.assertIsNone(original.sequence_number)
+
+        unused = self.workbook(loan_number="PL-00006", historical=True)
+        self.assertEqual(
+            preview_historical_business_data(
+                unused, config=historical, actor=self.actor
+            ).counts["Loans"],
+            1,
+        )
+        apply_simple_business_data(unused, config=historical, actor=self.actor)
+        self.assertIsNone(PawnLoan.objects.get(loan_number="PL-00006").sequence_number)
 
     def test_apply_allocates_public_ids_independently_of_workbook_row_ids(self):
         content = self.workbook()
