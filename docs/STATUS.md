@@ -129,6 +129,13 @@ discovered 4,045 Loans and Business Data tests without import failures.
 All 54 targeted PostgreSQL tests passed, including interest, settlement,
 release concessions, renewal and redisbursement.
 
+A follow-up caller audit removed 47 unused package-level service exports,
+including draft split, obligation, reversal, collateral and notice helpers.
+This deleted 91 lines from the package initializer. Django discovered 5,436
+tests across the installed project apps without import errors. All 70 focused
+PostgreSQL tests passed for draft processing, numbering, historical intake,
+accepted positions and recorded auctions.
+
 Business Data now reads each Loans row's latest unreversed release with
 one correlated lookup. Number, date, cash and handover fields come from
 the same release. A restricted-role comparison on the restored fictional

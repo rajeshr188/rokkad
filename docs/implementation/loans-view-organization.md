@@ -45,6 +45,9 @@ custody mutation, communication, funding, reports and operations handlers.
 - Patch service dependencies in tests at the module where the handler uses them.
 - Import interest, full release and renewal from their owning service modules
   (`pawn_interest`, `pawn_release` and `pawn_renewals`).
+- Import draft split, obligation and reversal helpers from their owning service
+  modules. The package initializer dropped unused forwarding names for those
+  workflows and other services.
 - Rendering, publication, document evidence and financial rules still belong to
   the existing services; the extraction does not change them.
 
