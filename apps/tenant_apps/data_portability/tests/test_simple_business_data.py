@@ -68,7 +68,7 @@ class ForwardRegisterWorkbookTests(SimpleTestCase):
             [(5, cutoff)], minimum=5, maximum=12, today=cutoff, cutoff=cutoff
         )
         series = SimpleNamespace(pk=1, workspace_id=1, code="P")
-        sequence = SimpleNamespace(prefix="P", width=3)
+        sequence = SimpleNamespace(prefix="P", width=3, skipped_earlier_numbers=[])
         old = dict(loan_id="old", loan_number="P004", loan_date=cutoff, status="CLOSED")
         new = dict(loan_id="new", loan_number="P006", loan_date=cutoff, status="ACTIVE")
         module = "apps.tenant_apps.data_portability.simple_business_import"
@@ -521,6 +521,11 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             review_forward_ticket_cutoff,
         )
 
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.starting_number = sequence.next_number = 8
+        sequence.live_start_date = self.today
+        sequence.skipped_earlier_numbers = [5]
+        sequence.save()
         original = PawnLoan.objects.create(
             workspace=self.tenant,
             license=self.license,
@@ -541,11 +546,16 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         historical = replace(self.config, historical=True)
         duplicate = self.workbook(loan_number="PL-00007", historical=True)
+        skipped = self.workbook(loan_number="PL-00005", historical=True)
         for action in (preview_historical_business_data, apply_simple_business_data):
             with self.assertRaisesMessage(
                 SimpleBusinessImportError, "reserved by the register's cutoff review"
             ):
                 action(duplicate, config=historical, actor=self.actor)
+            with self.assertRaisesMessage(
+                SimpleBusinessImportError, "marked as skipped"
+            ):
+                action(skipped, config=historical, actor=self.actor)
         self.assertEqual(PawnLoan.objects.count(), 1)
         original.refresh_from_db()
         self.assertEqual(original.loan_number, "BOOK-07")

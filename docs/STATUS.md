@@ -68,6 +68,8 @@ the selected photo in the live browser input until save. All 87 local
 direct-entry, paper-entry and register availability checks passed, as did
 the five focused JavaScript tests. Chromium also passed the earlier-date
 terms and historical entry through selected release journeys.
+Workbook preview and apply now keep previously skipped paper numbers
+reserved below a forward-only cutoff alongside reviewed paper slot aliases.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test

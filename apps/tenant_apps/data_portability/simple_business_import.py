@@ -1218,6 +1218,10 @@ def _chronological_workbook_numbers(rows, series, sequence):
                         raise TicketNumberError(
                             "This paper number was reserved by the register's cutoff review."
                         )
+                    if number in sequence.skipped_earlier_numbers:
+                        raise TicketNumberError(
+                            "This paper number was marked as skipped."
+                        )
                     if day > register.cutoff:
                         raise TicketNumberError(
                             "A retained ticket below the cutoff must be dated on or before the cutoff."
