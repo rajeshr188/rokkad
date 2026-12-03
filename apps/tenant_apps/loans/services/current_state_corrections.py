@@ -20,9 +20,6 @@ from apps.tenant_apps.loans.models import (
 from apps.tenant_apps.loans.selectors.series_chronology import read_ticket_register
 from apps.tenant_apps.loans.services.action_access import require_loan_action
 from apps.tenant_apps.party.models import Party
-from apps.tenant_apps.loans.services.current_state_payments import (
-    current_balance_fingerprint,
-)
 from apps.tenant_apps.loans.services.current_state_payoff import (
     accepted_opening_interest_position,
     project_managed_interest,
@@ -258,7 +255,7 @@ def correct_current_state_position(
     balance.position_date = position_date
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     current = _values(loan, balance)
     if collateral is not None:
         current["collateral"] = revised_items
@@ -526,7 +523,7 @@ def correct_current_state_collateral(
 
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save(
         update_fields=(
             "revision",

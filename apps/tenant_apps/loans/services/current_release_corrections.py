@@ -18,7 +18,6 @@ from apps.tenant_apps.loans.selectors.loan_cash import current_release_payment
 
 from .action_access import require_loan_action
 from .current_state_closure import release_custody_revision
-from .current_state_payments import current_balance_fingerprint
 from .physical_verification import assert_physical_verification_clear
 from .risk_scheduling import invalidate_loan_monitoring
 
@@ -165,7 +164,7 @@ def correct_mistaken_current_release(
     balance.fees_outstanding = release.fee_amount
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save()
     LoanChangeLog.objects.create(
         workspace_id=loan.workspace_id,

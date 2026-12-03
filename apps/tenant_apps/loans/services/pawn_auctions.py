@@ -547,10 +547,7 @@ def _complete_current_state_sale(
     fees_applied=None,
 ):
     from .current_state_closure import check_current_state_release_readiness
-    from .current_state_payments import (
-        current_balance_fingerprint,
-        record_current_state_payment,
-    )
+    from .current_state_payments import record_current_state_payment
     from .statutory_notices import require_statutory_readiness
     from .risk_scheduling import invalidate_loan_monitoring
 
@@ -720,7 +717,7 @@ def _complete_current_state_sale(
     loan.save(update_fields=["state", "updated_by", "updated_at"])
     balance.position_date = effective_date
     balance.interest_position = None
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save(
         update_fields=[
             "principal_outstanding",

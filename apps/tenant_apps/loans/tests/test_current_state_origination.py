@@ -1278,6 +1278,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(balance.principal_outstanding, 500)
         self.assertEqual(balance.interest_outstanding, 20)
         self.assertEqual(balance.fees_outstanding, 5)
+        self.assertEqual(
+            balance.source_fingerprint, balance.accepted_fingerprint(loan.state)
+        )
         loan.refresh_from_db()
         self.assertEqual(loan.advance_interest_deducted, 10)
         self.assertEqual(loan.fees_deducted_at_payout, 15)
@@ -1608,6 +1611,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         balance.refresh_from_db()
         self.assertEqual(result.loan.state, "CLOSED")
         self.assertEqual(balance.total_due, 0)
+        self.assertEqual(
+            balance.source_fingerprint, balance.accepted_fingerprint(result.loan.state)
+        )
         self.assertIsNone(result.release.loan_event)
         self.assertEqual(result.release.settlement_amount, 0)
         self.assertEqual(PawnLoanRelease.objects.filter(loan=loan).count(), 1)

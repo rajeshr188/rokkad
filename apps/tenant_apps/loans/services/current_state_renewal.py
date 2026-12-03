@@ -20,7 +20,6 @@ from .action_access import require_loan_action
 from .collateral_media import _inherit_collateral_photos
 from .current_state_closure import release_custody_revision
 from .current_state_origination import _activate_new_current_state_loan, _money
-from .current_state_payments import current_balance_fingerprint
 from .risk_scheduling import invalidate_loan_monitoring
 from .current_state_payoff import has_unconfirmed_projected_interest
 from .license_series import assert_series_can_issue
@@ -321,7 +320,7 @@ def renew_current_state_loan(
     balance.interest_position = None
     balance.updated_by = actor
     balance.revision += 1
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save()
     invalidate_loan_monitoring(loan)
     LoanChangeLog.objects.create(

@@ -11,7 +11,6 @@ from apps.tenant_apps.loans.models import (
 
 from .action_access import require_loan_action
 from .current_state_closure import release_custody_revision
-from .current_state_payments import current_balance_fingerprint
 from .physical_verification import assert_physical_verification_clear
 from .risk_scheduling import invalidate_loan_monitoring
 
@@ -121,7 +120,7 @@ def cancel_mistaken_current_issuance(
     balance.interest_review_required = False
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save()
     invalidate_loan_monitoring(loan, message="Loan issuance cancelled.")
     return LoanChangeLog.objects.create(
