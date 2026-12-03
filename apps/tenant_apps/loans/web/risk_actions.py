@@ -1,11 +1,11 @@
 from django import forms
 from django.contrib import messages
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.tenant_apps.loans.access import loans_setup_required
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.models import LoanRiskAlert
+from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 from apps.tenant_apps.loans.services.risk_borrower_notices import (
     RiskBorrowerNoticeError,
     create_risk_borrower_notice,
@@ -30,7 +30,14 @@ class RiskBorrowerNoticeConfirmationForm(forms.Form):
 
 @loans_setup_required
 def pawn_risk_borrower_notice_create(request, pk):
-    if current_state_lending_enabled(request.loans_workspace):
+    alert = get_object_or_404(
+        LoanRiskAlert.objects.select_related(
+            "loan__borrower", "loan__workspace", "loan__current_balance"
+        ),
+        pk=pk,
+        workspace=request.loans_workspace,
+    )
+    if legacy_borrower_notice_retired(alert.loan):
         raise Http404
     requested_channel = request.POST.get("channel") or request.GET.get("channel")
     policy = get_pawn_loan_communication_policy()
@@ -42,11 +49,6 @@ def pawn_risk_borrower_notice_create(request, pk):
     try:
         preview = preview_risk_borrower_notice(pk, channel=channel)
     except (RiskBorrowerNoticeError, ValueError) as exc:
-        alert = (
-            LoanRiskAlert.objects.filter(pk=pk, workspace=request.loans_workspace)
-            .select_related("loan__borrower")
-            .first()
-        )
         return render(
             request,
             "loans/setup/risk_borrower_notice_blocked.html",

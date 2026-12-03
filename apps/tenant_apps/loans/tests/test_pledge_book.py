@@ -432,7 +432,8 @@ class PledgeBookTests(WorkspaceTestCase):
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug])
-        self.assertContains(client.get(url), "Pledge book (Form E)")
+        self.assertContains(client.get(url), "Download Excel")
+        self.assertContains(client.get(url, {"form_e": "1"}), "Pledge book (Form E)")
         data = {
             "license": self.license.pk,
             "start": self.day.isoformat(),
@@ -455,3 +456,32 @@ class PledgeBookTests(WorkspaceTestCase):
         self.assertContains(response, "Select a valid choice")
         self.assertNotEqual(response["Content-Type"], "application/pdf")
         self.assertEqual(client.post(url, data).status_code, 405)
+
+    def test_current_pledge_book_downloads(self):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_loans:pledge_book_snapshot_download", args=[self.tenant.slug]
+        )
+        response = client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("attachment", response["Content-Disposition"])
+        self.assertIn("no-store", response["Cache-Control"])
+        with fitz.open(stream=response.content, filetype="pdf") as document:
+            self.assertIn("00001", "".join(page.get_text() for page in document))
+
+        response = client.get(url, {"format": "xlsx"})
+        self.assertEqual(response.status_code, 200)
+        workbook = load_workbook(BytesIO(response.content), read_only=True)
+        try:
+            rows = list(workbook.active.values)
+            self.assertIn("00001", {row[2] for row in rows[2:]})
+            self.assertTrue(
+                all(str(row[6]).lower() in {"active", "closed"} for row in rows[2:])
+            )
+        finally:
+            workbook.close()

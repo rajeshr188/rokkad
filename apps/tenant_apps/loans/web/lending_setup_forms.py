@@ -1,6 +1,5 @@
 """Small operator forms over existing scoped policy services."""
 
-from copy import deepcopy
 from django import forms
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -8,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.tenant_apps.loans.models import LoanLicense, LoanMonitoringPolicy, LoanSeries
 from apps.tenant_apps.loans.services.current_lending_settings import SETTING_FIELDS
 from .economic_forms import PawnEconomicConfigurationForm, GroupedPolicyForm
+from .lending_rule_fields import lending_rule_field
 
 
 class BusinessLendingTermsForm(PawnEconomicConfigurationForm):
@@ -165,7 +165,7 @@ class CurrentLendingDefaultsForm(forms.Form):
                     empty_value=None,
                 )
             else:
-                field = deepcopy(PawnEconomicConfigurationForm.base_fields[name])
+                field = lending_rule_field(name)
             if name == "valuation_method":
                 labels = dict(LoanMonitoringPolicy.ValuationBasis.choices)
                 field.choices = [(key, labels[key]) for key, _label in field.choices]

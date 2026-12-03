@@ -15,6 +15,13 @@ from apps.tenant_apps.loans.models import PawnLoan, current_tenant_workspace_id
 
 ZERO = Decimal("0")
 DEFAULT_QUANTUM = Decimal("0.01")
+RESOLVED_COLLATERAL_CUSTODY_STATES = frozenset(
+    {
+        CollateralCustodyState.WITH_CUSTOMER.value,
+        CollateralCustodyState.AUCTION_DISPOSED.value,
+        CollateralCustodyState.RENEWAL_TRANSFERRED.value,
+    }
+)
 
 
 class PawnLoanBalanceSelectorError(ValueError):
@@ -297,17 +304,14 @@ def _calculate_pawn_loan_balance(
             )
         financially_settled = total_due == ZERO
     collateral_items = tuple(collateral_items)
-    resolved_custody_states = {
-        CollateralCustodyState.WITH_CUSTOMER.value,
-        CollateralCustodyState.AUCTION_DISPOSED.value,
-        CollateralCustodyState.RENEWAL_TRANSFERRED.value,
-    }
     returned_item_count = sum(
-        item.custody_state in resolved_custody_states for item in collateral_items
+        item.custody_state in RESOLVED_COLLATERAL_CUSTODY_STATES
+        for item in collateral_items
     )
     collateral_partially_returned = 0 < returned_item_count < len(collateral_items)
     collateral_return_complete = bool(collateral_items) and all(
-        item.custody_state in resolved_custody_states for item in collateral_items
+        item.custody_state in RESOLVED_COLLATERAL_CUSTODY_STATES
+        for item in collateral_items
     )
     minimal = opening and opening["profile"] in {
         "loan-closed-position-evidence/1",

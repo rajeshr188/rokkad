@@ -18,7 +18,11 @@ from apps.tenant_apps.loans.forms import (
     PawnRenewalRetainedItemFormSet,
     PawnReversalForm,
 )
-from apps.tenant_apps.loans.models import PawnLoan, PawnLoanRenewal
+from apps.tenant_apps.loans.models import (
+    PawnLoan,
+    PawnLoanCurrentBalance,
+    PawnLoanRenewal,
+)
 from apps.tenant_apps.loans.services import (
     PawnRenewalError,
     RetainedCollateralInput,
@@ -36,7 +40,7 @@ from apps.tenant_apps.loans.services.pawn_tranches import (
 def _pawn_loan_for_workspace(request, pk):
     return get_object_or_404(
         PawnLoan.objects.select_related(
-            "borrower", "license", "series"
+            "borrower", "license", "series", "current_balance"
         ).prefetch_related("collateral_items"),
         pk=pk,
         workspace=request.loans_workspace,
@@ -72,8 +76,7 @@ def _render_action(request, loan, form, title, description, extra_context=None):
 @preserve_counter_return
 def pawn_loan_renew(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
-    balance = getattr(loan, "current_balance", None)
-    if balance and balance.source == "CURRENT_STATE":
+    if PawnLoanCurrentBalance.accepted_for(loan) is not None:
         from .current_state_renewal import current_state_renewal
 
         return current_state_renewal(request, loan)

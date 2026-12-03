@@ -49,7 +49,7 @@ from apps.tenant_apps.loans.models import (
     PawnPhysicalVerificationSession,
     PawnStorageLocation,
 )
-from apps.tenant_apps.loans.views import _license_for_workspace
+from apps.tenant_apps.loans.web.license_setup import _license_for_workspace
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.tests.factories import ensure_test_product_version
 from apps.orgs.models import Membership, Role

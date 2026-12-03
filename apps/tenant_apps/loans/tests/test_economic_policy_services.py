@@ -242,6 +242,42 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
         )
         return create_pawn_economic_configuration(**(values | changes))
 
+    def test_dated_register_fallback_selects_each_policy_in_one_query(self):
+        from apps.tenant_apps.loans.models import LoanSeries
+
+        series = LoanSeries.objects.create(license=self.license, name="WH", code="WH")
+        workspace_defaults = self.configuration()
+        licence_defaults = self.configuration(
+            license=self.license, effective_until=date(2026, 9, 26)
+        )
+        scope = dict(
+            workspace_id=self.tenant.pk,
+            license_id=self.license.pk,
+            series_id=series.pk,
+        )
+        for date_and_cutoff, expected in (
+            (dict(as_of_date=date(2026, 9, 26)), licence_defaults),
+            (dict(as_of_date=date(2026, 9, 27)), workspace_defaults),
+            (
+                dict(
+                    as_of_date=date(2026, 9, 26),
+                    recorded_before=licence_defaults.economic_policy.created_at,
+                ),
+                workspace_defaults,
+            ),
+        ):
+            with self.subTest(**date_and_cutoff):
+                with self.assertNumQueries(3):
+                    policy = resolve_pawn_loan_economic_policy(
+                        **scope, **date_and_cutoff
+                    )
+                with self.assertNumQueries(3):
+                    rate = resolve_pawn_metal_interest_rate_policy(
+                        **scope, **date_and_cutoff, metal="GOLD"
+                    )
+                self.assertEqual(policy, expected.economic_policy)
+                self.assertEqual(rate, expected.gold_rate_policy)
+
     def test_same_day_revision_preserves_evidence_scope_and_atomicity(self):
         from apps.orgs.audit import AuditLog
         from apps.tenant_apps.loans.models import (
@@ -661,16 +697,16 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
         self.assertEqual(august, override)
 
     def test_fee_resolution_merges_workspace_defaults_with_license_overrides(self):
-        create_pawn_loan_fee_policy(
+        processing_fee = create_pawn_loan_fee_policy(
             workspace=self.tenant,
             code="PROCESSING",
             name="Processing fee",
             calculation_type=FeeCalculationType.FIXED,
             value=Decimal("100"),
-            effective_from=date(2026, 1, 1),
+            effective_from=date(2026, 7, 15),
             actor=self.user,
         )
-        create_pawn_loan_fee_policy(
+        document_fee = create_pawn_loan_fee_policy(
             workspace=self.tenant,
             code="DOCUMENT",
             name="Document fee",
@@ -687,19 +723,25 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
             calculation_type=FeeCalculationType.PERCENTAGE,
             value=Decimal("1.5"),
             effective_from=date(2026, 7, 1),
+            effective_until=date(2026, 8, 1),
             actor=self.user,
         )
 
-        policies = resolve_pawn_loan_fee_policies(
-            workspace_id=self.tenant.pk,
-            license_id=self.license.pk,
-            as_of_date=date(2026, 8, 1),
-        )
-
-        self.assertEqual(
-            [policy.code for policy in policies], ["DOCUMENT", "PROCESSING"]
-        )
-        self.assertEqual(policies[1], override)
+        for date_and_cutoff, selected in (
+            (dict(as_of_date=date(2026, 8, 1)), override),
+            (dict(as_of_date=date(2026, 8, 2)), processing_fee),
+            (
+                dict(as_of_date=date(2026, 8, 1), recorded_before=override.created_at),
+                processing_fee,
+            ),
+        ):
+            with self.subTest(**date_and_cutoff), self.assertNumQueries(2):
+                policies = resolve_pawn_loan_fee_policies(
+                    workspace_id=self.tenant.pk,
+                    license_id=self.license.pk,
+                    **date_and_cutoff,
+                )
+                self.assertEqual(policies, (document_fee, selected))
 
     def test_missing_rate_fails_explicitly(self):
         with self.assertRaisesRegex(

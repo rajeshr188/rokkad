@@ -177,6 +177,50 @@ class LoanCashTests(SimpleTestCase):
         self.assertIsNone(event_cash(original).received)
         self.assertIsNone(event_cash(reversal).paid)
 
+    def test_mistaken_release_cash_requires_bound_nonreceipt_evidence(self):
+        from apps.tenant_apps.loans.services.mistaken_closures import PROFILE
+
+        original = self.event(
+            "RELEASE_RECEIPT", dict(principal="100"), release=dict(is_full_release=True)
+        )
+        reversal = self.event(
+            "REVERSAL",
+            dict(principal="100"),
+            reversal=dict(original_event_kind="RELEASE_RECEIPT"),
+            mistaken_closure=dict(
+                profile=PROFILE,
+                source_event_id=original.pk,
+                cash_received=False,
+                collateral_never_left=True,
+            ),
+        )
+        original.reversed_by_event = reversal
+        original.loan_id = reversal.loan_id = 8
+        original.workspace_id = reversal.workspace_id = 4
+        original.effective_date = reversal.effective_date = datetime(2026, 7, 18).date()
+        reversal.reversal_of = original
+        reversal.reversal_of_id = original.pk
+
+        for event in (original, reversal):
+            cash = event_cash(event)
+            self.assertEqual((cash.received, cash.paid, cash.principal), (0, 0, 0))
+
+        for field, invalid in (
+            ("profile", "unknown"),
+            ("source_event_id", 999),
+            ("cash_received", True),
+            ("collateral_never_left", False),
+        ):
+            with self.subTest(field=field):
+                detail = reversal.payload["mistaken_closure"]
+                reversal.payload["mistaken_closure"] = detail | {field: invalid}
+                self.assertIsNone(event_cash(original).received)
+                self.assertIsNone(event_cash(reversal).received)
+                reversal.payload["mistaken_closure"] = detail
+        reversal.effective_date += timedelta(days=1)
+        self.assertIsNone(event_cash(original).received)
+        self.assertIsNone(event_cash(reversal).received)
+
     def test_unrecognized_correction_does_not_establish_cash(self):
         event = self.event(
             "REPAYMENT",

@@ -66,20 +66,19 @@ test('saved completed-payout review uses ordinary POST and redirect without inte
   }
 });
 
-test('purpose switch carries entered fields and retains the selected photo input', async () => {
+test('changing the register carries entered fields and retains the selected photo input', async () => {
   const listeners = {};
   const photoName = 'collateral-0-photograph';
   const file = {name: 'chain.jpg'};
   const photoInput = {name: photoName, files: {length: 1, 0: file}};
-  const selection = {name: 'entry_selection', value: 'paper'};
+  const register = {name: 'series', value: '7'};
   const fields = new Map([
-    ['entry_mode', 'direct'], ['entry_selection', 'paper'],
-    ['entry_values', '{"direct":{"borrower":"42"}}'],
-    ['borrower', '42'], ['series', '7'], ['tenure_months', '9'],
+    ['entry_mode', 'direct'],
+    ['borrower', '42'], ['tenure_months', '9'],
     [photoName, file],
   ]);
   class FormDataFake {
-    constructor() { this.values = new Map(fields); }
+    constructor() { this.values = new Map([...fields, [register.name, register.value]]); }
     set(name, value) { this.values.set(name, value); }
     delete(name) { this.values.delete(name); }
     get(name) { return this.values.get(name); }
@@ -93,8 +92,6 @@ test('purpose switch carries entered fields and retains the selected photo input
     matches: () => true,
     contains: () => true,
     querySelector: selector => selector === '#new-loan-form' ? form
-      : selector === '[name=entry_selection]' ? selection
-      : selector === '[name=entry_mode]' ? {value: 'direct'}
       : selector === '[data-entry-status]' ? entryStatus : null,
     replaceWith: replacement => { activeRoot = replacement; },
   };
@@ -124,14 +121,15 @@ test('purpose switch carries entered fields and retains the selected photo input
     window: {},
   };
   vm.runInNewContext(fs.readFileSync('static/js/loan-entry.js', 'utf8'), context);
-  listeners.change[0]({target: selection});
+  register.value = '8';
+  listeners.change[0]({target: register});
   assert.equal(submitted.url, '/fictional-entry/');
   assert.equal(submitted.body.get('action'), 'entry_change');
-  assert.equal(submitted.body.get('entry_selection'), 'paper');
+  assert.equal(submitted.body.get('entry_mode'), 'direct');
   assert.equal(submitted.body.get('borrower'), '42');
-  assert.equal(submitted.body.get('series'), '7');
+  assert.equal(submitted.body.get('series'), '8');
   assert.equal(submitted.body.get('tenure_months'), '9');
-  assert.equal(submitted.body.has(photoName), false, 'photos stay in the live input, not the switch request');
+  assert.equal(submitted.body.has(photoName), false, 'photos stay in the live input until save');
 
   resolveFetch({ok: true, text: async () => '<server-rendered-editor>'});
   await new Promise(resolve => setImmediate(resolve));

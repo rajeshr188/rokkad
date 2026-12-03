@@ -25,6 +25,7 @@ from apps.tenant_apps.loans.models import (
     LoanLicense,
     LoanSeries,
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     PawnLoanNotice,
     PawnCollateralItem,
@@ -84,7 +85,9 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
             email=f"notice-{uuid.uuid4().hex[:8]}@example.com",
         )
         member_role, _ = Role.objects.get_or_create(name="Member")
-        Membership.objects.create(user=self.actor, company=self.tenant, role=member_role)
+        Membership.objects.create(
+            user=self.actor, company=self.tenant, role=member_role
+        )
         borrower = Party.objects.create(
             display_name="Notice Borrower",
             primary_email="borrower@example.com",
@@ -127,18 +130,30 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
         from django.core.exceptions import PermissionDenied
         from unittest.mock import patch
         from apps.tenant_apps.loans.services import retry_pawn_loan_notice
+
         notice = self._create_notice(request_key="permission-replay")
-        with patch("apps.tenant_apps.loans.services.pawn_notices.dispatch_pawn_loan_notice") as dispatch:
+        with patch(
+            "apps.tenant_apps.loans.services.pawn_notices.dispatch_pawn_loan_notice"
+        ) as dispatch:
             retry_pawn_loan_notice(notice.pk, actor=self.actor)
             dispatch.assert_called_once_with(notice.pk)
         viewer, _ = Role.objects.get_or_create(name="Viewer")
-        Membership.objects.filter(user=self.actor, company=self.tenant).update(role=viewer)
+        Membership.objects.filter(user=self.actor, company=self.tenant).update(
+            role=viewer
+        )
         for actor in (self.actor, None):
             with self.assertRaises(PermissionDenied):
-                create_pawn_loan_notice(self.loan.pk, notice_kind=notice.notice_kind,
-                    channel=notice.channel, request_key="permission-replay", actor=actor,
-                    dispatch_due=False)
-            with patch("apps.tenant_apps.loans.services.pawn_notices.dispatch_pawn_loan_notice") as dispatch:
+                create_pawn_loan_notice(
+                    self.loan.pk,
+                    notice_kind=notice.notice_kind,
+                    channel=notice.channel,
+                    request_key="permission-replay",
+                    actor=actor,
+                    dispatch_due=False,
+                )
+            with patch(
+                "apps.tenant_apps.loans.services.pawn_notices.dispatch_pawn_loan_notice"
+            ) as dispatch:
                 with self.assertRaises(PermissionDenied):
                     retry_pawn_loan_notice(notice.pk, actor=actor)
                 dispatch.assert_not_called()
@@ -148,7 +163,9 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
     def test_notice_intent_creates_notify_job_without_duplicating_delivery_state(self):
         notice = self._create_notice()
 
-        self.assertTrue(NotificationEvent.objects.filter(pk=notice.notification_event_id).exists())
+        self.assertTrue(
+            NotificationEvent.objects.filter(pk=notice.notification_event_id).exists()
+        )
         job = NotificationJob.objects.get(pk=notice.notification_job_id)
         self.assertEqual(job.status, NotificationJob.Status.QUEUED)
         self.assertEqual(job.event.source_app, "loans")
@@ -267,107 +284,216 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
         scheduler.assert_called_once()
         self.assertEqual(scheduler.call_args.kwargs["limit"], 25)
 
-    @override_settings(STORAGES={
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    })
+    @override_settings(
+        STORAGES={
+            "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {
+                "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+            },
+        }
+    )
     def test_direct_notice_register_and_operational_retry_routes(self):
         from django.urls import reverse, resolve
-        from django.contrib.staticfiles.storage import StaticFilesStorage, staticfiles_storage
-        from apps.tenant_apps.loans.services.operational_notices import LoanOperationalNoticeError
+        from django.contrib.staticfiles.storage import (
+            StaticFilesStorage,
+            staticfiles_storage,
+        )
+        from apps.tenant_apps.loans.services.operational_notices import (
+            LoanOperationalNoticeError,
+        )
+
         staticfiles_storage._wrapped = StaticFilesStorage()
         self.start_active_trial()
         client = self.make_workspace_client()
         client.force_login(self.tenant.owner)
         customer_notice = self._create_notice(request_key="register-http")
-        listing = reverse("workspace_loans:pawn_loan_notice_list", kwargs={"workspace_slug": self.tenant.slug})
+        NotificationJob.objects.filter(pk=customer_notice.notification_job_id).update(
+            status=NotificationJob.Status.FAILED
+        )
+        listing = reverse(
+            "workspace_loans:pawn_loan_notice_list",
+            kwargs={"workspace_slug": self.tenant.slug},
+        )
+        customer_retry = reverse(
+            "workspace_loans:pawn_loan_notice_retry",
+            args=[self.tenant.slug, self.loan.pk, customer_notice.pk],
+        )
         self.assertEqual(resolve(listing).namespace, "workspace_loans")
         page = client.get(listing)
         self.assertContains(page, f'action="{listing}"')
         self.assertContains(page, customer_notice.loan.loan_number)
+        self.assertContains(page, f'action="{customer_retry}"')
         self.assertNotContains(page, 'href="/loans/')
-        self.assertNotContains(client.get(listing, {"q": "no-matching-notice"}), customer_notice.loan.loan_number)
+        self.assertNotContains(
+            client.get(listing, {"q": "no-matching-notice"}),
+            customer_notice.loan.loan_number,
+        )
+        PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=self.loan,
+            principal_outstanding=self.loan.principal_amount,
+            interest_outstanding=0,
+            fees_outstanding=0,
+            position_date=timezone.localdate(),
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            source_fingerprint="notice-register-test",
+        )
+        page = client.get(listing)
+        self.assertContains(page, customer_notice.loan.loan_number)
+        self.assertNotContains(page, f'action="{customer_retry}"')
+        self.assertEqual(client.post(customer_retry).status_code, 404)
         self.loan.license.expires_on = timezone.localdate() + timedelta(days=10)
         self.loan.license.save(update_fields=["expires_on", "updated_at"])
-        notice = create_license_expiry_notice(self.loan.license_id, request_key="retry-http",
-                                             actor=self.tenant.owner, dispatch_due=False)
-        retry = reverse("workspace_loans:operational_notice_retry", kwargs={
-            "workspace_slug": self.tenant.slug, "notice_pk": notice.pk,
-        })
-        destination = reverse("workspace_slug_loans_dispatch", kwargs={
-            "workspace_slug": self.tenant.slug, "loans_path": f"setup/licenses/{self.loan.license_id}/",
-        })
+        notice = create_license_expiry_notice(
+            self.loan.license_id,
+            request_key="retry-http",
+            actor=self.tenant.owner,
+            dispatch_due=False,
+        )
+        retry = reverse(
+            "workspace_loans:operational_notice_retry",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "notice_pk": notice.pk,
+            },
+        )
+        destination = reverse(
+            "workspace_slug_loans_dispatch",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "loans_path": f"setup/licenses/{self.loan.license_id}/",
+            },
+        )
         self.assertEqual(client.get(retry).status_code, 405)
         client.handler.enforce_csrf_checks = True
         self.assertEqual(client.post(retry).status_code, 403)
         client.handler.enforce_csrf_checks = False
-        with patch("apps.tenant_apps.loans.services.operational_notices.dispatch_operational_notice",
-                   return_value=SimpleNamespace(delivery=SimpleNamespace(status="SENT"))) as dispatch:
-            self.assertRedirects(client.post(retry), destination, fetch_redirect_response=False)
+        with patch(
+            "apps.tenant_apps.loans.services.operational_notices.dispatch_operational_notice",
+            return_value=SimpleNamespace(delivery=SimpleNamespace(status="SENT")),
+        ) as dispatch:
+            self.assertRedirects(
+                client.post(retry), destination, fetch_redirect_response=False
+            )
             dispatch.assert_called_once_with(notice.pk)
-        with patch("apps.tenant_apps.loans.web.operational_notice_actions.retry_operational_notice",
-                   side_effect=LoanOperationalNoticeError("Scheduled for later")):
-            self.assertRedirects(client.post(retry), destination, fetch_redirect_response=False)
-        missing = reverse("workspace_loans:operational_notice_retry", kwargs={
-            "workspace_slug": self.tenant.slug, "notice_pk": notice.pk + 100000,
-        })
+        with patch(
+            "apps.tenant_apps.loans.web.operational_notice_actions.retry_operational_notice",
+            side_effect=LoanOperationalNoticeError("Scheduled for later"),
+        ):
+            self.assertRedirects(
+                client.post(retry), destination, fetch_redirect_response=False
+            )
+        missing = reverse(
+            "workspace_loans:operational_notice_retry",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "notice_pk": notice.pk + 100000,
+            },
+        )
         self.assertEqual(client.post(missing).status_code, 404)
         viewer, _ = Role.objects.get_or_create(name="Viewer")
-        Membership.objects.filter(user=self.actor, company=self.tenant).update(role=viewer)
+        Membership.objects.filter(user=self.actor, company=self.tenant).update(
+            role=viewer
+        )
         client.force_login(self.actor)
-        with patch("apps.tenant_apps.loans.web.operational_notice_actions.retry_operational_notice") as retry_service:
+        with patch(
+            "apps.tenant_apps.loans.web.operational_notice_actions.retry_operational_notice"
+        ) as retry_service:
             self.assertEqual(client.get(listing).status_code, 403)
             self.assertEqual(client.post(retry).status_code, 403)
             retry_service.assert_not_called()
 
-    @override_settings(STORAGES={
-        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-        "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
-    })
+    @override_settings(
+        STORAGES={
+            "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {
+                "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+            },
+        }
+    )
     def test_direct_customer_notice_creation_and_retry(self):
         from django.urls import reverse, resolve
-        from django.contrib.staticfiles.storage import StaticFilesStorage, staticfiles_storage
+        from django.contrib.staticfiles.storage import (
+            StaticFilesStorage,
+            staticfiles_storage,
+        )
+
         staticfiles_storage._wrapped = StaticFilesStorage()
         self.start_active_trial()
         client = self.make_workspace_client()
         client.force_login(self.actor)
-        create = reverse("workspace_loans:pawn_loan_notice_create", kwargs={
-            "workspace_slug": self.tenant.slug, "pk": self.loan.pk,
-        })
-        detail = reverse("workspace_slug_loan_detail", kwargs={
-            "workspace_slug": self.tenant.slug, "pk": self.loan.pk,
-        })
+        create = reverse(
+            "workspace_loans:pawn_loan_notice_create",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "pk": self.loan.pk,
+            },
+        )
+        detail = reverse(
+            "workspace_slug_loan_detail",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "pk": self.loan.pk,
+            },
+        )
         page = client.get(create, {"kind": "REPAYMENT_REMINDER"})
         self.assertEqual(resolve(create).namespace, "workspace_loans")
         self.assertContains(page, f'action="{create}"')
         self.assertNotContains(page, 'href="/loans/')
-        self.assertEqual(page.context["form"]["notice_kind"].value(), "REPAYMENT_REMINDER")
-        payload = {"notice_kind": "REPAYMENT_REMINDER", "channel": "EMAIL", "request_key": "http-customer",
-                   "scheduled_for": (timezone.now() + timedelta(days=1)).isoformat()}
+        self.assertEqual(
+            page.context["form"]["notice_kind"].value(), "REPAYMENT_REMINDER"
+        )
+        payload = {
+            "notice_kind": "REPAYMENT_REMINDER",
+            "channel": "EMAIL",
+            "request_key": "http-customer",
+            "scheduled_for": (timezone.now() + timedelta(days=1)).isoformat(),
+        }
         invalid = client.post(create, payload)
         self.assertIn("confirm_notice_snapshot", invalid.context["form"].errors)
-        self.assertFalse(PawnLoanNotice.objects.filter(request_key="http-customer").exists())
+        self.assertFalse(
+            PawnLoanNotice.objects.filter(request_key="http-customer").exists()
+        )
         payload["confirm_notice_snapshot"] = "on"
-        self.assertRedirects(client.post(create, payload), detail, fetch_redirect_response=False)
-        self.assertRedirects(client.post(create, payload), detail, fetch_redirect_response=False)
+        self.assertRedirects(
+            client.post(create, payload), detail, fetch_redirect_response=False
+        )
+        self.assertRedirects(
+            client.post(create, payload), detail, fetch_redirect_response=False
+        )
         notice = PawnLoanNotice.objects.get(request_key="http-customer")
-        retry = reverse("workspace_loans:pawn_loan_notice_retry", kwargs={
-            "workspace_slug": self.tenant.slug, "pk": self.loan.pk, "notice_pk": notice.pk,
-        })
+        retry = reverse(
+            "workspace_loans:pawn_loan_notice_retry",
+            kwargs={
+                "workspace_slug": self.tenant.slug,
+                "pk": self.loan.pk,
+                "notice_pk": notice.pk,
+            },
+        )
         self.assertEqual(client.get(retry).status_code, 405)
         client.handler.enforce_csrf_checks = True
         self.assertEqual(client.post(retry).status_code, 403)
         self.assertEqual(client.post(create, payload).status_code, 403)
         client.handler.enforce_csrf_checks = False
-        with patch("apps.tenant_apps.loans.services.pawn_notices.dispatch_pawn_loan_notice",
-                   return_value=SimpleNamespace(delivery=SimpleNamespace(status="SENT"))) as delivery:
-            self.assertRedirects(client.post(retry), detail, fetch_redirect_response=False)
+        with patch(
+            "apps.tenant_apps.loans.services.pawn_notices.dispatch_pawn_loan_notice",
+            return_value=SimpleNamespace(delivery=SimpleNamespace(status="SENT")),
+        ) as delivery:
+            self.assertRedirects(
+                client.post(retry), detail, fetch_redirect_response=False
+            )
             delivery.assert_called_once_with(notice.pk)
-        with patch("apps.tenant_apps.loans.web.pawn_notice_actions.retry_pawn_loan_notice",
-                   side_effect=PawnLoanNoticeError("Scheduled for later")):
-            self.assertRedirects(client.post(retry), detail, fetch_redirect_response=False)
+        with patch(
+            "apps.tenant_apps.loans.web.pawn_notice_actions.retry_pawn_loan_notice",
+            side_effect=PawnLoanNoticeError("Scheduled for later"),
+        ):
+            self.assertRedirects(
+                client.post(retry), detail, fetch_redirect_response=False
+            )
         viewer, _ = Role.objects.get_or_create(name="Viewer")
-        Membership.objects.filter(user=self.actor, company=self.tenant).update(role=viewer)
+        Membership.objects.filter(user=self.actor, company=self.tenant).update(
+            role=viewer
+        )
         self.assertEqual(client.get(create).status_code, 403)
         self.assertEqual(client.post(create, payload).status_code, 403)
         self.assertEqual(client.post(retry).status_code, 403)
@@ -409,18 +535,39 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
         )
         owner = self.tenant.owner
         branch = create_storage_location(
-            workspace=self.tenant, level="BRANCH", code="N-BR", name="Branch", actor=owner
+            workspace=self.tenant,
+            level="BRANCH",
+            code="N-BR",
+            name="Branch",
+            actor=owner,
         )
         vault = create_storage_location(
-            workspace=self.tenant, parent=branch, level="VAULT", code="N-V", name="Vault", actor=owner
+            workspace=self.tenant,
+            parent=branch,
+            level="VAULT",
+            code="N-V",
+            name="Vault",
+            actor=owner,
         )
         cabinet = create_storage_location(
-            workspace=self.tenant, parent=vault, level="CABINET", code="N-C", name="Cabinet", actor=owner
+            workspace=self.tenant,
+            parent=vault,
+            level="CABINET",
+            code="N-C",
+            name="Cabinet",
+            actor=owner,
         )
         box = create_storage_location(
-            workspace=self.tenant, parent=cabinet, level="BOX", code="N-BOX", name="Box", actor=owner
+            workspace=self.tenant,
+            parent=cabinet,
+            level="BOX",
+            code="N-BOX",
+            name="Box",
+            actor=owner,
         )
-        place_or_transfer_collateral(item.pk, destination_id=box.pk, reason="", actor=owner)
+        place_or_transfer_collateral(
+            item.pk, destination_id=box.pk, reason="", actor=owner
+        )
         session = start_physical_verification(scope_location_id=vault.pk, actor=owner)
         observation = record_physical_verification_observation(
             session.pk,
@@ -436,8 +583,12 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
             actor=self.tenant.owner,
             dispatch_due=False,
         )
-        self.assertEqual(notice.payload_snapshot["verification"]["classification"], "MISSING")
-        self.assertEqual(notice.payload_snapshot["collateral"]["loan_number"], self.loan.loan_number)
+        self.assertEqual(
+            notice.payload_snapshot["verification"]["classification"], "MISSING"
+        )
+        self.assertEqual(
+            notice.payload_snapshot["collateral"]["loan_number"], self.loan.loan_number
+        )
         job = NotificationJob.objects.get(pk=notice.notification_job_id)
         self.assertEqual(job.event.event_type.key, "loans.verification_discrepancy")
         self.assertEqual(job.event.source_model, "PawnPhysicalVerificationObservation")
@@ -446,13 +597,22 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
         from django.core.exceptions import PermissionDenied
         from apps.tenant_apps.loans.services import retry_operational_notice
         from functools import partial
+
         commands = (
-            partial(create_license_expiry_notice, self.loan.license_id, request_key="denied"),
-            partial(create_verification_discrepancy_notice, 999999, request_key="denied"),
+            partial(
+                create_license_expiry_notice, self.loan.license_id, request_key="denied"
+            ),
+            partial(
+                create_verification_discrepancy_notice, 999999, request_key="denied"
+            ),
             partial(retry_operational_notice, 999999),
         )
-        with patch("apps.tenant_apps.loans.services.operational_notices.create_operational_notice_job") as queue:
-            with patch("apps.tenant_apps.loans.services.operational_notices.dispatch_operational_notice") as dispatch:
+        with patch(
+            "apps.tenant_apps.loans.services.operational_notices.create_operational_notice_job"
+        ) as queue:
+            with patch(
+                "apps.tenant_apps.loans.services.operational_notices.dispatch_operational_notice"
+            ) as dispatch:
                 for actor in (None, self.actor):
                     for command in commands:
                         with self.assertRaises(PermissionDenied):
@@ -464,24 +624,42 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
     def test_operational_alert_replay_revalidates_admin_and_keeps_worker_delivery(self):
         from django.core.exceptions import PermissionDenied
         from apps.tenant_apps.loans.services import retry_operational_notice
-        from apps.tenant_apps.loans.services.operational_notices import dispatch_operational_notice
+        from apps.tenant_apps.loans.services.operational_notices import (
+            dispatch_operational_notice,
+        )
+
         role, _ = Role.objects.get_or_create(name="Admin")
-        Membership.objects.filter(user=self.actor, company=self.tenant).update(role=role)
+        Membership.objects.filter(user=self.actor, company=self.tenant).update(
+            role=role
+        )
         self.loan.license.expires_on = timezone.localdate() + timedelta(days=10)
         self.loan.license.save(update_fields=["expires_on", "updated_at"])
-        notice = create_license_expiry_notice(self.loan.license_id, request_key="replay", actor=self.actor, dispatch_due=False)
-        with patch("apps.tenant_apps.loans.services.operational_notices.dispatch_operational_notice") as dispatch:
+        notice = create_license_expiry_notice(
+            self.loan.license_id,
+            request_key="replay",
+            actor=self.actor,
+            dispatch_due=False,
+        )
+        with patch(
+            "apps.tenant_apps.loans.services.operational_notices.dispatch_operational_notice"
+        ) as dispatch:
             retry_operational_notice(notice.pk, actor=self.actor)
             dispatch.assert_called_once_with(notice.pk)
         # Verification creation retains its stricter Owner policy.
         with self.assertRaises(PermissionDenied):
-            create_verification_discrepancy_notice(999999, request_key="owner-only", actor=self.actor)
+            create_verification_discrepancy_notice(
+                999999, request_key="owner-only", actor=self.actor
+            )
         Membership.objects.filter(user=self.actor, company=self.tenant).delete()
         with self.assertRaises(PermissionDenied):
-            create_license_expiry_notice(self.loan.license_id, request_key="replay", actor=self.actor)
+            create_license_expiry_notice(
+                self.loan.license_id, request_key="replay", actor=self.actor
+            )
         with self.assertRaises(PermissionDenied):
             retry_operational_notice(notice.pk, actor=self.actor)
-        with patch("apps.tenant_apps.loans.services.operational_notices.dispatch_linked_notice") as deliver:
+        with patch(
+            "apps.tenant_apps.loans.services.operational_notices.dispatch_linked_notice"
+        ) as deliver:
             dispatch_operational_notice(notice.pk)
             deliver.assert_called_once()
 

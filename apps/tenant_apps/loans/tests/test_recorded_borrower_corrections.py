@@ -13,7 +13,7 @@ from apps.orgs.models import Company, Membership, Role
 from apps.tenancy.context import workspace_context, without_workspace_context
 from apps.tenancy.testing import WorkspaceTestCase, workspace_role_permissions
 from apps.tenant_apps.loans import models as m
-from apps.tenant_apps.loans.services.recorded_borrower_corrections import (
+from apps.tenant_apps.loans.services.borrower_corrections import (
     preview_borrower_correction,
     record_borrower_correction,
 )

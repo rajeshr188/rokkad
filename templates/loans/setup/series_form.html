@@ -15,7 +15,7 @@
         {% if availability.error %}<p class="mb-0">{{ availability.error }}</p>
         {% else %}
           <p class="mb-1">Tickets used: {{ availability.used }} of {{ availability.capacity }}. Earlier gaps: {{ availability.earlier_gaps }}.</p>
-          <p class="mb-0">{% if availability.status == "locked" %}This register is closed to new loans.{% elif availability.status == "fully_exhausted" %}Every ticket number has been used.{% elif availability.status == "sequentially_exhausted" %}No next sequential ticket. Earlier gaps may still be used with a compatible issue date.{% else %}Next sequential number: {{ availability.next_number }}.{% endif %}</p>
+          <p class="mb-0">{% if availability.status == "locked" %}This register is closed to new loans.{% elif availability.status == "scheduled" %}New issue in this register starts on {{ availability.cutoff|date:"d/m/Y" }}.{% elif availability.status == "fully_exhausted" %}Every ticket number has been used.{% elif availability.status == "sequentially_exhausted" %}No next sequential ticket. Earlier gaps may still be used with a compatible issue date.{% else %}Next sequential number: {{ availability.next_number }}.{% endif %}</p>
         {% endif %}
       </div>
     {% endif %}

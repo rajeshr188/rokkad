@@ -92,7 +92,6 @@ def submit_and_complete_new_loan(
     initial_interest=0,
     initial_fees=0,
     historical_net_payout=None,
-    paper_loan_number="",
     sequence_number=None,
     payout_review="",
 ):
@@ -107,9 +106,7 @@ def submit_and_complete_new_loan(
             if current_state:
                 from .current_state_origination import prepare_current_state_draft
 
-                command = prepare_current_state_draft(
-                    command, paper_loan_number=paper_loan_number
-                )
+                command = prepare_current_state_draft(command)
                 if not command.use_recorded_terms:
                     command = replace(command, payout_review=payout_review)
             loan, created = submit_new_draft(
@@ -144,10 +141,8 @@ def submit_and_complete_new_loan(
                         interest=initial_interest,
                         fees=initial_fees,
                         historical_net_payout=historical_net_payout,
-                        paper_loan_number=paper_loan_number,
                         sequence_number=sequence_number,
-                        recorded_terms=command.use_recorded_terms
-                        and not paper_loan_number,
+                        recorded_terms=command.use_recorded_terms,
                     ),
                     True,
                 )

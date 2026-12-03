@@ -134,16 +134,12 @@ def get_live_rate_impact(*, trial_rates):
     rows = []
     appraisal_count = unavailable_count = 0
     for loan in loans:
-        balance = getattr(loan, "current_balance", None)
-        accepted = (
-            balance is not None
-            and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
-        )
+        balance = PawnLoanCurrentBalance.accepted_for(loan)
         policy, rates = scope(loan.license_id)
         saved = loan.policy_snapshot
         saved_method = saved.valuation_method if saved else ""
         basis = effective_monitoring_basis(
-            policy, saved_method=saved_method, has_current_balance=accepted
+            policy, saved_method=saved_method, has_current_balance=balance is not None
         )
         method = saved_method if basis == "ORIGINAL_AGREEMENT" else basis
         if policy and method in (
@@ -153,7 +149,7 @@ def get_live_rate_impact(*, trial_rates):
             appraisal_count += 1
             continue
         if (
-            not accepted
+            balance is None
             or not loan.loan_date
             or balance.position_date > today
             or not policy

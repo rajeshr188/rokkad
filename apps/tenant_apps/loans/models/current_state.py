@@ -13,6 +13,14 @@ class PawnLoanCurrentBalance(WorkspaceOwnedModel):
         LEGACY_SHADOW = "LEGACY_SHADOW", "Legacy-derived shadow"
         CURRENT_STATE = "CURRENT_STATE", "Current-state writer"
 
+    @classmethod
+    def accepted_for(cls, loan):
+        """Use the loaded loan relation when selecting an ordinary servicing path."""
+        balance = getattr(loan, "current_balance", None)
+        if balance is not None and balance.source == cls.Source.CURRENT_STATE:
+            return balance
+        return None
+
     loan = models.OneToOneField(
         "loans.PawnLoan",
         on_delete=models.PROTECT,

@@ -7,12 +7,9 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.tenant_apps.loans.domain import (
     FeeCalculationType,
-    InterestMethod,
-    PartialMonthMethod,
-    RoundingMethod,
-    ValuationMethod,
 )
 from apps.tenant_apps.loans.models import LoanLicense, LoanMonitoringPolicy, LoanSeries
+from .lending_rule_fields import lending_rule_field
 
 
 class GroupedPolicyForm:
@@ -141,29 +138,9 @@ class PawnEconomicConfigurationForm(GroupedPolicyForm, forms.Form):
             "Choose a series to apply this complete calculation policy and these rates only to that series. Its license is selected automatically when left blank."
         ),
     )
-    valuation_method = forms.ChoiceField(
-        choices=[
-            (ValuationMethod.CALCULATED_METAL_VALUE.value, _("Calculated Metal Value")),
-            (ValuationMethod.LATEST_APPRAISAL.value, _("Latest Appraisal")),
-            (
-                ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL.value,
-                _("Lower Of Calculated And Appraisal"),
-            ),
-        ],
-        initial=ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL.value,
-        help_text=_(
-            "Metal value uses buying prices, weight and purity. Appraisal uses staff's approved value. Lower-of requires both and uses the smaller value."
-        ),
-    )
-    maximum_ltv_ratio = forms.DecimalField(
-        max_digits=7,
-        decimal_places=6,
-        min_value=0.000001,
-        max_value=1,
-        initial="0.80",
-        help_text=_("Enter 0.80 for 80%, or 0.95 for 95%."),
-    )
-    advance_interest_periods = forms.IntegerField(min_value=0, max_value=12, initial=1)
+    valuation_method = lending_rule_field("valuation_method")
+    maximum_ltv_ratio = lending_rule_field("maximum_ltv_ratio")
+    advance_interest_periods = lending_rule_field("advance_interest_periods")
     default_entry_purpose = forms.ChoiceField(
         required=False,
         initial="INHERIT",
@@ -177,75 +154,16 @@ class PawnEconomicConfigurationForm(GroupedPolicyForm, forms.Form):
             "Series overrides license, then business default. Staff may switch purpose for a transaction. Existing loans and approval rules remain unchanged."
         ),
     )
-    default_tenure_months = forms.IntegerField(
-        min_value=1,
-        max_value=600,
-        required=False,
-        help_text=_(
-            "Used for new loan entry in this scope. Leave blank to choose tenure per agreement. Existing loans keep their saved tenure."
-        ),
+    default_tenure_months = lending_rule_field("default_tenure_months")
+    interest_method = lending_rule_field("interest_method")
+    partial_month_method = lending_rule_field("partial_month_method")
+    partial_month_cutoff_days = lending_rule_field("partial_month_cutoff_days")
+    partial_month_lower_fraction = lending_rule_field("partial_month_lower_fraction")
+    capitalization_interval_periods = lending_rule_field(
+        "capitalization_interval_periods"
     )
-    interest_method = forms.ChoiceField(
-        choices=[
-            (InterestMethod.SIMPLE.value, _("Simple")),
-            (InterestMethod.COMPOUND.value, _("Compound")),
-        ],
-        initial=InterestMethod.SIMPLE.value,
-    )
-    partial_month_method = forms.ChoiceField(
-        choices=[
-            (PartialMonthMethod.FULL_MONTH.value, _("Always charge a full month")),
-            (PartialMonthMethod.SLAB.value, _("Use part-month slab")),
-            (
-                PartialMonthMethod.STARTED_WEEKS.value,
-                _("Started weeks (seven-day blocks, capped at one month)"),
-            ),
-            (
-                PartialMonthMethod.ACTUAL_DAYS.value,
-                _("Actual days in the monthly period"),
-            ),
-        ],
-        initial=PartialMonthMethod.FULL_MONTH.value,
-        help_text=_(
-            "Applies after the full first month minimum. Open the policy guide for examples."
-        ),
-    )
-    partial_month_cutoff_days = forms.IntegerField(
-        min_value=1,
-        max_value=30,
-        initial=15,
-        help_text=_("For slab mode, days up to this cutoff use the lower fraction."),
-    )
-    partial_month_lower_fraction = forms.DecimalField(
-        max_digits=5,
-        decimal_places=4,
-        min_value=Decimal("0.0001"),
-        max_value=Decimal("1"),
-        initial=Decimal("0.5"),
-        help_text=_("Enter 0.5 for half a month."),
-    )
-    capitalization_interval_periods = forms.IntegerField(
-        min_value=1,
-        max_value=120,
-        initial=12,
-        help_text=_("Compound loans may capitalize after this many monthly periods."),
-    )
-    rounding_method = forms.ChoiceField(
-        choices=[
-            (
-                RoundingMethod.PER_ACCRUAL_PERIOD.value,
-                _("Round each monthly accrual row"),
-            )
-        ],
-        initial=RoundingMethod.PER_ACCRUAL_PERIOD.value,
-    )
-    currency_quantum = forms.DecimalField(
-        max_digits=8,
-        decimal_places=4,
-        min_value=Decimal("0.0001"),
-        initial=Decimal("0.01"),
-        help_text=_("Use 0.01 for paise-level currency rounding."),
-    )
+    rounding_method = lending_rule_field("rounding_method")
+    currency_quantum = lending_rule_field("currency_quantum")
     metals_to_configure = forms.ChoiceField(
         required=False,
         initial="BOTH",
@@ -260,38 +178,9 @@ class PawnEconomicConfigurationForm(GroupedPolicyForm, forms.Form):
             "Only the chosen metals receive a new interest-rate version. Earlier rates for other metals stay unchanged."
         ),
     )
-    gold_monthly_interest_rate = forms.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        min_value=0,
-        max_value=100,
-        required=False,
-        initial=Decimal("2"),
-        help_text=_(
-            "Monthly percentage. Starts at 2%; change before saving if needed."
-        ),
-    )
-    silver_monthly_interest_rate = forms.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        min_value=0,
-        max_value=100,
-        required=False,
-        initial=Decimal("4"),
-        help_text=_(
-            "Monthly percentage. Starts at 4%; change before saving if needed."
-        ),
-    )
-    bronze_monthly_interest_rate = forms.DecimalField(
-        max_digits=9,
-        decimal_places=6,
-        min_value=0,
-        max_value=100,
-        required=False,
-        help_text=_(
-            "Enter only when offering bronze loans. Leave blank to keep existing bronze rates unchanged; no gold or silver rate is substituted."
-        ),
-    )
+    gold_monthly_interest_rate = lending_rule_field("gold_monthly_interest_rate")
+    silver_monthly_interest_rate = lending_rule_field("silver_monthly_interest_rate")
+    bronze_monthly_interest_rate = lending_rule_field("bronze_monthly_interest_rate")
     effective_from = forms.DateField(
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"})
     )

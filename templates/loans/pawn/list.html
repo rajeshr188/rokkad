@@ -54,7 +54,8 @@
         <div><h2 id="loan-results-title" class="h6 mb-0" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} loan record found{% plural %}{{ total }} loan records found{% endblocktranslate %}</h2>{% if page_obj.paginator.count %}<span class="small text-body-secondary">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }}</span>{% endif %}</div>
         <div class="directory-results-options">
           <div class="form-check mb-0"><input class="form-check-input" form="loan-search-form" type="checkbox" name="amounts" value="1" id="directory-amounts" {% if show_amounts %}checked{% endif %}><label class="form-check-label small" for="directory-amounts">Show current balances</label><noscript><button class="btn btn-sm btn-outline-primary" form="loan-search-form">Apply</button></noscript></div>
-          {% if can_export %}{% querystring export="xlsx" page=None as export_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ export_url }}" hx-boost="false" data-loan-export title="Includes every matching page, regardless of selected checkboxes">Export all matching loans (Excel)</a>{% endif %}
+          {% if can_export %}{% querystring export="xlsx" page=None as export_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ export_url }}" hx-boost="false" data-loan-export title="Includes every matching page, regardless of selected checkboxes">Export all matching loans (Excel)</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}">Pledge book</a>{% endif %}
         </div>
       </div>
       {% if show_amounts %}<p class="small text-body-secondary mb-2">Balances as of {{ amounts_date|date:"d/m/Y" }} for this page. {% if single_loan_entry %}Current-state loans show their recorded balances. {% endif %}Confirm the payoff amount on the loan.</p>{% endif %}

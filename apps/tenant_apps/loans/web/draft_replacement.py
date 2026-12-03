@@ -21,6 +21,7 @@ from apps.tenant_apps.loans.services.draft_replacement import (
 from apps.tenant_apps.loans.services.origination_summary import (
     replacement_origination_summary,
 )
+from apps.tenant_apps.loans.services.product_catalog import active_product_versions
 
 
 class ReplacementForm(forms.Form):
@@ -45,9 +46,7 @@ class ReplacementForm(forms.Form):
         from apps.tenant_apps.loans.selectors.series import running_series
 
         self.fields["series"].queryset = running_series(workspace)
-        self.fields["product_version"].queryset = m.LoanProductVersion.objects.filter(
-            product__workspace=workspace, product__is_active=True, status="ACTIVE"
-        )
+        self.fields["product_version"].queryset = active_product_versions(workspace.pk)
         for field in self.fields.values():
             field.widget.attrs.setdefault(
                 "class",

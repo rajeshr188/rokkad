@@ -54,6 +54,7 @@ from apps.tenant_apps.loans.services import (
     assess_pawn_loan_event_reversal,
     preview_pawn_loan_accruals,
 )
+from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 from apps.tenant_apps.loans.web.pawn_draft_actions import get_pawn_draft_readiness
 from apps.tenant_apps.loans.web.pawn_read_helpers import (
     _can_administer,
@@ -351,9 +352,7 @@ def pawn_loan_list(request):
 @never_cache
 def pawn_loan_detail(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
-    if PawnLoanCurrentBalance.objects.filter(
-        loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
-    ).exists():
+    if PawnLoanCurrentBalance.accepted_for(loan) is not None:
         from .counter_navigation import with_counter_return
 
         return redirect(
@@ -740,9 +739,9 @@ def pawn_loan_detail(request, pk):
         context["can_renew"] = (
             context["can_renew"] and context["renewal_eligibility"].ready
         )
-    context["can_send_notice"] = not current_state_lending_enabled(
-        request.loans_workspace
-    ) and request.loans_workspace_access.can("data.edit")
+    context["can_send_notice"] = request.loans_workspace_access.can(
+        "data.edit"
+    ) and not legacy_borrower_notice_retired(loan)
     context["can_edit_loan"] = request.loans_workspace_access.can("data.edit")
     context["can_split_draft"] = (
         context["can_edit_loan"]

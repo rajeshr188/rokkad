@@ -2,6 +2,7 @@ from collections import defaultdict
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+from uuid import uuid4
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, connection, transaction
@@ -20,11 +21,18 @@ from apps.orgs.services.storage_inventory import (
     classify,
     reconcile_storage,
 )
-from apps.orgs.services.storage_references import collect_references, validate_coverage
+from apps.orgs.services.storage_references import (
+    collect_reference_hashes,
+    collect_references,
+    validate_coverage,
+)
 from apps.tenancy.context import workspace_context
 from apps.tenancy.registry import rls_protected_models
 from apps.tenant_apps.party.models import Party
-from apps.tenant_apps.data_portability.models import LegacyMediaReceipt
+from apps.tenant_apps.data_portability.models import (
+    BusinessPackageReceipt,
+    LegacyMediaReceipt,
+)
 
 
 @override_settings(
@@ -164,6 +172,59 @@ class StorageInventoryTests(TestCase):
         refs = collect_references([self.workspace.pk, archived.pk])
         self.assertIn((self.workspace.pk, "historical_evidence"), refs["retained-only"])
         self.assertIn((archived.pk, "customer_photos"), refs["archive-photo"])
+
+    def test_recovery_inventory_uses_stored_byte_digests_from_exact_references(self):
+        self.party("fixture/customer.jpg")
+        receipt_id = uuid4()
+        package_key = f"business_package/{self.workspace.pk}/{receipt_id}/source.json"
+        with workspace_context(self.workspace.pk):
+            BusinessPackageReceipt.objects.create(
+                public_id=receipt_id,
+                workspace=self.workspace,
+                source=package_key,
+                source_sha256="a" * 64,
+                source_file_sha256="b" * 64,
+                summary={
+                    "profile": "rokkad-business-package/1",
+                    "counts": {"loans": 0},
+                },
+                created_by=self.admin,
+            )
+            LegacyMediaReceipt.objects.create(
+                workspace=self.workspace,
+                source_system="fixture",
+                source_id="legacy-photo",
+                evidence_sha256="c" * 64,
+                source_evidence={
+                    "status": "EXACT_SOURCE_FILE_PRESERVED",
+                    "verified_source_file": {"sha256": "d" * 64},
+                },
+                target={"kind": "party", "profile_name": "fixture/retained.jpg"},
+                imported_by=self.admin,
+            )
+        hashes = collect_reference_hashes([self.workspace.pk])
+        self.assertEqual(set(hashes), set(collect_references([self.workspace.pk])))
+        self.assertIsNone(hashes["fixture/customer.jpg"])
+        self.assertEqual(hashes[package_key], "b" * 64)
+        self.assertEqual(hashes["fixture/retained.jpg"], "d" * 64)
+
+    def test_recovery_inventory_rejects_conflicting_saved_byte_digests(self):
+        with workspace_context(self.workspace.pk):
+            for index, checksum in enumerate(("d" * 64, "e" * 64)):
+                LegacyMediaReceipt.objects.create(
+                    workspace=self.workspace,
+                    source_system="fixture",
+                    source_id=f"legacy-{index}",
+                    evidence_sha256=checksum,
+                    source_evidence={
+                        "status": "EXACT_SOURCE_FILE_PRESERVED",
+                        "verified_source_file": {"sha256": checksum},
+                    },
+                    target={"kind": "party", "profile_name": "fixture/shared.jpg"},
+                    imported_by=self.admin,
+                )
+        with self.assertRaisesMessage(ValidationError, "Conflicting saved checksums"):
+            collect_reference_hashes([self.workspace.pk])
 
     def test_completed_scan_and_repeat_preserve_dated_totals(self):
         self.party()

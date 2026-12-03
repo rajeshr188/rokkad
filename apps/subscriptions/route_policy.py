@@ -4,6 +4,7 @@ READ_ROUTES = {
     "workspace_loans:loan_report_status",
     "workspace_loans:loan_report_download",
     "workspace_loans:pledge_book_preview",
+    "workspace_loans:pledge_book_snapshot_download",
     "workspace_loans:pledge_book_report_status",
     "workspace_loans:pledge_book_report_download",
     "workspace_slug_dashboard",

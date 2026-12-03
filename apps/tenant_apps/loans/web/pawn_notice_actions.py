@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 from apps.tenant_apps.loans.access import loans_action_required
 from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 from apps.tenant_apps.loans.forms import PawnLoanNoticeForm
-from apps.tenant_apps.loans.models import PawnLoan, PawnLoanNotice
+from apps.tenant_apps.loans.models import PawnLoanNotice
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.loans.services import (
     PawnLoanNoticeError,
@@ -21,15 +21,7 @@ from apps.tenant_apps.loans.services import (
     retry_pawn_loan_notice,
 )
 
-
-def _pawn_loan_for_workspace(request, pk):
-    return get_object_or_404(
-        PawnLoan.objects.select_related(
-            "borrower", "license", "series"
-        ).prefetch_related("collateral_items", "loan_events"),
-        pk=pk,
-        workspace=request.loans_workspace,
-    )
+from .pawn_read_helpers import loan_for_servicing_action
 
 
 def _safe_balance(loan):
@@ -41,7 +33,7 @@ def _safe_balance(loan):
 
 @loans_action_required("data.edit")
 def pawn_loan_notice_create(request, pk):
-    loan = _pawn_loan_for_workspace(request, pk)
+    loan = loan_for_servicing_action(request, pk)
     if legacy_borrower_notice_retired(loan):
         raise Http404
     requested_kind = request.GET.get("kind", "")
@@ -100,7 +92,7 @@ def pawn_loan_notice_create(request, pk):
 @loans_action_required("data.edit")
 @require_POST
 def pawn_loan_notice_retry(request, pk, notice_pk):
-    loan = _pawn_loan_for_workspace(request, pk)
+    loan = loan_for_servicing_action(request, pk)
     if legacy_borrower_notice_retired(loan):
         raise Http404
     notice = get_object_or_404(

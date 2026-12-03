@@ -1,4 +1,3 @@
-from copy import deepcopy
 from decimal import Decimal
 
 from django import forms
@@ -11,7 +10,6 @@ from django_select2 import forms as s2forms
 from apps.tenant_apps.loans.domain import (
     STAFF_CREATABLE_PAWN_LOAN_NOTICE_KINDS,
     CollateralMetal,
-    LoanProductVersionStatus,
     PawnLoanNoticeChannel,
     PawnLoanNoticeKind,
     PawnLoanRenewalMode,
@@ -27,48 +25,11 @@ from apps.tenant_apps.loans.models import (
     LoanProductVersion,
     PawnCollateralItem,
 )
-from apps.tenant_apps.loans.web.custody_forms import (
-    PawnStorageLocationForm,
-    PawnStorageTransferForm,
-    PawnPhysicalVerificationStartForm,
-    PawnPhysicalVerificationObservationForm,
-    PawnPhysicalVerificationResolutionForm,
+from apps.tenant_apps.loans.services.product_catalog import (
+    active_product_versions,
+    current_state_product_version,
 )
-from apps.tenant_apps.loans.web.document_forms import (
-    LoanDocumentLayoutCreateForm,
-    LoanDocumentLayoutDefinitionForm,
-    LoanDocumentFlowSettingsForm,
-    LoanDocumentFlowBlockForm,
-    LoanDocumentOverlaySettingsForm,
-    LoanDocumentOverlayLogicalSettingsForm,
-    LoanDocumentOverlayBlockForm,
-    LoanDocumentAssetUploadForm,
-    LoanDocumentAssignmentForm,
-    LoanDocumentLayoutPackImportForm,
-    LoanDocumentPrintProfileDefinitionForm,
-    LoanDocumentPrintProfileCreateForm,
-    LoanDocumentPrintProfileAssignmentForm,
-)
-from apps.tenant_apps.loans.web.economic_forms import (
-    PawnEconomicConfigurationForm,
-    LoanMonitoringPolicyForm,
-    PawnFeePolicyForm,
-)
-from apps.tenant_apps.loans.web.funding_forms import (
-    FundingLoanDraftForm,
-    FundingLoanDraftInputsForm,
-    FundingLoanCancellationForm,
-    FundingLoanActivationForm,
-    FundingLoanClosureForm,
-    FundingCorrectionForm,
-    FundingLoanRepaymentForm,
-    FundingCollateralReturnForm,
-)
-from apps.tenant_apps.loans.web.license_forms import (
-    LoanLicenseForm,
-    LoanLicenseRenewalForm,
-    LoanSeriesSetupForm,
-)
+from apps.tenant_apps.loans.web.lending_rule_fields import lending_rule_field
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
 
@@ -199,11 +160,7 @@ class PawnDraftForm(forms.Form):
             self.fields["series"].queryset = running_series(workspace)
             self.fields["series"].help_text += " Only running series are listed."
         self.fields["product_version"].queryset = (
-            LoanProductVersion.objects.filter(
-                product__workspace=workspace,
-                product__is_active=True,
-                status=LoanProductVersionStatus.ACTIVE.value,
-            )
+            active_product_versions(workspace.pk)
             .select_related("product")
             .order_by("product__name", "version")
         )
@@ -275,8 +232,6 @@ class PawnDraftForm(forms.Form):
     def clean(self):
         values = super().clean()
         if self.automatic_product and values.get("loan_date"):
-            from .services.product_catalog import current_state_product_version
-
             try:
                 values["product_version"] = current_state_product_version(
                     self.product_workspace.pk,
@@ -590,10 +545,8 @@ class PawnDraftSplitForm(forms.Form):
         self.fields["series"].queryset = LoanSeries.objects.filter(
             license__workspace=workspace, is_active=True
         ).select_related("license")
-        self.fields["product_version"].queryset = LoanProductVersion.objects.filter(
-            product__workspace=workspace,
-            product__is_active=True,
-            status=LoanProductVersionStatus.ACTIVE.value,
+        self.fields["product_version"].queryset = active_product_versions(
+            workspace.pk
         ).select_related("product")
         if completed:
             details = completed.metadata["draft_split_out"]
@@ -603,16 +556,13 @@ class PawnDraftSplitForm(forms.Form):
                 .select_related("license")
             )
             self.fields["product_version"].queryset = (
-                LoanProductVersion.objects.filter(product__workspace=workspace)
-                .filter(
-                    Q(
-                        product__is_active=True,
-                        status=LoanProductVersionStatus.ACTIVE.value,
-                    )
-                    | Q(pk=details["product_version_id"])
+                active_product_versions(workspace.pk)
+                | LoanProductVersion.objects.filter(
+                    workspace=workspace,
+                    product__workspace=workspace,
+                    pk=details["product_version_id"],
                 )
-                .select_related("product")
-            )
+            ).select_related("product")
         for field in (
             "retained_collateral",
             "series",
@@ -859,7 +809,7 @@ class PawnCurrentStateConfirmationForm(forms.Form):
                         empty_value=None,
                     )
                 else:
-                    field = deepcopy(PawnEconomicConfigurationForm.base_fields[name])
+                    field = lending_rule_field(name)
                     if isinstance(field, forms.ChoiceField):
                         field.choices = [("", _("Choose")), *field.choices]
                 field.initial = None
@@ -1396,12 +1346,8 @@ class PawnRenewalForm(forms.Form):
     def __init__(self, *args, workspace, opening=False, **kwargs):
         super().__init__(*args, **kwargs)
         if opening:
-            self.fields["successor_product_version"].queryset = (
-                LoanProductVersion.objects.filter(
-                    product__workspace=workspace,
-                    product__is_active=True,
-                    status=LoanProductVersionStatus.ACTIVE.value,
-                )
+            self.fields["successor_product_version"].queryset = active_product_versions(
+                workspace.pk
             )
         else:
             del self.fields["successor_product_version"]

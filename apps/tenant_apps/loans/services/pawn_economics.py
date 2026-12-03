@@ -13,7 +13,6 @@ from apps.tenant_apps.loans.domain.collateral_economics import (
 
 from apps.tenant_apps.loans.domain import (
     CollateralTrancheInput,
-    DisbursalFeeInput,
     PawnDisbursalEconomics,
     ValuationMethod,
     calculate_pawn_disbursal_economics,
@@ -25,11 +24,12 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.services.economic_policies import (
     PawnEconomicPolicyError,
+    disbursal_fee_inputs,
     resolve_pawn_loan_economic_policy,
     resolve_pawn_loan_fee_policies,
     resolve_pawn_metal_interest_rate_policy,
 )
-from .current_lending_settings import POLICY_FIELDS, resolve_current_lending_defaults
+from .current_lending_settings import POLICY_FIELDS, resolve_entry_current_defaults
 from apps.tenant_apps.loans.selectors.origination_rates import (
     get_origination_quote_rows,
     require_fresh_quotes,
@@ -71,13 +71,13 @@ def resolve_pawn_draft_economics(
     collateral = tuple(collateral)
     defaults = None
     current_terms = None
-    if (
-        current_settings
-        and historical_context is None
-        and as_of_date == timezone.localdate()
-    ):
-        defaults = resolve_current_lending_defaults(
-            workspace_id=workspace_id, license_id=license_id, series_id=series_id
+    if historical_context is None:
+        defaults = resolve_entry_current_defaults(
+            workspace_id=workspace_id,
+            license_id=license_id,
+            series_id=series_id,
+            as_of_date=as_of_date,
+            current_settings=current_settings,
         )
     if historical_context is not None:
         from .historical_origination import historical_policies
@@ -85,7 +85,7 @@ def resolve_pawn_draft_economics(
         policy, historical_rates, historical_fees = historical_policies(
             historical_context, collateral, license_id=license_id, series_id=series_id
         )
-    elif defaults is not None and (defaults.has_settings or defaults.legacy_policy):
+    elif defaults is not None:
         current_terms = defaults.require_policy()
         policy = None if defaults.has_settings else defaults.legacy_policy
     else:
@@ -178,9 +178,7 @@ def resolve_pawn_draft_economics(
         if historical_context is not None:
             rate_policy = historical_rates[index - 1]
             monthly_rate = rate_policy.monthly_interest_rate
-        elif defaults is not None and (
-            defaults.has_settings or metal_key in defaults.legacy_rates
-        ):
+        elif defaults is not None:
             monthly_rate = defaults.monthly_rate(metal_key)
             rate_policy = defaults.legacy_rates.get(metal_key)
         else:
@@ -219,28 +217,16 @@ def resolve_pawn_draft_economics(
     fee_policies = (
         historical_fees
         if historical_context is not None
-        else tuple(
-            resolve_pawn_loan_fee_policies(
-                workspace_id=workspace_id,
-                license_id=license_id,
-                as_of_date=as_of_date,
-            )
+        else resolve_pawn_loan_fee_policies(
+            workspace_id=workspace_id,
+            license_id=license_id,
+            as_of_date=as_of_date,
         )
-    )
-    fee_inputs = tuple(
-        DisbursalFeeInput(
-            code=fee.code,
-            name=fee.name,
-            calculation_type=fee.calculation_type,
-            value=fee.value,
-            deducted_at_disbursal=fee.deducted_at_disbursal,
-        )
-        for fee in fee_policies
     )
     terms = dict(
         valuation_method=policy_terms["valuation_method"],
         advance_interest_periods=policy_terms["advance_interest_periods"],
-        fees=fee_inputs,
+        fees=disbursal_fee_inputs(fee_policies),
         currency_quantum=policy_terms["currency_quantum"],
         interest_policy_version=2,
         validate_valuation=not for_preparation,

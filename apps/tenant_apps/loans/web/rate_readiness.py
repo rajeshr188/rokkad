@@ -14,13 +14,9 @@ from apps.tenant_apps.loans.selectors.origination_rates import (
     require_current_origination_date,
 )
 from apps.tenant_apps.loans.services.current_lending_settings import (
-    resolve_current_lending_defaults,
+    resolve_entry_lending_context,
 )
 from apps.tenant_apps.loans.services.origination_settings import maximum_quote_age_days
-from apps.tenant_apps.loans.services.economic_policies import (
-    resolve_pawn_loan_economic_policy,
-    resolve_pawn_metal_interest_rate_policy,
-)
 
 
 class RateReadinessForm(forms.Form):
@@ -72,18 +68,13 @@ def pawn_valuation_readiness(request):
             license_id=series.license_id,
             series_id=series.pk,
         )
-        defaults = None
         try:
-            if current_state_entry and values["as_of"] == today:
-                defaults = resolve_current_lending_defaults(**scope)
-            if defaults is not None and (
-                defaults.has_settings or defaults.legacy_policy
-            ):
-                valuation_method = defaults.require_policy()["valuation_method"]
-            else:
-                valuation_method = resolve_pawn_loan_economic_policy(
-                    **scope, as_of_date=values["as_of"]
-                ).valuation_method
+            terms, monthly_rate = resolve_entry_lending_context(
+                **scope,
+                as_of_date=values["as_of"],
+                current_settings=current_state_entry,
+            )
+            valuation_method = terms["valuation_method"]
         except ValueError:
             context["message"] = (
                 f"No collateral valuation policy applies to {series.pawn_display_name} "
@@ -94,13 +85,7 @@ def pawn_valuation_readiness(request):
             missing_interest = []
             for metal in values["metals"]:
                 try:
-                    rate = (
-                        defaults.monthly_rate(metal)
-                        if defaults is not None
-                        else resolve_pawn_metal_interest_rate_policy(
-                            **scope, metal=metal, as_of_date=values["as_of"]
-                        ).monthly_interest_rate
-                    )
+                    rate = monthly_rate(metal)
                 except ValueError:
                     missing_interest.append(metal.title())
                 else:

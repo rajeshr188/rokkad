@@ -79,15 +79,8 @@ def open_pawn_loan_auction(loan):
     )
 
 
-def _current_balance(loan):
-    balance = getattr(loan, "current_balance", None)
-    if balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
-        return balance
-    return None
-
-
 def pawn_auction_on_hold(loan):
-    balance = _current_balance(loan)
+    balance = PawnLoanCurrentBalance.accepted_for(loan)
     return bool(balance and balance.release_hold_reference)
 
 
@@ -150,7 +143,7 @@ def initiate_pawn_loan_auction(
     notice_date = timezone.localdate()
     if scheduled_date <= notice_date:
         raise PawnAuctionError("Auction date must be after the notice date.")
-    current_balance = _current_balance(loan)
+    current_balance = PawnLoanCurrentBalance.accepted_for(loan)
     if current_balance:
         if (
             not current_balance.total_due
@@ -230,7 +223,7 @@ def initiate_pawn_loan_auction(
 def start_pawn_loan_auction(auction_id: int, *, actor) -> PawnLoanAuction:
     auction = _locked_auction(auction_id)
     _require_administrator(actor, auction.workspace)
-    balance = _current_balance(auction.loan)
+    balance = PawnLoanCurrentBalance.accepted_for(auction.loan)
     if balance:
         if (
             not balance.total_due
@@ -324,7 +317,7 @@ def complete_pawn_loan_auction(
     if not buyer_name:
         raise PawnAuctionError("Auction completion requires the buyer name.")
     if auction.current_state_sale or (
-        _current_balance(loan) and not auction.loan_event_id
+        PawnLoanCurrentBalance.accepted_for(loan) and not auction.loan_event_id
     ):
         if auction.state not in (
             PawnLoanAuctionState.COMPLETED.value,

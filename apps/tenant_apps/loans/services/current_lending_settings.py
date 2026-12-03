@@ -13,9 +13,9 @@ from django.utils import timezone
 from apps.orgs.audit import AuditLog
 from apps.orgs.models import Company
 from apps.tenant_apps.loans.domain.policies import (
-    DisbursalPolicySnapshot,
     InterestMethod,
     PartialMonthMethod,
+    ResolvedLoanPolicy,
     RoundingMethod,
     ValuationMethod,
 )
@@ -31,6 +31,7 @@ from .economic_policies import (
     _current_rows,
     _require_scope_ids,
     resolve_pawn_loan_economic_policy,
+    resolve_pawn_metal_interest_rate_policy,
 )
 
 
@@ -100,7 +101,7 @@ def _validate_effective_policy(values):
     if not 0 <= values["advance_interest_periods"] <= 12:
         raise ValidationError({"advance_interest_periods": "Enter 0 to 12 periods."})
     try:
-        DisbursalPolicySnapshot.from_dict({**values, "policy_version": 1})
+        ResolvedLoanPolicy.from_values(values)
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc
 
@@ -182,6 +183,7 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
             )
 
     values, sources, legacy_rates = {}, {}, {}
+    reviewed_scopes = []
     legacy_policy = None
     for scope in scopes:
         source = (
@@ -208,14 +210,14 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
                 legacy_rates[metal] = rate
         values.update(local_values)
         sources.update(dict.fromkeys(local_values, source))
+        reviewed_scopes.append((scope, _encode(local_values)))
 
     local = settings.get(scopes[-1])
     revision = hashlib.sha256(
         json.dumps(
             [
                 workspace_id,
-                scopes[-1],
-                _encode(local_values),
+                reviewed_scopes,
                 local.updated_at.isoformat() if local else None,
             ],
             sort_keys=True,
@@ -232,14 +234,35 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
     )
 
 
+def resolve_entry_current_defaults(*, as_of_date, current_settings, **scope):
+    if current_settings and as_of_date == timezone.localdate():
+        return resolve_current_lending_defaults(**scope)
+    return None
+
+
+def resolve_entry_lending_context(*, as_of_date, current_settings, **scope):
+    """Return entry policy and a monthly-rate lookup for the same scope and date."""
+    defaults = resolve_entry_current_defaults(
+        as_of_date=as_of_date, current_settings=current_settings, **scope
+    )
+    if defaults is not None:
+        return defaults.require_policy(), defaults.monthly_rate
+    policy = resolve_pawn_loan_economic_policy(as_of_date=as_of_date, **scope)
+
+    def monthly_rate(metal):
+        return resolve_pawn_metal_interest_rate_policy(
+            **scope, as_of_date=as_of_date, metal=metal
+        ).monthly_interest_rate
+
+    return {name: getattr(policy, name) for name in POLICY_FIELDS}, monthly_rate
+
+
 def resolve_entry_lending_terms(*, as_of_date, current_settings, **scope):
     """Return lending terms for form guidance, preserving earlier-date lookup."""
-    if current_settings and as_of_date == timezone.localdate():
-        defaults = resolve_current_lending_defaults(**scope)
-        if defaults.has_settings or defaults.legacy_policy is not None:
-            return defaults.require_policy()
-    policy = resolve_pawn_loan_economic_policy(as_of_date=as_of_date, **scope)
-    return {name: getattr(policy, name) for name in POLICY_FIELDS}
+    terms, _ = resolve_entry_lending_context(
+        as_of_date=as_of_date, current_settings=current_settings, **scope
+    )
+    return terms
 
 
 @transaction.atomic

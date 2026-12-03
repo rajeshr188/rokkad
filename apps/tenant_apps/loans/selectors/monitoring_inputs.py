@@ -72,9 +72,8 @@ def resolve_monitoring_valuation_inputs(
     except LoanRiskAssessmentError as exc:
         policy, policy_error = None, str(exc)
     saved_method = saved.valuation_method if saved else ""
-    current_state = not saved_method and (
-        getattr(getattr(loan, "current_balance", None), "source", None)
-        == PawnLoanCurrentBalance.Source.CURRENT_STATE
+    current_state = (
+        not saved_method and PawnLoanCurrentBalance.accepted_for(loan) is not None
     )
     basis = effective_monitoring_basis(
         policy, saved_method=saved_method, has_current_balance=current_state

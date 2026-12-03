@@ -50,8 +50,6 @@
     } catch (error) {
       if (ticket !== requestId || error.name === 'AbortError') return;
       delete current.dataset.entryChanging;
-      const selection = root()?.querySelector('[name=entry_selection]');
-      if (selection) selection.value = current.elements.namedItem('entry_mode').value;
       status('Entry could not be changed. Your form and photographs are retained; try again.');
     }
   }
@@ -94,13 +92,10 @@
     const suggestion = form()?.elements.namedItem('suggested_sequence_number');
     if (suggestion && event.target.name === 'sequence_number') suggestion.value = '';
   });
-  document.addEventListener('click', event => {
-    if (root()?.contains(event.target) && event.target.closest('[data-apply-entry]')) change();
-  });
   document.addEventListener('change', event => {
     if (!root()?.contains(event.target)) return;
     revision += 1;
-    if (['entry_selection', 'series', 'series_id', 'include_old_series'].includes(event.target.name)) change();
+    if (['series', 'series_id', 'include_old_series'].includes(event.target.name)) change();
     if (event.target.name === 'loan_date' && root()?.querySelector('[data-current-state-entry]')) change();
   });
   document.addEventListener('submit', event => {

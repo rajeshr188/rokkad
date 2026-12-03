@@ -7,6 +7,290 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Pledge book downloads (3 December 2026)
+
+The everyday pledge book offers PDF and Excel snapshots of active and closed
+issued loans across the Workspace, ordered by licence and register. Downloads
+require export permission. The statutory Form E workflow and saved reprints
+remain accessible from the pledge book. Forty-three focused PostgreSQL checks
+passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
+
+## Consolidation follow-up
+
+On `eb4df561`, all 334 changed-module and adjacent regressions passed in
+three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
+checks passed. The separate full Loans run on `2bb347d8` lost its process
+before reporting a result. Hosted verification remains pending for draft PR
+#71 and will cover the complete candidate.
+
+Loans URLs and Workspace wrappers now import their decorated handlers
+directly. The removed views re-export had no other runtime callers.
+All 243 Loans routes and 19 Workspace loan wrappers matched their prior
+paths, names and callback bindings. All 217 local route, permission,
+setup, media and document tests passed.
+Removed 32 setup form aliases from the central Loans forms module.
+Document, economic, funding, custody and licence setup forms are imported
+from their owning modules. All 208 local setup, forms, funding, media and
+earlier-agreement tests passed on a fresh PostgreSQL database.
+Current defaults and earlier-agreement confirmation now share field
+definitions with dated setup without depending on the dated form class.
+The 14 field definitions and their order matched before and after the
+move. All 40 local lending form and agreement tests passed.
+Dated calculation rules and metal rates now share one scoped policy
+lookup. Each reader uses one selection query after validating the chosen
+licence and register, including when it inherits from the Workspace.
+Effective end dates and historical recorded-before filters still govern
+which rows are eligible. All 82 local PostgreSQL policy, lending setup,
+economics, earlier-entry and rate-readiness tests passed.
+On the same fictional restored register, the dated rule and metal-rate
+read took eight queries with the `683eb630` readers and six with the
+`e1011e11` readers, including licence and register validation. Ten paired
+reads per revision selected the same saved policy and rate rows.
+Fee policies now select one eligible row per fee code in a single query
+after licence validation. Loan quotes and the setup worked example share
+the conversion to calculation inputs. All 195 local PostgreSQL checks
+passed, including the licence override and historical cutoff, setup,
+agreement correction and payout calculations.
+The onboarding review also verifies one fee query and the same INR 9,790
+example payout under both rollout settings. The combined local run passed
+all 107 onboarding, Workspace routing, Business Data and registry checks.
+Seven Chromium journeys passed on `e3e8e84d`, covering desktop and mobile
+setup through first ticket, populated register conversion, earlier-date
+terms, historical entry and selected release, and desktop and mobile
+counter issuance, payment and release.
+Portfolio reports and the event balance now share the resolved-custody
+rule for customer handover, auction disposal and renewal transfer. The
+report regression distinguishes settled loans with resolved custody from
+settled loans whose pledges are still held. All 59 local balance, portfolio,
+owner report and current auction checks passed.
+The Loans directory Excel export reads accepted principal, interest and
+fees for current loans, including loans without legacy lifecycle events.
+Dates before the accepted balance stay unavailable. Interest ageing and
+directory exports load accepted balances with the loans. All 61 local
+directory export and report checks passed.
+Closed-loan diagnostics also use the shared custody states. Auctioned and
+renewed pledges reconcile at zero balance, and a paper settlement still
+shows an unconfirmed handover warning. All 58 focused report, balance and
+current auction checks passed for this follow-up.
+Cash daybook and Daily activity now count zero cash for a mistaken closure
+and its exact linked reversal when the reviewed evidence confirms no
+receipt and continuous custody. Other reversals remain unresolved without
+cash evidence. All 71 local owner report and paper closure checks passed,
+including a mixed-cohort day with a genuine INR 125 receipt.
+Register and date changes on the direct entry form now use the shared
+lending-terms reader to suggest tenure when the operator leaves it blank.
+The form uses current defaults for today's enabled workflow and dated
+rules for earlier entry. All 78 local entry and origination checks passed.
+An exact retry of a completed current renewal returns the saved successor
+even after the product version is retired. A new renewal still checks the
+signed selection against the active catalogue before issuing. All 57 local
+current-state origination and servicing checks passed.
+Direct and paper entry no longer send or read the retired cross-mode form
+state. An already-open form can still use the read-only refresh action. The
+refresh ignores the old hidden field, preserves entered facts, and retains
+the selected photo in the live browser input until save. All 87 local
+direct-entry, paper-entry and register availability checks passed, as did
+the five focused JavaScript tests. Chromium also passed the earlier-date
+terms and historical entry through selected release journeys.
+Workbook preview and apply now keep previously skipped paper numbers
+reserved below a forward-only cutoff alongside reviewed paper slot aliases.
+Cutoff approvals now bind the legacy reservation settings. Editing a skipped
+number invalidates an earlier approval even if the counter is unchanged.
+All 12 local chronology, cutoff and workbook checks passed.
+Future-dated cutoffs show the start date in setup and keep the register out
+of the ordinary New Loan picker until that date. Ticket previews honor the
+same date; releases retain their independent sequence. The setup and numbering
+run passed 127 checks, and all 10 focused checks passed on the final change.
+Loan Health applies the shared borrower-notice eligibility rule before
+looking up delivery options. Alerts for accepted current loans remain visible,
+while eligible retained alerts can still offer a notice preview. The combined
+Business Data, borrower notice and monitoring run passed all 65 local checks.
+
+The agent memory now points to the current architecture, domain contracts,
+active work index and release runbook. Dated environment details, test
+results and approvals are retained in their source documents and Git history.
+The branch footprint at `e3e8e84d` has 20 Loans runtime files referencing
+the rollout switch, down from 22 on the follow-up base. Loans runtime code
+grew by 250 net lines, down from the 352-line increase at `925da00b`.
+Python dependency manifests and locks match. The local PostgreSQL migration
+plan and model drift check found no changes to apply or generate.
+
+The local review branch shares accepted-balance selection across ordinary
+servicing, loan detail, auction, release and counter routing. The New Loan
+form, valuation preflight and setup checklist share lending terms and rate
+resolution. Save-time economics uses the same date selection, and a
+register review expires when inherited terms change. The roadmap records
+the production census, local transition and payoff rehearsals, and the
+remaining production validation.
+The dated setup checklist now uses the same entry resolver as rate readiness
+for calculation rules and per-metal rates. Thirty-six local PostgreSQL setup
+and readiness checks passed.
+Current origination, payment and renewal share one entered-money parser.
+Existing paise precision and workflow-specific validation errors were
+preserved. Six local financial workflow checks passed.
+The business setup review reuses the checklist's resolved fees for the
+same licence and date. Thirty-eight local tests passed, including a query
+count check and unchanged example payout under both rollout settings.
+Setup, draft entry, current renewal and draft validation share the scoped
+active-product lookup. The automatic flexible product choice and saved
+historical bindings remain supported. Forty-one local checks passed.
+The remaining paper-entry, lending-terms, split and replacement paths now
+reuse that lookup. Sixty-one local tests passed, including an exact split
+retry after its original product version was retired.
+Borrower correction now has one service import path. The correction tests
+use the same service as the view after removal of its old re-export module.
+All 20 local borrower correction tests passed.
+The dated lending rules preview now reads financial terms independently of
+the Workspace's New Loan path. If saved register paths disagree, the page
+shows the conflict alongside the selected rates and terms so the owner can
+review both. All 28 local lending setup and setup experience tests passed.
+The earlier New Loan workflow has a single Workspace route reader. Its
+fallback uses the licences already selected with the available registers.
+Onboarding, lending setup, counter entry and Business Data recovery passed
+68 local PostgreSQL tests, including restored preferences, dated
+inheritance and preservation of an existing agreement.
+Saving current lending defaults now validates calculation rules directly,
+independently of payout snapshot versions. Historical imports still decode
+the original version through the same calculation rules. Forty local
+policy, setup, issuance and renewal tests and 58 historical import tests
+passed.
+Today's entry and renewal use the current defaults lookup for missing
+calculation rules or metal rates as well as configured values. The resolver
+still checks dated rules at unconverted scopes once. Forty-one focused
+PostgreSQL checks and all 57 current-state origination tests passed locally.
+
+Current loan detail, Loan Health and the dashboard now agree on whether
+saved financial and coverage values are usable. The detail preserves the
+last assessment time and displays unavailable values when saved evidence
+fails the checks. Twenty-three monitoring tests and four current-state
+workflow tests passed on local PostgreSQL.
+Loan Health now loads reviewed Rokkad-only collateral and recognition
+evidence in two batched reads. Local PostgreSQL verified equivalent
+disclosures to the individual reads and no extra queries for an unreviewed
+page. All 44 monitoring, capture review and notice-readiness tests passed.
+The local monitoring workload verified 100 loans issued through the
+current workflow across two fictional Workspaces. Restricted workers
+processed the pool alongside 51 portfolio reads and payment reversals.
+The final assessments matched the canonical current positions and expected collateral
+values. The roadmap records timing and the remaining sustained load checks.
+The follow-up repeated four quote waves. Each wave refreshed all 100 loans
+in 7.31 to 8.68 seconds while the foreground ran 168 portfolio read and
+payment-void pairs in total. All 400 saved assessments matched the new
+Workspace quote and canonical position.
+The authenticated Loan Health workload also passed through Django middleware
+and template rendering. All 79 timed requests returned HTTP 200 with the
+expected Workspace rows. Per-wave medians were 0.250 to 0.264 seconds
+while restricted workers refreshed the same 100-loan portfolio.
+A monitoring attempt whose input quote changes during calculation now
+discards an obsolete failure before it can replace a saved assessment or
+raise a staff alert. A restricted-role concurrency test verified that an
+older attempt left a newer current-loan assessment and its retry schedule
+intact. All 29 local PostgreSQL monitoring operations, scheduling and
+efficiency tests passed.
+
+The numbering roadmap now identifies the live counter callers and the
+evidence needed before retirement. Ordinary New Loan still needs its
+fallback for unconverted registers. Unnumbered historical drafts,
+reservations and release documents have their own callers to verify.
+Chronological previews and issuance reuse the chosen pawn sequence when
+validating the register and formatting the printable ticket. A scoped test
+confirmed that a loaded sequence needs only one identity query and that
+release sequences are rejected. All 38 local PostgreSQL numbering tests
+passed, including legacy and chronological issue, release, renewal,
+populated upgrades, and concurrent issue and retry.
+Business Data historical import and restore now use the shared ticket
+parser for pawn and release references. Restoring a reference beyond
+minimum padding keeps its printed identity and advances only the applicable
+counter. All 41 Business Data PostgreSQL tests passed, including forward-only
+workbook validation and release round trips.
+Removed the unused earlier-ticket suggestion and paper-number override
+from current origination. New Loan keeps chronological historical entry
+for eligible registers, and historical Business Data import remains
+available for counter registers. All 165 local PostgreSQL origination,
+submission, numbering and Business Data tests passed.
+In three fictional restored registers, activation rejected a stale review,
+issued the next ticket in the same register, and preserved ten retained
+tickets, nine stored document hashes and the independent release counters.
+All rehearsal writes rolled back.
+The local cutoff review also blocks two distinct retained loans claiming the
+same paper number, even when both printed references have been reviewed.
+Business Data preview and apply now also reject a second printed reference
+for a pre-cutoff number reserved in the register's activation audit.
+Unused historical slots remain eligible under the existing rules. All 47
+Business Data, setup compatibility and cutoff tests passed on a fresh local
+PostgreSQL database.
+The paired fictional recovery at `248b3730` restored 14 loans and their
+register settings, the reviewed cutoff audit and 13 authenticated files.
+The restricted runtime login confirmed that preview and apply still reject
+the duplicate paper number and that an unused slot still previews.
+
+The notice register now uses the same loan-level retry rule as the retry
+endpoint. Delivery history stays visible after conversion, and a failed
+notice offers Retry only when the loan still supports legacy delivery.
+All 13 local PostgreSQL notice tests passed.
+The loan portfolio now uses the same loan-level notice rule. Its overdue
+notice link stays available for eligible retained loans and stays hidden for
+accepted current loans when issuance is off. Twenty-one local tests passed.
+The legacy detail and direct risk-alert notice routes now share that rule.
+Twenty-four local tests passed, including direct GET and POST rejection for
+an accepted loan's retained risk alert with issuance switched off.
+
+The read-only lending defaults check captures local values, effective
+values and inheritance sources for each active scope before and after
+conversion. Two local PostgreSQL tests passed for scope parity,
+inheritance, stale edits and preservation of saved terms. Production
+scope comparison is still pending.
+The PostgreSQL command test also verified that current terms, a future rate
+and today's expiry appear together without writing a settings record.
+On the fictional restored database, a rollback rehearsal copied six licence
+and register scopes across three Workspaces. Effective values, inheritance
+sources and all ten existing agreements matched. Each Workspace lacked
+Workspace-level defaults, so its register reads still consulted dated policy.
+The follow-up rollback rehearsal supplied explicit fictional Workspace
+defaults and converted all nine scopes. Before-and-after loan quotes and
+ten prior agreements matched. Each Workspace issued one trial loan without
+querying dated calculation or metal-rate policies for its quote.
+
+Renewal now selects the accepted current balance through the same rule as
+ordinary servicing. The rollout switch still gates issuing a successor.
+Seven local PostgreSQL checks covered that gate, chronological and retained
+opening renewals, settlement, custody, rollback and retries.
+
+When staff open closing with selected loans and no explicit purpose, the
+selection determines the next step. Accepted current loans open the release
+review. A mixed selection or only retained loans opens the purpose chooser
+under either rollout setting. Fifty local PostgreSQL checks passed.
+The current-loan batch review now uses the same explicit combined payment
+and handover confirmation under both settings. Earlier forms with one
+handover confirmation per loan still work. A payment-only submission cannot
+record a handover. Two focused PostgreSQL tests and three local Chromium
+journeys passed, covering the historical batch and desktop and mobile
+counter flows.
+
+The pledge book uses shared accepted-balance selection and one collateral
+prefetch for current entries and reviewed corrections. Seventy-seven local
+PostgreSQL checks passed, including corrected source particulars, current
+entries and renewal, saved batches and PDF and Excel output.
+
+The loan portfolio and its exports use the same dated accepted balance as
+the borrower statement. Earlier report dates keep the balance unavailable
+when it cannot be reconstructed. Both report paths reuse the balance and
+custody already loaded by the report query. Thirty-two local PostgreSQL
+position and report tests passed.
+
+The local paired recovery passed at `207b8d0c`. The fictional database
+advanced through Loans `0134` and a fresh database dump and private-media
+archive restored into an empty target. The restricted reader matched
+twelve loans, nine issued PDFs, the auction catalogue and three attachments.
+
+The combined local PostgreSQL run passed 222 tests on `8195d0e5`.
+The next commit, `207b8d0c`, changed formatting in five files. The Python
+syntax trees matched before and after that commit.
+The separate full Loans suite passed 3,363 local PostgreSQL tests on
+`363fb06c`. Later follow-up changes have their own recorded checks.
+The `38e8c535` combined run passed 206 local tests, including Workspace
+authority and the tenancy registry, numbering, notices, closing and reports.
+
 ## Isolated Nanode release rehearsal (2 December 2026)
 
 The Nanode loaded and verified the merged `b92da111` archive. Migration
@@ -27,6 +311,37 @@ still need verification.
 The Nanode read from both R2 buckets. One saved PDF per Workspace matched the
 hash recorded at issuance. Production traffic remained on the old server.
 The production backup health and cutover recovery checks are still open.
+
+### Post-cutover recovery evidence (3 December 2026)
+
+The protected Nanode cutover record at `07efd411` confirms that production
+writes moved to the Nanode and the old server was fenced. The normal backup
+timer published and read back encrypted PostgreSQL checkpoint
+`20261203T053020Z` in R2. A verified private-media archive from the same
+checkpoint and an independent restore remain outstanding. Automatic expiry
+and the backup-health timer were held pending independent restore acceptance.
+The earlier JCL-pilot restore provides separate matched recovery evidence.
+The 3 December read-only Nanode audit found the enabled backup timer runs
+at 08:00 and 16:00 UTC and that the 08:00 service exited successfully. The
+local receipt for `20261203T080005Z` records an encrypted checksum readback.
+R2 metadata over the backup service's IPv4 path showed one encrypted
+artifact and one completion marker at each of `20261203T053020Z` and
+`20261203T080005Z`. The newer marker matched its local receipt. Neither
+operational checkpoint prefix contained a separate media archive. The
+newer marker supplied no media receipt, and the known Nanode recovery
+directories supplied no matched cutover pair. This inspection transferred
+only metadata and completion JSON.
+The read-only production sizing check covered eight Workspaces and all 19
+registered private file fields. All 32,094 distinct references resolved
+in R2. The matching objects total 1.16 GiB. The live database was 2.06 GiB,
+the last compressed dump was 0.39 GiB, and the Nanode had 32.49 GiB free
+with 1.21 GiB available RAM. The fenced former host had 7.67 GiB free and
+its backup timer was inactive. These are sizing observations for a future
+coordinated capture. Production writers stayed online.
+The shared reference inventory now includes persisted checksums of stored
+media bytes. It matched seven saved digests on the retained fictional paired
+restore. Key coverage includes objects that have no saved digest, and a
+conflicting digest stops verification.
 
 ## Forward-only pawn numbering preview (2 December 2026)
 
