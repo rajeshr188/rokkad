@@ -53,6 +53,11 @@ rule for customer handover, auction disposal and renewal transfer. The
 report regression distinguishes settled loans with resolved custody from
 settled loans whose pledges are still held. All 59 local balance, portfolio,
 owner report and current auction checks passed.
+The Loans directory Excel export reads accepted principal, interest and
+fees for current loans, including loans without legacy lifecycle events.
+Dates before the accepted balance stay unavailable. Interest ageing and
+directory exports load accepted balances with the loans. All 61 local
+directory export and report checks passed.
 Closed-loan diagnostics also use the shared custody states. Auctioned and
 renewed pledges reconcile at zero balance, and a paper settlement still
 shows an unconfirmed handover warning. All 58 focused report, balance and
