@@ -365,7 +365,9 @@ class CollateralCorrectionTests(AdmissionFixture):
                 end=self.direct.loan_date,
                 cutoff=self.day,
             )
-            entry = next(row for row in book.entries if row["loan_id"] == self.direct.pk)
+            entry = next(
+                row for row in book.entries if row["loan_id"] == self.direct.pk
+            )
             self.assertIn("Correct gold ring", str(entry["descriptions"]))
             self.assertIn("Original source particulars", str(entry["warnings"]))
 

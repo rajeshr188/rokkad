@@ -70,7 +70,9 @@ def pawn_valuation_readiness(request):
         )
         try:
             terms, monthly_rate = resolve_entry_lending_context(
-                **scope, as_of_date=values["as_of"], current_settings=current_state_entry
+                **scope,
+                as_of_date=values["as_of"],
+                current_settings=current_state_entry,
             )
             valuation_method = terms["valuation_method"]
         except ValueError:
