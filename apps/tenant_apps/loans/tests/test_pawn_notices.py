@@ -25,6 +25,7 @@ from apps.tenant_apps.loans.models import (
     LoanLicense,
     LoanSeries,
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     PawnLoanNotice,
     PawnCollateralItem,
@@ -280,13 +281,35 @@ class PawnLoanNoticeTests(WorkspaceTestCase):
         client = self.make_workspace_client()
         client.force_login(self.tenant.owner)
         customer_notice = self._create_notice(request_key="register-http")
+        NotificationJob.objects.filter(pk=customer_notice.notification_job_id).update(
+            status=NotificationJob.Status.FAILED
+        )
         listing = reverse("workspace_loans:pawn_loan_notice_list", kwargs={"workspace_slug": self.tenant.slug})
+        customer_retry = reverse(
+            "workspace_loans:pawn_loan_notice_retry",
+            args=[self.tenant.slug, self.loan.pk, customer_notice.pk],
+        )
         self.assertEqual(resolve(listing).namespace, "workspace_loans")
         page = client.get(listing)
         self.assertContains(page, f'action="{listing}"')
         self.assertContains(page, customer_notice.loan.loan_number)
+        self.assertContains(page, f'action="{customer_retry}"')
         self.assertNotContains(page, 'href="/loans/')
         self.assertNotContains(client.get(listing, {"q": "no-matching-notice"}), customer_notice.loan.loan_number)
+        PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=self.loan,
+            principal_outstanding=self.loan.principal_amount,
+            interest_outstanding=0,
+            fees_outstanding=0,
+            position_date=timezone.localdate(),
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            source_fingerprint="notice-register-test",
+        )
+        page = client.get(listing)
+        self.assertContains(page, customer_notice.loan.loan_number)
+        self.assertNotContains(page, f'action="{customer_retry}"')
+        self.assertEqual(client.post(customer_retry).status_code, 404)
         self.loan.license.expires_on = timezone.localdate() + timedelta(days=10)
         self.loan.license.save(update_fields=["expires_on", "updated_at"])
         notice = create_license_expiry_notice(self.loan.license_id, request_key="retry-http",

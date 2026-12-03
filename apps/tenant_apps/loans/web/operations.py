@@ -20,6 +20,7 @@ from apps.tenant_apps.loans.selectors import (
     get_risk_portfolio,
     get_risk_portfolio_summary,
 )
+from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 from apps.tenant_apps.loans.services.risk_communication_readiness import (
     assess_risk_alert_communication_readiness,
     get_email_provider_readiness,
@@ -152,20 +153,27 @@ def pawn_risk_portfolio(request):
 def pawn_loan_notice_list(request):
     notices = (
         PawnLoanNotice.objects.filter(workspace=request.loans_workspace)
-        .select_related("loan", "loan__borrower", "created_by")
+        .select_related(
+            "loan__borrower", "loan__current_balance", "loan__workspace", "created_by"
+        )
         .order_by("-created_at", "-pk")
     )
     notice_filter = PawnLoanNoticeFilter(request.GET, queryset=notices)
     page_obj = Paginator(notice_filter.qs, 50).get_page(request.GET.get("page"))
+    notice_rows = build_pawn_loan_notice_rows(page_obj.object_list)
+    retryable_notice_ids = {
+        row.notice.pk
+        for row in notice_rows
+        if row.status == "FAILED"
+        and not legacy_borrower_notice_retired(row.notice.loan)
+    }
     return render(
         request,
         "loans/setup/notices/list.html",
         {
             "notice_filter": notice_filter,
-            "notice_rows": build_pawn_loan_notice_rows(page_obj.object_list),
-            "borrower_delivery": not current_state_lending_enabled(
-                request.loans_workspace
-            ),
+            "notice_rows": notice_rows,
+            "retryable_notice_ids": retryable_notice_ids,
             "page_obj": page_obj,
         },
     )
