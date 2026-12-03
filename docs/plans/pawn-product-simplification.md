@@ -113,6 +113,14 @@ The `e1011e11` local PostgreSQL fixture had no pending migrations or model
 changes. The remaining ordinary compatibility paths leave both
 assessment scores at 5/10.
 
+The cleanup at `e0ae9d13` removed direct dependencies and repeated reads
+from origination, release and renewal. Compared with merged `9410fd67`,
+the Git trees each have 485 Loans runtime Python files, 237 Loans HTML
+templates and 19 runtime files that reference the rollout helper. The
+removed calls and query counts are in [Status](../STATUS.md#consolidation-follow-up).
+Those results establish a simpler path within the workflows and leave the
+remaining rollout and repository footprint checks open.
+
 ### Candidate acceptance gaps
 
 | Requirement | Verified evidence | Remaining acceptance |
