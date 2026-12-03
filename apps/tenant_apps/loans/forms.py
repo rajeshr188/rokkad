@@ -30,47 +30,8 @@ from apps.tenant_apps.loans.services.product_catalog import (
     active_product_versions,
     current_state_product_version,
 )
-from apps.tenant_apps.loans.web.custody_forms import (
-    PawnStorageLocationForm,
-    PawnStorageTransferForm,
-    PawnPhysicalVerificationStartForm,
-    PawnPhysicalVerificationObservationForm,
-    PawnPhysicalVerificationResolutionForm,
-)
-from apps.tenant_apps.loans.web.document_forms import (
-    LoanDocumentLayoutCreateForm,
-    LoanDocumentLayoutDefinitionForm,
-    LoanDocumentFlowSettingsForm,
-    LoanDocumentFlowBlockForm,
-    LoanDocumentOverlaySettingsForm,
-    LoanDocumentOverlayLogicalSettingsForm,
-    LoanDocumentOverlayBlockForm,
-    LoanDocumentAssetUploadForm,
-    LoanDocumentAssignmentForm,
-    LoanDocumentLayoutPackImportForm,
-    LoanDocumentPrintProfileDefinitionForm,
-    LoanDocumentPrintProfileCreateForm,
-    LoanDocumentPrintProfileAssignmentForm,
-)
 from apps.tenant_apps.loans.web.economic_forms import (
-    PawnEconomicConfigurationForm,
-    LoanMonitoringPolicyForm,
-    PawnFeePolicyForm,
-)
-from apps.tenant_apps.loans.web.funding_forms import (
-    FundingLoanDraftForm,
-    FundingLoanDraftInputsForm,
-    FundingLoanCancellationForm,
-    FundingLoanActivationForm,
-    FundingLoanClosureForm,
-    FundingCorrectionForm,
-    FundingLoanRepaymentForm,
-    FundingCollateralReturnForm,
-)
-from apps.tenant_apps.loans.web.license_forms import (
-    LoanLicenseForm,
-    LoanLicenseRenewalForm,
-    LoanSeriesSetupForm,
+    PawnEconomicConfigurationForm as _PawnEconomicConfigurationForm,
 )
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
@@ -851,7 +812,7 @@ class PawnCurrentStateConfirmationForm(forms.Form):
                         empty_value=None,
                     )
                 else:
-                    field = deepcopy(PawnEconomicConfigurationForm.base_fields[name])
+                    field = deepcopy(_PawnEconomicConfigurationForm.base_fields[name])
                     if isinstance(field, forms.ChoiceField):
                         field.choices = [("", _("Choose")), *field.choices]
                 field.initial = None

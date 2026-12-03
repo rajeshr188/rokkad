@@ -20,7 +20,7 @@ from apps.tenant_apps.loans.documents.payloads import (
     DocumentPayload,
     DocumentSection,
 )
-from apps.tenant_apps.loans.forms import (
+from apps.tenant_apps.loans.web.document_forms import (
     LoanDocumentOverlayLogicalSettingsForm,
     LoanDocumentOverlaySettingsForm,
 )

@@ -22,6 +22,10 @@ directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior
 paths, names and callback bindings. All 217 local route, permission,
 setup, media and document tests passed.
+Removed 32 setup form aliases from the central Loans forms module.
+Document, economic, funding, custody and licence setup forms are imported
+from their owning modules. All 208 local setup, forms, funding, media and
+earlier-agreement tests passed on a fresh PostgreSQL database.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test
