@@ -155,6 +155,11 @@ review in testing. A Workspace rehearsal rolled back its balance and audit,
 and apply replayed the reviewed totals on the fictional fixture. All 75 targeted
 PostgreSQL tests passed, including opening imports and Business Data exchange.
 
+The Workspace conversion command now saves the shadow from the balance it read
+under lock during the batch review. A before-and-after rehearsal on the same
+fictional loan matched the review totals and used 131 SQL statements instead
+of 134. The full targeted local run passed 76 tests, including the comparison.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior

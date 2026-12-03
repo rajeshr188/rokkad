@@ -8,6 +8,9 @@ from django.db import transaction
 
 from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
 from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
+from apps.tenant_apps.loans.selectors.financial_inputs import (
+    PawnLoanFinancialInputs,
+)
 
 
 class CurrentBalanceShadowError(ValueError):
@@ -32,11 +35,19 @@ def shadow_fingerprint(values):
 
 @transaction.atomic
 def sync_current_balance_shadow(
-    loan_id: int, *, as_of_date: date, actor=None
+    loan_id: int,
+    *,
+    as_of_date: date,
+    actor=None,
+    financial_inputs: PawnLoanFinancialInputs | None = None,
 ) -> PawnLoanCurrentBalance:
-    """Copy one supported recorded balance without becoming read authority."""
+    """Copy recorded debt, optionally from this operation's locked review."""
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id)
-    balance = get_pawn_loan_balance(loan, as_of_date=as_of_date)
+    if financial_inputs is None:
+        balance = get_pawn_loan_balance(loan, as_of_date=as_of_date)
+    else:
+        financial_inputs.require(loan.pk, as_of_date)
+        balance = financial_inputs.balance
     values = shadow_values(loan, balance, as_of_date)
     fingerprint = shadow_fingerprint(values)
     existing = (
