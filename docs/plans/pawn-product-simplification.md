@@ -151,6 +151,19 @@ evidence still needed for retirement.
 
 ### Canonical operation map
 
+The follow-up review at `71cd4f37` is based on `main` at `cddee020`.
+It removes 55 net lines across 19 non-test Loans files. Accepted-balance
+selection is shared across servicing and counter routes, and entry
+guidance and readiness share policy and rate selection with setup.
+The review adds regression evidence and changes no schema or dependency
+files. Older payoff and dated policy readers remain where the operation
+map identifies an outstanding dependency.
+
+The integrated PostgreSQL suite passed 129 tests on this revision in a
+dedicated local database, including entry guidance, settings conversion,
+opening import, position, release batches, auctions, counter work and
+notices. This is separate from browser, recovery and production acceptance.
+
 The 2 December production checkpoint comparison covered all eight active
 registers for JCL, JSK and Lakshmi under a restricted read-only login. The
 merged current resolver returned the same effective terms and configured
