@@ -227,7 +227,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 url, {"loans": ids, "settlement_date": self.today.isoformat()}
             )
             self.assertContains(review, "Complete selected releases")
-            self.assertFalse(review.context["closing_single_path"])
+            self.assertTrue(review.context["closing_single_path"])
+            self.assertContains(review, 'name="payment_and_handover_confirmed"')
             self.assertEqual(review.context["closing_purpose"], "CURRENT")
             mixed = client.get(url, {"loans": [ids[0], self.loan.pk]})
             self.assertEqual(mixed.context["closing_purpose"], "")
@@ -236,7 +237,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "purpose": "CURRENT",
                 "action": "complete",
                 "loans": ids,
-                "payment_confirmed": "on",
+                "payment_and_handover_confirmed": "on",
                 "quote_token": review.context["preview"]["quote_token"],
                 "request_key": review.context["confirmation_form"].initial[
                     "request_key"
@@ -245,11 +246,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             for pk in ids:
                 confirm[f"collector_{pk}-loan_id"] = pk
                 confirm[f"collector_{pk}-collector_type"] = "borrower"
-            self.assertContains(client.post(url, confirm), "This field is required.")
+            old_form = confirm.copy()
+            old_form.pop("payment_and_handover_confirmed")
+            old_form["payment_confirmed"] = "on"
+            self.assertContains(client.post(url, old_form), "Review the loan details")
             self.assertFalse(PawnLoanRelease.objects.filter(loan_id__in=ids).exists())
             for pk in ids:
-                confirm[f"collector_{pk}-handover_confirmed"] = "on"
-            response = client.post(url, confirm)
+                old_form[f"collector_{pk}-handover_confirmed"] = "on"
+            response = client.post(url, old_form)
             self.assertEqual(response.status_code, 302)
             self.assertEqual(client.post(url, confirm).url, response.url)
 
@@ -1083,7 +1087,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 url, {"loans": ids, "settlement_date": self.today.isoformat()}
             )
             self.assertContains(reviewed, "Total received")
-            self.assertContains(reviewed, "all collateral was handed over")
+            self.assertContains(reviewed, "all selected collateral was handed over")
             self.assertContains(
                 reviewed, "Add a payer name or payment reference (optional)"
             )
@@ -1102,7 +1106,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "purpose": "CURRENT",
                 "action": "complete",
                 "loans": ids,
-                "payment_confirmed": "on",
+                "payment_and_handover_confirmed": "on",
                 "quote_token": reviewed.context["preview"]["quote_token"],
                 "request_key": reviewed.context["confirmation_form"].initial[
                     "request_key"
@@ -1116,7 +1120,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     }
                 )
             unconfirmed = confirm.copy()
-            del unconfirmed["payment_confirmed"]
+            del unconfirmed["payment_and_handover_confirmed"]
             self.assertContains(
                 client.post(url, unconfirmed), "This field is required."
             )
