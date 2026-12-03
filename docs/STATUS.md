@@ -307,6 +307,10 @@ the last compressed dump was 0.39 GiB, and the Nanode had 32.49 GiB free
 with 1.21 GiB available RAM. The fenced former host had 7.67 GiB free and
 its backup timer was inactive. These are sizing observations for a future
 coordinated capture. Production writers stayed online.
+The shared reference inventory now includes persisted checksums of stored
+media bytes. It matched seven saved digests on the retained fictional paired
+restore. Key coverage includes objects that have no saved digest, and a
+conflicting digest stops verification.
 
 ## Forward-only pawn numbering preview (2 December 2026)
 

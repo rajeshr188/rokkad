@@ -1328,16 +1328,22 @@ Use the [local pair verifier](../../scripts/verify_pawn_recovery_pair.py)
 after restoring a checkpoint. Supply the original database dump and media
 ZIP, the cold-restored media directory, the restored database's object-key
 inventory with known SHA-256 values, and the protected checkpoint receipt.
+Generate the inventory with `collect_reference_hashes(workspace_ids)` from
+the [media reference registry](../../apps/orgs/services/storage_references.py)
+inside a restricted read-only session on the restored database. Save the
+JSON mapping in the protected location. The registry uses saved checksums of
+the stored bytes, including eligible ticket snapshots and exact legacy media
+receipts. Objects without a saved digest still appear in the inventory.
+Conflicting saved checksums for one key stop the check.
 The verifier matches all database references, archive entries and restored
 files. An extra file in the restore directory fails verification. It checks
 each file against the archive member and reports aggregate counts and digests.
 Keep the reference inventory and restore material in the protected location.
 
-The verifier passed against the retained fictional pair. The restricted,
-read-only inventory covered all 19 installed media fields and seven
-referenced objects. Six objects also matched hashes stored in the database.
-The independent inventory from the fixture's original media matched the
-cold restore. Focused checks rejected a different database dump, missing
+The verifier passed against the retained fictional pair. The read-only
+inventory covered all 19 installed media fields and seven referenced objects.
+The shared checksum inventory matched the saved digest for each of the seven
+restored objects. Focused checks rejected a different database dump, missing
 references, changed bytes and an unsafe archive path.
 
 ### Pre-reopen rollback rehearsal
