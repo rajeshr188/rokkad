@@ -133,7 +133,9 @@ def _sequence_health(licenses):
                 if status == "READY" and sequence.chronological:
                     try:
                         availability = read_ticket_register(
-                            workspace_id=series.workspace_id, series_id=series.pk
+                            workspace_id=series.workspace_id,
+                            series_id=series.pk,
+                            sequence=sequence,
                         ).availability()
                     except TicketNumberError as exc:
                         status, message = "BLOCKED", str(exc)

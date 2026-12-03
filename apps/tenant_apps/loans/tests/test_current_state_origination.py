@@ -879,6 +879,26 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         PawnLoan.objects.filter(pk=loan.pk).update(sequence_number=2)
         self.assertEqual(read_ticket_register(**scope).next_number(), 3)
+        from apps.tenant_apps.loans.domain import LoanDocumentKind
+
+        sequences = LoanNumberSequence.objects.select_related("series").filter(
+            series_id=loan.series_id
+        )
+        pawn_sequence = sequences.get(document_kind=LoanDocumentKind.PAWN_LOAN)
+        with self.assertNumQueries(1):
+            self.assertEqual(
+                read_ticket_register(**scope, sequence=pawn_sequence).next_number(), 3
+            )
+        release_sequence = sequences.get(
+            document_kind=LoanDocumentKind.PAWN_LOAN_RELEASE
+        )
+        with (
+            self.assertNumQueries(0),
+            self.assertRaisesMessage(
+                TicketNumberError, "Choose the pawn ticket sequence for this register"
+            ),
+        ):
+            read_ticket_register(**scope, sequence=release_sequence)
         with self.assertRaisesMessage(ValueError, "selected Workspace"):
             read_ticket_register(**(scope | {"workspace_id": self.tenant.pk + 1}))
 

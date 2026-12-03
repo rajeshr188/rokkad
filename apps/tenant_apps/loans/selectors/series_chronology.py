@@ -15,26 +15,36 @@ from apps.tenant_apps.loans.domain.series_numbering import (
 from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
 
 
-def read_ticket_register(*, workspace_id, series_id, exclude_loan_id=None):
+def read_ticket_register(
+    *, workspace_id, series_id, exclude_loan_id=None, sequence=None
+):
     """Read confirmed numeric identities; never infer them from ticket strings."""
     if workspace_id is None or current_workspace_id() != workspace_id:
         raise ValueError("Ticket numbering requires the selected Workspace context.")
-    sequence = (
-        LoanNumberSequence.objects.select_related("series")
-        .filter(
-            workspace_id=workspace_id,
-            series_id=series_id,
-            series__workspace_id=workspace_id,
-            document_kind=LoanDocumentKind.PAWN_LOAN.value,
+    if sequence is None:
+        sequence = (
+            LoanNumberSequence.objects.select_related("series")
+            .filter(
+                workspace_id=workspace_id,
+                series_id=series_id,
+                series__workspace_id=workspace_id,
+                document_kind=LoanDocumentKind.PAWN_LOAN.value,
+            )
+            .first()
         )
-        .first()
-    )
     if sequence is None:
         if not LoanSeries.objects.filter(
             workspace_id=workspace_id, pk=series_id
         ).exists():
             raise TicketNumberError("Choose a register in this Workspace.")
         raise TicketNumberError("Configure the register's ticket range first.")
+    if (
+        sequence.workspace_id != workspace_id
+        or sequence.series_id != series_id
+        or sequence.series.workspace_id != workspace_id
+        or sequence.document_kind != LoanDocumentKind.PAWN_LOAN.value
+    ):
+        raise TicketNumberError("Choose the pawn ticket sequence for this register.")
     issued = PawnLoan.objects.filter(
         workspace_id=workspace_id, series_id=series_id, loan_number__isnull=False
     )

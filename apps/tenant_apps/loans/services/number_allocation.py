@@ -45,7 +45,7 @@ def preview_number(
         )
 
         register = read_ticket_register(
-            workspace_id=series.workspace_id, series_id=series.pk
+            workspace_id=series.workspace_id, series_id=series.pk, sequence=sequence
         )
         if register.availability()["status"] == "sequentially_exhausted":
             raise EarlierTicketGapsOnlyError(
@@ -217,7 +217,9 @@ def _get_ready_sequence(
 ) -> LoanNumberSequence:
     kind = LoanDocumentKind(document_kind).value
     try:
-        return LoanNumberSequence.objects.get(series=series, document_kind=kind)
+        return LoanNumberSequence.objects.select_related("series").get(
+            series=series, document_kind=kind
+        )
     except LoanNumberSequence.DoesNotExist as exc:
         raise NumberAllocationError(
             "No number sequence is configured for this document kind."

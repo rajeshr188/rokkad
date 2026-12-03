@@ -65,7 +65,7 @@ def series_new_loan_status(series, *, as_of_date=None):
 
         try:
             info = read_ticket_register(
-                workspace_id=series.workspace_id, series_id=series.pk
+                workspace_id=series.workspace_id, series_id=series.pk, sequence=sequence
             ).availability()
         except ValueError as exc:
             return {
