@@ -169,7 +169,11 @@ journeys through payment and release. The first-loan desktop and mobile
 journeys and the earlier-loan mobile journey stopped at the same three
 navigation actions on both `363fb06c` and baseline `cddee020`: Add borrower,
 Existing loan monitoring and Quick actions. These baseline failures leave
-the three end-to-end journeys unverified.
+the three end-to-end journeys unverified in that run. A mobile capture
+showed the result of losing Bootstrap during setup. Reusing the existing
+pinned Bootstrap fixtures for the first-loan and historical-entry tests
+resolved the failure. All five journeys then passed on the same
+consolidation application code, including both counter reruns.
 
 The 2 December production checkpoint comparison covered all eight active
 registers for JCL, JSK and Lakshmi under a restricted read-only login. The
