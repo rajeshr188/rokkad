@@ -50,6 +50,11 @@ retained receipt reversals for the selected loans. A three-receipt comparison
 matched the report rows and totals while issuing 19 SQL statements instead of
 21. All 49 targeted report and export tests passed.
 
+Retained batch release now uses the fee amount already read by the full-release
+quote. On a retained opening with unpaid interest and fees, signed evidence
+and settlement components matched with 64 SQL statements instead of 67. All 65
+targeted release and batch-correction tests passed.
+
 On `eb4df561`, all 334 changed-module and adjacent regressions passed in
 three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
 checks passed. The separate full Loans run on `2bb347d8` lost its process

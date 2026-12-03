@@ -20,7 +20,6 @@ from apps.tenant_apps.loans.models import (
     PawnReleaseBatch,
     PawnReleaseBatchLine,
 )
-from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from .action_access import require_workspace_action
 from .current_state_closure import (
     ReleaseInterestConfirmationRequired,
@@ -143,7 +142,6 @@ def _quote_row(loan, actor, *, effective_date):
             "amount": quote.minimum_settlement,
         }
     )
-    balance = get_pawn_loan_balance(loan.pk, as_of_date=effective_date)
     return {
         "loan_id": loan.pk,
         "amount": str(quote.minimum_settlement),
@@ -151,8 +149,8 @@ def _quote_row(loan, actor, *, effective_date):
     }, {
         "amount": quote.minimum_settlement,
         "principal": quote.principal_reduction_required,
-        "interest": quote.fees_and_interest_settlement - balance.fees_outstanding,
-        "fees": balance.fees_outstanding,
+        "interest": quote.fees_and_interest_settlement - quote.fees_outstanding,
+        "fees": quote.fees_outstanding,
     }
 
 
