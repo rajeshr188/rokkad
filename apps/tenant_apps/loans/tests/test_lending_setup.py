@@ -371,6 +371,31 @@ class LendingSetupTests(WorkspaceTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(m.LoanEntryPreference.objects.get().purpose, "DIRECT")
 
+    def test_dated_terms_stay_visible_when_register_entry_paths_disagree(self):
+        other = m.LoanSeries.objects.create(
+            workspace=self.tenant, license=self.license, name="Register BB", code="BB"
+        )
+        for series in (self.series, other):
+            m.LoanNumberSequence.objects.create(
+                workspace=self.tenant, series=series, document_kind="PAWN_LOAN"
+            )
+        m.LoanEntryPreference.objects.create(
+            workspace=self.tenant,
+            license=self.license,
+            series=other,
+            purpose="DIRECT",
+        )
+        url = reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug])
+
+        page = self.client.get(url, {"section": "lending", "series": self.series.pk})
+
+        self.assertContains(page, "different legacy entry paths")
+        self.assertContains(page, "Gold: 2% per month")
+        self.assertEqual(
+            page.context["effective_lending_terms"]["policy"].pk,
+            self.original.economic_policy.pk,
+        )
+
     def test_preexisting_review_token_remains_supported_without_new_preferences(self):
         from django.core import signing
         from apps.tenant_apps.loans.services.economic_policy_reviews import SALT, _state
