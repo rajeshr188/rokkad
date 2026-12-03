@@ -44,6 +44,10 @@ agreement correction and payout calculations.
 The onboarding review also verifies one fee query and the same INR 9,790
 example payout under both rollout settings. The combined local run passed
 all 107 onboarding, Workspace routing, Business Data and registry checks.
+Seven Chromium journeys passed on `e3e8e84d`, covering desktop and mobile
+setup through first ticket, populated register conversion, earlier-date
+terms, historical entry and selected release, and desktop and mobile
+counter issuance, payment and release.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test
