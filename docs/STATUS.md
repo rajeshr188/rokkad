@@ -82,6 +82,10 @@ current workflow across two fictional Workspaces. Restricted workers
 processed the pool alongside 51 portfolio reads and payment reversals.
 The final assessments matched the canonical current positions and expected collateral
 values. The roadmap records timing and the remaining sustained load checks.
+The follow-up repeated four quote waves. Each wave refreshed all 100 loans
+in 7.31 to 8.68 seconds while the foreground ran 168 portfolio read and
+payment-void pairs in total. All 400 saved assessments matched the new
+Workspace quote and canonical position.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
