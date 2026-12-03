@@ -5,6 +5,7 @@ from itertools import pairwise
 
 from django.utils import timezone
 
+from apps.orgs.audit import AuditLog
 from apps.tenancy.context import current_workspace_id
 from apps.tenant_apps.loans.domain import LoanDocumentKind
 from apps.tenant_apps.loans.domain.series_numbering import (
@@ -13,6 +14,30 @@ from apps.tenant_apps.loans.domain.series_numbering import (
     number_from_current_format,
 )
 from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
+
+
+def reviewed_retained_ticket_numbers(sequence):
+    """Read the reserved slots established by this register's cutoff review."""
+    if current_workspace_id() != sequence.workspace_id:
+        raise ValueError("Ticket numbering requires the selected Workspace context.")
+    if sequence.chronological_cutoff is None:
+        return set()
+    mappings = AuditLog.objects.filter(
+        company_id=sequence.workspace_id,
+        action="SETTINGS_UPDATE",
+        success=True,
+        data__entity="chronological_ticket_register",
+        data__series_id=sequence.series_id,
+        data__cutoff=sequence.chronological_cutoff.isoformat(),
+        data__reviewed_retained_numbers__isnull=False,
+    ).values_list("data__reviewed_retained_numbers", flat=True)
+    return {
+        number
+        for mapping in mappings
+        if isinstance(mapping, dict)
+        for number in mapping.values()
+        if type(number) is int and number > 0
+    }
 
 
 def read_ticket_register(

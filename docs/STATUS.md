@@ -123,6 +123,11 @@ tickets, nine stored document hashes and the independent release counters.
 All rehearsal writes rolled back.
 The local cutoff review also blocks two distinct retained loans claiming the
 same paper number, even when both printed references have been reviewed.
+Business Data preview and apply now also reject a second printed reference
+for a pre-cutoff number reserved in the register's activation audit.
+Unused historical slots remain eligible under the existing rules. All 47
+Business Data, setup compatibility and cutoff tests passed on a fresh local
+PostgreSQL database.
 
 The notice register now uses the same loan-level retry rule as the retry
 endpoint. Delivery history stays visible after conversion, and a failed
