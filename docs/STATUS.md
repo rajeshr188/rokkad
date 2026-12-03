@@ -30,6 +30,13 @@ files matched their restored copies, including 13 hashes stored in PostgreSQL.
 Authenticated downloads matched the original bytes under the restricted role.
 The post-cutover production pair remains a separate acceptance gate.
 
+Register review, single historical admission and batch admission now share
+the retained import alias reader. An opening import with a different local
+ticket kept its original source number reserved in the mapped register and
+blocked duplicate admission. All 147 targeted PostgreSQL tests passed on
+the final implementation, including chronology, concurrent allocation,
+historical import and Business Data exchange.
+
 On `eb4df561`, all 334 changed-module and adjacent regressions passed in
 three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
 checks passed. The separate full Loans run on `2bb347d8` lost its process
