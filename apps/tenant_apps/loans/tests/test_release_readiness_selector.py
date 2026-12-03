@@ -2,6 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.test import SimpleTestCase
 
@@ -11,11 +12,35 @@ from apps.tenant_apps.loans.domain import (
     ValuationMethod,
 )
 from apps.tenant_apps.loans.selectors import calculate_pawn_loan_release_readiness
+from apps.tenant_apps.loans.selectors.release_readiness import (
+    PawnLoanReleaseReadinessError,
+    release_readiness_from_balance,
+)
 from apps.tenant_apps.rates.facade import RATE_FOUND, RATE_MISSING
 
 
 class PawnLoanReleaseReadinessTests(SimpleTestCase):
     as_of_date = date(2026, 8, 3)
+
+    def test_reused_balance_and_collateral_must_belong_to_the_scoped_loan(self):
+        loan = SimpleNamespace(pk=91, workspace_id=7)
+        with patch(
+            "apps.tenant_apps.loans.selectors.release_readiness.current_tenant_workspace_id",
+            return_value=7,
+        ):
+            for balance_loan, collateral_loan in ((92, 91), (91, 92)):
+                with self.subTest(
+                    balance_loan=balance_loan, collateral_loan=collateral_loan
+                ):
+                    with self.assertRaises(PawnLoanReleaseReadinessError):
+                        release_readiness_from_balance(
+                            loan,
+                            balance=SimpleNamespace(loan_id=balance_loan),
+                            collateral_items=(
+                                SimpleNamespace(loan_id=collateral_loan),
+                            ),
+                            selected_item_ids=(1,),
+                        )
 
     def test_calculated_appraisal_and_lower_of_both_snapshot_inputs(self):
         item = self._item(1, appraisal="48000", net_weight="9", purity="91.6")
