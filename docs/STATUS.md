@@ -290,6 +290,16 @@ timer published and read back encrypted PostgreSQL checkpoint
 checkpoint and an independent restore remain outstanding. Automatic expiry
 and the backup-health timer were held pending independent restore acceptance.
 The earlier JCL-pilot restore provides separate matched recovery evidence.
+The 3 December read-only Nanode audit found the enabled backup timer runs
+at 08:00 and 16:00 UTC and that the 08:00 service exited successfully. The
+local receipt for `20261203T080005Z` records an encrypted checksum readback.
+R2 metadata over the backup service's IPv4 path showed one encrypted
+artifact and one completion marker at each of `20261203T053020Z` and
+`20261203T080005Z`. The newer marker matched its local receipt. Neither
+operational checkpoint prefix contained a separate media archive. The
+newer marker supplied no media receipt, and the known Nanode recovery
+directories supplied no matched cutover pair. This inspection transferred
+only metadata and completion JSON.
 
 ## Forward-only pawn numbering preview (2 December 2026)
 
