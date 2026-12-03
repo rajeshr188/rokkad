@@ -128,6 +128,10 @@ for a pre-cutoff number reserved in the register's activation audit.
 Unused historical slots remain eligible under the existing rules. All 47
 Business Data, setup compatibility and cutoff tests passed on a fresh local
 PostgreSQL database.
+The paired fictional recovery at `248b3730` restored 14 loans and their
+register settings, the reviewed cutoff audit and 13 authenticated files.
+The restricted runtime login confirmed that preview and apply still reject
+the duplicate paper number and that an unused slot still previews.
 
 The notice register now uses the same loan-level retry rule as the retry
 endpoint. Delivery history stays visible after conversion, and a failed
