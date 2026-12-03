@@ -1,5 +1,6 @@
 """Issue a current-state ticket from the reconciled register, without a counter."""
 
+from collections import defaultdict
 from datetime import date
 from hashlib import sha256
 import json
@@ -34,7 +35,8 @@ def _locked_sequence(series):
         pk=series.pk, workspace_id=series.workspace_id
     )
     return (
-        LoanNumberSequence.objects.select_for_update()
+        LoanNumberSequence.objects.select_for_update(of=("self",))
+        .select_related("series")
         .filter(
             workspace_id=series.workspace_id,
             series_id=series.pk,
@@ -162,20 +164,29 @@ def review_forward_ticket_cutoff(
     )
     retained = sorted(ticket_reference_index(series.workspace_id, series.pk))
     prefix = identity(sequence.prefix + "0").removesuffix("0")
+    skipped = sequence.skipped_earlier_numbers
+    if not isinstance(skipped, list) or any(
+        type(number) is not int or number <= 0 for number in skipped
+    ):
+        raise TicketNumberError("Reconcile the register's skipped paper numbers.")
     reserved = {
         number
         for ref in retained
         if (number := number_from_current_format(ref, prefix, sequence.width))
         is not None
     }
+    reserved.update(skipped)
     unresolved = []
     retained_numbers = retained_numbers or {}
     reviewed_references = set()
+    occupied_slots = defaultdict(list)
     for loan_id, reference, _issue_date, assigned in historical:
         printed = number_from_current_format(reference, sequence.prefix, sequence.width)
+        occupied = printed
         if printed is None or (assigned is not None and assigned != printed):
             if reference not in retained_numbers:
                 unresolved.append(loan_id)
+                occupied = None
             else:
                 reviewed = retained_numbers[reference]
                 if reviewed is not None and (
@@ -190,7 +201,10 @@ def review_forward_ticket_cutoff(
                     )
                 if reviewed is not None:
                     reserved.add(reviewed)
+                occupied = reviewed
                 reviewed_references.add(reference)
+        if occupied is not None:
+            occupied_slots[occupied].append(loan_id)
         if printed is not None:
             reserved.add(printed)
         if assigned is not None:
@@ -201,6 +215,11 @@ def review_forward_ticket_cutoff(
         )
     highest_reserved = max(reserved, default=0)
     latest_issued = max((day for _, _, day, _ in historical if day), default=None)
+    conflicting_slots = {
+        str(number): loan_ids
+        for number, loan_ids in sorted(occupied_slots.items())
+        if len(loan_ids) > 1
+    }
     review = {
         "workspace_id": series.workspace_id,
         "series_id": series.pk,
@@ -211,12 +230,19 @@ def review_forward_ticket_cutoff(
         "prefix": sequence.prefix,
         "width": sequence.width,
         "saved_next_number": sequence.next_number,
+        "legacy_starting_number": sequence.starting_number,
+        "legacy_start_date": (
+            sequence.live_start_date.isoformat() if sequence.live_start_date else None
+        ),
+        "legacy_skipped_numbers": sorted(set(skipped)),
         "highest_reserved": highest_reserved,
         "latest_issue_date": latest_issued.isoformat() if latest_issued else None,
         "issued_tickets": len(historical),
         "unresolved_loan_ids": unresolved,
+        "conflicting_slots": conflicting_slots,
         "reviewed_retained_numbers": dict(sorted(retained_numbers.items())),
         "ready": not unresolved
+        and not conflicting_slots
         and minimum > highest_reserved
         and minimum >= sequence.next_number
         and (latest_issued is None or cutoff >= latest_issued),
@@ -372,7 +398,7 @@ def enable_chronological_tickets(
     if type(minimum) is not int or not 1 <= minimum <= sequence.maximum_number:
         raise TicketNumberError("Choose a minimum within the configured ticket range.")
     register = read_ticket_register(
-        workspace_id=series.workspace_id, series_id=series.pk
+        workspace_id=series.workspace_id, series_id=series.pk, sequence=sequence
     )
     references = (
         PawnLoan.objects.filter(workspace_id=series.workspace_id, series_id=series.pk)
@@ -418,7 +444,7 @@ def enable_chronological_tickets(
     return sequence
 
 
-def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
+def chronological_ticket_identity(loan, *, number=None):
     """Return the validated identity while the caller's write holds the locks."""
     if not connection.in_atomic_block:
         raise ValueError("Ticket assignment requires an atomic loan write.")
@@ -429,13 +455,9 @@ def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
                 "Enter a ticket number only for a chronological register."
             )
         return None
-    if paper_reference:
-        raise TicketNumberError(
-            "Enter the numeric ticket in the chronological register."
-        )
     assert_series_can_issue(loan.series, as_of_date=loan.loan_date)
     number, _ = chronological_ticket_proposal(
-        loan.series, day=loan.loan_date, number=number
+        loan.series, day=loan.loan_date, number=number, sequence=sequence
     )
     reference = format_ticket_reference(number, sequence.prefix, sequence.width)
     if identity(reference) in ticket_reference_index(loan.workspace_id, loan.series_id):
@@ -445,9 +467,9 @@ def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
     return number, reference
 
 
-def chronological_ticket_proposal(series, *, day=None, number=None):
+def chronological_ticket_proposal(series, *, day=None, number=None, sequence=None):
     register = read_ticket_register(
-        workspace_id=series.workspace_id, series_id=series.pk
+        workspace_id=series.workspace_id, series_id=series.pk, sequence=sequence
     )
     if register.locked:
         raise TicketNumberError("This register is locked for new loans.")

@@ -129,7 +129,7 @@ def _events(loans, start, end):
             loan_id__in=loans.values("pk"),
             effective_date__range=(start, end),
         )
-        .select_related("loan__borrower", "created_by")
+        .select_related("loan__borrower", "created_by", "reversal_of")
         .prefetch_related("reversed_by_event")
         .order_by("effective_date", "pk")
     )
@@ -1125,14 +1125,19 @@ def _daybook(loans, start, end, page, export, *, daily=False):
 
 def _ageing(loans, on, page, export):
     selected, page_obj = _paged(
-        loans.filter(state="ACTIVE"), page, export, AGEING_EXPORT_LIMIT
+        loans.filter(state="ACTIVE").select_related("current_balance"),
+        page,
+        export,
+        AGEING_EXPORT_LIMIT,
     )
     selected = list(selected)
-    accepted = PawnLoanCurrentBalance.objects.filter(
-        workspace_id=current_tenant_workspace_id(),
-        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-        loan_id__in=[loan.pk for loan in selected],
-    ).in_bulk(field_name="loan_id")
+    workspace_id = current_tenant_workspace_id()
+    accepted = {
+        loan.pk: balance
+        for loan in selected
+        if (balance := PawnLoanCurrentBalance.accepted_for(loan)) is not None
+        and balance.workspace_id == workspace_id
+    }
     current_receipts = dict(
         _current_payments(loans, date.min, on)
         .filter(loan_id__in=accepted, payment_date__lte=on, interest_paid__gt=ZERO)

@@ -24,7 +24,7 @@ from apps.tenant_apps.loans.forms import (
     PawnRepaymentForm,
     PawnReversalForm,
 )
-from apps.tenant_apps.loans.models import PawnLoan, PawnLoanEvent
+from apps.tenant_apps.loans.models import PawnLoanEvent
 from apps.tenant_apps.loans.services.pawn_disbursal import preview_approved_disbursal
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.loans.services import (
@@ -38,15 +38,7 @@ from apps.tenant_apps.loans.services import (
     reverse_pawn_loan_event,
 )
 
-
-def _pawn_loan_for_workspace(request, pk):
-    return get_object_or_404(
-        PawnLoan.objects.select_related(
-            "borrower", "license", "series"
-        ).prefetch_related("collateral_items", "loan_events"),
-        pk=pk,
-        workspace=request.loans_workspace,
-    )
+from .pawn_read_helpers import loan_for_servicing_action
 
 
 def _render_action(request, loan, form, title, description, extra_context=None):
@@ -99,7 +91,7 @@ def _can_administer(request):
 @preserve_counter_return
 @legacy_pawn_origination_required
 def pawn_loan_disburse(request, pk):
-    loan = _pawn_loan_for_workspace(request, pk)
+    loan = loan_for_servicing_action(request, pk)
     form = PawnDisbursalForm(
         request.POST if request.method == "POST" else None,
         initial={"effective_date": timezone.localdate()},
@@ -157,7 +149,7 @@ def pawn_loan_disburse(request, pk):
 @never_cache
 @preserve_counter_return
 def pawn_loan_repay(request, pk):
-    loan = _pawn_loan_for_workspace(request, pk)
+    loan = loan_for_servicing_action(request, pk)
     repayment_preview = None
     from apps.tenant_apps.loans.services.recorded_collections import recording_for
     from apps.tenant_apps.loans.services.servicing_eligibility import (
@@ -338,7 +330,7 @@ def pawn_loan_repay(request, pk):
 @loans_action_required("loan.accrue")
 @preserve_counter_return
 def pawn_loan_accrue(request, pk):
-    loan = _pawn_loan_for_workspace(request, pk)
+    loan = loan_for_servicing_action(request, pk)
     from apps.tenant_apps.loans.services.pawn_interest import (
         started_month_charge_allowed,
     )
@@ -386,7 +378,7 @@ def pawn_loan_accrue(request, pk):
 @loans_action_required("loan.capitalize")
 @preserve_counter_return
 def pawn_loan_capitalize(request, pk):
-    loan = _pawn_loan_for_workspace(request, pk)
+    loan = loan_for_servicing_action(request, pk)
     form = PawnCapitalizationForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         try:
@@ -416,7 +408,7 @@ def pawn_loan_capitalize(request, pk):
 @loans_setup_required
 @preserve_counter_return
 def pawn_loan_reverse_event(request, pk, event_pk):
-    loan = _pawn_loan_for_workspace(request, pk)
+    loan = loan_for_servicing_action(request, pk)
     event = get_object_or_404(
         PawnLoanEvent.objects.select_related("loan__workspace"),
         pk=event_pk,

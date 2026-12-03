@@ -33,6 +33,10 @@ The operator explicitly attests non-receipt, continuous custody and each item,
 with reference and reason. A false handover remains original evidence. One
 compensating custody assertion restores IN_VAULT from the erroneous closure date;
 current dated custody excludes the specifically corrected original assertions.
+The cash daybook and Daily activity carry zero cash for the false receipt and
+its exact linked correction on the original business date. The reviewed
+non-receipt evidence establishes that zero. Other financial reversals still
+require evidence of the cash outcome.
 This is not a real physical return. Removed storage locations are not inferred
 or restored; current checked location remains a separate existing operation.
 

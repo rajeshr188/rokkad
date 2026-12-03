@@ -854,7 +854,9 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         )
 
     def test_storage_scan_scopes_fallbacks_pending_items_and_verification(self):
-        from apps.tenant_apps.loans.views import _PENDING_STORAGE_ITEM_SESSION_KEY
+        from apps.tenant_apps.loans.web.pawn_custody_views import (
+            _PENDING_STORAGE_ITEM_SESSION_KEY,
+        )
 
         branch = self._location("BRANCH", "SCAN-BR", None)
         vault = self._location("VAULT", "SCAN-V", branch)

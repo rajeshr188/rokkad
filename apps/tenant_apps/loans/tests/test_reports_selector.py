@@ -10,6 +10,7 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
 )
+from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 from apps.tenant_apps.loans.selectors import build_pawn_loan_reports
 from apps.tenant_apps.loans.selectors import reports
 
@@ -43,11 +44,6 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
             patch.object(reports, "current_tenant_workspace_id", return_value=1),
             patch.object(reports.Party.objects, "get", return_value=party),
             patch.object(reports, "_report_loans") as loans,
-            patch.object(
-                reports,
-                "get_current_state_position_overrides",
-                return_value=SimpleNamespace(positions={}, errors={}),
-            ),
             patch.object(reports, "_portfolio_row", return_value=row) as portfolio,
             patch.object(reports, "build_pawn_loan_reports") as full_report,
         ):
@@ -65,8 +61,6 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
             (),
             as_of_date=self.as_of,
             include_evidence_quality=True,
-            current=None,
-            balance_error="",
         )
         self.assertEqual(statement.loans, (row,))
         self.assertEqual(statement.transactions, (earlier, first_today, later_today))
@@ -287,6 +281,50 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
         self.assertIn("DUPLICATE_EVENT_INTENT", codes)
         self.assertIn("IMPOSSIBLE_CUSTODY", codes)
         self.assertIn("CLOSED_LOAN_NOT_RECONCILED", codes)
+
+    def test_accepted_closed_position_distinguishes_resolved_and_unknown_custody(self):
+        for custody in (
+            CollateralCustodyState.AUCTION_DISPOSED,
+            CollateralCustodyState.RENEWAL_TRANSFERRED,
+            CollateralCustodyState.PAPER_CLOSED,
+            CollateralCustodyState.IN_VAULT,
+        ):
+            with self.subTest(custody=custody):
+                loan = self._loan(
+                    state=PawnLoanState.CLOSED,
+                    collateral=(self._collateral(custody),),
+                )
+                loan.workspace_id = 1
+                loan.principal_amount = Decimal("1000")
+                loan.current_balance = SimpleNamespace(
+                    loan=loan,
+                    workspace_id=loan.workspace_id,
+                    source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                    position_date=self.as_of,
+                    principal_outstanding=Decimal("0"),
+                    interest_outstanding=Decimal("0"),
+                    fees_outstanding=Decimal("0"),
+                    total_due=Decimal("0"),
+                )
+
+                with patch(
+                    "apps.tenant_apps.loans.selectors.current_position.current_tenant_workspace_id",
+                    return_value=loan.workspace_id,
+                ):
+                    report = build_pawn_loan_reports((loan,), as_of_date=self.as_of)
+
+                still_held = custody == CollateralCustodyState.IN_VAULT
+                paper_closure = custody == CollateralCustodyState.PAPER_CLOSED
+                self.assertEqual(
+                    report.portfolio[0].balance.closure_ready,
+                    not (still_held or paper_closure),
+                )
+                codes = {issue.code for issue in report.issues}
+                self.assertEqual("CLOSED_LOAN_NOT_RECONCILED" in codes, still_held)
+                self.assertEqual("IMPOSSIBLE_CUSTODY" in codes, still_held)
+                self.assertEqual(
+                    "PAPER_CLOSURE_HANDOVER_UNCONFIRMED" in codes, paper_closure
+                )
 
     def test_interest_accrual_is_valid_operational_history(self):
         disbursal = self._event(1, TransactionKind.DISBURSAL, principal="1000")

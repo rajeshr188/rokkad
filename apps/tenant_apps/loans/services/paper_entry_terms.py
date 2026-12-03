@@ -2,7 +2,6 @@
 
 from decimal import Decimal, ROUND_HALF_UP
 
-from django.db.models import Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans import models as m
@@ -15,6 +14,7 @@ from .economic_policies import (
     resolve_pawn_metal_interest_rate_policy,
     resolve_pawn_loan_fee_policies,
 )
+from .product_catalog import active_product_versions
 
 
 def paper_entry_terms(*, workspace, series, day, metal, principal=None):
@@ -172,16 +172,9 @@ def paper_source_license_revision(*, workspace, series, day):
 
 
 def preferred_paper_product(*, workspace, day):
-    candidates = (
-        m.LoanProductVersion.objects.filter(
-            workspace=workspace,
-            product__is_active=True,
-            status="ACTIVE",
-            repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",
-            amortisation_method="NONE",
-        )
-        .filter(Q(available_from__isnull=True) | Q(available_from__lte=day))
-        .filter(Q(available_until__isnull=True) | Q(available_until__gte=day))
+    candidates = active_product_versions(workspace.pk, on=day).filter(
+        repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",
+        amortisation_method="NONE",
     )
     choices = list(candidates.order_by("pk")[:2])
     return choices[0] if len(choices) == 1 else None

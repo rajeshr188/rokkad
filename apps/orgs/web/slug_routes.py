@@ -104,7 +104,7 @@ def workspace_slug_settings_roles(request, workspace_slug):
 @login_required
 def workspace_slug_settings_numbering(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.views import license_list
+    from apps.tenant_apps.loans.web.license_setup import license_list
 
     return license_list(request)
 
@@ -185,7 +185,7 @@ def workspace_slug_loans_dispatch(request, workspace_slug, loans_path):
 @login_required
 def workspace_slug_loan_list(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.views import pawn_loan_list
+    from apps.tenant_apps.loans.web.pawn_reads import pawn_loan_list
 
     return pawn_loan_list(request)
 
@@ -193,7 +193,7 @@ def workspace_slug_loan_list(request, workspace_slug):
 @login_required
 def workspace_slug_loan_create(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.views import pawn_loan_create
+    from apps.tenant_apps.loans.web.pawn_draft_actions import pawn_loan_create
 
     return pawn_loan_create(request)
 
@@ -207,7 +207,7 @@ def workspace_slug_loan_table(request, workspace_slug):
 @login_required
 def workspace_slug_loan_detail(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.views import pawn_loan_detail
+    from apps.tenant_apps.loans.web.pawn_reads import pawn_loan_detail
 
     return pawn_loan_detail(request, pk=pk)
 
@@ -261,7 +261,7 @@ def workspace_slug_loan_detail_release(request, workspace_slug, pk):
 @login_required
 def workspace_slug_loan_pdf(request, workspace_slug, pk):
     _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.views import pawn_loan_ticket_pdf
+    from apps.tenant_apps.loans.web.loan_documents import pawn_loan_ticket_pdf
 
     return pawn_loan_ticket_pdf(request, pk=pk)
 
@@ -269,7 +269,7 @@ def workspace_slug_loan_pdf(request, workspace_slug, pk):
 @login_required
 def workspace_slug_loan_report(request, workspace_slug):
     _get_workspace_from_slug(workspace_slug)
-    from apps.tenant_apps.loans.views import pawn_loan_reports
+    from apps.tenant_apps.loans.web.reports import pawn_loan_reports
 
     return pawn_loan_reports(request)
 

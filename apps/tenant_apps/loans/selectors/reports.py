@@ -16,6 +16,7 @@ from apps.tenant_apps.loans.domain import (
 from apps.tenant_apps.loans.models import (
     LoanLicense,
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     PawnLoanInterestAccrual,
     PawnLoanRelease,
@@ -24,10 +25,16 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from apps.tenant_apps.party.models import Party
-from apps.tenant_apps.loans.selectors.balances import calculate_pawn_loan_balance
-from .current_position import get_current_state_position_overrides
+from apps.tenant_apps.loans.selectors.balances import (
+    RESOLVED_COLLATERAL_CUSTODY_STATES,
+    calculate_pawn_loan_balance,
+)
+from .current_position import CurrentLoanPositionError, position_from_accepted_balance
 
 ZERO = Decimal("0")
+CLOSED_REPORT_CUSTODY_STATES = RESOLVED_COLLATERAL_CUSTODY_STATES | {
+    CollateralCustodyState.PAPER_CLOSED.value,
+}
 
 
 @dataclass(frozen=True)
@@ -41,11 +48,22 @@ class PawnLoanPortfolioRow:
 
 
 @dataclass(frozen=True)
-class BorrowerStatementBalance:
+class CurrentReportBalance:
     principal_outstanding: Decimal
     interest_outstanding: Decimal
     fees_outstanding: Decimal
     total_due: Decimal
+    due_date: date | None
+    is_overdue: bool
+    collateral_return_complete: bool
+
+    @property
+    def financially_settled(self):
+        return self.total_due == ZERO
+
+    @property
+    def closure_ready(self):
+        return self.financially_settled and self.collateral_return_complete
 
 
 @dataclass(frozen=True)
@@ -263,6 +281,7 @@ def _report_loans(workspace_id, *, include_rollups=True):
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id)
         .select_related(
+            "workspace",
             "borrower",
             "license",
             "series",
@@ -473,7 +492,15 @@ def build_pawn_loan_reports(
         if renewal is not None:
             renewals.append(restated_renewal(renewal))
         custody_items.extend(collateral)
-        issues.extend(_loan_issues(loan, events, collateral, row.balance))
+        issues.extend(
+            _loan_issues(
+                loan,
+                events,
+                collateral,
+                row.balance,
+                current_state=PawnLoanCurrentBalance.accepted_for(loan) is not None,
+            )
+        )
     return PawnLoanReportBundle(
         as_of_date=as_of_date,
         portfolio=tuple(portfolio),
@@ -497,9 +524,6 @@ def get_pawn_party_statement(*, party_id: int, as_of_date: date) -> PawnPartySta
         .filter(borrower=party)
         .order_by("loan_number")
     )
-    accepted = get_current_state_position_overrides(
-        (loan.pk for loan in loans), as_of_date=as_of_date
-    )
     rows, transactions = [], []
     for loan in loans:
         events = tuple(loan.loan_events.all())
@@ -510,8 +534,6 @@ def get_pawn_party_statement(*, party_id: int, as_of_date: date) -> PawnPartySta
                 tuple(loan.collateral_items.all()),
                 as_of_date=as_of_date,
                 include_evidence_quality=True,
-                current=accepted.positions.get(loan.pk),
-                balance_error=accepted.errors.get(loan.pk, ""),
             )
         )
         transactions.extend(
@@ -528,24 +550,41 @@ def _portfolio_row(
     *,
     as_of_date,
     include_evidence_quality,
-    current=None,
-    balance_error="",
 ):
     from .evidence_quality import loan_evidence_quality
     from .transaction_completeness import transaction_completeness
 
     balance = None
+    balance_error = ""
     status = loan.state
+    accepted = PawnLoanCurrentBalance.accepted_for(loan)
+    current = None
+    if accepted is not None:
+        try:
+            current = position_from_accepted_balance(
+                accepted,
+                as_of_date=as_of_date,
+                custody_states=tuple(item.custody_state for item in collateral),
+            )
+        except CurrentLoanPositionError as exc:
+            balance_error = str(exc)
     if current is not None:
-        balance = BorrowerStatementBalance(
+        balance = CurrentReportBalance(
             current.principal_outstanding,
             current.recorded_interest_outstanding,
             current.fees_outstanding,
             current.recorded_total_due,
+            current.maturity_date,
+            bool(current.days_past_due),
+            bool(collateral)
+            and all(
+                item.custody_state in RESOLVED_COLLATERAL_CUSTODY_STATES
+                for item in collateral
+            ),
         )
         if status == PawnLoanState.ACTIVE.value and current.days_past_due:
             status = "OVERDUE"
-    elif not balance_error:
+    elif accepted is None:
         try:
             balance = calculate_pawn_loan_balance(
                 loan,
@@ -572,7 +611,7 @@ def _portfolio_row(
     )
 
 
-def _loan_issues(loan, events, collateral, balance):
+def _loan_issues(loan, events, collateral, balance, *, current_state=False):
     issues = []
     if (
         getattr(loan, "is_imported_closed_position", False)
@@ -590,17 +629,22 @@ def _loan_issues(loan, events, collateral, balance):
                 )
             )
         return issues
-    if loan.state in {
-        PawnLoanState.ACTIVE.value,
-        PawnLoanState.CLOSED.value,
-    } and not any(
-        event.event_kind
+    if (
+        not current_state
+        and loan.state
         in {
-            TransactionKind.DISBURSAL.value,
-            TransactionKind.RENEWAL_OPENING.value,
-            TransactionKind.MIGRATION_OPENING.value,
+            PawnLoanState.ACTIVE.value,
+            PawnLoanState.CLOSED.value,
         }
-        for event in events
+        and not any(
+            event.event_kind
+            in {
+                TransactionKind.DISBURSAL.value,
+                TransactionKind.RENEWAL_OPENING.value,
+                TransactionKind.MIGRATION_OPENING.value,
+            }
+            for event in events
+        )
     ):
         issues.append(
             _issue(
@@ -626,19 +670,14 @@ def _loan_issues(loan, events, collateral, balance):
         seen_intents.add(intent)
     issues.extend(_custody_issues(loan, collateral))
     issues.extend(_principal_evidence_issues(loan, events, collateral))
-    renewal_completed = bool(collateral) and all(
-        item.custody_state
-        in {
-            CollateralCustodyState.RENEWAL_TRANSFERRED.value,
-            CollateralCustodyState.WITH_CUSTOMER.value,
-            CollateralCustodyState.PAPER_CLOSED.value,
-        }
-        for item in collateral
+    supported_closed_custody = bool(collateral) and all(
+        item.custody_state in CLOSED_REPORT_CUSTODY_STATES for item in collateral
     )
     closed_reconciled = bool(
         balance
         and (
-            balance.closure_ready or (balance.financially_settled and renewal_completed)
+            balance.closure_ready
+            or (balance.financially_settled and supported_closed_custody)
         )
     )
     if loan.state == PawnLoanState.CLOSED.value and not closed_reconciled:
@@ -646,8 +685,8 @@ def _loan_issues(loan, events, collateral, balance):
             _issue(
                 "CLOSED_LOAN_NOT_RECONCILED",
                 loan,
-                "Closed loan does not have zero balance and completed release or renewal custody.",
-                action="Review releases, custody history, and event reversals.",
+                "Closed loan needs a zero balance and a supported custody outcome.",
+                action="Review releases, auction or renewal records, custody history, and event reversals.",
             )
         )
     return issues
@@ -677,16 +716,15 @@ def _custody_issues(loan, collateral):
                     "Pre-disbursal or cancelled loan has collateral outside the vault.",
                 )
             )
-        if loan.state == PawnLoanState.CLOSED.value and item.custody_state not in {
-            CollateralCustodyState.WITH_CUSTOMER.value,
-            CollateralCustodyState.RENEWAL_TRANSFERRED.value,
-            CollateralCustodyState.PAPER_CLOSED.value,
-        }:
+        if (
+            loan.state == PawnLoanState.CLOSED.value
+            and item.custody_state not in CLOSED_REPORT_CUSTODY_STATES
+        ):
             issues.append(
                 _custody_issue(
                     loan,
                     item,
-                    "Closed loan still has collateral outside customer custody.",
+                    "Closed loan has collateral without a supported custody outcome.",
                 )
             )
         if item.custody_state == CollateralCustodyState.PAPER_CLOSED.value:

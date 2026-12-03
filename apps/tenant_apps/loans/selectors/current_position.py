@@ -111,7 +111,7 @@ def get_current_state_position_overrides(
     positions, errors = {}, {}
     for balance in balances:
         try:
-            positions[balance.loan_id] = _current_state_position(
+            positions[balance.loan_id] = position_from_accepted_balance(
                 balance,
                 as_of_date=as_of_date,
                 custody_states=tuple(custody[balance.loan_id]),
@@ -147,7 +147,7 @@ def get_current_loan_position(
             .first()
         )
     if current is not None:
-        return _current_state_position(current, as_of_date=as_of_date)
+        return position_from_accepted_balance(current, as_of_date=as_of_date)
     try:
         inputs = financial_inputs or get_pawn_loan_financial_inputs(
             loan_id, as_of_date=as_of_date
@@ -227,7 +227,18 @@ def get_current_loan_position(
     )
 
 
-def _current_state_position(balance, *, as_of_date, custody_states=None):
+def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
+    """Resolve a dated position using an already loaded accepted balance."""
+    workspace_id = current_tenant_workspace_id()
+    if (
+        workspace_id is None
+        or balance.workspace_id != workspace_id
+        or balance.source != PawnLoanCurrentBalance.Source.CURRENT_STATE
+        or type(as_of_date) is not date
+    ):
+        raise CurrentLoanPositionError(
+            "Choose an accepted balance in the active Workspace and a reporting date."
+        )
     loan = balance.loan
     if as_of_date < balance.position_date:
         raise CurrentLoanPositionError(

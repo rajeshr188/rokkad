@@ -1,6 +1,6 @@
 """Filtered Excel scope, financial evidence and reporting-month semantics."""
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
 from unittest.mock import patch
@@ -10,6 +10,7 @@ from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.orgs.models import Company, Membership, Role
@@ -137,6 +138,53 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
                 m.HistoricalLoanEvidence.objects.count(),
             ),
         )
+
+    def test_export_uses_accepted_balance_without_replaying_lifecycle_events(self):
+        from apps.tenant_apps.loans.filters import PawnLoanFilter
+        from apps.tenant_apps.loans.services.directory_export import (
+            export_loan_directory,
+        )
+
+        loan = self.make_loan("CURRENT-BALANCE")
+        m.PawnLoan.objects.filter(pk=loan.pk).update(state="ACTIVE")
+        today = timezone.localdate()
+        m.PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            principal_outstanding=Decimal("65.25"),
+            interest_outstanding=Decimal("8.75"),
+            fees_outstanding=Decimal("1.50"),
+            position_date=today,
+            source=m.PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            source_fingerprint="recorded-balance",
+        )
+
+        book = self.export(q="CURRENT-BALANCE")
+        row = list(book["Loans"].values)[1]
+        self.assertEqual(
+            row[9:15], ("Unavailable", 65.25, 8.75, 1.5, 75.5, "Recorded balance")
+        )
+        summary = dict(list(book["Summary"].values)[1:])
+        self.assertEqual(summary["Total outstanding (INR)"], 75.5)
+
+        filters = PawnLoanFilter(
+            {"q": "CURRENT-BALANCE"},
+            queryset=m.PawnLoan.objects.filter(workspace=self.tenant),
+            workspace=self.tenant,
+        )
+        earlier = load_workbook(
+            BytesIO(
+                export_loan_directory(
+                    workspace=self.tenant,
+                    loan_filter=filters,
+                    as_of_date=today - timedelta(days=1),
+                )
+            )
+        )
+        row = list(earlier["Loans"].values)[1]
+        self.assertEqual(row[10:14], ("Unavailable",) * 4)
+        self.assertEqual(row[14], "Unavailable before balance date")
+        self.assertFalse(m.PawnLoanEvent.objects.filter(loan=loan).exists())
 
     def test_borrower_state_licence_series_and_dates_use_the_screen_filters(self):
         first = self.make_loan("SELECTED")

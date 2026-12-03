@@ -19,7 +19,11 @@ from apps.tenant_apps.loans.domain import (
     calculate_pawn_disbursal_economics,
 )
 from apps.tenant_apps.loans.domain.policies import WorkspacePolicyDefaults
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
+from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanSeries,
+    PawnLoanEconomicPolicy,
+)
 from apps.tenant_apps.loans.selectors.rate_readiness import get_metal_rate_readiness
 from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
 from apps.tenant_apps.loans.web.rate_readiness import pawn_valuation_readiness
@@ -32,10 +36,10 @@ class RateReadinessTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
     @patch(
-        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
+        "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy"
     )
     def test_delayed_current_state_entry_uses_historical_quote(self, policy):
-        policy.return_value = SimpleNamespace(valuation_method="CALCULATED_METAL_VALUE")
+        policy.return_value.valuation_method = "CALCULATED_METAL_VALUE"
         earlier = self.quote(effective_at=timezone.now() - timedelta(days=30))
         self.quote(buying_rate="9000", selling_rate="9100")
         response = pawn_valuation_readiness(
@@ -53,11 +57,12 @@ class RateReadinessTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
-    @patch(
-        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
-    )
-    def test_current_state_readiness_matches_save_on_the_current_date(self, policy):
-        policy.return_value = SimpleNamespace(valuation_method="CALCULATED_METAL_VALUE")
+    def test_current_state_readiness_matches_save_on_the_current_date(self):
+        PawnLoanEconomicPolicy.objects.create(
+            workspace=self.tenant,
+            valuation_method="CALCULATED_METAL_VALUE",
+            effective_from=self.today,
+        )
         missing = pawn_valuation_readiness(self.request())
         self.assertContains(missing, 'data-ready="false"')
         self.assertContains(missing, "Missing prices")
@@ -72,6 +77,53 @@ class RateReadinessTests(WorkspaceTestCase):
         )
         self.assertContains(future, 'data-ready="false"')
         self.assertContains(future, "Loan date cannot be in the future.")
+
+    def test_current_economics_checks_missing_defaults_without_repeating_dated_reads(
+        self,
+    ):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from apps.tenant_apps.loans.services.pawn_economics import (
+            resolve_pawn_draft_economics,
+        )
+
+        args = dict(
+            workspace_id=self.tenant.pk,
+            license_id=self.license.pk,
+            series_id=self.series.pk,
+            as_of_date=self.today,
+            collateral=[SimpleNamespace(metal="BRONZE")],
+            current_settings=True,
+        )
+        with (
+            CaptureQueriesContext(connection) as queries,
+            self.assertRaisesMessage(
+                ValueError, "Complete the current lending defaults"
+            ),
+        ):
+            resolve_pawn_draft_economics(**args)
+        self.assertEqual(
+            sum("loans_pawnloaneconomicpolicy" in query["sql"] for query in queries), 1
+        )
+        PawnLoanEconomicPolicy.objects.create(
+            workspace=self.tenant,
+            valuation_method="LATEST_APPRAISAL",
+            effective_from=self.today,
+        )
+        with (
+            CaptureQueriesContext(connection) as queries,
+            self.assertRaisesMessage(
+                ValueError, "Configure the Bronze monthly interest rate"
+            ),
+        ):
+            resolve_pawn_draft_economics(**args)
+        self.assertEqual(
+            sum(
+                "loans_pawnmetalinterestratepolicy" in query["sql"] for query in queries
+            ),
+            1,
+        )
 
     @classmethod
     def get_test_schema_name(cls):
@@ -149,10 +201,10 @@ class RateReadinessTests(WorkspaceTestCase):
         with (
             patch("apps.tenant_apps.loans.selectors.setup.preview_number"),
             patch(
-                "apps.tenant_apps.loans.selectors.setup.resolve_pawn_metal_interest_rate_policy"
+                "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_metal_interest_rate_policy"
             ),
             patch(
-                "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
+                "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy",
                 return_value=SimpleNamespace(
                     **vars(
                         WorkspacePolicyDefaults(
@@ -192,10 +244,10 @@ class RateReadinessTests(WorkspaceTestCase):
         with (
             patch("apps.tenant_apps.loans.selectors.setup.preview_number"),
             patch(
-                "apps.tenant_apps.loans.selectors.setup.resolve_pawn_metal_interest_rate_policy"
+                "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_metal_interest_rate_policy"
             ),
             patch(
-                "apps.tenant_apps.loans.selectors.setup.resolve_pawn_loan_economic_policy",
+                "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy",
                 return_value=SimpleNamespace(
                     **vars(
                         WorkspacePolicyDefaults(
@@ -233,12 +285,10 @@ class RateReadinessTests(WorkspaceTestCase):
             self.quote(buying_rate="0")
 
     @patch(
-        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
+        "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy"
     )
     def test_preflight_checks_selected_metals_date_and_policy(self, policy):
-        policy.return_value = SimpleNamespace(
-            valuation_method="LOWER_OF_CALCULATED_AND_APPRAISAL"
-        )
+        policy.return_value.valuation_method = "LOWER_OF_CALCULATED_AND_APPRAISAL"
         response = pawn_valuation_readiness(self.request())
         self.assertContains(response, 'data-ready="false"')
         self.assertContains(response, 'target="_blank"')
@@ -257,7 +307,7 @@ class RateReadinessTests(WorkspaceTestCase):
             ),
             'data-ready="false"',
         )
-        policy.return_value = SimpleNamespace(valuation_method="LATEST_APPRAISAL")
+        policy.return_value.valuation_method = "LATEST_APPRAISAL"
         self.assertContains(
             pawn_valuation_readiness(self.request(metals="SILVER")), 'data-ready="true"'
         )
@@ -281,10 +331,10 @@ class RateReadinessTests(WorkspaceTestCase):
         self.assertEqual(pawn_valuation_readiness(request).status_code, 405)
 
     @patch(
-        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
+        "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy"
     )
     def test_stale_quote_allows_draft_but_explains_approval_requirement(self, policy):
-        policy.return_value = SimpleNamespace(valuation_method="CALCULATED_METAL_VALUE")
+        policy.return_value.valuation_method = "CALCULATED_METAL_VALUE"
         self.quote(effective_at=timezone.now() - timedelta(days=8))
         response = pawn_valuation_readiness(self.request())
         self.assertContains(response, 'data-ready="true"')
@@ -296,12 +346,12 @@ class RateReadinessTests(WorkspaceTestCase):
         self.assertContains(response, "Update prices before approval")
 
     @patch(
-        "apps.tenant_apps.loans.web.rate_readiness.resolve_pawn_loan_economic_policy"
+        "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy"
     )
     def test_previous_day_draft_guidance_identifies_date_instead_of_requesting_more_quotes(
         self, policy
     ):
-        policy.return_value = SimpleNamespace(valuation_method="CALCULATED_METAL_VALUE")
+        policy.return_value.valuation_method = "CALCULATED_METAL_VALUE"
         self.quote(effective_at=timezone.now() - timedelta(days=1))
         self.quote()
         yesterday = self.today - timedelta(days=1)
@@ -310,7 +360,7 @@ class RateReadinessTests(WorkspaceTestCase):
         self.assertContains(response, "Loan date must be today")
         self.assertContains(response, yesterday.strftime("%d/%m/%Y"))
         self.assertNotContains(response, "add today's prices in Rates")
-        policy.return_value = SimpleNamespace(valuation_method="LATEST_APPRAISAL")
+        policy.return_value.valuation_method = "LATEST_APPRAISAL"
         self.assertNotContains(
             pawn_valuation_readiness(self.request(as_of=yesterday)),
             "Loan date must be today",

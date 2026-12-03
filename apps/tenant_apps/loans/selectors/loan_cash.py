@@ -223,6 +223,32 @@ def _restatement(event):
     }
 
 
+def _mistaken_release_reversal(reversal, original=None):
+    from apps.tenant_apps.loans.services.mistaken_closures import PROFILE
+
+    detail = reversal.payload.get("mistaken_closure")
+    if (
+        reversal.event_kind != "REVERSAL"
+        or not isinstance(detail, dict)
+        or detail.get("profile") != PROFILE
+        or detail.get("cash_received") is not False
+        or detail.get("collateral_never_left") is not True
+    ):
+        return False
+    if original is None:
+        original = reversal.reversal_of
+    return (
+        original is not None
+        and original.event_kind == "RELEASE_RECEIPT"
+        and original.payload.get("release", {}).get("is_full_release") is True
+        and original.pk == reversal.reversal_of_id == detail.get("source_event_id")
+        and original.loan_id == reversal.loan_id
+        and original.workspace_id == reversal.workspace_id
+        and original.effective_date == reversal.effective_date
+        and original.payload["values"] == reversal.payload["values"]
+    )
+
+
 def event_cash(event):
     """Current corrected knowledge, on the source's actual business date.
 
@@ -242,6 +268,8 @@ def event_cash(event):
         if kind == "REVERSAL":
             if original_kind not in CASH_KINDS:
                 return LoanCash(note="Non-cash compensation")
+            if original_kind == "RELEASE_RECEIPT" and _mistaken_release_reversal(event):
+                return LoanCash(note="Mistaken closure correction; no cash received")
             if _restatement(event):
                 return LoanCash(note="Historical compensation; no additional cash")
             return _unknown(
@@ -252,6 +280,10 @@ def event_cash(event):
         except AttributeError, ObjectDoesNotExist:
             reversal = None
         if reversal:
+            if kind == "RELEASE_RECEIPT" and _mistaken_release_reversal(
+                reversal, event
+            ):
+                return LoanCash(note="Settlement recorded by mistake; no cash received")
             if _restatement(reversal):
                 return LoanCash(
                     note=f"Superseded by correction event #{reversal.pk}; no duplicate cash"

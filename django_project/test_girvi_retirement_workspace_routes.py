@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 from django.test import SimpleTestCase
 from django.test import RequestFactory
@@ -28,16 +29,21 @@ class GirviRetirementWorkspaceRouteTests(SimpleTestCase):
         )[0]
 
         self.assertNotIn("apps.tenant_apps.girvi", loan_section)
-        self.assertIn("apps.tenant_apps.loans.views", loan_section)
+        self.assertIn("apps.tenant_apps.loans.web", loan_section)
 
     def test_orgs_navigation_surfaces_use_loans_routes(self):
         source = Path("apps/orgs/web/slug_routes.py").read_text(encoding="utf-8")
 
         self.assertNotIn('"route_name": "girvi:', source)
         self.assertNotIn('redirect("girvi:', source)
-        self.assertIn('"route_name": "workspace_slug_loan_list"',
-                      Path("apps/orgs/web/workspace_settings.py").read_text(encoding="utf-8"))
-        self.assertIn("from apps.tenant_apps.loans.views import license_list", source)
+        self.assertIn(
+            '"route_name": "workspace_slug_loan_list"',
+            Path("apps/orgs/web/workspace_settings.py").read_text(encoding="utf-8"),
+        )
+        self.assertIn(
+            "from apps.tenant_apps.loans.web.license_setup import license_list",
+            source,
+        )
 
     def test_legacy_notify_routes_redirect_to_notify_v2(self):
         factory = RequestFactory()
@@ -70,14 +76,22 @@ class GirviRetirementWorkspaceRouteTests(SimpleTestCase):
 
     def test_orgs_notification_wrappers_do_not_import_legacy_notify(self):
         source = Path("apps/orgs/web/slug_routes.py").read_text(encoding="utf-8")
-        notification_section = source.split(
-            "def workspace_slug_notifications", 1
-        )[1].split("def workspace_slug_data_tools_export", 1)[0]
+        notification_section = source.split("def workspace_slug_notifications", 1)[
+            1
+        ].split("def workspace_slug_data_tools_export", 1)[0]
 
         self.assertNotIn("apps.tenant_apps.notify.views", notification_section)
-        self.assertIn("from apps.tenant_apps.notify_v2.views import batch_list", notification_section)
+        self.assertIn(
+            "from apps.tenant_apps.notify_v2.views import batch_list",
+            notification_section,
+        )
         self.assertEqual(
-            notification_section.count('redirect("workspace_notify:notify_v2_batch_list", workspace_slug=workspace_slug)'),
+            len(
+                re.findall(
+                    r'redirect\(\s*"workspace_notify:notify_v2_batch_list",\s*workspace_slug=workspace_slug,?\s*\)',
+                    notification_section,
+                )
+            ),
             3,
         )
 
@@ -97,9 +111,7 @@ class GirviRetirementWorkspaceRouteTests(SimpleTestCase):
         self.assertNotIn('if "seed_notify" in actions', active_workspace_seed)
         self.assertNotIn('"--skip-notify"', active_workspace_seed)
         self.assertNotIn('"--skip-notify"', all_workspaces_seed)
-        self.assertNotIn(
-            'skip_notify=options["skip_notify"]', all_workspaces_seed
-        )
+        self.assertNotIn('skip_notify=options["skip_notify"]', all_workspaces_seed)
         self.assertIn('actions.append("seed_notify_v2")', active_workspace_seed)
 
     def test_girvi_runtime_package_is_removed(self):

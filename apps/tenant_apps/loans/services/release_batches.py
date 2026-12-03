@@ -88,8 +88,8 @@ def _loans(workspace, ids, *, lock=False):
 
 
 def _quote_row(loan, actor, *, effective_date):
-    balance = getattr(loan, "current_balance", None)
-    if balance and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
+    balance = PawnLoanCurrentBalance.accepted_for(loan)
+    if balance is not None:
         items = list(loan.collateral_items.all())
         check_current_state_release_readiness(
             loan, balance, items, effective_date=effective_date

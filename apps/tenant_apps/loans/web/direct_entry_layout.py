@@ -2,14 +2,9 @@
 
 from django.core.exceptions import ValidationError
 from django.db.models import Q
-from django.utils import timezone
 
 from apps.tenant_apps.loans.services.current_lending_settings import (
-    resolve_current_lending_defaults,
-)
-from apps.tenant_apps.loans.services.economic_policies import (
-    resolve_pawn_loan_economic_policy,
-    resolve_pawn_metal_interest_rate_policy,
+    resolve_entry_lending_context,
 )
 
 
@@ -31,7 +26,6 @@ def direct_entry_layout_context(request, form):
         day = form.fields["loan_date"].clean(form["loan_date"].value())
     except ValidationError:
         return result
-    today = timezone.localdate()
     if form.recorded_terms:
         return result
     if not form.automatic_product:
@@ -54,27 +48,16 @@ def direct_entry_layout_context(request, form):
         series_id=series.pk,
     )
     try:
-        defaults = (
-            resolve_current_lending_defaults(**scope)
-            if form.automatic_product and day == today
-            else None
+        terms, monthly_rate = resolve_entry_lending_context(
+            **scope, as_of_date=day, current_settings=form.automatic_product
         )
-        if defaults is not None:
-            terms = defaults.require_policy()
-            tenure = terms["default_tenure_months"]
-            valuation_method = terms["valuation_method"]
-            advance_periods = terms["advance_interest_periods"]
-        else:
-            policy = resolve_pawn_loan_economic_policy(**scope, as_of_date=day)
-            tenure = policy.default_tenure_months
-            valuation_method = policy.valuation_method
-            advance_periods = policy.advance_interest_periods
     except ValueError:
         return result
+    tenure = terms["default_tenure_months"]
     result.update(
         direct_standing_tenure=tenure,
-        direct_valuation_method=valuation_method,
-        direct_upfront_periods=advance_periods,
+        direct_valuation_method=terms["valuation_method"],
+        direct_upfront_periods=terms["advance_interest_periods"],
     )
     result["direct_tenure_open"] = (
         bool(form["tenure_months"].errors)
@@ -83,13 +66,7 @@ def direct_entry_layout_context(request, form):
     )
     for metal in ("GOLD", "SILVER", "BRONZE"):
         try:
-            rate = (
-                defaults.monthly_rate(metal)
-                if defaults is not None
-                else resolve_pawn_metal_interest_rate_policy(
-                    **scope, as_of_date=day, metal=metal
-                ).monthly_interest_rate
-            )
+            rate = monthly_rate(metal)
         except ValueError:
             continue
         result["direct_" + metal.lower() + "_rate"] = rate

@@ -3,11 +3,12 @@
 import hashlib
 import json
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
 from apps.tenant_apps.loans.domain.monthly_contract import charge_count
+from apps.tenant_apps.loans.domain.money import nonnegative_money
 
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -27,16 +28,6 @@ class CurrentStatePaymentError(ValueError):
     def __init__(self, message, *, field=None):
         super().__init__(message)
         self.field = field
-
-
-def _amount(value, label):
-    try:
-        amount = Decimal(str(value)).quantize(Decimal("0.01"))
-    except (InvalidOperation, TypeError, ValueError) as exc:
-        raise CurrentStatePaymentError(f"{label} must be a valid amount.") from exc
-    if not amount.is_finite() or amount < 0:
-        raise CurrentStatePaymentError(f"{label} must be nonnegative.")
-    return amount
 
 
 def _values(balance):
@@ -125,9 +116,12 @@ def record_current_state_payment(
             "Confirm outstanding interest before recording another payment."
         )
 
-    principal = _amount(principal_paid, "Principal paid")
-    interest = _amount(interest_paid, "Interest paid")
-    fees = _amount(fees_paid, "Fees paid")
+    try:
+        principal = nonnegative_money(principal_paid, "Principal paid")
+        interest = nonnegative_money(interest_paid, "Interest paid")
+        fees = nonnegative_money(fees_paid, "Fees paid")
+    except ValueError as exc:
+        raise CurrentStatePaymentError(str(exc)) from exc
     paid_by = str(paid_by or "").strip()
     if len(paid_by) > 255:
         raise CurrentStatePaymentError("Payer name can contain up to 255 characters.")

@@ -19,6 +19,17 @@ recording while existing servicing remains available. The next suggestion
 comes from saved identities rather than a persistent loan counter. A staff
 member can confirm a different eligible number and date. Recheck eligibility
 under a series lock and reject stale conflicts with the entered values intact.
+When the sequence is already loaded, chronological previews and writes use
+that row for both validation and printed formatting. Issuance uses the locked
+row and checks the retained ticket identities before saving.
+Business Data restore and historical import use the same printed-number
+format. Sequence width sets minimum padding. A number that has grown past
+that width retains its original printed reference, and each import still
+checks the applicable range and dates.
+Current-state New Loan issues by chronological identity or by the live
+counter for an unconverted register. The supported historical import
+workflow remains available for earlier paper references in an unconverted
+register.
 
 ## Compatibility sequence
 
@@ -114,12 +125,18 @@ above all reserved ticket numbers and the saved next counter, allowing the
 saved counter itself when it is already clear. The cutoff must be no earlier
 than the most recent saved issue date. An unrecognized issued reference or a
 conflicting assigned identity requires register evidence before approval.
+A review that maps two separate issued loans to the same paper number lists
+both loan IDs under `conflicting_slots` and blocks activation. A fresh review
+must reconcile the claimed number before either record can count toward an
+approved cutoff.
 
 `reconcile_pawn_ticket_register --forward-cutoff YYYY-MM-DD` previews the
 boundary with the existing Workspace, series and minimum options. It hashes
-the reviewed records and retained aliases without assigning numeric identities
-to historical loans. Run the same command with `--apply`, the exact reviewed
-`--expected-digest` and `--actor-id` to request activation. The command
+the reviewed records, retained aliases and legacy reservations without assigning
+numeric identities to historical loans. Previously skipped paper numbers still
+reserve their slots. A change to those reservations requires a fresh review,
+even when the saved counter is unchanged. Run the same command with `--apply`,
+the exact reviewed `--expected-digest` and `--actor-id` to request activation. The command
 rechecks readiness under lock and saves the new boundary on the existing
 sequence. Origination and renewal share sequential issuance, and correction
 and workbook writes check the same boundary.
@@ -130,6 +147,9 @@ take the next sequential number under those locks. The issue date must be on
 or after the cutoff and at least the last governed ticket's date. A preview
 may become stale by the time the write locks the register. Retain the existing
 printed-reference and numeric-identity collision checks.
+When the cutoff is in the future, setup shows the scheduled date and
+New Loan offers the register only on or after that date. Number previews
+apply the same boundary; release numbering stays independent.
 
 Use the reviewed first number as the boundary for the numeric cohort.
 Historical tickets remain outside that cohort even if an operator corrects
@@ -150,4 +170,8 @@ apply. Use `PRINTED=outside` only when the evidence establishes that the
 reference occupies no number in the continuing series. These decisions enter
 the review digest and activation audit. They reserve any confirmed numbers
 without rewriting the printed reference or assigning an identity to the old
-loan.
+loan. Adding older tickets to that register through Business Data checks the
+saved review in both preview and locked apply. A second printed reference for
+the same reviewed paper slot is rejected. A full PostgreSQL restore carries
+the activation audit with the register. A standalone workbook carries the loan
+references, while the cutoff review belongs to the source Workspace.

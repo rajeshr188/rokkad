@@ -69,15 +69,27 @@ class TicketRegister:
                     "The higher ticket cannot have an earlier issue date."
                 )
 
+    @property
+    def issuance_scheduled(self):
+        return self.cutoff is not None and self.today < self.cutoff
+
+    def _require_issue_window(self):
+        if self.issuance_scheduled:
+            raise TicketNumberError(
+                f"New issue in this register starts on {self.cutoff:%d/%m/%Y}."
+            )
+
     def next_number(self):
         if self.locked:
             raise TicketNumberError("This register is locked for new loans.")
+        self._require_issue_window()
         candidate = self.numbers[-1] + 1 if self.numbers else self.minimum
         if candidate > self.maximum:
             raise TicketNumberError("There are no remaining sequential ticket numbers.")
         return candidate
 
     def date_bounds(self, number):
+        self._require_issue_window()
         if type(number) is not int or not self.minimum <= number <= self.maximum:
             raise TicketNumberError(
                 f"Choose a ticket number from {self.minimum} through {self.maximum}."
@@ -135,6 +147,8 @@ class TicketRegister:
         unused = sequential if self.cutoff is not None else capacity - len(self.records)
         if self.locked:
             status = "locked"
+        elif self.issuance_scheduled:
+            status = "scheduled"
         elif not unused:
             status = "fully_exhausted"
         elif not sequential:
@@ -143,6 +157,7 @@ class TicketRegister:
             status = "open"
         return dict(
             status=status,
+            cutoff=self.cutoff,
             capacity=capacity,
             used=len(self.records),
             unused=unused,

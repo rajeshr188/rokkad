@@ -176,13 +176,13 @@
     <p class="small text-body-secondary mb-2">Valuation: {{ monitoring_inputs.method_label|default:"Unavailable" }} &middot; {% if monitoring_inputs.policy.license_id %}Licence policy{% else %}Workspace policy{% endif %} v{{ monitoring_inputs.policy.version }}, effective {{ monitoring_inputs.policy.effective_from|date:'d/m/Y' }}</p>
     {% endif %}
     <dl class="row mb-2">
-    {% if risk_is_current %}
+    {% if risk_financial_usable %}
       <dt class="col-7">Current risk</dt><dd class="col-5">{{ risk.severity|default:"Unavailable" }}</dd>
       <dt class="col-7">Performance</dt><dd class="col-5">{{ risk.performance_class|default:"Unavailable" }}</dd>
       <dt class="col-7">Days overdue</dt><dd class="col-5">{{ risk.days_past_due|default_if_none:"Unavailable" }}</dd>
       <dt class="col-7">Days to maturity</dt><dd class="col-5">{{ risk.days_to_maturity|default_if_none:"Unavailable" }}</dd>
-      <dt class="col-7">Collateral value</dt><dd class="col-5">{{ risk.collateral_value|default_if_none:"Unavailable" }}</dd>
-      <dt class="col-7">Loan-to-value</dt><dd class="col-5">{% if risk.ltv_ratio != None %}{{ risk.ltv_ratio|ratio_percent:2 }}%{% else %}Unavailable{% endif %}</dd>
+      <dt class="col-7">Collateral value</dt><dd class="col-5">{% if risk_coverage_usable %}{{ risk.collateral_value }}{% else %}Unavailable{% endif %}</dd>
+      <dt class="col-7">Loan-to-value</dt><dd class="col-5">{% if risk_coverage_usable %}{{ risk.ltv_ratio|ratio_percent:2 }}%{% else %}Unavailable{% endif %}</dd>
     {% else %}
       <dt class="col-7">Current risk</dt><dd class="col-5">Unavailable</dd>
       <dt class="col-7">Days overdue</dt><dd class="col-5">Unavailable</dd>
@@ -193,8 +193,10 @@
     <p class="text-body-secondary">No current assessment. Refresh monitoring to apply the effective policy and latest inputs.</p>
     {% elif not risk_is_current %}
     <p class="text-body-secondary">Not yet assessed.</p>
+    {% elif not risk_financial_usable %}
+    <p class="text-body-secondary">The saved assessment lacks usable financial evidence. Refresh monitoring to check the current records.</p>
     {% endif %}
-    {% if risk_is_current %}{% for explanation in risk.explanations %}<p class="small mb-2">{{ explanation }}</p>{% endfor %}{% endif %}
+    {% if risk_financial_usable %}{% for explanation in risk.explanations %}<p class="small mb-2">{{ explanation }}</p>{% endfor %}{% endif %}
     {% if risk.assessed_at %}<p class="small text-body-secondary">Last assessed {{ risk.assessed_at|date:'d/m/Y H:i' }}</p>{% endif %}
     {% if can_view_loan_health %}
     <div class="d-flex flex-wrap align-items-center gap-3">

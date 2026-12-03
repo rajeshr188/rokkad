@@ -341,13 +341,15 @@ def pawn_loan_create(request):
             pass
         else:
             if series:
+                from apps.tenant_apps.loans.services.current_lending_settings import (
+                    resolve_entry_lending_terms,
+                )
                 from apps.tenant_apps.loans.services.economic_policies import (
                     PawnEconomicPolicyError,
-                    resolve_pawn_loan_economic_policy,
                 )
 
                 try:
-                    policy = resolve_pawn_loan_economic_policy(
+                    terms = resolve_entry_lending_terms(
                         workspace_id=request.loans_workspace.pk,
                         license_id=series.license_id,
                         series_id=series.pk,
@@ -357,9 +359,10 @@ def pawn_loan_create(request):
                 except PawnEconomicPolicyError:
                     pass
                 else:
-                    if policy.default_tenure_months:
+                    tenure = terms["default_tenure_months"]
+                    if tenure:
                         form.data = form.data.copy()
-                        form.data["tenure_months"] = str(policy.default_tenure_months)
+                        form.data["tenure_months"] = str(tenure)
     from .direct_entry_layout import direct_entry_layout_context
 
     layout_context = direct_entry_layout_context(request, form)
@@ -898,9 +901,7 @@ def pawn_collateral_photo_add(request, pk, item_pk):
             messages.success(request, f"Photograph appended to {item.description}.")
     else:
         messages.error(request, "Select a valid collateral photograph.")
-    if PawnLoanCurrentBalance.objects.filter(
-        loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
-    ).exists():
+    if PawnLoanCurrentBalance.accepted_for(loan) is not None:
         url = reverse(
             "workspace_loans:current_state_detail",
             args=[request.workspace.slug, loan.pk],
@@ -1032,15 +1033,8 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
     suggested_number = form.data.get("suggested_sequence_number", "")
     if current_state and "sequence_number" in form.fields:
         series = next((row for row in series_rows if str(row.pk) == selected), None)
-        sequence = (
-            next(
-                (row for row in series.number_sequences.all() if row.chronological),
-                None,
-            )
-            if series
-            else None
-        )
-        if sequence is not None:
+        sequence = series.pawn_ticket_sequence if series else None
+        if sequence is not None and sequence.chronological:
             from apps.tenant_apps.loans.services.chronological_issuance import (
                 chronological_ticket_proposal,
             )
@@ -1065,7 +1059,7 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
                     else form.fields["loan_date"].clean(form["loan_date"].value())
                 )
                 number, bounds = chronological_ticket_proposal(
-                    series, day=day, number=number
+                    series, day=day, number=number, sequence=sequence
                 )
             except (ValidationError, ValueError) as exc:
                 chronological_preview = {

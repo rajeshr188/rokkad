@@ -2,7 +2,6 @@
 
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
-from django.db.models import Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import LoanDocumentKind, ValuationMethod
@@ -10,30 +9,28 @@ from apps.tenant_apps.loans.services.number_allocation import EarlierTicketGapsO
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.services.product_catalog import (
     LoanProductCatalogError,
+    active_product_versions,
     current_state_product_version,
 )
 from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_loan_fee_policies,
 )
 from apps.tenant_apps.loans.services.current_lending_settings import (
-    POLICY_FIELDS,
     RATE_FIELDS,
     resolve_current_lending_defaults,
+    resolve_entry_lending_context,
 )
 from apps.tenant_apps.loans.services.origination_summary import policy_source
 from .rate_readiness import get_metal_rate_readiness
 from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_policy
 from apps.tenant_apps.loans.models import (
     LoanLicense,
-    LoanProductVersion,
     LoanSeries,
     current_tenant_workspace_id,
 )
 from apps.tenant_apps.loans.services import (
     NumberAllocationError,
     preview_number,
-    resolve_pawn_loan_economic_policy,
-    resolve_pawn_metal_interest_rate_policy,
 )
 
 
@@ -71,17 +68,7 @@ def _setup_requirement_steps(
                 "New Loan and Renewal select flexible partial payment automatically."
             )
     else:
-        product_ready = (
-            LoanProductVersion.objects.filter(
-                workspace=workspace,
-                product__workspace=workspace,
-                product__is_active=True,
-                status="ACTIVE",
-            )
-            .filter(Q(available_from__isnull=True) | Q(available_from__lte=today))
-            .filter(Q(available_until__isnull=True) | Q(available_until__gte=today))
-            .exists()
-        )
+        product_ready = active_product_versions(workspace.pk, on=today).exists()
         product_description = _(
             "Review and enable the flexible bullet repayment type. Principal part-payments are allowed before final closure. Existing other products remain available. Check the allowed tenure and availability dates."
         )
@@ -177,21 +164,14 @@ def get_pawn_setup_requirements(workspace):
             series_id=series.pk,
         )
         try:
-            defaults = resolve_current_lending_defaults(**scope) if current else None
-            if defaults is not None:
-                defaults.require_policy()
-            else:
-                resolve_pawn_loan_economic_policy(**scope, as_of_date=today)
+            _, monthly_rate = resolve_entry_lending_context(
+                **scope, as_of_date=today, current_settings=current
+            )
         except ValueError:
             continue
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
-                if defaults is not None:
-                    defaults.monthly_rate(metal)
-                else:
-                    resolve_pawn_metal_interest_rate_policy(
-                        **scope, metal=metal, as_of_date=today
-                    )
+                monthly_rate(metal)
             except ValueError:
                 continue
             economics_ready = True
@@ -224,6 +204,7 @@ def get_pawn_setup_checklist(workspace):
     valuation_ready = False
     series_rows = []
     monitoring_by_license = {}
+    fees_by_license = {}
     quote_rows = get_metal_rate_readiness(
         workspace=workspace, as_of_date=today, metals=("GOLD", "SILVER", "BRONZE")
     )
@@ -274,26 +255,19 @@ def get_pawn_setup_checklist(workspace):
             ).value
         except (NumberAllocationError, ValueError) as exc:
             row["release_error"] = str(exc)
+        scope = dict(
+            workspace_id=workspace.pk, license_id=series.license_id, series_id=series.pk
+        )
+        defaults = None
         try:
-            defaults = (
-                resolve_current_lending_defaults(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                )
-                if current
-                else None
-            )
-            if defaults:
+            if current:
+                defaults = resolve_current_lending_defaults(**scope)
                 terms = defaults.require_policy()
+                rate_for_metal = defaults.monthly_rate
             else:
-                policy = resolve_pawn_loan_economic_policy(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                    as_of_date=today,
+                terms, rate_for_metal = resolve_entry_lending_context(
+                    **scope, as_of_date=today, current_settings=False
                 )
-                terms = {name: getattr(policy, name) for name in POLICY_FIELDS}
         except ValueError as exc:
             row["error"] = str(exc)
             series_rows.append(row)
@@ -306,23 +280,16 @@ def get_pawn_setup_checklist(workspace):
                 if defaults.has_settings
                 else policy_source(defaults.legacy_policy)
             )
-            row["fees"] = resolve_pawn_loan_fee_policies(
-                workspace_id=workspace.pk,
-                license_id=series.license_id,
-                as_of_date=today,
-            )
+            if series.license_id not in fees_by_license:
+                fees_by_license[series.license_id] = resolve_pawn_loan_fee_policies(
+                    workspace_id=workspace.pk,
+                    license_id=series.license_id,
+                    as_of_date=today,
+                )
+            row["fees"] = fees_by_license[series.license_id]
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
-                if defaults:
-                    monthly_rate = defaults.monthly_rate(metal)
-                else:
-                    monthly_rate = resolve_pawn_metal_interest_rate_policy(
-                        workspace_id=workspace.pk,
-                        license_id=series.license_id,
-                        series_id=series.pk,
-                        metal=metal,
-                        as_of_date=today,
-                    ).monthly_interest_rate
+                monthly_rate = rate_for_metal(metal)
             except ValueError:
                 continue
             appraisal_only = (

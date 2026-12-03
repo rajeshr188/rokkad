@@ -414,6 +414,78 @@ class PaperClosureTests(ReleaseBatchTests):
         self.assertEqual(other.loan.state, "CLOSED")
         self.assertFalse(hasattr(other, "reversal"))
 
+    def test_mixed_daily_cash_keeps_actual_receipt_after_mistaken_closure(self):
+        from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
+        from apps.tenant_apps.loans.services.current_state_payments import (
+            record_current_state_payment,
+        )
+        from apps.tenant_apps.loans.services.mistaken_closures import (
+            preview_mistaken_closure,
+            correct_mistaken_closure,
+        )
+
+        _, release, loan, facts = self.mistaken_case()
+        _, token = preview_mistaken_closure(loan.pk, actor=self.owner, data=facts)
+        correction, _ = correct_mistaken_closure(
+            loan.pk, actor=self.owner, data=facts, review_token=token, confirmed=True
+        )
+        day = release.effective_date
+        current = PawnLoan.objects.create(
+            workspace=self.tenant,
+            borrower=loan.borrower,
+            license=loan.license,
+            series=loan.series,
+            product_version=loan.product_version,
+            loan_number="MIXED-001",
+            loan_date=day,
+            state="ACTIVE",
+            principal_amount=1000,
+            monthly_interest_rate=2,
+            tenure_months=6,
+        )
+        balance = PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=current,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            position_date=day,
+            principal_outstanding=1000,
+            interest_outstanding=0,
+            fees_outstanding=0,
+            source_fingerprint="mixed-daybook-fixture",
+        )
+        receipt = record_current_state_payment(
+            current.pk,
+            actor=self.owner,
+            payment_date=day,
+            principal_paid=125,
+            expected_revision=balance.revision,
+            recognize_interest=False,
+        )
+
+        url = reverse("workspace_loans:pawn_loan_reports", args=[self.tenant.slug])
+        for section in ("cash_daybook", "daily"):
+            with self.subTest(section=section):
+                response = self.client.get(
+                    url,
+                    dict(
+                        section=section,
+                        as_of=day.isoformat(),
+                        from_date=day.isoformat(),
+                        series=loan.series_id,
+                    ),
+                )
+                self.assertEqual(response.status_code, 200)
+                report = response.context["owner_report"]
+                columns = report["columns"]
+                cash_in = columns.index("Cash in (INR)")
+                source = columns.index("Source event")
+                rows = {row["cells"][source]: row["cells"] for row in report["rows"]}
+                for event in (release.loan_event, correction):
+                    row = rows[f"{event.get_event_kind_display()} #{event.pk}"]
+                    self.assertEqual((row[1], row[cash_in]), (day, 0))
+                self.assertEqual(rows[f"Payment receipt #{receipt.pk}"][cash_in], 125)
+                self.assertEqual(report["totals"][cash_in], 125)
+
     def test_mistaken_closure_refuses_actual_cash_unknown_custody_and_unchecked_items(
         self,
     ):

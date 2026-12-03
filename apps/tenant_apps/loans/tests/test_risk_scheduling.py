@@ -163,7 +163,7 @@ class RiskSchedulingTests(TransactionTestCase):
             )
         self.assertEqual(self.snapshot().failure_count, 0)
 
-    def test_late_error_cannot_delay_new_source_evidence(self):
+    def test_late_error_cannot_publish_or_delay_new_source_evidence(self):
         self.run_pass()
         with workspace_context(self.tenant.pk):
             self.restrict()
@@ -181,8 +181,17 @@ class RiskSchedulingTests(TransactionTestCase):
         with patch(INPUTS, side_effect=changed_then_failed):
             self.assertEqual(len(self.run_pass()["errors"]), 1)
         snapshot = self.snapshot()
+        self.assertEqual(snapshot.status, "STALE")
+        self.assertTrue(snapshot.assessment_fingerprint)
         self.assertEqual(snapshot.failure_count, 0)
         self.assertLessEqual(snapshot.refresh_due_at, timezone.now())
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            self.assertFalse(
+                LoanRiskAlert.objects.filter(
+                    loan=self.loan, alert_kind="ASSESSMENT_FAILURE"
+                ).exists()
+            )
         self.assertEqual(self.run_pass()["current"], 1)
 
     def test_reconciliation_repairs_missed_hint_and_preserves_error_backoff(self):

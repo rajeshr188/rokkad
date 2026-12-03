@@ -26,6 +26,7 @@ from apps.tenant_apps.loans.services.pawn_drafts import (
     update_pawn_draft,
 )
 from apps.tenant_apps.loans.services.pawn_economics import resolve_pawn_draft_economics
+from apps.tenant_apps.loans.services.product_catalog import active_product_versions
 
 
 class PawnDraftSplitError(ValueError):
@@ -107,11 +108,10 @@ def preview_pawn_draft_split(
             "Clear the LTV exception and resave within the normal limit before splitting. Each resulting loan needs its own review."
         )
     try:
-        product_version = LoanProductVersion.objects.select_related("product").get(
-            pk=product_version.pk,
-            product__workspace_id=workspace_id,
-            product__is_active=True,
-            status="ACTIVE",
+        product_version = (
+            active_product_versions(workspace_id)
+            .select_related("product")
+            .get(pk=product_version.pk)
         )
     except LoanProductVersion.DoesNotExist as exc:
         raise PawnDraftSplitError(

@@ -3,7 +3,7 @@
 from apps.tenant_apps.loans import models as loans
 from apps.tenant_apps.loans.services import business_setup_portability as setup
 from apps.tenant_apps.loans.services.entry_purpose import (
-    new_loan_entry_purpose as default_entry_purpose,
+    new_loan_entry_purpose,
 )
 from apps.tenant_apps.data_portability import business_package as package
 from . import test_business_package as package_fixtures
@@ -66,10 +66,7 @@ class EntryPreferencePackageTests(OpeningImportFixture):
             self.assertEqual(receipt.summary["profile"], package.ENTRY_PROFILE)
             self.assertEqual(loans.LoanEntryPreference.objects.count(), 2)
             restored = loans.LoanSeries.objects.get()
-            self.assertEqual(default_entry_purpose(workspace=self.b), "PAPER")
-            self.assertEqual(
-                default_entry_purpose(workspace=self.b, series_id=restored.pk), "PAPER"
-            )
+            self.assertEqual(new_loan_entry_purpose(workspace=self.b), "PAPER")
             scoped = loans.LoanEntryPreference.objects.get(
                 workspace=self.b, series=restored
             )

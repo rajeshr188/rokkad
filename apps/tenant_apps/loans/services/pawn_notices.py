@@ -37,8 +37,7 @@ class PawnLoanNoticeError(ValueError):
 
 def legacy_borrower_notice_retired(loan):
     return current_state_lending_enabled(loan.workspace) or (
-        getattr(getattr(loan, "current_balance", None), "source", None)
-        == PawnLoanCurrentBalance.Source.CURRENT_STATE
+        PawnLoanCurrentBalance.accepted_for(loan) is not None
     )
 
 

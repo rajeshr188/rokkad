@@ -29,8 +29,10 @@ at three. A successful UNKNOWN coverage result is not a failed calculation.
 Every supported source invalidation atomically makes affected snapshots due now
 and resets failures, including ERROR rows, while retaining their diagnostic and
 ERROR status. No CURRENT-only invalidation shortcut is permitted. A late failed
-calculation compares source fingerprints under the existing loan/snapshot locks;
-if inputs changed, it must not impose a new delay on the replacement evidence.
+calculation compares source fingerprints under the existing loan/snapshot locks.
+If the inputs changed, discard the failed result before replacing the saved
+assessment, creating an alert or scheduling a retry. The source change makes
+the loan due, and a newer successful assessment can already have caught up.
 Repeated invalidation still updates/locks every affected row but preserves an
 already-past due time, so source bursts cannot continuously push queued work back.
 

@@ -84,16 +84,76 @@ schema retirement. Retiring legacy tables, indexes or fields still requires a
 production-shaped dependency review and verified database and private-media
 recovery evidence.
 
+### Follow-up source footprint
+
+These counts use committed Git trees and the same paths at every revision.
+Loans runtime Python excludes `tests/` and `migrations/`. The rollout count
+is the number of runtime Python files containing `current_state_lending_enabled`.
+
+| Measure | Starting GitHub base `8ed35099` | Follow-up base `cddee020` | Draft candidate `e1011e11` |
+| --- | ---: | ---: | ---: |
+| Tracked files under `docs/` | 1,366 | 1,367 | 1,367 |
+| Tracked files under `apps/tenant_apps/loans/` | 881 | 883 | 885 |
+| Loans runtime Python files | 483 | 483 | 485 |
+| Loans templates | 236 | 236 | 237 |
+| Loans migration Python files | 137 | 138 | 138 |
+| Loans runtime files referencing the rollout switch | 25 | 22 | 19 |
+| Agent memory lines | 316 | 324 | 110 |
+
+Against `cddee020`, `e1011e11` adds 1,860 and removes 1,523 Loans runtime
+lines, for a net increase of 337. The earlier net counts were 352 at
+`925da00b` and 250 at `e3e8e84d`.
+The follow-up added shared money parsing, lending rule fields, a
+current-defaults comparison command and a Workspace-wide pledge-book snapshot
+service. It removed the Loans views and borrower-correction re-export modules.
+The portfolio and risk-alert notice routes and Loan Health use the shared
+loan-level rule in place of their direct rollout checks. Python dependency
+manifests and locks match both baselines. No follow-up migration files changed.
+The `e1011e11` local PostgreSQL fixture had no pending migrations or model
+changes. The remaining ordinary compatibility paths leave both
+assessment scores at 5/10.
+
 ### Candidate acceptance gaps
 
-| Requirement | Local evidence | Remaining acceptance |
+| Requirement | Verified evidence | Remaining acceptance |
 | --- | --- | --- |
 | Ordinary lending, servicing and corrections | Current-state HTTP regressions cover issuance, payment, bulk closing, renewal, cancellation and reversals. The switch-disabled tests verify record-selected servicing. | Review remaining legacy writers and establish which Workspace defaults can enter current setup without a rollout switch. |
-| Numbers, settings and financial terms | Chronology tests cover issue, earlier date correction and renewal. Converted scopes resolve current settings without dated-policy queries, and prior agreements retain their terms. | Reconcile the seven flagged paper registers and verify effective settings across real unconverted scopes. |
-| Reports, monitoring and documents | Current balances feed borrower statements. Daily activity, cash reports, saved risk and live rate impact have local regressions. Desktop and mobile Chromium counter journeys and synthetic monthly report measurements passed on the candidate. | Complete owner print and qualified statutory review, and verify performance with representative operating workloads. |
-| Data exchange and recovery | Workbook tests cover import, export and occupied-Workspace refusal. The JCL pilot verified 13,083 restored private-media files against a matched production database checkpoint. | Retain the protected checkpoint receipt for review. |
+| Numbers, settings and financial terms | Chronology tests cover issue, earlier date correction and renewal. Converted scopes resolve current settings without dated-policy queries, and prior agreements retain their terms. The 3 December read-only preview found JCL LINODE-11 eligible at that checkpoint. | Refresh the pilot preview, compare the latest paper ticket and reserved numbers, and review the exact digest before any separately authorized activation. Record the source findings for the seven flagged registers and verify effective settings across real unconverted scopes. |
+| Reports, monitoring and documents | Current balances feed borrower statements. Daily activity, cash reports, saved risk and live rate impact have local regressions. Desktop and mobile Chromium counter journeys and synthetic monthly report measurements passed on the candidate. The owner confirmed satisfactory paper-book, physical print, statutory, counter and calculation checks on 2 December. | Retain the underlying per-register findings, print settings, qualified review record and walkthrough measurements where required. Verify performance with representative operating workloads. |
+| Data exchange and recovery | Workbook tests cover import, export and occupied-Workspace refusal. The matched production JCL pilot verified 13,083 restored private-media files and 987 saved document hashes. A read-only Nanode audit confirmed encrypted R2 completion at `20261203T053020Z` and `20261203T080005Z`. Both operational checkpoint prefixes lacked a separate private-media archive. | Locate and verify a matching private-media archive and receipt held elsewhere, or capture a new coordinated pair. Independently restore the database and private media for the intended recovery scope and verify the protected receipt. |
 | Repository and migration footprint | The tracked inventory compares equivalent paths. Ruff, Black, documentation and migration checks have passed on local candidate revisions. | Finish dependency-led legacy retirement and consolidate the active documentation after the supported compatibility paths are settled. |
 | Integration | Focused and combined PostgreSQL runs passed on identified local revisions. | Review the candidate diff, then verify the selected hosted jobs on the exact revision before integration. |
+
+### Draft review assessment
+
+The [canonical operation map](#canonical-operation-map) and
+[Monitoring sources](#monitoring-read-and-refresh-responsibilities) identify
+the owning calculation, servicing, reporting and worker paths. The
+[retirement inventory](#dependency-led-implementation-inventory) records
+completed removals, while the [rollout inventory](#rollout-switch-dependencies)
+and [numbering dependencies](#numbering-dependencies-to-retire-after-register-conversion)
+state where earlier agreements, records or unconverted registers still need
+compatibility. The footprint above provides the comparative source and
+dependency counts and retains both assessment scores at 5/10.
+
+The [accepted financial read contract](../domain/pawn-loan-financial-read-models.md)
+and [current defaults decision](../adr/2026-11-27-current-pawn-lending-defaults.md)
+explain the shared financial, correction and setup paths. The
+[production recovery evidence](#migration-and-paired-recovery),
+[owner review](#review-record) and [commercial review](#commercial-readiness-assessment)
+record data preservation and the remaining operational acceptance.
+The pinned 3,376-test Loans run on `2bb347d8` ended without a final result.
+The repeat against `eb4df561` passed all 334 changed-module and adjacent
+checks across three isolated PostgreSQL batches. Its application source
+matches `e1011e11`. All 76 JavaScript and 33 CI workflow checks also passed.
+Hosted verification for the exact integration revision is pending. The
+separately authorized numbering and production recovery exercises remain
+open after those application checks.
+The dated readers were compared on the same restored fictional register.
+Lending terms and its metal rate selected the same saved rows at both
+revisions. Total SQL statements for the pair fell from eight at `683eb630`
+to six at `e1011e11` across ten runs per revision. This measures the query
+cost of the policy read; sustained workloads remain a separate check.
 
 ### Dependency-led implementation inventory
 
@@ -151,6 +211,95 @@ evidence still needed for retirement.
 
 ### Canonical operation map
 
+A fresh read-only Nanode inventory found nine active loan registers and
+zero chronological or forward-only activations. The original seven flagged
+registers still show date-order or format exceptions. JCL LINODE-11 had no
+exceptions across 885 numbered loans. JSK2 adds a distinct import cohort:
+1,470 of 1,471 retained references do not match its present numbering format.
+The chronological audit cannot establish date-order parity for references it
+could not parse. JSK2 remains outside the pilot while its occupied paper
+slots are unresolved. Any future review must preserve the existing register
+and printed ticket identities.
+
+The 3 December read-only preview accepted a proposed 4 December cutoff
+for JCL LINODE-11 at number 887. The highest reserved slot was 886 and
+there were no unresolved references. Refresh the preview, compare the latest
+issued ticket and reservations against the paper book, and record approval of
+the exact digest before activating the pilot.
+JSK2 remained blocked at A53387. A narrow format probe matched 1,470
+references to an A-prefixed numeric candidate, including the one canonical
+reference, but found one collision and one unmatched reference. Formatting
+alone therefore cannot establish unique occupied paper slots.
+
+The follow-up review at `71cd4f37` is based on `main` at `cddee020`.
+It removes 55 net lines across 19 non-test Loans files. Accepted-balance
+selection is shared across servicing and counter routes, and entry
+guidance and readiness share policy and rate selection with setup.
+The review adds regression evidence and changes no schema or dependency
+files. Older payoff and dated policy readers remain where the operation
+map identifies an outstanding dependency.
+
+On the same application revision, 15 targeted PostgreSQL performance
+regressions passed. They check dashboard batch query limits, dated
+calculation parity, restricted Workspace reads, and paginated Khata
+reads. They measure query behavior on fixtures. Production response
+times require a separate measurement.
+
+The later Workspace-wide pledge-book download change at `f94dd3a4`
+passed 60 focused PostgreSQL tests for pledge books, compact PDFs and
+report jobs. A separate local renderer check produced a 358-page PDF
+in 2.16 seconds and a 10,000-row Excel file in 1.56 seconds from
+10,000 fictional rows. The check verified the last PDF ticket and
+the Excel row count. It excludes query time, HTTP and Nanode load.
+
+The later combined local run at `8195d0e5` passed 222 PostgreSQL tests in
+487 seconds. It covered current origination and positions, opening renewals,
+lending setup concurrency, notices, collateral corrections, pledge-book
+reports and downloads, and borrower statements and exports. The format-only
+commit `207b8d0c` preserved all five affected Python syntax trees. The full
+Loans suite on `363fb06c` separately passed all 3,363 PostgreSQL tests.
+That result applies to the earlier application revision.
+
+At `38e8c535`, the follow-up combined run passed all 206 tests in 558 seconds.
+It covered the tenancy registry, control-plane contracts, current
+origination and balances, numbering concurrency, lending setup, closing,
+notices, risk communication readiness, and reports and exports.
+
+The dedicated portability run passed 81 tests on the same application
+revision. It covered simple business workbooks, setup compatibility,
+source evidence, version-four loan history and guided opening imports.
+This verifies exchange and import behavior on fixtures. It does not
+replace the paired production database and private-media restore.
+
+The five POSIX backup-pipeline tests also passed locally in a cached
+Linux container with networking disabled. The tests cover lock
+inheritance, concurrent admission, stage order and preventing publication
+or expiry after snapshot failure. The container read the reviewed
+checkout's scripts and used temporary test files.
+
+The current recovery verifier also rechecked the retained fictional
+Phase 10b database, media archive and cold-restored media tree. The
+database references matched all seven archived objects, and all six saved
+evidence hashes matched the restored bytes. Four verifier tests passed.
+This reuses the isolated fictional restore and does not refresh the
+production recovery checkpoint.
+
+The integrated PostgreSQL suite passed 129 tests on this revision in a
+dedicated local database, including entry guidance, settings conversion,
+opening import, position, release batches, auctions, counter work and
+notices. This is separate from browser, recovery and production acceptance.
+
+Chromium on `363fb06c` passed the desktop and mobile current-state counter
+journeys through payment and release. The first-loan desktop and mobile
+journeys and the earlier-loan mobile journey stopped at the same three
+navigation actions on both `363fb06c` and baseline `cddee020`: Add borrower,
+Existing loan monitoring and Quick actions. These baseline failures leave
+the three end-to-end journeys unverified in that run. A mobile capture
+showed the result of losing Bootstrap during setup. Reusing the existing
+pinned Bootstrap fixtures for the first-loan and historical-entry tests
+resolved the failure. All five journeys then passed on the same
+consolidation application code, including both counter reruns.
+
 The 2 December production checkpoint comparison covered all eight active
 registers for JCL, JSK and Lakshmi under a restricted read-only login. The
 merged current resolver returned the same effective terms and configured
@@ -164,6 +313,19 @@ Rolled-back saves then exercised all 15 Workspace, licence and register
 scopes across the eight active registers. They preserved the effective terms,
 including explicit unset tenures and the absence of a bronze rate. Lakshmi's
 rehearsal used an isolated replay of the approved access extension.
+
+The expanded 3 December read-only production comparison included JSK2.
+All four lending Workspaces still had zero current settings rows. The
+original eight registers matched the dated reader for policy and metal
+rates. JSK2 has neither policy nor rates in either reader. Its current
+terms need owner input before lending or migration parity can be tested.
+
+A PostgreSQL regression copies dated local values through the existing
+current-defaults writer at Workspace, licence and register scope. Each
+save preserves effective values and inheritance sources. After the last
+save, current resolution makes no dated policy or metal-rate queries,
+preserves an explicitly unset tenure and leaves the unconfigured bronze
+rate absent.
 
 The dated policy readers also serve direct callers beyond the unconverted
 scope fallback. Historical origination and paper entry need terms effective
@@ -187,7 +349,35 @@ these callers until their record cohorts and entry routes are verified.
 | Reports and documents | Canonical loan, balance, payment, custody, auction and issued-document readers | Exact old reprints and statutory/historical source disclosures remain immutable compatibility. |
 | Business data | Simple XLSX business exchange plus matching-schema backup/private-media recovery | Narrow historical converters remain for actual unsupported source cohorts. |
 
+On 3 December an isolated replay of the preserved JSK-KNB archive
+reconciled 1,952 loans and 1,992 collateral items, with 53,680,480 principal
+and 8,899,146 interest at import. All 1,952 passed the transition review
+and the rollback-only checks for principal, interest, fees and custody.
+The test body verified rollback. PostgreSQL ran out of disk space during
+test-role teardown, so the command exited with an error. A separate local
+regression passed for a representative imported opening in a series
+closed to new lending. The current release writer collected the same
+1,010 as legacy servicing, assigned the existing series' release number,
+returned the collateral and left source import retries idempotent. The
+production-shaped release check still needs a fresh checkpoint. A 3 December
+read-only production census found 1,952 active loans and 1,952 opening
+events, with zero other loan events, accepted balances, current payments or
+releases. This confirms that no new lending or recorded settlement had
+changed the cohort at the census time. It does not compare every stored
+field. A follow-up regression quotes payoff one month after activation,
+checks the suggestion against the historical collection total, records
+confirmation and releases at that total. The first payoff suggestion can
+still consult historical servicing when an item-level interest position is
+unavailable, so that reader remains a dependency.
+
 ### Monitoring read and refresh responsibilities
+
+Monitoring inputs and live rate impact now use the same accepted balance
+check as servicing. The selectors preserve the saved agreement's
+valuation method where it applies. Live rate impact still uses its
+prefetched batch and the existing valuation functions.
+The follow-up passed 31 local tests covering monitoring inputs, valuation
+basis, query efficiency and live rate impact.
 
 The [Monitoring architecture](../architecture/post-origination-loan-monitoring.md#pipeline-and-source-map)
 defines the live comparison, portfolio reads, saved assessments and worker
@@ -198,10 +388,11 @@ responsibilities. Candidate timing and acceptance evidence stays on this roadmap
 | Path | What the switch controls | Evidence needed for removal |
 | --- | --- | --- |
 | Current origination and chronological issue | Entry availability and the write gate for a new loan | Verify Workspace readiness and register numbering before replacing the switch with setup and register checks. |
+| Renewal | The accepted current balance selects the renewal workflow. The switch still gates the issue of a new successor ticket. | The switch-off regression refused both the current form and a paper-mode submission against the accepted loan without creating a renewal or successor. Keep the issuance gate until a shared readiness check can replace it. |
 | Existing current loan detail, payment and corrections | The scoped accepted balance selects the detail and servicing handler. With issuance disabled, the old detail URL redirects to current detail, payment succeeds, and the retired notice action stays hidden and returns 404 directly. | The historical detail still uses the switch for legacy notice presentation. |
-| Combined closing | Default purpose for an empty selection and simplified handover review. Selecting only accepted current loans opens current review with the switch off. | The switch-disabled rehearsal verified explicit purpose for a mixed selection, per-loan handover confirmation and retry without duplicate releases. The empty-selection default and simplified handover review still depend on rollout. |
+| Combined closing | The switch still controls the initial purpose when no loans have been selected. An all-current selection uses the same release review and explicit combined handover confirmation under either setting. | Mixed or retained-only selections with no explicit purpose show the chooser. Earlier review forms can still confirm handover per loan. |
 | Daily reporting | The cash daybook serves enabled Workspaces and Workspaces with accepted current balances. Other Workspaces use the event activity view. | Preserve earlier event evidence, including corrections and non-cash activity, when converging on one ordinary cash view. |
-| Borrower notices | Suppresses the legacy workflow across enabled Workspaces. The accepted balance independently retires it for individual current loans in direct notices, scheduled dispatch, Monitoring and auction preparation. | Verify how remaining Workspace-level notice screens and historical intents should behave independently of rollout. |
+| Borrower notices | Suppresses the legacy workflow across enabled Workspaces. The accepted balance independently retires it for individual current loans in direct notices, the notice register's Retry action, scheduled dispatch, Monitoring and auction preparation. | Verify remaining Workspace-level notice screens and historical intents. The local notice register regression preserves failed delivery evidence after conversion and verifies that the unavailable retry action stays hidden while its endpoint returns 404. |
 | Business Data and historical import | The workbook flag and the shared current-lending check control the exchange, queue admission and legacy import routes. Accepted current loans preserve that access and keep legacy mutations blocked with issuance off. | Empty prepared Workspaces still use the issuance setting. Verify full recovery and retained evidence access before retiring historical tools. |
 
 Record-specific servicing can already work independently from the setting.
@@ -210,6 +401,27 @@ need separate verification because the switch controls different behaviors.
 At `8c8b52a9`, 22 non-test, non-migration Loans files still reference the
 switch. Compared with `b87787e2`, the direct notice view and auction service
 and view now depend on the shared notice rule.
+
+The 3 December live Nanode census used a read-only transaction and counted
+accepted balances by `source=CURRENT_STATE`. The rollout switch evaluated
+true in all four lending Workspaces. The status counts distinguish open
+servicing from retained history.
+
+| Workspace | Loans | Accepted current balances | Active loans | Active with accepted balance |
+| --- | ---: | ---: | ---: | ---: |
+| JCL | 30,091 | 2,484 | 2,433 | 2,433 |
+| JSK | 5,970 | 1,531 | 1,492 | 1,492 |
+| JSK-KNB | 1,952 | 0 | 1,952 | 0 |
+| Lakshmi | 12,126 | 2,436 | 2,352 | 2,352 |
+
+JSK-KNB's opening records require the historical servicing boundary today,
+even though the Workspace can issue new loans. The loan detail and
+collateral-photo routes select current servicing from the accepted row,
+and the current action endpoint explicitly requires that row. Removing
+historical servicing based on the Workspace switch would strand the imported
+active loans. The existing Workspace transition command is the candidate
+conversion path. Rehearse it on an isolated restore and reconcile balances,
+custody and release behavior before considering a production conversion.
 
 ### Implementation sequence
 
@@ -243,7 +455,82 @@ readiness and surplus recording already exist. Confirm exact coverage
 against the [workflow map](../domain/pawn-mvp-workflows.md) and
 [statutory traceability](../domain/pawn-mvp-statutory-traceability.md).
 
+### Lending defaults conversion check
+
+Run `python manage.py check_pawn_lending_defaults --workspace-id <id>` on
+an isolated PostgreSQL restore before and after using the existing Lending
+rules editor to copy dated defaults. The command uses a read-only snapshot
+and reports the Workspace, active licences and their active registers.
+Compare `local_values`, `effective_values` and `sources` for every scope on
+the same local date. A copied scope should gain `has_current_record` while
+the three comparison fields stay equal. Before copying a scope, review its
+`scheduled_dated_changes` for future policy starts and active policy expiry
+dates that the copy could bypass. Fees, product bindings and historical
+agreements require their own checks.
+
+The 3 December rehearsal on the freshly restored fictional candidate copied
+six licence and register scopes across three Workspaces using the existing
+reviewed settings writer. All effective values, inheritance sources and ten
+existing agreements matched. The Workspace-level records were absent, and
+each register lookup still queried dated calculation and rate policies for
+that ancestor. A Workspace owner must review complete Workspace defaults
+before its remaining fallback can retire. All rehearsal writes rolled back.
+
+The follow-up rehearsal at `0dc338eb` explicitly selected each fictional
+licence's complete terms as its Workspace defaults, then copied all nine
+scopes. Licence and register values and inheritance sources matched their
+pre-conversion state. New Loan quotes matched and made no dated calculation
+or metal-rate queries. Each Workspace issued one trial loan. Ten prior
+agreements were preserved, and all writes rolled back. Real Workspace
+defaults and the remaining fee and product dependencies still require review.
+
+### Numbering dependencies to retire after register conversion
+
+The local restored-copy rehearsal exercised three fictional registers on the
+current application code. Each rejected an unmatched review digest, applied
+the reviewed cutoff on its existing sequence, rejected the numbers just
+below and above its next ticket, and issued one new loan at the reviewed
+number. It preserved ten prior tickets, including their dates and assigned
+identities, nine document hashes, and all release sequence settings.
+All writes rolled back. The local run establishes application behavior.
+The production paper-book mappings and activation reviews remain required.
+The same three registers passed again with duplicate-slot rejection enabled
+in `30237fb3`.
+
+| Caller | Dependency and retirement condition |
+| --- | --- |
+| Current-state New Loan | The chronological path assigns the ticket under a register lock and checks retained references. A register still on a counter allocates the next unused pawn reference. Remove that fallback after every issuing register has a verified chronological path. Existing paper tickets use chronological historical entry where eligible or the supported historical admission workflow. |
+| Historical draft approval | `approve_pawn_loan` still allocates a pawn reference when an existing draft has none. Before retiring this writer, prove that every such draft can be resolved through the supported issuance or disposition workflow. |
+| Register reservation and licence continuation | Both call `reserve_sequence_through`. Reconcile their pawn-ticket dependencies before removing pawn reservations. Keep coverage for the document kinds these operations still support. |
+| Release documents | Current-state closure and historical release both allocate a release document number. Regression checks must verify that pawn-ticket conversion preserves release numbering. |
+
 ## Milestones and acceptance
+
+### Architectural consolidation progress estimate
+
+As of 3 December 2026, the ten milestones in the architectural consolidation
+brief average approximately **65%** complete. Each milestone carries equal
+weight in this tracking estimate. Partial credit reflects implementation and
+verified evidence, and each remaining gate is tracked separately.
+
+| Milestone | Estimate | Remaining gate |
+| --- | ---: | --- |
+| 1. Canonical pawn lending | 80% | Verify the remaining admitted record cohorts and retire superseded ordinary writers. |
+| 2. Chronological numbering | 45% | Reconcile paper slots, convert eligible registers in place, and retire pawn-counter dependencies. |
+| 3. Lending settings and policy | 60% | Compare and convert active scopes and isolate the remaining fee and product dependencies. |
+| 4. Economics, servicing and corrections | 80% | Finish historical parity and retirement review across the remaining corrections. |
+| 5. Monitoring | 75% | Verify representative sustained load and retire any redundant calculation or refresh paths supported by the results. |
+| 6. Reports, documents and data portability | 75% | Verify the post-cutover production recovery pair and remaining representative workloads. |
+| 7. Repository architecture | 70% | Complete the responsibility map after retiring the remaining ordinary compatibility paths. |
+| 8. Legacy and repository cleanup | 40% | Finish dependency-led source and schema retirement and verify upgrade and recovery. |
+| 9. Documentation and agent context | 80% | Update the canonical guides and inventories once the final dependencies settle. |
+| 10. Integrated verification and acceptance | 45% | Finish full regression, check the final candidate and record the release and acceptance evidence. |
+
+The agent memory now links to the canonical contracts and keeps durable
+operating rules together. Historical approvals, old host and pilot details,
+and superseded implementation notes remain in their source records or Git
+history. The [documentation index](../README.md) routes developers to the
+existing architecture, pawn lending, statutory, exchange and operations guides.
 
 The starting ratings are the owner's qualitative audit. Repeat the same
 assessment in H using comparison evidence from these milestones.
@@ -302,6 +589,11 @@ the receipt keeps its reference in the register and leaves the affected
 cash totals unavailable. The renewal case separates ₹490 carried principal
 from ₹75 net cash. The tests include the working report, generated PDF,
 saved reprint hash and physical page mapping.
+
+For each report batch, Form E shares one collateral prefetch between current
+entries and historical transcription corrections. The accepted-balance rule
+selects current entries, and a reviewed correction still projects the amended
+particulars with its audit warning while retaining the original evidence.
 
 The loan cash daybook now shows **Period reconciliation** for the selected
 licence and date range. It reuses the source rows and carries confirmed
@@ -988,6 +1280,27 @@ attachments. Auction sale, dated remittance, custody and evidence rows
 matched too. The runner and logs are in the same ignored integration
 evidence folder as the Chromium run.
 
+The 3 December local candidate `207b8d0c` repeated the fictional paired
+recovery through Loans `0134`. The dump and private-media archive were
+restored into a fresh database and media directory. The restricted login
+matched fingerprints for twelve loans, two cancellations and three release
+reversals. Authenticated bytes matched for nine issued PDFs, the auction
+catalogue and its three attachments. The ignored evidence directory
+`.tmp/pawn-product-simplification-20261129/integrated-207b8d0c/` holds the
+runner, log and artifact digests. The production cutover checkpoint requires
+its own paired rehearsal.
+
+The local candidate `248b3730` repeated paired recovery from that fictional
+checkpoint with a reviewed forward-only register added. A fresh PostgreSQL
+dump and matching private-media archive restored into an empty database and
+media directory. A restricted runtime login matched all 14 loans, the
+register settings, issued ticket identities, the cutoff audit, nine issued
+PDFs, the auction catalogue and its three attachments. After restore, both
+workbook preview and apply rejected a second reference for the reserved paper
+number, and preview accepted an unused historical slot. The runner, log and
+receipt are under the ignored local evidence directory
+`.tmp/pawn-product-simplification-20261129/integrated-207b8d0c/`.
+
 The JCL pilot completed a matched production database and private-media
 rehearsal at checkpoint `20261202T024501Z`. A restricted reader verified
 13,083 restored media references. Every cold-restored file matched the
@@ -1027,20 +1340,42 @@ established, use a new coordinated checkpoint. Keep the dump and media
 isolated throughout restore and release only aggregate results from the
 protected location. The JCL drill covers the selected pilot scope.
 
+The 3 December read-only Nanode check sized the full recovery scope at
+32,094 referenced objects and 1.16 GiB of media across eight Workspaces.
+All references resolved. Capture the dump from the same exported transaction
+snapshot used for the reference inventory. During a scheduled write pause,
+record the R2 identities and keep the exporting transaction open until
+`pg_dump --snapshot` exits. Reopen writes after the snapshot is exported and
+the identity manifest is stored securely. A fictional PostgreSQL check reopened
+writes before the dump imported the snapshot and verified that the dump
+contained only the earlier row. Copy media after reopening using conditional
+reads against the captured identities. If an identity changes or a required
+object is missing, stop and recapture. Independently restore and verify the
+matched pair before accepting it.
+The fenced former host had 7.67 GiB free before restore staging. Use a
+protected restore target with capacity for the compressed dump, archive,
+extracted bytes, restored database and temporary files.
+
 Use the [local pair verifier](../../scripts/verify_pawn_recovery_pair.py)
 after restoring a checkpoint. Supply the original database dump and media
 ZIP, the cold-restored media directory, the restored database's object-key
 inventory with known SHA-256 values, and the protected checkpoint receipt.
+Generate the inventory with `collect_reference_hashes(workspace_ids)` from
+the [media reference registry](../../apps/orgs/services/storage_references.py)
+inside a restricted read-only session on the restored database. Save the
+JSON mapping in the protected location. The registry uses saved checksums of
+the stored bytes, including eligible ticket snapshots and exact legacy media
+receipts. Objects without a saved digest still appear in the inventory.
+Conflicting saved checksums for one key stop the check.
 The verifier matches all database references, archive entries and restored
 files. An extra file in the restore directory fails verification. It checks
 each file against the archive member and reports aggregate counts and digests.
 Keep the reference inventory and restore material in the protected location.
 
-The verifier passed against the retained fictional pair. The restricted,
-read-only inventory covered all 19 installed media fields and seven
-referenced objects. Six objects also matched hashes stored in the database.
-The independent inventory from the fixture's original media matched the
-cold restore. Focused checks rejected a different database dump, missing
+The verifier passed against the retained fictional pair. The read-only
+inventory covered all 19 installed media fields and seven referenced objects.
+The shared checksum inventory matched the saved digest for each of the seven
+restored objects. Focused checks rejected a different database dump, missing
 references, changed bytes and an unsafe archive path.
 
 ### Pre-reopen rollback rehearsal
@@ -1252,6 +1587,56 @@ These are isolated service timings on the mixed legacy contract fixture.
 Browser rendering, current-state-only portfolio throughput and launch-scale
 capacity remain outside this measurement. Raw output is under
 `.tmp/pawn-product-simplification-20261129/monitoring-52f63451/`.
+
+At `3029e771`, the local PostgreSQL current-state workload issued 100 loans
+through the current origination service across two fictional Workspaces.
+Two restricted-role workers ran alongside 51 pairs of portfolio reads and
+payment-and-void operations. The first worker passes took 8.22 seconds
+including the foreground activity and assessed 99 loans. A second pass
+completed the remaining assessment. All 100 final exposures matched the
+canonical current positions, all collateral values matched the seeded
+quote, and both Workspaces stayed isolated.
+
+| Foreground operation | Samples | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Monitoring list and summary | 51 | 0.088 s | 0.125 s |
+| Current payment and void | 51 | 0.070 s | 0.118 s |
+
+This run measured first assessment and concurrent service calls on the
+local host. The local driver and output are
+`.tmp/current_monitoring_benchmark.py` and
+`.tmp/current-monitoring-3029e771.log`.
+
+A follow-up at `aa177e58` ran four consecutive quote waves against the same
+100-loan workload. Before each refresh, publishing the new quote cleared the
+current assessment count in each Workspace. After each refresh, all 100
+assessments referenced their own Workspace's new quote and matched both the
+updated collateral value and the canonical balance. The two workers recorded
+no errors across 400 verified assessments and 168 foreground operation pairs.
+
+| Quote | Worker time through catch-up | Portfolio median | Payment and void median |
+| --- | ---: | ---: | ---: |
+| ₹3,000 | 7.95 s | 0.096 s | 0.070 s |
+| ₹3,200 | 7.31 s | 0.137 s | 0.073 s |
+| ₹2,800 | 7.77 s | 0.130 s | 0.073 s |
+| ₹3,300 | 8.68 s | 0.089 s | 0.071 s |
+
+Each wave finished before the next quote was published. Overlapping quote
+waves, sustained production-scale activity, and HTTP rendering remain outside
+this local service measurement. The local driver and output are
+`.tmp/current_monitoring_quote_waves.py` and
+`.tmp/current-monitoring-quote-waves-aa177e58.log`.
+
+At `085e25ba`, the local HTTP variant substituted authenticated Loan Health
+requests through Django middleware and template rendering for the selector
+calls. Each of the 79 timed requests returned HTTP 200 and a 50-loan page
+scoped to the expected Workspace. Across three quote waves, the per-wave
+median request time ranged from 0.250 to 0.264 seconds, with a maximum of
+0.346 seconds. The workers caught up in 8.70 to 9.49 seconds per wave.
+All 300 results matched the active quote and canonical position. This run
+used Django's in-process client and excludes network, browser and Nanode
+capacity measurements. The local driver and output are
+`.tmp/current_monitoring_http.py` and `.tmp/current-monitoring-http-085e25ba.log`.
 
 The authenticated loan directory was also measured on the retained
 read-only JCL, JSK and Lakshmi copy at published draft `0553bba0`. Three

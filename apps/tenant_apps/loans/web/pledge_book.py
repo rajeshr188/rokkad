@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from apps.tenant_apps.loans.access import loans_workspace_required
 from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, PledgeBookReportJob
+from apps.tenant_apps.loans.services.pledge_book_snapshot import snapshot_export
 from apps.tenant_apps.loans.services.pledge_book_reports import (
     IMMEDIATE_REPORT_LIMIT,
     request_report,
@@ -121,8 +122,9 @@ def _preview(request):
         if request.loans_workspace_access.can("data.export")
         else ()
     )
+    filters = request.POST if request.method == "POST" else request.GET
     form = PledgeBookFilter(
-        (request.POST if request.method == "POST" else request.GET) or None,
+        (None if set(filters) == {"form_e"} else filters) or None,
         workspace=request.loans_workspace,
         initial={
             "start": today.replace(day=1),
@@ -216,7 +218,7 @@ def _preview(request):
                 response = FileResponse(
                     document,
                     as_attachment=True,
-                    filename=f'form-e-{values["layout"]}-{today}.pdf',
+                    filename=f"form-e-{values['layout']}-{today}.pdf",
                     content_type="application/pdf",
                 )
                 response["X-Content-Type-Options"] = "nosniff"
@@ -258,7 +260,35 @@ def _preview(request):
 @loans_workspace_required
 @require_GET
 def preview(request):
+    if not request.GET:
+        return _private(
+            render(
+                request,
+                "loans/statutory/pledge_book_snapshot.html",
+                {
+                    "can_export": request.loans_workspace_access.can("data.export"),
+                },
+            )
+        )
     return _preview(request)
+
+
+@loans_workspace_required
+@require_GET
+def snapshot_download(request):
+    request.loans_workspace_access.require("data.export")
+    export_format = request.GET.get("format", "pdf")
+    if export_format not in {"pdf", "xlsx"}:
+        return _private(HttpResponse("Choose PDF or Excel.", status=400))
+    generated_at = timezone.localtime()
+    content, content_type = snapshot_export(
+        request.loans_workspace, generated_at, export_format
+    )
+    response = HttpResponse(content, content_type=content_type)
+    response["Content-Disposition"] = (
+        f'attachment; filename="pledge-book-{generated_at.date()}.{export_format}"'
+    )
+    return _private(response)
 
 
 @loans_workspace_required

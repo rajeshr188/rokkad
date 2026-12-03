@@ -13,7 +13,6 @@ from apps.orgs.models import Company
 from .action_access import require_loan_action, require_workspace_action
 from apps.tenant_apps.loans.domain import (
     CollateralMetal,
-    LoanProductVersionStatus,
     LoanRepaymentStructure,
     PawnLoanEventKind,
     PawnLoanState,
@@ -646,12 +645,13 @@ def _setup_for_workspace(*, workspace_id, license_id, series_id):
 def _active_product_version(
     workspace_id, product_version_id, loan_date, tenure_months, *, recorded_terms=False
 ):
+    from .product_catalog import active_product_versions
+
     try:
-        version = LoanProductVersion.objects.select_related("product").get(
-            pk=product_version_id,
-            product__workspace_id=workspace_id,
-            product__is_active=True,
-            status=LoanProductVersionStatus.ACTIVE.value,
+        version = (
+            active_product_versions(workspace_id)
+            .select_related("product")
+            .get(pk=product_version_id)
         )
     except LoanProductVersion.DoesNotExist as exc:
         raise PawnDraftError(

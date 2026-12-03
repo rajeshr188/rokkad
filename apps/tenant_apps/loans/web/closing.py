@@ -36,22 +36,13 @@ def _current_state_release_url(request, loan):
     return f"{url}?tab=payments&action=close#close-action"
 
 
-def _is_current_state(loan):
-    return (
-        getattr(getattr(loan, "current_balance", None), "source", None)
-        == PawnLoanCurrentBalance.Source.CURRENT_STATE
-    )
-
-
 @loans_action_required("loan.release")
 @require_http_methods(["GET", "POST"])
 @never_cache
 def create(request, *, loan_ids=None):
     data = request.POST if request.method == "POST" else request.GET
     current_workspace = current_state_lending_enabled(request.loans_workspace)
-    purpose = data.get(
-        "purpose", "CURRENT" if current_workspace and request.method == "GET" else ""
-    )
+    purpose = data.get("purpose", "")
     if purpose not in ("", "CURRENT", "PAPER") or (
         request.method == "POST" and not purpose
     ):
@@ -71,19 +62,15 @@ def create(request, *, loan_ids=None):
     )
     if len(loans) != len(ids):
         raise Http404("Selected loans were not found in this workspace.")
-    current_loans = [_is_current_state(loan) for loan in loans]
-    if not purpose and "purpose" not in data and current_loans and all(current_loans):
+    current_loans = [
+        PawnLoanCurrentBalance.accepted_for(loan) is not None for loan in loans
+    ]
+    infer_current = all(current_loans) if loans else current_workspace
+    if "purpose" not in data and infer_current:
         purpose = "CURRENT"
         limit = MAX_BATCH_LOANS
         if len(ids) > limit:
             return HttpResponseBadRequest(f"Choose up to {limit} different loans.")
-    if (
-        current_workspace
-        and loan_ids
-        and not data.get("purpose")
-        and not any(current_loans)
-    ):
-        purpose = ""
     if purpose == "PAPER" and any(current_loans):
         return HttpResponseBadRequest(
             "For current-state loans, use Collect and release and select the actual settlement date."
@@ -124,7 +111,7 @@ def create(request, *, loan_ids=None):
     context = {
         "is_unified_closing": True,
         "closing_purpose": purpose,
-        "closing_single_path": current_workspace and purpose == "CURRENT",
+        "closing_single_path": infer_current and purpose == "CURRENT",
         "closing_settlement_date": settlement_date,
         "closing_today": today,
         "closure_purpose": purpose,
@@ -163,7 +150,7 @@ def close(request, pk):
         pk=pk,
         workspace=request.loans_workspace,
     )
-    if _is_current_state(loan):
+    if PawnLoanCurrentBalance.accepted_for(loan) is not None:
         return redirect(_current_state_release_url(request, loan))
     if request.method == "GET":
         return create(request, loan_ids=[pk])

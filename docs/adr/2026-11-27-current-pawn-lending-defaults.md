@@ -21,10 +21,39 @@ scopes continue reading their effective dated records. There is no automatic
 data migration. Existing dated records remain available for legacy and historical
 reads. Fees retain their existing reviewed setup while statutory charge questions
 remain open.
+The current setup checklist resolves fees once per licence for its date, and
+the worked example reuses that result. New Loan and renewal still resolve
+fees when quoting, and a loan retains its recorded deductions after issue.
+One PostgreSQL query selects the applicable fee per code after licence
+validation. Eligible licence fees take precedence over Workspace defaults,
+with effective dates and historical recording cutoffs applied before selection.
+The worked example and loan quotes turn those fee records into the same
+calculation inputs.
+Setup, draft entry and renewal share the active-product lookup for the
+Workspace. Current entry still selects the applicable flexible version.
+Existing agreements keep their saved product version and calculation inputs.
+Paper-entry suggestions use the same active-product filter for their date
+and still require a unique compatible choice. Draft split and replacement
+use the same filter for new destinations. A completed split retry can use
+the exact saved product version after retirement.
 
 The current-state entry and renewal paths consume the same current defaults as
-their prospective quotes. The write validates the effective configuration,
+their prospective quotes. For today's entry, the resolver checks the retained
+configuration at unconverted scopes in the same lookup. A missing calculation
+rule or metal rate stops the quote or issue with a setup error. Earlier loan
+dates still use the dated policy path.
+The dated calculation rule and metal-rate readers share the same register,
+licence and Workspace precedence. Each selects the applicable row in a single
+policy query after scope validation, retaining the effective-date and
+recorded-before filters used to reproduce earlier agreements.
+The write validates the effective configuration,
 serializes changes, rejects a stale edit and records before and after values.
+Current settings validate in the shared calculation policy directly. Imported
+payout snapshots use the same calculation checks and validate their saved
+snapshot version when loading.
+The current-defaults editor, dated rules editor and earlier-agreement form
+reuse the same input field definitions. Each form applies its own defaults
+and missing-value rules.
 The new table uses direct Workspace ownership, forced RLS and database scope
 guards. Matching-schema native recovery includes the settings records.
 

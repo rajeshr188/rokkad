@@ -8,6 +8,10 @@ from decimal import Decimal
 from django.db.models import Q
 
 from apps.tenant_apps.loans.domain.vocabulary import CollateralMetal
+from apps.tenant_apps.loans.models import (
+    PawnLoanCurrentBalance,
+    current_tenant_workspace_id,
+)
 from .balances import PawnLoanBalance, get_pawn_loan_balance
 from .continuation import RECORDED_PROFILES
 from .servicing_contract import get_active_loan_servicing_position
@@ -84,7 +88,7 @@ def get_loan_collateral_summary(loan):
 
 @dataclass(frozen=True)
 class LoanSummary:
-    balance: PawnLoanBalance | None
+    balance: PawnLoanBalance | PawnLoanCurrentBalance | None
     age_months: int | None
     unpaid_interest_months: int | None
     months_basis: str
@@ -124,6 +128,25 @@ def get_loan_summary(loan, *, as_of_date):
     age = completed_months(loan.loan_date, as_of_date)
     if loan.state in {"DRAFT", "APPROVED"}:
         return LoanSummary(None, age, None, "Not yet disbursed", "Not yet disbursed")
+    current = PawnLoanCurrentBalance.accepted_for(loan)
+    if current is not None:
+        months_basis = "Monthly attribution unavailable from accepted balance"
+        workspace_id = current_tenant_workspace_id()
+        if current.workspace_id != workspace_id or loan.workspace_id != workspace_id:
+            return LoanSummary(None, age, None, months_basis, "Unavailable")
+        if as_of_date < current.position_date:
+            return LoanSummary(
+                None, age, None, months_basis, "Unavailable before balance date"
+            )
+        if current.interest_outstanding == ZERO:
+            return LoanSummary(
+                current,
+                age,
+                0,
+                "No unpaid interest in the accepted balance",
+                "Recorded balance",
+            )
+        return LoanSummary(current, age, None, months_basis, "Recorded balance")
     try:
         if loan.state != "ACTIVE":
             balance = get_pawn_loan_balance(loan, as_of_date=as_of_date)

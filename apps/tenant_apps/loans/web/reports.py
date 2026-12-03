@@ -17,10 +17,7 @@ from apps.tenant_apps.loans.selectors.portfolio_analysis import (
 )
 from apps.tenant_apps.loans.services.report_exports import PawnLoanReportDataset
 
-from apps.tenant_apps.loans.current_state_rollout import (
-    current_state_lending_enabled,
-    workspace_uses_current_lending,
-)
+from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
 from apps.tenant_apps.loans.access import (
     LOANS_ADMIN_ACTION,
     loans_workspace_required,
@@ -44,6 +41,7 @@ from apps.tenant_apps.loans.selectors.owner_reports import (
 )
 from .owner_report_forms import OwnerReportForm
 from apps.tenant_apps.loans.services.loan_report_jobs import needs_preparation
+from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 
 REPORT_EXPORT_SECTIONS = (
     ("active", "Active loans"),
@@ -143,6 +141,19 @@ def pawn_loan_reports(request):
             page=request.GET.get("page"),
             query=query,
         )
+    notice_loan_ids = set()
+    if (
+        section == "portfolio"
+        and as_of_date == timezone.localdate()
+        and request.loans_workspace_access.can("data.edit")
+    ):
+        notice_loan_ids = {
+            row.loan.pk
+            for row in context["report_rows"]
+            if row.loan.state == "ACTIVE"
+            and not row.transaction_completeness.required
+            and not legacy_borrower_notice_retired(row.loan)
+        }
     context.update(
         {
             "section": section,
@@ -157,11 +168,7 @@ def pawn_loan_reports(request):
                 )
             ),
             "can_export": request.loans_workspace_access.can("report.export"),
-            "can_send_notice": not current_state_lending_enabled(
-                request.loans_workspace
-            )
-            and request.loans_workspace_access.can("data.edit"),
-            "report_is_current": as_of_date == timezone.localdate(),
+            "notice_loan_ids": notice_loan_ids,
             "report_export_sections": REPORT_EXPORT_SECTIONS,
             "report_export_formats": REPORT_EXPORT_FORMATS,
         }
