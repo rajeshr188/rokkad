@@ -6,7 +6,10 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
-from apps.tenant_apps.loans.services.action_access import require_loan_action
+from apps.tenant_apps.loans.services.action_access import (
+    require_loan_action,
+    get_scoped_pawn_loan,
+)
 from apps.tenant_apps.loans.access import LOANS_ADMIN_ACTION
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
@@ -25,7 +28,6 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPrincipalClosingLine,
     PawnLoanRelease,
     PawnLoanReleaseItem,
-    current_tenant_workspace_id,
 )
 from apps.tenant_apps.loans.selectors.release_readiness import (
     release_readiness_from_balance,
@@ -513,35 +515,25 @@ def _release_pawn_loan_in_full_at(
 
 
 def _locked_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnReleaseError("PawnLoan release requires an active tenant schema.")
-    try:
-        return (
-            PawnLoan.objects.select_for_update(of=("self",))
-            .select_related("series", "policy_snapshot", "borrower")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnReleaseError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_for_update(of=("self",)).select_related(
+            "series", "policy_snapshot", "borrower"
+        ),
+        loan_id,
+        error=PawnReleaseError,
+        missing_workspace="PawnLoan release requires an active tenant schema.",
+    )
 
 
 def _tenant_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnReleaseError("PawnLoan release requires an active tenant schema.")
-    try:
-        return (
-            PawnLoan.objects.select_related("series", "policy_snapshot", "borrower")
-            .prefetch_related("collateral_items")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnReleaseError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_related(
+            "series", "policy_snapshot", "borrower"
+        ).prefetch_related("collateral_items"),
+        loan_id,
+        error=PawnReleaseError,
+        missing_workspace="PawnLoan release requires an active tenant schema.",
+    )
 
 
 def _build_full_release_preview(loan, collateral, outstanding_collateral, preparation):

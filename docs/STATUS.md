@@ -136,6 +136,12 @@ tests across the installed project apps without import errors. All 70 focused
 PostgreSQL tests passed for draft processing, numbering, historical intake,
 accepted positions and recorded auctions.
 
+Interest, repayment, release, renewal and auction services share a Workspace
+loan lookup. All nine calls retained their original query structure, related
+records, lock targets and operation errors. Each rejected missing Workspace
+scope without issuing SQL. The consolidation removed 27 net runtime lines,
+and all 76 focused PostgreSQL tests passed.
+
 Business Data now reads each Loans row's latest unreversed release with
 one correlated lookup. Number, date, cash and handover fields come from
 the same release. A restricted-role comparison on the restored fictional
