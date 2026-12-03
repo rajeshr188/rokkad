@@ -34,6 +34,14 @@ conversion. Each new issue recorded the licence fee selected for its quote.
 The converted quote made one fee-policy query and no dated calculation or
 metal-rate queries. Every rehearsal change rolled back.
 
+For scopes still using dated policies, the defaults resolver loads one
+eligible policy per scope and one rate per metal per scope. A mixed-scope
+fixture loaded four rows instead of seven and matched the ordered values,
+source rows and revision. All 94 targeted tests passed on a fresh local
+PostgreSQL database, including new loans and renewals. An earlier run used
+a test database that already contained a policy row. Django detected no
+schema changes.
+
 A separate local rehearsal activated forward-only numbering in three
 fictional registers. It preserved ten existing tickets and nine saved
 document hashes. New issues took their expected ticket numbers, and an exact

@@ -16,8 +16,12 @@ from apps.tenancy.context import without_workspace_context, workspace_context
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_terms
+from apps.tenant_apps.loans.services.current_lending_settings import (
+    resolve_current_lending_defaults,
+)
 from apps.tenant_apps.loans.services.economic_policies import (
     create_pawn_economic_configuration,
+    create_pawn_metal_interest_rate_policy,
 )
 from apps.tenant_apps.loans.services.license_series import create_license
 from apps.tenant_apps.loans.services.economic_policy_reviews import (
@@ -216,6 +220,50 @@ class LendingSetupTests(WorkspaceTestCase):
             )["rates"][0]["value"],
             Decimal("2"),
         )
+
+    def test_current_defaults_pick_latest_eligible_fallback_for_each_scope_and_metal(
+        self,
+    ):
+        revision = create_pawn_economic_configuration(
+            workspace=self.tenant,
+            actor=self.owner,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal(".75"),
+            default_tenure_months=18,
+            gold_monthly_interest_rate=Decimal("3"),
+            silver_monthly_interest_rate=Decimal("5"),
+            effective_from=date(2026, 1, 1),
+        )
+        rates = dict(
+            workspace=self.tenant,
+            license=self.license,
+            series=self.series,
+            metal="GOLD",
+            actor=self.owner,
+        )
+        register_rate = create_pawn_metal_interest_rate_policy(
+            **rates,
+            monthly_interest_rate=Decimal("1.5"),
+            effective_from=date(2026, 1, 1),
+        )
+        create_pawn_metal_interest_rate_policy(
+            **rates,
+            monthly_interest_rate=Decimal("7"),
+            effective_from=date(2026, 10, 18),
+        )
+
+        defaults = resolve_current_lending_defaults(
+            workspace_id=self.tenant.pk,
+            license_id=self.license.pk,
+            series_id=self.series.pk,
+        )
+
+        self.assertEqual(defaults.legacy_policy, revision.economic_policy)
+        self.assertEqual(defaults.values["default_tenure_months"], 18)
+        self.assertEqual(defaults.monthly_rate("GOLD"), Decimal("1.5"))
+        self.assertEqual(defaults.monthly_rate("SILVER"), Decimal("5"))
+        self.assertEqual(defaults.legacy_rates["GOLD"], register_rate)
+        self.assertEqual(defaults.legacy_rates["SILVER"], revision.silver_rate_policy)
 
     def test_term_only_change_preserves_other_rules_and_rates(self):
         original = self.original.economic_policy
