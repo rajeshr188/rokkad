@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-02
+updated: 2026-12-03
 tags: [status, release, housekeeping]
 ---
 
@@ -20,8 +20,45 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 On `eb4df561`, all 334 changed-module and adjacent regressions passed in
 three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
 checks passed. The separate full Loans run on `2bb347d8` lost its process
-before reporting a result. Hosted verification remains pending for draft PR
-#71 and will cover the complete candidate.
+before reporting a result. [PR #71](https://github.com/rajeshr188/rokkad/pull/71)
+passed hosted verification on `9db40918` in
+[run 47112968205](https://github.com/rajeshr188/rokkad/actions/runs/47112968205)
+and merged into `main` as `9410fd67` on 3 December.
+
+On the same revision, a local PostgreSQL rehearsal converted nine fictional
+lending settings scopes. Ten existing agreements retained their terms,
+product bindings and fee deductions. Current quotes matched before and after
+conversion. Each new issue recorded the licence fee selected for its quote.
+The converted quote made one fee-policy query and no dated calculation or
+metal-rate queries. Every rehearsal change rolled back.
+
+A separate local rehearsal activated forward-only numbering in three
+fictional registers. It preserved ten existing tickets and nine saved
+document hashes. New issues took their expected ticket numbers, and an exact
+handover retry reused its release number in each register. Release allocation
+left the next pawn-ticket suggestion unchanged. Every change rolled back.
+
+Two restricted-role workers reconciled 500 current-state loans in each of
+three sequential quote waves across two fictional Workspaces. All 1,500
+saved assessments matched their Workspace quote and accepted exposure.
+Refreshes completed in 31.8 to 36.6 seconds with 180 concurrent authenticated
+Loan Health requests and payment-and-void pairs in total. These are local
+service and template measurements. Production capacity and overlapping quote
+updates require separate observations.
+
+New origination and ordinary closure now write the same accepted balance
+fingerprint as payments, renewal, cancellation, corrections and auctions.
+This removes two runtime imports of the legacy balance-shadow service.
+The normal balance update refreshes the fingerprint. Historical conversion
+verifies its original shadow fingerprint before accepting a recorded balance.
+This removed 25 net runtime lines. All 78 local PostgreSQL origination,
+payment, accepted-position and auction tests passed. The Django migration
+check detected no model changes.
+
+The local monitoring benchmark now attaches copied policy and disbursal
+snapshots after their own loan rows exist. A focused check verified snapshot
+ownership on 12 synthetic copies. The mixed benchmark reached its 3,000-loan
+stage, reconciled the sampled assessments and verified quote invalidation.
 
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.

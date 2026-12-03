@@ -25,17 +25,12 @@ from apps.tenant_apps.loans.models import (
     PawnLoanReleaseItem,
 )
 from apps.tenant_apps.loans.services.action_access import require_loan_action
-from apps.tenant_apps.loans.services.current_balance_shadow import (
-    shadow_fingerprint,
-    shadow_values,
-)
 from apps.tenant_apps.loans.services.number_allocation import allocate_release_number
 from apps.tenant_apps.loans.services.pawn_auctions import (
     cancel_auction_for_redemption,
     open_pawn_loan_auction,
 )
 from apps.tenant_apps.loans.services.current_state_payments import (
-    current_balance_fingerprint,
     record_current_state_payment,
 )
 from apps.tenant_apps.loans.services.current_state_payoff import (
@@ -160,7 +155,7 @@ def set_current_state_release_hold(
     balance.release_hold_reason = reason if held else ""
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save(
         update_fields=(
             "release_hold_reference",
@@ -508,9 +503,7 @@ def close_current_state_loan(
     balance.interest_position = None
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = shadow_fingerprint(
-        shadow_values(loan, balance, balance.position_date)
-    )
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save(
         update_fields=(
             "position_date",

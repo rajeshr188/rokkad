@@ -1,7 +1,5 @@
 """Simple atomic payments for balances already cut over to current-state authority."""
 
-import hashlib
-import json
 from datetime import date
 from decimal import Decimal
 
@@ -28,35 +26,6 @@ class CurrentStatePaymentError(ValueError):
     def __init__(self, message, *, field=None):
         super().__init__(message)
         self.field = field
-
-
-def _values(balance):
-    return {
-        "principal": format(balance.principal_outstanding, "f"),
-        "interest": format(balance.interest_outstanding, "f"),
-        "fees": format(balance.fees_outstanding, "f"),
-    }
-
-
-def current_balance_fingerprint(balance, loan):
-    payload = {
-        **_values(balance),
-        "position_date": balance.position_date.isoformat(),
-        "revision": balance.revision,
-        "state": loan.state,
-    }
-    if balance.interest_position is not None:
-        payload["interest_position"] = balance.interest_position
-    if balance.interest_review_required:
-        payload["interest_review_required"] = True
-    if balance.release_hold_reference:
-        payload["release_hold"] = (
-            balance.release_hold_reference,
-            balance.release_hold_reason,
-        )
-    return hashlib.sha256(
-        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
 
 
 def _locked_current_balance(loan):
@@ -127,7 +96,7 @@ def record_current_state_payment(
         raise CurrentStatePaymentError("Payer name can contain up to 255 characters.")
     if principal + interest + fees <= 0:
         raise CurrentStatePaymentError("Enter a positive payment amount.")
-    before = _values(balance)
+    before = balance.recorded_amounts()
     projected = (
         project_managed_interest(loan, balance, payoff_date=payment_date)
         if recognize_interest and not auction
@@ -175,7 +144,7 @@ def record_current_state_payment(
         loan.state = "CLOSED"
         loan.updated_by = actor
         loan.save(update_fields=["state", "updated_by", "updated_at"])
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     payment = PawnLoanPayment.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,
@@ -210,7 +179,7 @@ def record_current_state_payment(
             "payment_id": payment.pk,
             "before": before,
             **({"interest_recognized": format(recognized, "f")} if recognized else {}),
-            "after": _values(balance),
+            "after": balance.recorded_amounts(),
         },
     )
     invalidate_loan_monitoring(loan)
@@ -286,7 +255,7 @@ def void_current_state_payment(
             "The loan balance changed; reload before voiding the payment."
         )
 
-    before = _values(balance)
+    before = balance.recorded_amounts()
     interest_position_retained = None
     if payment.principal_paid and balance.interest_position is not None:
         interest_position_retained = _restore_item_principal(
@@ -300,7 +269,7 @@ def void_current_state_payment(
     balance.fees_outstanding += payment.fees_paid
     balance.revision += 1
     balance.updated_by = actor
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save()
     payment.status = PawnLoanPayment.Status.VOID
     payment.void_reason = reason
@@ -324,7 +293,7 @@ def void_current_state_payment(
                 if interest_position_retained is not None
                 else {}
             ),
-            "after": _values(balance),
+            "after": balance.recorded_amounts(),
         },
     )
     invalidate_loan_monitoring(loan)
