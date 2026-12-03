@@ -195,6 +195,13 @@ inheritance, concurrent admission, stage order and preventing publication
 or expiry after snapshot failure. The container read the reviewed
 checkout's scripts and used temporary test files.
 
+The current recovery verifier also rechecked the retained fictional
+Phase 10b database, media archive and cold-restored media tree. The
+database references matched all seven archived objects, and all six saved
+evidence hashes matched the restored bytes. Four verifier tests passed.
+This reuses the isolated fictional restore and does not refresh the
+production recovery checkpoint.
+
 The integrated PostgreSQL suite passed 129 tests on this revision in a
 dedicated local database, including entry guidance, settings conversion,
 opening import, position, release batches, auctions, counter work and
