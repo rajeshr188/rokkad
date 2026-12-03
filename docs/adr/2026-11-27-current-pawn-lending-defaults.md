@@ -27,6 +27,10 @@ fees when quoting, and a loan retains its recorded deductions after issue.
 Setup, draft entry and renewal share the active-product lookup for the
 Workspace. Current entry still selects the applicable flexible version.
 Existing agreements keep their saved product version and calculation inputs.
+Paper-entry suggestions use the same active-product filter for their date
+and still require a unique compatible choice. Draft split and replacement
+use the same filter for new destinations. A completed split retry can use
+the exact saved product version after retirement.
 
 The current-state entry and renewal paths consume the same current defaults as
 their prospective quotes. The write validates the effective configuration,

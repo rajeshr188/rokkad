@@ -11,7 +11,6 @@ from django_select2 import forms as s2forms
 from apps.tenant_apps.loans.domain import (
     STAFF_CREATABLE_PAWN_LOAN_NOTICE_KINDS,
     CollateralMetal,
-    LoanProductVersionStatus,
     PawnLoanNoticeChannel,
     PawnLoanNoticeKind,
     PawnLoanRenewalMode,
@@ -599,16 +598,13 @@ class PawnDraftSplitForm(forms.Form):
                 .select_related("license")
             )
             self.fields["product_version"].queryset = (
-                LoanProductVersion.objects.filter(product__workspace=workspace)
-                .filter(
-                    Q(
-                        product__is_active=True,
-                        status=LoanProductVersionStatus.ACTIVE.value,
-                    )
-                    | Q(pk=details["product_version_id"])
+                active_product_versions(workspace.pk)
+                | LoanProductVersion.objects.filter(
+                    workspace=workspace,
+                    product__workspace=workspace,
+                    pk=details["product_version_id"],
                 )
-                .select_related("product")
-            )
+            ).select_related("product")
         for field in (
             "retained_collateral",
             "series",

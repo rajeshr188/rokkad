@@ -43,6 +43,9 @@ count check and unchanged example payout under both rollout settings.
 Setup, draft entry, current renewal and draft validation share the scoped
 active-product lookup. The automatic flexible product choice and saved
 historical bindings remain supported. Forty-one local checks passed.
+The remaining paper-entry, lending-terms, split and replacement paths now
+reuse that lookup. Sixty-one local tests passed, including an exact split
+retry after its original product version was retired.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
