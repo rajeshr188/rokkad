@@ -418,7 +418,7 @@ verified evidence, and each remaining gate is tracked separately.
 | 3. Lending settings and policy | 60% | Compare and convert active scopes and isolate the remaining fee and product dependencies. |
 | 4. Economics, servicing and corrections | 80% | Finish historical parity and retirement review across the remaining corrections. |
 | 5. Monitoring | 75% | Verify representative sustained load and retire any redundant calculation or refresh paths supported by the results. |
-| 6. Reports, documents and data portability | 75% | Verify exact-candidate paired recovery and remaining representative workloads. |
+| 6. Reports, documents and data portability | 75% | Verify the post-cutover production recovery pair and remaining representative workloads. |
 | 7. Repository architecture | 70% | Complete the responsibility map after retiring the remaining ordinary compatibility paths. |
 | 8. Legacy and repository cleanup | 40% | Finish dependency-led source and schema retirement and verify upgrade and recovery. |
 | 9. Documentation and agent context | 80% | Update the canonical guides and inventories once the final dependencies settle. |
@@ -1171,6 +1171,16 @@ nine issued PDFs, the statutory auction catalogue and its three evidence
 attachments. Auction sale, dated remittance, custody and evidence rows
 matched too. The runner and logs are in the same ignored integration
 evidence folder as the Chromium run.
+
+The 3 December local candidate `207b8d0c` repeated the fictional paired
+recovery through Loans `0134`. The dump and private-media archive were
+restored into a fresh database and media directory. The restricted login
+matched fingerprints for twelve loans, two cancellations and three release
+reversals. Authenticated bytes matched for nine issued PDFs, the auction
+catalogue and its three attachments. The ignored evidence directory
+`.tmp/pawn-product-simplification-20261129/integrated-207b8d0c/` holds the
+runner, log and artifact digests. The production cutover checkpoint requires
+its own paired rehearsal.
 
 The JCL pilot completed a matched production database and private-media
 rehearsal at checkpoint `20261202T024501Z`. A restricted reader verified

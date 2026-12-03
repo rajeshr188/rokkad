@@ -59,6 +59,11 @@ when it cannot be reconstructed. Both report paths reuse the balance and
 custody already loaded by the report query. Thirty-two local PostgreSQL
 position and report tests passed.
 
+The local paired recovery passed at `207b8d0c`. The fictional database
+advanced through Loans `0134` and a fresh database dump and private-media
+archive restored into an empty target. The restricted reader matched
+twelve loans, nine issued PDFs, the auction catalogue and three attachments.
+
 ## Isolated Nanode release rehearsal (2 December 2026)
 
 The Nanode loaded and verified the merged `b92da111` archive. Migration
