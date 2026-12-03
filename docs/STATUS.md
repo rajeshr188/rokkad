@@ -58,6 +58,11 @@ ordinary servicing. The rollout switch still gates issuing a successor.
 Seven local PostgreSQL checks covered that gate, chronological and retained
 opening renewals, settlement, custody, rollback and retries.
 
+When staff open closing with selected loans and no explicit purpose, the
+selection determines the next step. Accepted current loans open the release
+review. A mixed selection or only retained loans opens the purpose chooser
+under either rollout setting. Fifty local PostgreSQL checks passed.
+
 The pledge book uses shared accepted-balance selection and one collateral
 prefetch for current entries and reviewed corrections. Seventy-seven local
 PostgreSQL checks passed, including corrected source particulars, current
