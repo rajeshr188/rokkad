@@ -35,6 +35,12 @@ endpoint. Delivery history stays visible after conversion, and a failed
 notice offers Retry only when the loan still supports legacy delivery.
 All 13 local PostgreSQL notice tests passed.
 
+The read-only lending defaults check captures local values, effective
+values and inheritance sources for each active scope before and after
+conversion. Two local PostgreSQL tests passed for scope parity,
+inheritance, stale edits and preservation of saved terms. Production
+scope comparison is still pending.
+
 ## Isolated Nanode release rehearsal (2 December 2026)
 
 The Nanode loaded and verified the merged `b92da111` archive. Migration

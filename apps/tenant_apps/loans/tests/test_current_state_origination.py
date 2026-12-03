@@ -5362,6 +5362,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
 
+        from apps.tenant_apps.loans.management.commands.check_pawn_lending_defaults import (
+            lending_defaults_inventory,
+        )
         from apps.tenant_apps.loans.services.current_lending_settings import (
             resolve_current_lending_defaults,
             save_current_lending_defaults,
@@ -5406,6 +5409,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             resolve_current_lending_defaults(workspace_id=self.tenant.pk, **scope)
             for scope in scopes
         ]
+        inventory_before = lending_defaults_inventory(self.tenant.pk)
+        audited_scopes = [
+            {"license_id": row["license_id"], "series_id": row["series_id"]}
+            for row in inventory_before
+        ]
+        for scope in scopes:
+            self.assertIn(scope, audited_scopes)
         for scope, previous in zip(scopes, before, strict=True):
             original = resolve_current_lending_defaults(
                 workspace_id=self.tenant.pk, **scope
@@ -5420,6 +5430,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertEqual(migrated.values, previous.values)
             self.assertEqual(migrated.sources, previous.sources)
+
+        inventory_after = lending_defaults_inventory(self.tenant.pk)
+        for original, migrated in zip(inventory_before, inventory_after, strict=True):
+            scope = {
+                "license_id": original["license_id"],
+                "series_id": original["series_id"],
+            }
+            if scope in scopes:
+                self.assertFalse(original["has_current_record"])
+                self.assertTrue(migrated["has_current_record"])
+            for field in ("local_values", "effective_values", "sources"):
+                self.assertEqual(original[field], migrated[field])
 
         with CaptureQueriesContext(connection) as queries:
             current = resolve_current_lending_defaults(
