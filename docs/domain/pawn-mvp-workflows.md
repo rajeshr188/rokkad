@@ -333,3 +333,11 @@ calculations. Dated rules and fees remain available from their separate tab.
 The dated setup checklist and entry readiness use the same policy and rate
 resolution for the selected licence, register and date.
 See the [current lending defaults decision](../adr/2026-11-27-current-pawn-lending-defaults.md).
+
+On the earlier two-path New Loan screen, the saved Workspace entry preference
+sets the starting route for all registers. Without an explicit Workspace
+choice, the route follows the retained preferences and dated rules only if
+the available registers agree. An owner can resolve disagreement from
+Lending rules while still reviewing rates and terms for the selected date.
+The current-state New Loan screen starts with ordinary issuance and has a
+separate path for an earlier agreement.

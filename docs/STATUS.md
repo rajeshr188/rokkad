@@ -53,6 +53,11 @@ The dated lending rules preview now reads financial terms independently of
 the Workspace's New Loan path. If saved register paths disagree, the page
 shows the conflict alongside the selected rates and terms so the owner can
 review both. All 28 local lending setup and setup experience tests passed.
+The earlier New Loan workflow has a single Workspace route reader. Its
+fallback uses the licences already selected with the available registers.
+Onboarding, lending setup, counter entry and Business Data recovery passed
+68 local PostgreSQL tests, including restored preferences, dated
+inheritance and preservation of an existing agreement.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its

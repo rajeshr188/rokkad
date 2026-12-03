@@ -465,17 +465,21 @@ class MultiItemPaperTests(WorkspaceTestCase):
         )
 
     def test_default_precedence_inheritance_and_old_contracts_are_unchanged(self):
-        from apps.tenant_apps.loans.services.entry_purpose import default_entry_purpose
+        from apps.tenant_apps.loans.services.entry_purpose import new_loan_entry_purpose
 
         loan, _ = self.admit()
+        # Exercise dated fallback after the paper entry fixture has done its job.
+        m.LoanEntryPreference.objects.filter(
+            workspace=self.tenant, license__isnull=True, series__isnull=True
+        ).delete()
         self.configure(default_entry_purpose="PAPER")
         self.assertEqual(
-            default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
+            new_loan_entry_purpose(workspace=self.tenant),
             "PAPER",
         )
         self.configure(license=self.series.license, default_entry_purpose="DIRECT")
         self.assertEqual(
-            default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
+            new_loan_entry_purpose(workspace=self.tenant),
             "DIRECT",
         )
         self.configure(
@@ -484,7 +488,7 @@ class MultiItemPaperTests(WorkspaceTestCase):
             default_entry_purpose="PAPER",
         )
         self.assertEqual(
-            default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
+            new_loan_entry_purpose(workspace=self.tenant),
             "PAPER",
         )
         self.configure(
@@ -493,7 +497,7 @@ class MultiItemPaperTests(WorkspaceTestCase):
             default_entry_purpose="INHERIT",
         )
         self.assertEqual(
-            default_entry_purpose(workspace=self.tenant, series_id=self.series.pk),
+            new_loan_entry_purpose(workspace=self.tenant),
             "DIRECT",
         )
         loan.refresh_from_db()
