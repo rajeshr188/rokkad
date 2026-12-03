@@ -159,6 +159,12 @@ The review adds regression evidence and changes no schema or dependency
 files. Older payoff and dated policy readers remain where the operation
 map identifies an outstanding dependency.
 
+On the same application revision, 15 targeted PostgreSQL performance
+regressions passed. They check dashboard batch query limits, dated
+calculation parity, restricted Workspace reads, and paginated Khata
+reads. They measure query behavior on fixtures. Production response
+times require a separate measurement.
+
 The integrated PostgreSQL suite passed 129 tests on this revision in a
 dedicated local database, including entry guidance, settings conversion,
 opening import, position, release batches, auctions, counter work and
