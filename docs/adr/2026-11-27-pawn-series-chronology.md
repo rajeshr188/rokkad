@@ -147,6 +147,9 @@ take the next sequential number under those locks. The issue date must be on
 or after the cutoff and at least the last governed ticket's date. A preview
 may become stale by the time the write locks the register. Retain the existing
 printed-reference and numeric-identity collision checks.
+When the cutoff is in the future, setup shows the scheduled date and
+New Loan offers the register only on or after that date. Number previews
+apply the same boundary; release numbering stays independent.
 
 Use the reviewed first number as the boundary for the numeric cohort.
 Historical tickets remain outside that cohort even if an operator corrects

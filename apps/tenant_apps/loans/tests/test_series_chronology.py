@@ -96,6 +96,17 @@ class TicketRegisterTests(SimpleTestCase):
         with self.assertRaisesMessage(TicketNumberError, "cannot precede"):
             self.register(cutoff=first).validate(5, self.earlier)
 
+    def test_future_cutoff_is_scheduled_until_the_business_date(self):
+        cutoff = date(2026, 11, 28)
+        scheduled = self.register(cutoff=cutoff)
+        self.assertEqual(scheduled.availability()["status"], "scheduled")
+        self.assertIsNone(scheduled.availability()["next_number"])
+        with self.assertRaisesMessage(TicketNumberError, "starts on 28/11/2026"):
+            scheduled.next_number()
+        with self.assertRaisesMessage(TicketNumberError, "starts on 28/11/2026"):
+            scheduled.date_bounds(5)
+        self.assertEqual(self.register(cutoff=cutoff, today=cutoff).next_number(), 5)
+
     def test_exhausted_and_locked_registers_distinguish_available_gaps(self):
         records = [(5, self.today), (7, self.today)]
         gaps = self.register(records, maximum=7)

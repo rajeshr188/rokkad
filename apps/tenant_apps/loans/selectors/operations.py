@@ -142,7 +142,10 @@ def _sequence_health(licenses):
                     else:
                         remaining = availability["unused"]
                         candidate = availability["next_number"]
-                        if availability["status"] == "sequentially_exhausted":
+                        if availability["status"] == "scheduled":
+                            status = "BLOCKED"
+                            message = f"New issue in this register starts on {availability['cutoff']:%d/%m/%Y}."
+                        elif availability["status"] == "sequentially_exhausted":
                             status = "EARLIER GAPS"
                             message = "Only earlier unused ticket numbers remain."
                         elif availability["status"] == "fully_exhausted":
