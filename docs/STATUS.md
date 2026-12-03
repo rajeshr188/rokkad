@@ -129,6 +129,13 @@ discovered 4,045 Loans and Business Data tests without import failures.
 All 54 targeted PostgreSQL tests passed, including interest, settlement,
 release concessions, renewal and redisbursement.
 
+Business Data now reads each Loans row's latest unreversed release with
+one correlated lookup. Number, date, cash and handover fields come from
+the same release. A restricted-role comparison on the restored fictional
+database matched all 12 loan rows, including two with release evidence.
+The Loans query went from 19 release lookups to one. All 46 targeted
+workbook and source-evidence tests passed.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior
