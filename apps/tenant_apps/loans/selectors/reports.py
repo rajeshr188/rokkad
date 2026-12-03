@@ -25,7 +25,10 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from apps.tenant_apps.party.models import Party
-from apps.tenant_apps.loans.selectors.balances import calculate_pawn_loan_balance
+from apps.tenant_apps.loans.selectors.balances import (
+    RESOLVED_COLLATERAL_CUSTODY_STATES,
+    calculate_pawn_loan_balance,
+)
 from .current_position import CurrentLoanPositionError, position_from_accepted_balance
 
 ZERO = Decimal("0")
@@ -571,7 +574,10 @@ def _portfolio_row(
             current.maturity_date,
             bool(current.days_past_due),
             bool(collateral)
-            and all(item.custody_state == "WITH_CUSTOMER" for item in collateral),
+            and all(
+                item.custody_state in RESOLVED_COLLATERAL_CUSTODY_STATES
+                for item in collateral
+            ),
         )
         if status == PawnLoanState.ACTIVE.value and current.days_past_due:
             status = "OVERDUE"

@@ -10,6 +10,7 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
 )
+from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 from apps.tenant_apps.loans.selectors import build_pawn_loan_reports
 from apps.tenant_apps.loans.selectors import reports
 
@@ -280,6 +281,48 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
         self.assertIn("DUPLICATE_EVENT_INTENT", codes)
         self.assertIn("IMPOSSIBLE_CUSTODY", codes)
         self.assertIn("CLOSED_LOAN_NOT_RECONCILED", codes)
+
+    def test_accepted_closed_position_recognizes_auction_and_renewal_custody(self):
+        for custody in (
+            CollateralCustodyState.AUCTION_DISPOSED,
+            CollateralCustodyState.RENEWAL_TRANSFERRED,
+            CollateralCustodyState.IN_VAULT,
+        ):
+            with self.subTest(custody=custody):
+                loan = self._loan(
+                    state=PawnLoanState.CLOSED,
+                    collateral=(self._collateral(custody),),
+                )
+                loan.workspace_id = 1
+                loan.principal_amount = Decimal("1000")
+                loan.current_balance = SimpleNamespace(
+                    loan=loan,
+                    workspace_id=loan.workspace_id,
+                    source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                    position_date=self.as_of,
+                    principal_outstanding=Decimal("0"),
+                    interest_outstanding=Decimal("0"),
+                    fees_outstanding=Decimal("0"),
+                    total_due=Decimal("0"),
+                )
+
+                with patch(
+                    "apps.tenant_apps.loans.selectors.current_position.current_tenant_workspace_id",
+                    return_value=loan.workspace_id,
+                ):
+                    report = build_pawn_loan_reports((loan,), as_of_date=self.as_of)
+
+                still_held = custody == CollateralCustodyState.IN_VAULT
+                self.assertEqual(
+                    report.portfolio[0].balance.closure_ready, not still_held
+                )
+                self.assertEqual(
+                    any(
+                        issue.code == "CLOSED_LOAN_NOT_RECONCILED"
+                        for issue in report.issues
+                    ),
+                    still_held,
+                )
 
     def test_interest_accrual_is_valid_operational_history(self):
         disbursal = self._event(1, TransactionKind.DISBURSAL, principal="1000")
