@@ -86,6 +86,14 @@ recovery evidence.
 
 ### Follow-up source footprint
 
+The local retirement candidate `f567abd9` is 17 commits ahead of the verified
+main merge `9410fd67`. Git reports 675 lines added and 779 removed across
+30 runtime files. The test changes add 607 net lines in 16 files. Two
+benchmark scripts add 136 net lines and 12 documentation files add 202 net
+lines. The branch has no migration or Python dependency changes. These
+counts measure the branch diff. The retained register, policy and recovery
+requirements still determine when their compatibility code can retire.
+
 These counts use committed Git trees and the same paths at every revision.
 Loans runtime Python excludes `tests/` and `migrations/`. The rollout count
 is the number of runtime Python files containing `current_state_lending_enabled`.

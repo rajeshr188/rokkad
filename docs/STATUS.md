@@ -17,6 +17,19 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 
 ## Consolidation follow-up
 
+Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
+adjacent Loans modules and another 139 for Workspace isolation, the first-loan
+journey and Business Data. Both native and imported-loan browser checks, 50
+JavaScript checks and 40 tooling tests passed. The CI shard planner accounted
+for all 3,388 discovered Loans tests. Static code, application boundaries,
+repository hygiene, document archives and current documentation links passed.
+
+A new local paired restore of the same candidate applied Loans `0132` through
+`0134` and verified 12 loans across four fictional Workspaces. All 16 private
+files matched their restored copies, including 13 hashes stored in PostgreSQL.
+Authenticated downloads matched the original bytes under the restricted role.
+The post-cutover production pair remains a separate acceptance gate.
+
 On `eb4df561`, all 334 changed-module and adjacent regressions passed in
 three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
 checks passed. The separate full Loans run on `2bb347d8` lost its process
