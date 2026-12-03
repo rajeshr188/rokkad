@@ -142,10 +142,13 @@ explain the shared financial, correction and setup paths. The
 [production recovery evidence](#migration-and-paired-recovery),
 [owner review](#review-record) and [commercial review](#commercial-readiness-assessment)
 record data preservation and the remaining operational acceptance.
-The local check plan includes the pinned 3,376-test Loans run and the
-334-test changed-module run on `e1011e11`. Hosted verification for the exact integration revision is
-pending. The separately authorized numbering and production recovery exercises
-remain open after those application checks.
+The pinned 3,376-test Loans run on `2bb347d8` ended without a final result.
+The repeat against `eb4df561` passed all 334 changed-module and adjacent
+checks across three isolated PostgreSQL batches. Its application source
+matches `e1011e11`. All 76 JavaScript and 33 CI workflow checks also passed.
+Hosted verification for the exact integration revision is pending. The
+separately authorized numbering and production recovery exercises remain
+open after those application checks.
 The dated readers were compared on the same restored fictional register.
 Lending terms and its metal rate selected the same saved rows at both
 revisions. Total SQL statements for the pair fell from eight at `683eb630`
