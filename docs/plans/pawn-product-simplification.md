@@ -410,6 +410,15 @@ before its remaining fallback can retire. All rehearsal writes rolled back.
 
 ### Numbering dependencies to retire after register conversion
 
+The local restored-copy rehearsal exercised three fictional registers on the
+current application code. Each rejected an unmatched review digest, applied
+the reviewed cutoff on its existing sequence, rejected the numbers just
+below and above its next ticket, and issued one new loan at the reviewed
+number. It preserved ten prior tickets, including their dates and assigned
+identities, nine document hashes, and all release sequence settings.
+All writes rolled back. The local run establishes application behavior.
+The production paper-book mappings and activation reviews remain required.
+
 | Caller | Dependency and retirement condition |
 | --- | --- |
 | Current-state New Loan | The chronological path assigns the ticket under a register lock and checks retained references. Registers still on counters either preserve the submitted paper reference or allocate the next unused pawn reference. Remove this fallback once every register that can issue new pawn tickets has a verified chronological path. |
