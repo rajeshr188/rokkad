@@ -48,6 +48,11 @@ Seven Chromium journeys passed on `e3e8e84d`, covering desktop and mobile
 setup through first ticket, populated register conversion, earlier-date
 terms, historical entry and selected release, and desktop and mobile
 counter issuance, payment and release.
+Portfolio reports and the event balance now share the resolved-custody
+rule for customer handover, auction disposal and renewal transfer. The
+report regression distinguishes settled loans with resolved custody from
+settled loans whose pledges are still held. All 59 local balance, portfolio,
+owner report and current auction checks passed.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test
