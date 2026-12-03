@@ -697,16 +697,16 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
         self.assertEqual(august, override)
 
     def test_fee_resolution_merges_workspace_defaults_with_license_overrides(self):
-        create_pawn_loan_fee_policy(
+        processing_fee = create_pawn_loan_fee_policy(
             workspace=self.tenant,
             code="PROCESSING",
             name="Processing fee",
             calculation_type=FeeCalculationType.FIXED,
             value=Decimal("100"),
-            effective_from=date(2026, 1, 1),
+            effective_from=date(2026, 7, 15),
             actor=self.user,
         )
-        create_pawn_loan_fee_policy(
+        document_fee = create_pawn_loan_fee_policy(
             workspace=self.tenant,
             code="DOCUMENT",
             name="Document fee",
@@ -723,19 +723,25 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
             calculation_type=FeeCalculationType.PERCENTAGE,
             value=Decimal("1.5"),
             effective_from=date(2026, 7, 1),
+            effective_until=date(2026, 8, 1),
             actor=self.user,
         )
 
-        policies = resolve_pawn_loan_fee_policies(
-            workspace_id=self.tenant.pk,
-            license_id=self.license.pk,
-            as_of_date=date(2026, 8, 1),
-        )
-
-        self.assertEqual(
-            [policy.code for policy in policies], ["DOCUMENT", "PROCESSING"]
-        )
-        self.assertEqual(policies[1], override)
+        for date_and_cutoff, selected in (
+            (dict(as_of_date=date(2026, 8, 1)), override),
+            (dict(as_of_date=date(2026, 8, 2)), processing_fee),
+            (
+                dict(as_of_date=date(2026, 8, 1), recorded_before=override.created_at),
+                processing_fee,
+            ),
+        ):
+            with self.subTest(**date_and_cutoff), self.assertNumQueries(2):
+                policies = resolve_pawn_loan_fee_policies(
+                    workspace_id=self.tenant.pk,
+                    license_id=self.license.pk,
+                    **date_and_cutoff,
+                )
+                self.assertEqual(policies, (document_fee, selected))
 
     def test_missing_rate_fails_explicitly(self):
         with self.assertRaisesRegex(

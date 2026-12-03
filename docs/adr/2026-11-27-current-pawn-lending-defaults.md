@@ -24,6 +24,11 @@ remain open.
 The current setup checklist resolves fees once per licence for its date, and
 the worked example reuses that result. New Loan and renewal still resolve
 fees when quoting, and a loan retains its recorded deductions after issue.
+One PostgreSQL query selects the applicable fee per code after licence
+validation. Eligible licence fees take precedence over Workspace defaults,
+with effective dates and historical recording cutoffs applied before selection.
+The worked example and loan quotes turn those fee records into the same
+calculation inputs.
 Setup, draft entry and renewal share the active-product lookup for the
 Workspace. Current entry still selects the applicable flexible version.
 Existing agreements keep their saved product version and calculation inputs.

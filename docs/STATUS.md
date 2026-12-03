@@ -36,6 +36,11 @@ licence and register, including when it inherits from the Workspace.
 Effective end dates and historical recorded-before filters still govern
 which rows are eligible. All 82 local PostgreSQL policy, lending setup,
 economics, earlier-entry and rate-readiness tests passed.
+Fee policies now select one eligible row per fee code in a single query
+after licence validation. Loan quotes and the setup worked example share
+the conversion to calculation inputs. All 195 local PostgreSQL checks
+passed, including the licence override and historical cutoff, setup,
+agreement correction and payout calculations.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test

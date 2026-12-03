@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.tenant_apps.loans.models import PawnLoan
 from apps.tenant_apps.loans.domain.monthly_contract import anniversary
 from apps.tenant_apps.loans.services.economic_policies import (
+    disbursal_fee_inputs,
     resolve_pawn_loan_fee_policies,
 )
 from apps.tenant_apps.loans.services.setup_examples import calculate_setup_example
@@ -109,7 +110,7 @@ def build_setup_review(*, workspace, setup, query):
                 example = calculate_setup_example(
                     terms=selected["terms"],
                     monthly_rate=metal["monthly_rate"],
-                    fees=fees,
+                    fees=disbursal_fee_inputs(fees),
                     principal=Decimal(values["principal"]),
                     start=today,
                     end=values["closing_date"],
