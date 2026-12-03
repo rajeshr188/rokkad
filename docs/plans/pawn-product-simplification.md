@@ -90,7 +90,7 @@ These counts use committed Git trees and the same paths at every revision.
 Loans runtime Python excludes `tests/` and `migrations/`. The rollout count
 is the number of runtime Python files containing `current_state_lending_enabled`.
 
-| Measure | Starting GitHub base `8ed35099` | Follow-up base `cddee020` | Local follow-up `925da00b` |
+| Measure | Starting GitHub base `8ed35099` | Follow-up base `cddee020` | Local follow-up `e3e8e84d` |
 | --- | ---: | ---: | ---: |
 | Tracked files under `docs/` | 1,366 | 1,367 | 1,367 |
 | Tracked files under `apps/tenant_apps/loans/` | 881 | 883 | 885 |
@@ -100,14 +100,17 @@ is the number of runtime Python files containing `current_state_lending_enabled`
 | Loans runtime files referencing the rollout switch | 25 | 22 | 20 |
 | Agent memory lines | 316 | 324 | 110 |
 
-Against `cddee020`, the follow-up adds 629 and removes 277 Loans runtime
-lines. The added runtime files are the current-defaults comparison command
-and the Workspace-wide pledge-book snapshot service. The portfolio and
-risk-alert notice routes dropped their direct rollout checks in favor of
-the shared loan-level rule. Python dependency manifests and locks match
-both baselines. No follow-up migration files changed. The narrower caller
-set establishes some consolidation. The larger source footprint and the
-remaining ordinary compatibility paths leave both assessment scores at 5/10.
+Against `cddee020`, `e3e8e84d` adds 1,681 and removes 1,431 Loans runtime
+lines, for a net increase of 250. At `925da00b` this increase was 352 lines.
+The follow-up added shared money parsing, lending rule fields, a
+current-defaults comparison command and a Workspace-wide pledge-book snapshot
+service. It removed the Loans views and borrower-correction re-export modules.
+The portfolio and risk-alert notice routes use the shared loan-level rule in
+place of their direct rollout checks. Python dependency manifests and locks
+match both baselines. No follow-up migration files changed. On the local
+PostgreSQL fixture, the latest candidate produced no pending migrations or
+model changes. The remaining ordinary compatibility paths leave both
+assessment scores at 5/10.
 
 ### Candidate acceptance gaps
 
