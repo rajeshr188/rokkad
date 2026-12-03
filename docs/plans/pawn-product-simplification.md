@@ -165,6 +165,12 @@ calculation parity, restricted Workspace reads, and paginated Khata
 reads. They measure query behavior on fixtures. Production response
 times require a separate measurement.
 
+The dedicated portability run passed 81 tests on the same application
+revision. It covered simple business workbooks, setup compatibility,
+source evidence, version-four loan history and guided opening imports.
+This verifies exchange and import behavior on fixtures. It does not
+replace the paired production database and private-media restore.
+
 The integrated PostgreSQL suite passed 129 tests on this revision in a
 dedicated local database, including entry guidance, settings conversion,
 opening import, position, release batches, auctions, counter work and
