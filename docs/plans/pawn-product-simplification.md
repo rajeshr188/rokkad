@@ -1518,6 +1518,26 @@ Browser rendering, current-state-only portfolio throughput and launch-scale
 capacity remain outside this measurement. Raw output is under
 `.tmp/pawn-product-simplification-20261129/monitoring-52f63451/`.
 
+At `3029e771`, the local PostgreSQL current-state workload issued 100 loans
+through the current origination service across two fictional Workspaces.
+Two restricted-role workers ran alongside 51 pairs of portfolio reads and
+payment-and-void operations. The first worker passes took 8.22 seconds
+including the foreground activity and assessed 99 loans. A second pass
+completed the remaining assessment. All 100 final exposures matched the
+canonical current positions, all collateral values matched the seeded
+quote, and both Workspaces stayed isolated.
+
+| Foreground operation | Samples | Median | Maximum |
+| --- | ---: | ---: | ---: |
+| Monitoring list and summary | 51 | 0.088 s | 0.125 s |
+| Current payment and void | 51 | 0.070 s | 0.118 s |
+
+This run measures first assessment and concurrent service calls on the
+local host. Sustained quote changes, HTTP rendering and production capacity
+still need verification. The local driver and output are
+`.tmp/current_monitoring_benchmark.py` and
+`.tmp/current-monitoring-3029e771.log`.
+
 The authenticated loan directory was also measured on the retained
 read-only JCL, JSK and Lakshmi copy at published draft `0553bba0`. Three
 active and three closed requests per Workspace all rendered successfully.
