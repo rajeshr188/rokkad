@@ -70,6 +70,10 @@ the five focused JavaScript tests. Chromium also passed the earlier-date
 terms and historical entry through selected release journeys.
 Workbook preview and apply now keep previously skipped paper numbers
 reserved below a forward-only cutoff alongside reviewed paper slot aliases.
+Loan Health applies the shared borrower-notice eligibility rule before
+looking up delivery options. Alerts for accepted current loans remain visible,
+while eligible retained alerts can still offer a notice preview. The combined
+Business Data, borrower notice and monitoring run passed all 65 local checks.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test
