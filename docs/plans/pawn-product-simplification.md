@@ -183,6 +183,13 @@ calculation parity, restricted Workspace reads, and paginated Khata
 reads. They measure query behavior on fixtures. Production response
 times require a separate measurement.
 
+The later Workspace-wide pledge-book download change at `f94dd3a4`
+passed 60 focused PostgreSQL tests for pledge books, compact PDFs and
+report jobs. A separate local renderer check produced a 358-page PDF
+in 2.16 seconds and a 10,000-row Excel file in 1.56 seconds from
+10,000 fictional rows. The check verified the last PDF ticket and
+the Excel row count. It excludes query time, HTTP and Nanode load.
+
 The dedicated portability run passed 81 tests on the same application
 revision. It covered simple business workbooks, setup compatibility,
 source evidence, version-four loan history and guided opening imports.
