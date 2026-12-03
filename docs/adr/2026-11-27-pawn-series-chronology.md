@@ -114,6 +114,10 @@ above all reserved ticket numbers and the saved next counter, allowing the
 saved counter itself when it is already clear. The cutoff must be no earlier
 than the most recent saved issue date. An unrecognized issued reference or a
 conflicting assigned identity requires register evidence before approval.
+A review that maps two separate issued loans to the same paper number lists
+both loan IDs under `conflicting_slots` and blocks activation. A fresh review
+must reconcile the claimed number before either record can count toward an
+approved cutoff.
 
 `reconcile_pawn_ticket_register --forward-cutoff YYYY-MM-DD` previews the
 boundary with the existing Workspace, series and minimum options. It hashes

@@ -638,6 +638,59 @@ class NumberingConcurrencyTests(TransactionTestCase):
             next_loan, _ = next_issue()
             self.assertEqual(next_loan.sequence_number, sequence.minimum_number)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_forward_cutoff_blocks_two_retained_loans_claiming_one_slot(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            apply_forward_ticket_cutoff,
+            review_forward_ticket_cutoff,
+        )
+
+        issue_first, _ = self.current_issue_calls()
+        with workspace_context(self.tenant.pk):
+            first, _ = issue_first()
+            second = self.loans[1]
+            # Seed an original irregular paper reference without renumbering an issued loan.
+            irregular = "Paper ticket two"
+            m.PawnLoan.objects.filter(pk=second.pk).update(
+                state="ACTIVE", loan_number=irregular
+            )
+            sequence = m.LoanNumberSequence.objects.get(
+                series=self.series, document_kind="PAWN_LOAN"
+            )
+            minimum = sequence.next_number + 1
+            options = {"minimum": minimum, "cutoff": timezone.localdate()}
+            collision = {irregular: minimum - 2}
+            review = review_forward_ticket_cutoff(
+                self.series, retained_numbers=collision, **options
+            )
+            self.assertFalse(review["ready"])
+            self.assertEqual(review["unresolved_loan_ids"], [])
+            self.assertEqual(
+                review["conflicting_slots"],
+                {str(minimum - 2): sorted((first.pk, second.pk))},
+            )
+            with self.assertRaisesMessage(TicketNumberError, "blocked cutoff review"):
+                apply_forward_ticket_cutoff(
+                    self.series,
+                    retained_numbers=collision,
+                    expected_digest=review["digest"],
+                    actor=self.owner,
+                    **options,
+                )
+            sequence.refresh_from_db()
+            self.assertFalse(sequence.chronological)
+            corrected = review_forward_ticket_cutoff(
+                self.series,
+                retained_numbers={irregular: minimum - 1},
+                **options,
+            )
+            self.assertTrue(corrected["ready"])
+            self.assertEqual(corrected["conflicting_slots"], {})
+
     def test_exhausted_current_state_issue_leaves_no_partial_loan(self):
         from apps.tenant_apps.loans.services.number_allocation import (
             SequenceExhaustedError,
