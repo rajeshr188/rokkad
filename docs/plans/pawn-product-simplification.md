@@ -451,6 +451,12 @@ verified evidence, and each remaining gate is tracked separately.
 | 9. Documentation and agent context | 80% | Update the canonical guides and inventories once the final dependencies settle. |
 | 10. Integrated verification and acceptance | 45% | Finish full regression, check the final candidate and record the release and acceptance evidence. |
 
+The agent memory now links to the canonical contracts and keeps durable
+operating rules together. Historical approvals, old host and pilot details,
+and superseded implementation notes remain in their source records or Git
+history. The [documentation index](../README.md) routes developers to the
+existing architecture, pawn lending, statutory, exchange and operations guides.
+
 The starting ratings are the owner's qualitative audit. Repeat the same
 assessment in H using comparison evidence from these milestones.
 
