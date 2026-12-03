@@ -85,7 +85,7 @@ def resolve_pawn_draft_economics(
         policy, historical_rates, historical_fees = historical_policies(
             historical_context, collateral, license_id=license_id, series_id=series_id
         )
-    elif defaults is not None and (defaults.has_settings or defaults.legacy_policy):
+    elif defaults is not None:
         current_terms = defaults.require_policy()
         policy = None if defaults.has_settings else defaults.legacy_policy
     else:
@@ -178,9 +178,7 @@ def resolve_pawn_draft_economics(
         if historical_context is not None:
             rate_policy = historical_rates[index - 1]
             monthly_rate = rate_policy.monthly_interest_rate
-        elif defaults is not None and (
-            defaults.has_settings or metal_key in defaults.legacy_rates
-        ):
+        elif defaults is not None:
             monthly_rate = defaults.monthly_rate(metal_key)
             rate_policy = defaults.legacy_rates.get(metal_key)
         else:

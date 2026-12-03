@@ -19,7 +19,11 @@ from apps.tenant_apps.loans.domain import (
     calculate_pawn_disbursal_economics,
 )
 from apps.tenant_apps.loans.domain.policies import WorkspacePolicyDefaults
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
+from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanSeries,
+    PawnLoanEconomicPolicy,
+)
 from apps.tenant_apps.loans.selectors.rate_readiness import get_metal_rate_readiness
 from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_checklist
 from apps.tenant_apps.loans.web.rate_readiness import pawn_valuation_readiness
@@ -53,11 +57,12 @@ class RateReadinessTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
-    @patch(
-        "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy"
-    )
-    def test_current_state_readiness_matches_save_on_the_current_date(self, policy):
-        policy.return_value.valuation_method = "CALCULATED_METAL_VALUE"
+    def test_current_state_readiness_matches_save_on_the_current_date(self):
+        PawnLoanEconomicPolicy.objects.create(
+            workspace=self.tenant,
+            valuation_method="CALCULATED_METAL_VALUE",
+            effective_from=self.today,
+        )
         missing = pawn_valuation_readiness(self.request())
         self.assertContains(missing, 'data-ready="false"')
         self.assertContains(missing, "Missing prices")
@@ -72,6 +77,53 @@ class RateReadinessTests(WorkspaceTestCase):
         )
         self.assertContains(future, 'data-ready="false"')
         self.assertContains(future, "Loan date cannot be in the future.")
+
+    def test_current_economics_checks_missing_defaults_without_repeating_dated_reads(
+        self,
+    ):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from apps.tenant_apps.loans.services.pawn_economics import (
+            resolve_pawn_draft_economics,
+        )
+
+        args = dict(
+            workspace_id=self.tenant.pk,
+            license_id=self.license.pk,
+            series_id=self.series.pk,
+            as_of_date=self.today,
+            collateral=[SimpleNamespace(metal="BRONZE")],
+            current_settings=True,
+        )
+        with (
+            CaptureQueriesContext(connection) as queries,
+            self.assertRaisesMessage(
+                ValueError, "Complete the current lending defaults"
+            ),
+        ):
+            resolve_pawn_draft_economics(**args)
+        self.assertEqual(
+            sum("loans_pawnloaneconomicpolicy" in query["sql"] for query in queries), 1
+        )
+        PawnLoanEconomicPolicy.objects.create(
+            workspace=self.tenant,
+            valuation_method="LATEST_APPRAISAL",
+            effective_from=self.today,
+        )
+        with (
+            CaptureQueriesContext(connection) as queries,
+            self.assertRaisesMessage(
+                ValueError, "Configure the Bronze monthly interest rate"
+            ),
+        ):
+            resolve_pawn_draft_economics(**args)
+        self.assertEqual(
+            sum(
+                "loans_pawnmetalinterestratepolicy" in query["sql"] for query in queries
+            ),
+            1,
+        )
 
     @classmethod
     def get_test_schema_name(cls):
