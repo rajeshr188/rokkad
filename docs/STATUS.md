@@ -48,6 +48,11 @@ ordinary servicing. The rollout switch still gates issuing a successor.
 Seven local PostgreSQL checks covered that gate, chronological and retained
 opening renewals, settlement, custody, rollback and retries.
 
+The pledge book uses shared accepted-balance selection and one collateral
+prefetch for current entries and reviewed corrections. Seventy-seven local
+PostgreSQL checks passed, including corrected source particulars, current
+entries and renewal, saved batches and PDF and Excel output.
+
 ## Isolated Nanode release rehearsal (2 December 2026)
 
 The Nanode loaded and verified the merged `b92da111` archive. Migration

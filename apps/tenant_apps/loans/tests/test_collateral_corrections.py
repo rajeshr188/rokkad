@@ -339,6 +339,7 @@ class CollateralCorrectionTests(AdmissionFixture):
         from apps.tenant_apps.loans.documents.payloads import (
             PawnLoanDocumentProjectionBuilder as Projection,
         )
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
 
         with self.scoped(), on(self.day):
             before = get_pawn_loan_collateral_valuation(
@@ -355,6 +356,18 @@ class CollateralCorrectionTests(AdmissionFixture):
             self.assertIn("Correct gold ring", str(new))
             self.assertIn("Collateral correction", str(new))
             self.assertFalse(review["valuation_changed"])
+            book = pledge_book_report(
+                workspace=self.tenant,
+                actor=self.actor,
+                license_id=self.direct.license_id,
+                series_id=self.direct.series_id,
+                start=self.direct.loan_date,
+                end=self.direct.loan_date,
+                cutoff=self.day,
+            )
+            entry = next(row for row in book.entries if row["loan_id"] == self.direct.pk)
+            self.assertIn("Correct gold ring", str(entry["descriptions"]))
+            self.assertIn("Original source particulars", str(entry["warnings"]))
 
     def test_failed_projection_update_rolls_back_audit(self):
         with self.scoped(), on(self.day):

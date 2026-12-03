@@ -402,7 +402,7 @@ def validate_correction_chain(loan):
         )
     if not logs:
         return {}
-    items = getattr(loan, "register_correction_items", None)
+    items = getattr(loan, "register_collateral_items", None)
     if items is None:
         items = loan.collateral_items.order_by("pk")
     return validate_correction_rows(logs, {item.pk: item for item in items})
