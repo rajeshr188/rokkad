@@ -103,6 +103,15 @@ The 78-test PostgreSQL run covered native and retained closures, renewal,
 concessions, retries and reversals. The readiness selector also verifies
 that the reused balance and collateral belong to the scoped loan.
 
+Retained renewal now sends its already scoped collateral and recorded
+balance through the same readiness selector. Confirmation uses the balance
+read after the paired interest accrual. The selector that reloaded the loan,
+collateral and balance had no remaining callers and was removed. Across four
+fictional source loans, each preview and write used five fewer SQL statements.
+The review fingerprints, source settlements, successor numbers and custody matched.
+All 84 targeted PostgreSQL tests passed, including retained openings,
+missing source valuation, frozen lending limits, renewal and reversals.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior

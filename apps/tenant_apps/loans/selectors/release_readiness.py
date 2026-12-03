@@ -19,10 +19,8 @@ from apps.tenant_apps.loans.domain import (
 )
 from apps.tenant_apps.loans.models import (
     CollateralAppraisal,
-    PawnLoan,
     current_tenant_workspace_id,
 )
-from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
 
 ZERO = Decimal("0")
 
@@ -79,35 +77,6 @@ class PawnLoanReleaseReadiness:
     @property
     def ready(self):
         return not self.blockers
-
-
-def get_pawn_loan_release_readiness(
-    loan_id: int,
-    *,
-    selected_item_ids,
-    as_of_date: date,
-) -> PawnLoanReleaseReadiness:
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnLoanReleaseReadinessError(
-            "PawnLoan release readiness requires an active tenant schema."
-        )
-    try:
-        loan = (
-            PawnLoan.objects.select_related("policy_snapshot")
-            .prefetch_related("collateral_items")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnLoanReleaseReadinessError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
-    return release_readiness_from_balance(
-        loan,
-        balance=get_pawn_loan_balance(loan.pk, as_of_date=as_of_date),
-        collateral_items=tuple(loan.collateral_items.all()),
-        selected_item_ids=selected_item_ids,
-    )
 
 
 def release_readiness_from_balance(

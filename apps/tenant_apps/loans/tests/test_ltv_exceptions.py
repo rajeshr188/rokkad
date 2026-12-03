@@ -228,15 +228,15 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
         self.assertEqual(resolved.effective_ltv_ratio, Decimal(".9"))
         self.assertEqual(resolved.economics.gross_principal, Decimal("9000"))
 
-    def test_frozen_limit_drives_partial_release_and_not_monitoring_thresholds(self):
+    def test_frozen_limit_reaches_renewal_source_and_not_monitoring_thresholds(self):
         loan, path, _, review = self.exceptional()
         self.confirm(path, review)
         loan.refresh_from_db()
         from apps.tenant_apps.loans.selectors.monitoring_inputs import (
             resolve_monitoring_valuation_inputs,
         )
-        from apps.tenant_apps.loans.selectors.release_readiness import (
-            get_pawn_loan_release_readiness,
+        from apps.tenant_apps.loans.services.pawn_renewals import (
+            preview_pawn_loan_renewal_source,
         )
 
         # Independent monitoring default is not revised by a loan exception.
@@ -244,9 +244,7 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
         inputs = resolve_monitoring_valuation_inputs(loan, as_of_date=loan.loan_date)
         self.assertEqual(inputs.reference_ltv_ratio, Decimal(".9"))
         self.assertEqual(list(m.LoanMonitoringPolicy.objects.values()), before)
-        readiness = get_pawn_loan_release_readiness(
-            loan.pk, selected_item_ids=(), as_of_date=loan.loan_date
-        )
+        readiness = preview_pawn_loan_renewal_source(loan.pk).readiness
         self.assertEqual(readiness.maximum_ltv_ratio, Decimal(".9"))
 
     def test_database_rejects_editing_an_active_exception(self):
