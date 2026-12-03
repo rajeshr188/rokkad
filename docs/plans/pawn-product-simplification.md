@@ -223,6 +223,11 @@ commit `207b8d0c` preserved all five affected Python syntax trees. The full
 Loans suite on `363fb06c` separately passed all 3,363 PostgreSQL tests.
 That result applies to the earlier application revision.
 
+At `38e8c535`, the follow-up combined run passed all 206 tests in 558 seconds.
+It covered the tenancy registry, control-plane contracts, current
+origination and balances, numbering concurrency, lending setup, closing,
+notices, risk communication readiness, and reports and exports.
+
 The dedicated portability run passed 81 tests on the same application
 revision. It covered simple business workbooks, setup compatibility,
 source evidence, version-four loan history and guided opening imports.

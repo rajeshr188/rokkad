@@ -37,6 +37,9 @@ and readiness checks passed.
 Current origination, payment and renewal share one entered-money parser.
 Existing paise precision and workflow-specific validation errors were
 preserved. Six local financial workflow checks passed.
+The business setup review reuses the checklist's resolved fees for the
+same licence and date. Thirty-eight local tests passed, including a query
+count check and unchanged example payout under both rollout settings.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its
@@ -113,6 +116,8 @@ The next commit, `207b8d0c`, changed formatting in five files. The Python
 syntax trees matched before and after that commit.
 The separate full Loans suite passed 3,363 local PostgreSQL tests on
 `363fb06c`. Later follow-up changes have their own recorded checks.
+The `38e8c535` combined run passed 206 local tests, including Workspace
+authority and the tenancy registry, numbering, notices, closing and reports.
 
 ## Isolated Nanode release rehearsal (2 December 2026)
 

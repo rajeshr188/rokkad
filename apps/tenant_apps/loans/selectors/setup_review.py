@@ -98,11 +98,13 @@ def build_setup_review(*, workspace, setup, query):
                 ),
             )
         else:
-            fees = resolve_pawn_loan_fee_policies(
-                workspace_id=workspace.pk,
-                license_id=selected["series"].license_id,
-                as_of_date=today,
-            )
+            fees = selected.get("fees")
+            if fees is None:
+                fees = resolve_pawn_loan_fee_policies(
+                    workspace_id=workspace.pk,
+                    license_id=selected["series"].license_id,
+                    as_of_date=today,
+                )
             try:
                 example = calculate_setup_example(
                     terms=selected["terms"],
