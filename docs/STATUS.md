@@ -30,6 +30,11 @@ evidence needed before retirement. Ordinary New Loan still needs its
 fallback for unconverted registers. Unnumbered historical drafts,
 reservations and release documents have their own callers to verify.
 
+The notice register now uses the same loan-level retry rule as the retry
+endpoint. Delivery history stays visible after conversion, and a failed
+notice offers Retry only when the loan still supports legacy delivery.
+All 13 local PostgreSQL notice tests passed.
+
 ## Isolated Nanode release rehearsal (2 December 2026)
 
 The Nanode loaded and verified the merged `b92da111` archive. Migration
