@@ -1,13 +1,23 @@
 """Current entry preference confirmations serialize and retry once."""
 
 from datetime import date
+from datetime import timedelta
+from decimal import Decimal
+from io import StringIO
+import json
+
+from django.core.management import call_command
 from django.db import connections
 from django.test import TransactionTestCase
+from django.utils import timezone
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.services.economic_policy_reviews import (
     preview_economic_change,
     confirm_economic_change,
+)
+from apps.tenant_apps.loans.services.economic_policies import (
+    create_pawn_metal_interest_rate_policy,
 )
 from . import test_economic_policy_review_concurrency as fixtures
 
@@ -44,3 +54,46 @@ class EntryPreferenceConcurrencyTests(TransactionTestCase):
         self.assertEqual(sum(row is not None for row in results), 1)
         with workspace_context(self.workspace.pk):
             self.assertEqual(m.LoanEntryPreference.objects.count(), 1)
+
+
+class LendingDefaultsCommandTests(TransactionTestCase):
+    setUp = fixtures.EconomicReviewConcurrencyTests.setUp
+
+    def test_reports_current_terms_and_dated_changes_without_writing(self):
+        day = timezone.localdate()
+        tomorrow = day + timedelta(days=1)
+        with workspace_context(self.workspace.pk):
+            expiring = create_pawn_metal_interest_rate_policy(
+                workspace=self.workspace,
+                metal="GOLD",
+                monthly_interest_rate=Decimal("2"),
+                effective_from=day,
+                effective_until=day,
+                actor=self.actor,
+            )
+            scheduled = create_pawn_metal_interest_rate_policy(
+                workspace=self.workspace,
+                metal="GOLD",
+                monthly_interest_rate=Decimal("3"),
+                effective_from=tomorrow,
+                actor=self.actor,
+            )
+
+        output = StringIO()
+        call_command(
+            "check_pawn_lending_defaults", workspace_id=self.workspace.pk, stdout=output
+        )
+        report = json.loads(output.getvalue())
+        (scope,) = report["scopes"]
+        self.assertEqual(report["workspace_id"], self.workspace.pk)
+        self.assertFalse(scope["has_current_record"])
+        self.assertEqual(
+            Decimal(scope["effective_values"]["gold_monthly_interest_rate"]), 2
+        )
+        self.assertEqual(
+            [row["id"] for row in report["scheduled_dated_changes"]],
+            [expiring.pk, scheduled.pk],
+        )
+        with workspace_context(self.workspace.pk):
+            self.assertFalse(m.PawnLendingSettings.objects.exists())
+            self.assertEqual(m.PawnMetalInterestRatePolicy.objects.count(), 2)

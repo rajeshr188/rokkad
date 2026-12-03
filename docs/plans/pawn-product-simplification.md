@@ -387,10 +387,10 @@ rules editor to copy dated defaults. The command uses a read-only snapshot
 and reports the Workspace, active licences and their active registers.
 Compare `local_values`, `effective_values` and `sources` for every scope on
 the same local date. A copied scope should gain `has_current_record` while
-the three comparison fields stay equal. Review future policy schedules and
-expiry dates separately before copying a scope, since the snapshot records
-today's terms. Fees, product bindings and historical agreements require
-their own checks.
+the three comparison fields stay equal. Before copying a scope, review its
+`scheduled_dated_changes` for future policy starts and active policy expiry
+dates that the copy could bypass. Fees, product bindings and historical
+agreements require their own checks.
 
 ### Numbering dependencies to retire after register conversion
 

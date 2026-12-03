@@ -40,6 +40,8 @@ values and inheritance sources for each active scope before and after
 conversion. Two local PostgreSQL tests passed for scope parity,
 inheritance, stale edits and preservation of saved terms. Production
 scope comparison is still pending.
+The PostgreSQL command test also verified that current terms, a future rate
+and today's expiry appear together without writing a settings record.
 
 ## Isolated Nanode release rehearsal (2 December 2026)
 
