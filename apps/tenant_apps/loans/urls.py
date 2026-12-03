@@ -1,9 +1,35 @@
 from django.urls import path
-from .web.document_layout_setup import document_layout_delete_draft
-from .web.print_profile_setup import document_print_profile_delete_draft
-from .web.loan_documents import current_state_payment_receipt_pdf
 
-from apps.tenant_apps.loans import views, browse
+from apps.tenant_apps.loans import browse
+from apps.tenant_apps.loans.web import (
+    communication_actions,
+    communication_policy_actions,
+    document_issues,
+    document_layout_setup,
+    economic_setup,
+    funding,
+    funding_actions,
+    license_continuation,
+    license_setup,
+    loan_documents,
+    operational_notice_actions,
+    operations,
+    pawn_auction_actions,
+    pawn_custody_actions,
+    pawn_custody_views,
+    pawn_draft_actions,
+    pawn_financial_actions,
+    pawn_notice_actions,
+    pawn_reads,
+    pawn_release_actions,
+    pawn_renewal_actions,
+    pawn_setup_actions,
+    print_profile_setup,
+    product_setup,
+    reports,
+    risk_actions,
+    risk_refresh,
+)
 from apps.tenant_apps.loans.web import (
     workflow,
     release_batches,
@@ -21,10 +47,6 @@ from apps.tenant_apps.loans.web.mistaken_closures import (
 from apps.tenant_apps.loans.web.draft_replacement import replacement
 from apps.tenant_apps.loans.web.collateral_corrections import collateral_correction
 from apps.tenant_apps.loans.web.recorded_borrower_corrections import borrower_correction
-from apps.tenant_apps.loans.web.pawn_draft_actions import (
-    pawn_collateral_photo_delete,
-    pawn_draft_amounts,
-)
 from apps.tenant_apps.loans.web.appraisal import collateral_appraisal_suggestion
 from apps.tenant_apps.loans.web.rate_readiness import pawn_valuation_readiness
 from apps.tenant_apps.loans.web.reappraisal import collateral_reappraisal
@@ -98,7 +120,7 @@ urlpatterns = [
     ),
     path(
         "current/<int:pk>/payments/<int:payment_pk>/receipt.pdf",
-        current_state_payment_receipt_pdf,
+        loan_documents.current_state_payment_receipt_pdf,
         name="current_state_payment_receipt",
     ),
     path(
@@ -320,7 +342,11 @@ urlpatterns = [
         pawn_valuation_readiness,
         name="pawn_valuation_readiness",
     ),
-    path("internal/draft-amounts/", pawn_draft_amounts, name="pawn_draft_amounts"),
+    path(
+        "internal/draft-amounts/",
+        pawn_draft_actions.pawn_draft_amounts,
+        name="pawn_draft_amounts",
+    ),
     path("releases/batch/new/", release_batches.create, name="release_batch_create"),
     path("releases/batch/search/", release_batches.search, name="release_batch_search"),
     path("releases/batch/", release_batches.history, name="release_batch_list"),
@@ -336,7 +362,7 @@ urlpatterns = [
     ),
     path(
         "internal/<int:pk>/collateral/<int:item_pk>/photos/<int:photo_pk>/delete/",
-        pawn_collateral_photo_delete,
+        pawn_draft_actions.pawn_collateral_photo_delete,
         name="pawn_collateral_photo_delete",
     ),
     path("collateral/", browse.collateral_list, name="pawn_collateral_list"),
@@ -367,8 +393,8 @@ urlpatterns = [
         workflow.pawn_loan_review_disburse,
         name="pawn_loan_review_disburse",
     ),
-    path("internal/", views.pawn_loan_list, name="pawn_loan_list"),
-    path("internal/reports/", views.pawn_loan_reports, name="pawn_loan_reports"),
+    path("internal/", pawn_reads.pawn_loan_list, name="pawn_loan_list"),
+    path("internal/reports/", reports.pawn_loan_reports, name="pawn_loan_reports"),
     path(
         "internal/reports/prepare/",
         loan_report_jobs.prepare,
@@ -386,76 +412,86 @@ urlpatterns = [
     ),
     path(
         "internal/reports/export/<str:section>.<str:export_format>",
-        views.pawn_loan_report_export,
+        reports.pawn_loan_report_export,
         name="pawn_loan_report_export",
     ),
     path(
         "internal/reports/party/<int:party_pk>/",
-        views.pawn_party_statement,
+        reports.pawn_party_statement,
         name="pawn_party_statement",
     ),
     path(
         "internal/reports/party/<int:party_pk>/<str:export_format>/",
-        views.pawn_party_statement,
+        reports.pawn_party_statement,
         name="pawn_party_statement_export",
     ),
     path(
         "internal/releases/<int:release_pk>/memo.pdf",
-        views.pawn_release_memo_pdf,
+        loan_documents.pawn_release_memo_pdf,
         name="pawn_release_memo_pdf",
     ),
     path(
         "internal/releases/<int:release_pk>/form-h.pdf",
-        views.pawn_form_h_pdf,
+        loan_documents.pawn_form_h_pdf,
         name="pawn_form_h_pdf",
     ),
-    path("internal/create/", views.pawn_loan_create, name="pawn_loan_create"),
-    path("internal/<int:pk>/", views.pawn_loan_detail, name="pawn_loan_detail"),
+    path(
+        "internal/create/", pawn_draft_actions.pawn_loan_create, name="pawn_loan_create"
+    ),
+    path("internal/<int:pk>/", pawn_reads.pawn_loan_detail, name="pawn_loan_detail"),
     path(
         "internal/<int:pk>/ticket.pdf",
-        views.pawn_loan_ticket_pdf,
+        loan_documents.pawn_loan_ticket_pdf,
         name="pawn_loan_ticket_pdf",
     ),
     path(
         "internal/<int:pk>/ticket-preview.pdf",
-        views.pawn_loan_ticket_preview,
+        loan_documents.pawn_loan_ticket_preview,
         name="pawn_loan_ticket_preview",
     ),
     path(
         "internal/<int:pk>/imported-ticket-preview.pdf",
-        views.pawn_imported_ticket_preview,
+        loan_documents.pawn_imported_ticket_preview,
         name="pawn_imported_ticket_preview",
     ),
     path(
         "internal/<int:pk>/imported-ticket-copy.pdf",
-        views.pawn_imported_ticket_copy,
+        loan_documents.pawn_imported_ticket_copy,
         name="pawn_imported_ticket_copy",
     ),
     path(
         "internal/<int:pk>/kfs-schedule.pdf",
-        views.pawn_loan_kfs_schedule_pdf,
+        loan_documents.pawn_loan_kfs_schedule_pdf,
         name="pawn_loan_kfs_schedule_pdf",
     ),
     path(
         "internal/<int:pk>/events/<int:event_pk>/receipt.pdf",
-        views.pawn_repayment_receipt_pdf,
+        loan_documents.pawn_repayment_receipt_pdf,
         name="pawn_repayment_receipt_pdf",
     ),
-    path("internal/<int:pk>/edit/", views.pawn_loan_update, name="pawn_loan_update"),
-    path("internal/<int:pk>/split/", views.pawn_loan_split, name="pawn_loan_split"),
+    path(
+        "internal/<int:pk>/edit/",
+        pawn_draft_actions.pawn_loan_update,
+        name="pawn_loan_update",
+    ),
+    path(
+        "internal/<int:pk>/split/",
+        pawn_draft_actions.pawn_loan_split,
+        name="pawn_loan_split",
+    ),
     path(
         "internal/<int:pk>/collateral/<int:item_pk>/photos/add/",
-        views.pawn_collateral_photo_add,
+        pawn_draft_actions.pawn_collateral_photo_add,
         name="pawn_collateral_photo_add",
     ),
     path(
         "internal/<int:pk>/collateral/<int:item_pk>/photos/<int:photo_pk>/",
-        views.pawn_collateral_photo_document,
+        pawn_custody_views.pawn_collateral_photo_document,
         name="pawn_collateral_photo_document",
     ),
     path(
         "internal/<int:pk>/collateral/<int:item_pk>/label.pdf",
-        views.pawn_collateral_label_pdf,
+        pawn_custody_views.pawn_collateral_label_pdf,
         name="pawn_collateral_label_pdf",
     ),
     path(
@@ -465,107 +501,129 @@ urlpatterns = [
     ),
     path(
         "collateral/<uuid:public_id>/scan/",
-        views.pawn_collateral_scan,
+        pawn_custody_views.pawn_collateral_scan,
         name="pawn_collateral_scan",
     ),
     path(
         "internal/<int:pk>/collateral/<int:item_pk>/storage/",
-        views.pawn_collateral_storage_transfer,
+        pawn_custody_actions.pawn_collateral_storage_transfer,
         name="pawn_collateral_storage_transfer",
     ),
     path(
         "storage/<uuid:public_id>/scan/",
-        views.pawn_storage_location_scan,
+        pawn_custody_views.pawn_storage_location_scan,
         name="pawn_storage_location_scan",
     ),
     path(
-        "internal/<int:pk>/approve/", views.pawn_loan_approve, name="pawn_loan_approve"
+        "internal/<int:pk>/approve/",
+        pawn_draft_actions.pawn_loan_approve,
+        name="pawn_loan_approve",
     ),
-    path("internal/<int:pk>/reopen/", views.pawn_loan_reopen, name="pawn_loan_reopen"),
-    path("internal/<int:pk>/cancel/", views.pawn_loan_cancel, name="pawn_loan_cancel"),
+    path(
+        "internal/<int:pk>/reopen/",
+        pawn_draft_actions.pawn_loan_reopen,
+        name="pawn_loan_reopen",
+    ),
+    path(
+        "internal/<int:pk>/cancel/",
+        pawn_draft_actions.pawn_loan_cancel,
+        name="pawn_loan_cancel",
+    ),
     path(
         "internal/<int:pk>/disburse/",
-        views.pawn_loan_disburse,
+        pawn_financial_actions.pawn_loan_disburse,
         name="pawn_loan_disburse",
     ),
-    path("internal/<int:pk>/repay/", views.pawn_loan_repay, name="pawn_loan_repay"),
-    path("internal/<int:pk>/accrue/", views.pawn_loan_accrue, name="pawn_loan_accrue"),
+    path(
+        "internal/<int:pk>/repay/",
+        pawn_financial_actions.pawn_loan_repay,
+        name="pawn_loan_repay",
+    ),
+    path(
+        "internal/<int:pk>/accrue/",
+        pawn_financial_actions.pawn_loan_accrue,
+        name="pawn_loan_accrue",
+    ),
     path(
         "internal/<int:pk>/capitalize/",
-        views.pawn_loan_capitalize,
+        pawn_financial_actions.pawn_loan_capitalize,
         name="pawn_loan_capitalize",
     ),
     path(
         "internal/<int:pk>/release/full/",
-        views.pawn_loan_release_full,
+        pawn_release_actions.pawn_loan_release_full,
         name="pawn_loan_release_full",
     ),
     path(
         "internal/<int:pk>/release/partial/",
-        views.pawn_loan_release_partial,
+        pawn_release_actions.pawn_loan_release_partial,
         name="pawn_loan_release_partial",
     ),
     path(
         "internal/<int:pk>/events/<int:event_pk>/reverse/",
-        views.pawn_loan_reverse_event,
+        pawn_financial_actions.pawn_loan_reverse_event,
         name="pawn_loan_reverse_event",
     ),
     path(
         "internal/<int:pk>/notices/create/",
-        views.pawn_loan_notice_create,
+        pawn_notice_actions.pawn_loan_notice_create,
         name="pawn_loan_notice_create",
     ),
     path(
         "internal/<int:pk>/notices/<int:notice_pk>/retry/",
-        views.pawn_loan_notice_retry,
+        pawn_notice_actions.pawn_loan_notice_retry,
         name="pawn_loan_notice_retry",
     ),
     path(
         "internal/<int:pk>/auctions/initiate/",
-        views.pawn_loan_auction_initiate,
+        pawn_auction_actions.pawn_loan_auction_initiate,
         name="pawn_loan_auction_initiate",
     ),
     path(
         "internal/auctions/<int:auction_pk>/start/",
-        views.pawn_loan_auction_start,
+        pawn_auction_actions.pawn_loan_auction_start,
         name="pawn_loan_auction_start",
     ),
     path(
         "internal/auctions/<int:auction_pk>/cancel/",
-        views.pawn_loan_auction_cancel,
+        pawn_auction_actions.pawn_loan_auction_cancel,
         name="pawn_loan_auction_cancel",
     ),
     path(
         "internal/auctions/<int:auction_pk>/complete/",
-        views.pawn_loan_auction_complete,
+        pawn_auction_actions.pawn_loan_auction_complete,
         name="pawn_loan_auction_complete",
     ),
     path(
         "internal/auctions/<int:auction_pk>/remittance/",
-        views.pawn_loan_auction_remittance,
+        pawn_auction_actions.pawn_loan_auction_remittance,
         name="pawn_loan_auction_remittance",
     ),
     path(
         "internal/auctions/<int:auction_pk>/surplus/",
-        views.pawn_loan_auction_surplus,
+        pawn_auction_actions.pawn_loan_auction_surplus,
         name="pawn_loan_auction_surplus",
     ),
     path(
         "internal/auctions/<int:auction_pk>/reverse/",
-        views.pawn_loan_auction_reverse,
+        pawn_auction_actions.pawn_loan_auction_reverse,
         name="pawn_loan_auction_reverse",
     ),
     path(
         "internal/auctions/<int:auction_pk>/notice.pdf",
-        views.pawn_loan_auction_notice_pdf,
+        loan_documents.pawn_loan_auction_notice_pdf,
         name="pawn_loan_auction_notice_pdf",
     ),
     path(
         "internal/auctions/<int:auction_pk>/recovery.pdf",
-        views.pawn_loan_auction_recovery_pdf,
+        loan_documents.pawn_loan_auction_recovery_pdf,
         name="pawn_loan_auction_recovery_pdf",
     ),
-    path("internal/<int:pk>/renew/", views.pawn_loan_renew, name="pawn_loan_renew"),
+    path(
+        "internal/<int:pk>/renew/",
+        pawn_renewal_actions.pawn_loan_renew,
+        name="pawn_loan_renew",
+    ),
     path(
         "internal/<int:pk>/record-paper-closure/",
         recorded_servicing.closure,
@@ -612,218 +670,234 @@ urlpatterns = [
     ),
     path(
         "internal/renewals/<int:renewal_pk>/reverse/",
-        views.pawn_loan_renewal_reverse,
+        pawn_renewal_actions.pawn_loan_renewal_reverse,
         name="pawn_loan_renewal_reverse",
     ),
     path(
         "internal/renewals/<int:renewal_pk>/memo.pdf",
-        views.pawn_loan_renewal_pdf,
+        loan_documents.pawn_loan_renewal_pdf,
         name="pawn_loan_renewal_pdf",
     ),
     path(
         "internal/<int:pk>/transfer-setup/",
-        views.pawn_loan_transfer_setup,
+        pawn_setup_actions.pawn_loan_transfer_setup,
         name="pawn_loan_transfer_setup",
     ),
-    path("setup/", views.license_list, name="license_list"),
-    path("setup/products/", views.loan_product_list, name="loan_product_list"),
+    path("setup/", license_setup.license_list, name="license_list"),
+    path("setup/products/", product_setup.loan_product_list, name="loan_product_list"),
     path(
         "setup/products/seed-defaults/",
-        views.loan_product_seed_defaults,
+        product_setup.loan_product_seed_defaults,
         name="loan_product_seed_defaults",
     ),
     path(
         "setup/products/<int:product_pk>/versions/create/",
-        views.loan_product_version_create,
+        product_setup.loan_product_version_create,
         name="loan_product_version_create",
     ),
     path(
         "setup/products/versions/<int:version_pk>/activate/",
-        views.loan_product_version_activate,
+        product_setup.loan_product_version_activate,
         name="loan_product_version_activate",
     ),
     path(
         "setup/products/versions/<int:version_pk>/retire/",
-        views.loan_product_version_retire,
+        product_setup.loan_product_version_retire,
         name="loan_product_version_retire",
     ),
-    path("setup/economics/", views.pawn_economics_setup, name="pawn_economics_setup"),
+    path(
+        "setup/economics/",
+        economic_setup.pawn_economics_setup,
+        name="pawn_economics_setup",
+    ),
     path(
         "setup/operations/",
-        views.pawn_operations_console,
+        operations.pawn_operations_console,
         name="pawn_operations_console",
     ),
     path(
-        "setup/operations/risk/", views.pawn_risk_portfolio, name="pawn_risk_portfolio"
+        "setup/operations/risk/",
+        operations.pawn_risk_portfolio,
+        name="pawn_risk_portfolio",
     ),
-    path("setup/operations/risk/guide/", views.pawn_risk_guide, name="pawn_risk_guide"),
+    path(
+        "setup/operations/risk/guide/",
+        operations.pawn_risk_guide,
+        name="pawn_risk_guide",
+    ),
     path(
         "setup/operations/risk/refresh/",
-        views.pawn_risk_refresh_batch,
+        risk_refresh.pawn_risk_refresh_batch,
         name="pawn_risk_refresh_batch",
     ),
     path(
         "setup/operations/risk/<int:pk>/refresh/",
-        views.pawn_risk_refresh_one,
+        risk_refresh.pawn_risk_refresh_one,
         name="pawn_risk_refresh_one",
     ),
     path(
         "setup/operations/risk/alerts/<int:pk>/borrower-notice/",
-        views.pawn_risk_borrower_notice_create,
+        risk_actions.pawn_risk_borrower_notice_create,
         name="pawn_risk_borrower_notice_create",
     ),
     path(
         "setup/communication/party/<int:party_pk>/",
-        views.pawn_communication_consent,
+        communication_actions.pawn_communication_consent,
         name="pawn_communication_consent",
     ),
     path(
         "setup/communication/policy/",
-        views.pawn_communication_policy,
+        communication_policy_actions.pawn_communication_policy,
         name="pawn_communication_policy",
     ),
     path(
         "setup/operations/runbook/",
-        views.pawn_operations_runbook,
+        operations.pawn_operations_runbook,
         name="pawn_operations_runbook",
     ),
     path(
         "setup/operations/risk/whatsapp-pilot/",
-        views.pawn_risk_whatsapp_pilot,
+        operations.pawn_risk_whatsapp_pilot,
         name="pawn_risk_whatsapp_pilot",
     ),
     path(
         "setup/storage/",
-        views.pawn_storage_location_list,
+        pawn_custody_views.pawn_storage_location_list,
         name="pawn_storage_location_list",
     ),
     path(
         "setup/storage/create/",
-        views.pawn_storage_location_create,
+        pawn_custody_actions.pawn_storage_location_create,
         name="pawn_storage_location_create",
     ),
     path(
         "setup/storage/<int:pk>/label.pdf",
-        views.pawn_storage_location_label,
+        pawn_custody_views.pawn_storage_location_label,
         name="pawn_storage_location_label",
     ),
     path(
         "setup/verification/",
-        views.pawn_physical_verification_list,
+        pawn_custody_views.pawn_physical_verification_list,
         name="pawn_physical_verification_list",
     ),
     path(
         "setup/verification/<int:pk>/",
-        views.pawn_physical_verification_detail,
+        pawn_custody_views.pawn_physical_verification_detail,
         name="pawn_physical_verification_detail",
     ),
     path(
         "setup/verification/<int:pk>/complete/",
-        views.pawn_physical_verification_complete,
+        pawn_custody_actions.pawn_physical_verification_complete,
         name="pawn_physical_verification_complete",
     ),
     path(
         "setup/verification/observations/<int:observation_pk>/resolve/",
-        views.pawn_physical_verification_resolve,
+        pawn_custody_actions.pawn_physical_verification_resolve,
         name="pawn_physical_verification_resolve",
     ),
     path(
         "setup/verification/observations/<int:observation_pk>/notice/",
-        views.pawn_physical_verification_discrepancy_notice,
+        pawn_custody_actions.pawn_physical_verification_discrepancy_notice,
         name="pawn_physical_verification_discrepancy_notice",
     ),
-    path("setup/notices/", views.pawn_loan_notice_list, name="pawn_loan_notice_list"),
+    path(
+        "setup/notices/", operations.pawn_loan_notice_list, name="pawn_loan_notice_list"
+    ),
     path(
         "setup/notices/<int:notice_pk>/retry/",
-        views.operational_notice_retry,
+        operational_notice_actions.operational_notice_retry,
         name="operational_notice_retry",
     ),
     path(
         "setup/funding/",
-        views.funding_loan_read_console,
+        funding.funding_loan_read_console,
         name="funding_loan_read_console",
     ),
     path(
         "setup/funding/create/",
-        views.funding_loan_draft_create,
+        funding_actions.funding_loan_draft_create,
         name="funding_loan_draft_create",
     ),
     path(
         "setup/funding/<int:pk>/draft/",
-        views.funding_loan_draft_inputs,
+        funding_actions.funding_loan_draft_inputs,
         name="funding_loan_draft_inputs",
     ),
     path(
         "setup/funding/<int:pk>/activate/",
-        views.funding_loan_draft_activate,
+        funding_actions.funding_loan_draft_activate,
         name="funding_loan_draft_activate",
     ),
     path(
         "setup/funding/<int:pk>/repay/",
-        views.funding_loan_repayment,
+        funding_actions.funding_loan_repayment,
         name="funding_loan_repayment",
     ),
     path(
         "setup/funding/<int:pk>/settlement/",
-        views.funding_loan_begin_settlement,
+        funding_actions.funding_loan_begin_settlement,
         name="funding_loan_begin_settlement",
     ),
     path(
         "setup/funding/<int:pk>/return/",
-        views.funding_loan_return_collateral,
+        funding_actions.funding_loan_return_collateral,
         name="funding_loan_return_collateral",
     ),
     path(
         "setup/funding/<int:pk>/close/",
-        views.funding_loan_close,
+        funding_actions.funding_loan_close,
         name="funding_loan_close",
     ),
     path(
         "setup/funding/<int:pk>/events/<int:event_pk>/reverse/",
-        views.funding_loan_reverse_event,
+        funding_actions.funding_loan_reverse_event,
         name="funding_loan_reverse_event",
     ),
     path(
         "setup/funding/<int:pk>/returns/<int:return_pk>/reverse/",
-        views.funding_loan_reverse_return,
+        funding_actions.funding_loan_reverse_return,
         name="funding_loan_reverse_return",
     ),
     path(
         "setup/funding/<int:pk>/pledge/reverse/",
-        views.funding_loan_reverse_pledge,
+        funding_actions.funding_loan_reverse_pledge,
         name="funding_loan_reverse_pledge",
     ),
     path(
         "setup/funding/<int:pk>/agreement.pdf",
-        views.funding_loan_agreement_pdf,
+        funding.funding_loan_agreement_pdf,
         name="funding_loan_agreement_pdf",
     ),
     path(
         "setup/funding/<int:pk>/statement.pdf",
-        views.funding_loan_statement_pdf,
+        funding.funding_loan_statement_pdf,
         name="funding_loan_statement_pdf",
     ),
     path(
         "setup/funding/<int:pk>/events/<int:event_pk>/receipt.pdf",
-        views.funding_loan_repayment_receipt_pdf,
+        funding.funding_loan_repayment_receipt_pdf,
         name="funding_loan_repayment_receipt_pdf",
     ),
     path(
         "setup/funding/<int:pk>/returns/<int:return_pk>/receipt.pdf",
-        views.funding_loan_return_receipt_pdf,
+        funding.funding_loan_return_receipt_pdf,
         name="funding_loan_return_receipt_pdf",
     ),
     path(
         "setup/funding/<int:pk>/cancel/",
-        views.funding_loan_draft_cancel,
+        funding_actions.funding_loan_draft_cancel,
         name="funding_loan_draft_cancel",
     ),
     path(
         "setup/funding/<int:pk>/",
-        views.funding_loan_read_detail,
+        funding.funding_loan_read_detail,
         name="funding_loan_read_detail",
     ),
-    path("setup/documents/", views.document_layout_list, name="document_layout_list"),
+    path(
+        "setup/documents/",
+        document_layout_setup.document_layout_list,
+        name="document_layout_list",
+    ),
     path("setup/documents/ticket/", ticket_setup, name="ticket_setup"),
     path(
         "setup/documents/ticket/examples/",
@@ -852,17 +926,17 @@ urlpatterns = [
     ),
     path(
         "setup/documents/guide/",
-        views.document_layout_guide,
+        document_layout_setup.document_layout_guide,
         name="document_layout_guide",
     ),
     path(
         "setup/documents/create/",
-        views.document_layout_create,
+        document_layout_setup.document_layout_create,
         name="document_layout_create",
     ),
     path(
         "setup/documents/import/",
-        views.document_layout_import,
+        document_layout_setup.document_layout_import,
         name="document_layout_import",
     ),
     path(
@@ -882,173 +956,191 @@ urlpatterns = [
     ),
     path(
         "setup/documents/diagnostics/",
-        views.document_layout_diagnostics,
+        document_layout_setup.document_layout_diagnostics,
         name="document_layout_diagnostics",
     ),
     path(
-        "setup/documents/issues/", views.document_issue_list, name="document_issue_list"
+        "setup/documents/issues/",
+        document_issues.document_issue_list,
+        name="document_issue_list",
     ),
     path(
         "setup/documents/issues/<int:issue_pk>/",
-        views.document_issue_detail,
+        document_issues.document_issue_detail,
         name="document_issue_detail",
     ),
     path(
         "setup/documents/issues/<int:issue_pk>/artifact.pdf",
-        views.document_issue_artifact,
+        document_issues.document_issue_artifact,
         name="document_issue_artifact",
     ),
     path(
         "setup/documents/print-profiles/",
-        views.document_print_profile_list,
+        print_profile_setup.document_print_profile_list,
         name="document_print_profile_list",
     ),
     path(
         "setup/documents/print-profiles/create/",
-        views.document_print_profile_create,
+        print_profile_setup.document_print_profile_create,
         name="document_print_profile_create",
     ),
     path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/",
-        views.document_print_profile_detail,
+        print_profile_setup.document_print_profile_detail,
         name="document_print_profile_detail",
     ),
     path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/update/",
-        views.document_print_profile_update,
+        print_profile_setup.document_print_profile_update,
         name="document_print_profile_update",
     ),
     path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/clone/",
-        views.document_print_profile_clone,
+        print_profile_setup.document_print_profile_clone,
         name="document_print_profile_clone",
     ),
     path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/publish/",
-        views.document_print_profile_publish,
+        print_profile_setup.document_print_profile_publish,
         name="document_print_profile_publish",
     ),
     path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/assign/",
-        views.document_print_profile_assign,
+        print_profile_setup.document_print_profile_assign,
         name="document_print_profile_assign",
     ),
     path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/delete-draft/",
-        document_print_profile_delete_draft,
+        print_profile_setup.document_print_profile_delete_draft,
         name="document_print_profile_delete_draft",
     ),
     path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/retire/",
-        views.document_print_profile_retire,
+        print_profile_setup.document_print_profile_retire,
         name="document_print_profile_retire",
     ),
     path(
         "setup/documents/print-profiles/revisions/<int:revision_pk>/preview.pdf",
-        views.document_print_profile_preview,
+        print_profile_setup.document_print_profile_preview,
         name="document_print_profile_preview",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/",
-        views.document_layout_detail,
+        document_layout_setup.document_layout_detail,
         name="document_layout_detail",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/designer/",
-        views.document_layout_designer,
+        document_layout_setup.document_layout_designer,
         name="document_layout_designer",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/overlay-designer/",
-        views.document_layout_overlay_designer,
+        document_layout_setup.document_layout_overlay_designer,
         name="document_layout_overlay_designer",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/overlay-background/",
-        views.document_layout_overlay_background,
+        document_layout_setup.document_layout_overlay_background,
         name="document_layout_overlay_background",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/update/",
-        views.document_layout_update,
+        document_layout_setup.document_layout_update,
         name="document_layout_update",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/assets/add/",
-        views.document_layout_asset_add,
+        document_layout_setup.document_layout_asset_add,
         name="document_layout_asset_add",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/clone/",
-        views.document_layout_clone,
+        document_layout_setup.document_layout_clone,
         name="document_layout_clone",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/publish/",
-        views.document_layout_publish,
+        document_layout_setup.document_layout_publish,
         name="document_layout_publish",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/assign/",
-        views.document_layout_assign,
+        document_layout_setup.document_layout_assign,
         name="document_layout_assign",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/delete-draft/",
-        document_layout_delete_draft,
+        document_layout_setup.document_layout_delete_draft,
         name="document_layout_delete_draft",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/retire/",
-        views.document_layout_retire,
+        document_layout_setup.document_layout_retire,
         name="document_layout_retire",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/preview.pdf",
-        views.document_layout_preview,
+        document_layout_setup.document_layout_preview,
         name="document_layout_preview",
     ),
     path(
         "setup/documents/revisions/<int:revision_pk>/export.zip",
-        views.document_layout_export,
+        document_layout_setup.document_layout_export,
         name="document_layout_export",
     ),
-    path("setup/licenses/create/", views.license_create, name="license_create"),
+    path("setup/licenses/create/", license_setup.license_create, name="license_create"),
     path(
         "setup/licenses/register.pdf",
-        views.license_register_pdf,
+        license_setup.license_register_pdf,
         name="license_register_pdf",
     ),
-    path("setup/licenses/<int:pk>/", views.license_detail, name="license_detail"),
     path(
-        "setup/licenses/<int:pk>/verify/", views.license_verify, name="license_verify"
+        "setup/licenses/<int:pk>/", license_setup.license_detail, name="license_detail"
     ),
-    path("setup/licenses/<int:pk>/edit/", views.license_update, name="license_update"),
-    path("setup/licenses/<int:pk>/renew/", views.license_renew, name="license_renew"),
+    path(
+        "setup/licenses/<int:pk>/verify/",
+        license_continuation.license_verify,
+        name="license_verify",
+    ),
+    path(
+        "setup/licenses/<int:pk>/edit/",
+        license_setup.license_update,
+        name="license_update",
+    ),
+    path(
+        "setup/licenses/<int:pk>/renew/",
+        license_setup.license_renew,
+        name="license_renew",
+    ),
     path(
         "setup/licenses/<int:pk>/expiry-notice/",
-        views.license_expiry_notice_create,
+        license_setup.license_expiry_notice_create,
         name="license_expiry_notice_create",
     ),
     path(
         "setup/licenses/<int:pk>/revisions/<int:revision_pk>/document/",
-        views.license_revision_document,
+        license_setup.license_revision_document,
         name="license_revision_document",
     ),
     path(
-        "setup/licenses/<int:pk>/expire/", views.license_expire, name="license_expire"
+        "setup/licenses/<int:pk>/expire/",
+        license_setup.license_expire,
+        name="license_expire",
     ),
     path(
         "setup/licenses/<int:pk>/activate/",
-        views.license_activate,
+        license_setup.license_activate,
         name="license_activate",
     ),
     path(
         "setup/licenses/<int:license_pk>/series/create/",
-        views.series_create,
+        license_setup.series_create,
         name="series_create",
     ),
-    path("setup/series/<int:pk>/edit/", views.series_update, name="series_update"),
+    path(
+        "setup/series/<int:pk>/edit/", license_setup.series_update, name="series_update"
+    ),
     path(
         "setup/series/<int:pk>/reserve/",
         reserve_register,

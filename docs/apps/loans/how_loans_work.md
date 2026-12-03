@@ -1,5 +1,5 @@
 ---
-status: active
+status: superseded
 owner: loans
 updated: 2026-08-04
 tags: [loans, architecture, models, workflows]
@@ -7,6 +7,11 @@ related: [architecture-and-girvi-parity.md, ../../plans/loans-rewrite-roadmap.md
 ---
 
 # How Loans Works
+
+This document records the August 2026 design. The
+[current-state lending decision](../../adr/2026-11-21-current-state-lending-architecture.md)
+and [Loans view organization](../../implementation/loans-view-organization.md)
+describe the current balance authority, application boundaries and routes.
 
 The Loans app is built around one principle: `PawnLoan` is the aggregate identity, while financial truth is reconstructed from immutable events rather than mutable balance columns.
 

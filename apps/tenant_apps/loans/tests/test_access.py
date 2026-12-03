@@ -36,9 +36,9 @@ from apps.tenant_apps.loans.web.pawn_financial_actions import (
 from apps.tenant_apps.loans.web.reports import (
     _can_administer as can_administer_reports,
 )
-from apps.tenant_apps.loans.views import (
-    _can_administer as can_administer_views,
-    _can_manage_storage as can_manage_storage_views,
+from apps.tenant_apps.loans.web.pawn_read_helpers import (
+    _can_administer as can_administer_reads,
+    _can_manage_storage as can_manage_storage_reads,
 )
 
 
@@ -123,8 +123,12 @@ class LoansAccessTests(SimpleTestCase):
 
         self.assertIs(assert_loans_owner_access(self.request), self.workspace)
 
-    @patch("apps.tenant_apps.loans.services.storage_operations.resolve_workspace_access")
-    @patch("apps.tenant_apps.loans.services.physical_verification.resolve_workspace_access")
+    @patch(
+        "apps.tenant_apps.loans.services.storage_operations.resolve_workspace_access"
+    )
+    @patch(
+        "apps.tenant_apps.loans.services.physical_verification.resolve_workspace_access"
+    )
     def test_custody_services_use_owner_only_workspace_action(
         self, resolve_verification_access, resolve_storage_access
     ):
@@ -178,7 +182,9 @@ class LoansAccessTests(SimpleTestCase):
         resolve_reversal_access.return_value = allowed
         require_auction_administrator(self.user, self.workspace)
         require_reversal_administrator(self.user, self.workspace)
-        require_workspace_action.assert_called_once_with(self.workspace, self.user, "data.edit")
+        require_workspace_action.assert_called_once_with(
+            self.workspace, self.user, "data.edit"
+        )
 
     def test_financial_report_and_view_helpers_consume_cached_access(self):
         admin_access = self._access(allowed={LOANS_ADMIN_ACTION})
@@ -186,9 +192,9 @@ class LoansAccessTests(SimpleTestCase):
 
         self.assertTrue(can_administer_financial_actions(admin_request))
         self.assertTrue(can_administer_reports(admin_request))
-        self.assertTrue(can_administer_views(admin_request))
-        self.assertFalse(can_manage_storage_views(admin_request))
+        self.assertTrue(can_administer_reads(admin_request))
+        self.assertFalse(can_manage_storage_reads(admin_request))
 
         owner_access = self._access(allowed={LOANS_OWNER_ACTION})
         owner_request = SimpleNamespace(loans_workspace_access=owner_access)
-        self.assertTrue(can_manage_storage_views(owner_request))
+        self.assertTrue(can_manage_storage_reads(owner_request))

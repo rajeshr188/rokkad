@@ -7,9 +7,9 @@ tags: [loans, architecture, maintenance]
 
 # Loans view organization
 
-The Loans views portion of R12 is complete. `apps/tenant_apps/loans/views.py`
-contains compatibility imports, rather than request-handler implementations.
-Existing URLs and Python callers still receive the same decorated handlers.
+Loans URLs and Workspace route wrappers import the decorated handlers directly
+from their feature modules. The earlier `views.py` re-export module has been
+removed. URL names, patterns and callback bindings are preserved.
 Business rules remain in existing services, selectors, forms and domain code.
 
 ## Where to make changes
@@ -33,20 +33,16 @@ All paths below are relative to `apps/tenant_apps/loans/web/`.
 | Draft transfer to active license/series setup | `pawn_setup_actions.py` |
 | Operational-notice retry for both licenses and custody | `operational_notice_actions.py` |
 
-Earlier feature modules still own draft, financial, release, auction, renewal,
+The feature modules also own draft, financial, release, auction, renewal,
 custody mutation, communication, funding, reports and operations handlers.
-Other specialized endpoints already imported directly by URLs retain their modules.
 
-## Dependency and compatibility rules
+## Dependency rules
 
-- Keep the existing `views.py` public handler imports and URL names stable.
-- Feature modules must not import the compatibility file. Shared helpers belong
-  in their own small module when more than one family needs them.
+- Keep public URL names stable and import callbacks from their owning modules.
+- Put shared helpers in the module that owns their responsibility.
 - Keep Workspace lookups and permission decorators with their handlers. Moving
   files does not authorize changing role grants, license scope or data isolation.
 - Patch service dependencies in tests at the module where the handler uses them.
-  Importing a service into the compatibility file does not redirect a handler's
-  global lookup.
 - Rendering, publication, document evidence and financial rules still belong to
   the existing services; the extraction does not change them.
 
@@ -100,10 +96,10 @@ Their assertions now select the fixture Workspace, including its numbering
 sequence. Existing rejection, redirect, ownership and lifecycle assertions remain;
 no runtime query or tenant-isolation rule changed.
 
-The final extraction moved 56 functions into nine modules with identical function
-and decorator ASTs. The compatibility file fell from 1,620 to 224 lines. Existing
-route tests check decorated callback identity for all 136 canonical Loans routes.
-Regression results are recorded in [Status](../STATUS.md).
+The original extraction moved 56 functions into nine modules with identical
+function and decorator ASTs. The re-export retirement verified all 243 Loans
+paths and 19 top-level Workspace loan wrappers against their previous routes
+and decorated callbacks. Regression results are recorded in [Status](../STATUS.md).
 
 This completes the selected Loans view cleanup, not every possible R12 refactor.
 The broader [review](../architecture/2026-09-09-project-review.md) also identifies
