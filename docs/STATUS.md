@@ -111,6 +111,16 @@ fictional source loans, each preview and write used five fewer SQL statements.
 The review fingerprints, source settlements, successor numbers and custody matched.
 All 84 targeted PostgreSQL tests passed, including retained openings,
 missing source valuation, frozen lending limits, renewal and reversals.
+Another 89 passed for current origination, payments, draft submission and
+the product catalogue on the same application revision.
+
+A fresh local paired recovery at `e0ae9d13` upgraded a fictional database
+through Loans `0134` and restored the resulting dump and private-media
+archive into a second database. Restricted-role reads matched the loan,
+agreement, balance, payment, custody, correction and document fingerprints
+for 12 loans across four Workspaces. All 16 media files matched, including
+13 hashes recorded in PostgreSQL. Authenticated document downloads matched
+the saved bytes. The post-cutover production pair remains a separate gate.
 
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
