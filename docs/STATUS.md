@@ -33,6 +33,8 @@ In three fictional restored registers, activation rejected a stale review,
 issued the next ticket in the same register, and preserved ten retained
 tickets, nine stored document hashes and the independent release counters.
 All rehearsal writes rolled back.
+The local cutoff review also blocks two distinct retained loans claiming the
+same paper number, even when both printed references have been reviewed.
 
 The notice register now uses the same loan-level retry rule as the retry
 endpoint. Delivery history stays visible after conversion, and a failed

@@ -1,5 +1,6 @@
 """Issue a current-state ticket from the reconciled register, without a counter."""
 
+from collections import defaultdict
 from datetime import date
 from hashlib import sha256
 import json
@@ -171,11 +172,14 @@ def review_forward_ticket_cutoff(
     unresolved = []
     retained_numbers = retained_numbers or {}
     reviewed_references = set()
+    occupied_slots = defaultdict(list)
     for loan_id, reference, _issue_date, assigned in historical:
         printed = number_from_current_format(reference, sequence.prefix, sequence.width)
+        occupied = printed
         if printed is None or (assigned is not None and assigned != printed):
             if reference not in retained_numbers:
                 unresolved.append(loan_id)
+                occupied = None
             else:
                 reviewed = retained_numbers[reference]
                 if reviewed is not None and (
@@ -190,7 +194,10 @@ def review_forward_ticket_cutoff(
                     )
                 if reviewed is not None:
                     reserved.add(reviewed)
+                occupied = reviewed
                 reviewed_references.add(reference)
+        if occupied is not None:
+            occupied_slots[occupied].append(loan_id)
         if printed is not None:
             reserved.add(printed)
         if assigned is not None:
@@ -201,6 +208,11 @@ def review_forward_ticket_cutoff(
         )
     highest_reserved = max(reserved, default=0)
     latest_issued = max((day for _, _, day, _ in historical if day), default=None)
+    conflicting_slots = {
+        str(number): loan_ids
+        for number, loan_ids in sorted(occupied_slots.items())
+        if len(loan_ids) > 1
+    }
     review = {
         "workspace_id": series.workspace_id,
         "series_id": series.pk,
@@ -215,8 +227,10 @@ def review_forward_ticket_cutoff(
         "latest_issue_date": latest_issued.isoformat() if latest_issued else None,
         "issued_tickets": len(historical),
         "unresolved_loan_ids": unresolved,
+        "conflicting_slots": conflicting_slots,
         "reviewed_retained_numbers": dict(sorted(retained_numbers.items())),
         "ready": not unresolved
+        and not conflicting_slots
         and minimum > highest_reserved
         and minimum >= sequence.next_number
         and (latest_issued is None or cutoff >= latest_issued),
