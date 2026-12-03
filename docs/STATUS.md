@@ -66,6 +66,10 @@ Register and date changes on the direct entry form now use the shared
 lending-terms reader to suggest tenure when the operator leaves it blank.
 The form uses current defaults for today's enabled workflow and dated
 rules for earlier entry. All 78 local entry and origination checks passed.
+An exact retry of a completed current renewal returns the saved successor
+even after the product version is retired. A new renewal still checks the
+signed selection against the active catalogue before issuing. All 57 local
+current-state origination and servicing checks passed.
 Direct and paper entry no longer send or read the retired cross-mode form
 state. An already-open form can still use the read-only refresh action. The
 refresh ignores the old hidden field, preserves entered facts, and retains

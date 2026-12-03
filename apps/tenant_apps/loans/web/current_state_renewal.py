@@ -71,9 +71,6 @@ def current_state_renewal(request, loan):
             "tenure_months": form.cleaned_data["tenure_months"],
         }
         try:
-            terms["product_version_id"] = current_state_product_version(
-                loan.workspace_id, timezone.localdate()
-            ).pk
             if request.POST.get("action") == "renew":
                 if request.POST.get("confirmed") != "on":
                     raise ValueError("Confirm the settlement and retained collateral.")
@@ -82,15 +79,13 @@ def current_state_renewal(request, loan):
                     salt="current-state-renewal",
                     max_age=900,
                 )
-                if (
-                    signed["loan"] != loan.pk
-                    or signed.get("product_version") != terms["product_version_id"]
-                ):
+                if signed["loan"] != loan.pk:
                     raise ValueError("Review this loan before confirming renewal.")
                 renewal = renew_current_state_loan(
                     loan.pk,
                     actor=request.user,
                     expected_revision=signed["revision"],
+                    product_version_id=signed.get("product_version"),
                     **terms,
                 )
                 return redirect(
@@ -98,6 +93,9 @@ def current_state_renewal(request, loan):
                     loan.workspace.slug,
                     renewal.successor_loan_id,
                 )
+            terms["product_version_id"] = current_state_product_version(
+                loan.workspace_id, timezone.localdate()
+            ).pk
             review = preview_current_state_renewal(loan, actor=request.user, **terms)
             token = signing.dumps(
                 {

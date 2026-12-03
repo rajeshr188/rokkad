@@ -472,6 +472,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.services.chronological_issuance import (
             enable_chronological_tickets,
         )
+        from apps.tenant_apps.loans.services.product_catalog import (
+            retire_product_version,
+        )
 
         self.start_active_trial()
         source = originate_current_state_loan(
@@ -552,6 +555,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         source.refresh_from_db()
         self.assertEqual(source.state, "ACTIVE")
         self.assertEqual(source.current_balance.total_due, 515)
+        with patch(
+            "apps.tenant_apps.loans.services.current_state_renewal.current_state_product_version"
+        ) as current_product:
+            current_product.return_value.pk = source.product_version_id + 1
+            self.assertContains(
+                client.post(url, data | confirmation),
+                "Review this loan before confirming renewal.",
+            )
+        self.assertFalse(PawnLoanRenewal.objects.exists())
         response = client.post(url, data | confirmation)
         self.assertEqual(response.status_code, 302)
         renewal = PawnLoanRenewal.objects.get(source_loan=source)
@@ -595,6 +607,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(
             successor.collateral_items.get(renewed_from=item).custody_state, "IN_VAULT"
         )
+        self.assertRedirects(client.post(url, data | confirmation), response.url)
+        retire_product_version(successor.product_version_id, actor=self.actor)
         self.assertRedirects(client.post(url, data | confirmation), response.url)
         self.assertEqual(PawnLoanRenewal.objects.filter(source_loan=source).count(), 1)
         memo = client.get(

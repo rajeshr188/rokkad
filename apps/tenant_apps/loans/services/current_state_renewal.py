@@ -32,6 +32,7 @@ from .pawn_drafts import (
 )
 from .pawn_economics import resolve_pawn_draft_economics
 from .physical_verification import assert_physical_verification_clear
+from .product_catalog import current_state_product_version
 from .storage_operations import carry_storage_to_renewal_successor
 
 
@@ -237,6 +238,12 @@ def renew_current_state_loan(
         ):
             raise ValueError("This loan has already been renewed.")
         return existing
+    # The catalogue governs a new successor. An exact retry uses the saved version.
+    if (
+        current_state_product_version(loan.workspace_id, timezone.localdate()).pk
+        != product_version_id
+    ):
+        raise ValueError("Review this loan before confirming renewal.")
     balance = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
     items = tuple(loan.collateral_items.select_for_update().order_by("pk"))
     review = _review(
