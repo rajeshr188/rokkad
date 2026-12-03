@@ -1022,12 +1022,6 @@ def _add_pawn_draft_error(form, formset, exc):
 def _pawn_number_preview_context(form, *, current_state=False, entry_changing=False):
     """Preview selectable series without reserving or consuming a number."""
     series_rows = list(form.fields["series"].queryset)
-    previews = {
-        str(series.pk): _safe_preview(
-            series, LoanDocumentKind.PAWN_LOAN, current_state=current_state
-        )
-        for series in series_rows
-    }
     selected = str(form["series"].value() or "")
     chronological_preview = None
     suggested_number = form.data.get("suggested_sequence_number", "")
@@ -1084,6 +1078,14 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
                     "latest": bounds.latest,
                     "suggested_date": bounds.latest if day is None else None,
                 }
+    previews = {}
+    if chronological_preview is None:
+        previews = {
+            str(series.pk): _safe_preview(
+                series, LoanDocumentKind.PAWN_LOAN, current_state=current_state
+            )
+            for series in series_rows
+        }
     return {
         "number_previews": previews,
         "selected_number_preview": previews.get(selected),
