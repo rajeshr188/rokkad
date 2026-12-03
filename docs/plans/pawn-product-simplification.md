@@ -189,6 +189,12 @@ source evidence, version-four loan history and guided opening imports.
 This verifies exchange and import behavior on fixtures. It does not
 replace the paired production database and private-media restore.
 
+The five POSIX backup-pipeline tests also passed locally in a cached
+Linux container with networking disabled. The tests cover lock
+inheritance, concurrent admission, stage order and preventing publication
+or expiry after snapshot failure. The container read the reviewed
+checkout's scripts and used temporary test files.
+
 The integrated PostgreSQL suite passed 129 tests on this revision in a
 dedicated local database, including entry guidance, settings conversion,
 opening import, position, release batches, auctions, counter work and
