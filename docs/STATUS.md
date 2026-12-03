@@ -62,6 +62,12 @@ When staff open closing with selected loans and no explicit purpose, the
 selection determines the next step. Accepted current loans open the release
 review. A mixed selection or only retained loans opens the purpose chooser
 under either rollout setting. Fifty local PostgreSQL checks passed.
+The current-loan batch review now uses the same explicit combined payment
+and handover confirmation under both settings. Earlier forms with one
+handover confirmation per loan still work. A payment-only submission cannot
+record a handover. Two focused PostgreSQL tests and three local Chromium
+journeys passed, covering the historical batch and desktop and mobile
+counter flows.
 
 The pledge book uses shared accepted-balance selection and one collateral
 prefetch for current entries and reviewed corrections. Seventy-seven local
@@ -82,6 +88,8 @@ twelve loans, nine issued PDFs, the auction catalogue and three attachments.
 The combined local PostgreSQL run passed 222 tests on `8195d0e5`.
 The next commit, `207b8d0c`, changed formatting in five files. The Python
 syntax trees matched before and after that commit.
+The separate full Loans suite passed 3,363 local PostgreSQL tests on
+`363fb06c`. Later follow-up changes have their own recorded checks.
 
 ## Isolated Nanode release rehearsal (2 December 2026)
 

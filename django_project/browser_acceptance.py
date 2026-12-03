@@ -863,7 +863,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             total = page.get_by_role("heading", name="Total to collect: INR 720")
             expect(total).to_be_visible()
             capture("03-bulk-review")
-            page.locator('[name="payment_confirmed"]').check()
+            page.locator('[name="payment_and_handover_confirmed"]').check()
             page.get_by_role("button", name="Complete selected releases").click()
             expect(
                 page.get_by_role("heading", name="Recorded collection: INR 720")

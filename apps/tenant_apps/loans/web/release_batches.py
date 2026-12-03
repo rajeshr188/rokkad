@@ -41,6 +41,25 @@ class ConfirmationForm(forms.Form):
     payment_confirmed = forms.BooleanField(
         label="I confirm the combined payment was received."
     )
+    payment_and_handover_confirmed = forms.BooleanField(
+        label=(
+            "I verified the listed collectors and confirm that any payment due "
+            "was received and all selected collateral was handed over."
+        )
+    )
+
+    def __init__(self, *args, combined=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if combined:
+            del self.fields["payment_confirmed"]
+        else:
+            del self.fields["payment_and_handover_confirmed"]
+
+    def clean(self):
+        data = super().clean()
+        if "payment_and_handover_confirmed" in data:
+            data["payment_confirmed"] = data.pop("payment_and_handover_confirmed")
+        return data
 
 
 class CollectorForm(forms.Form):
@@ -162,12 +181,17 @@ def create(request, *, closing_context=None):
             else []
         )
     )
+    simple_review = context.get("closing_single_path", False)
+    combined_confirmation = simple_review and (
+        not confirming or "payment_and_handover_confirmed" in data
+    )
     header = _style(
         ConfirmationForm(
-            data if confirming else None, initial={"request_key": uuid.uuid4()}
+            data if confirming else None,
+            initial={"request_key": uuid.uuid4()},
+            combined=combined_confirmation,
         )
     )
-    simple_review = context.get("closing_single_path", False)
     collector_forms = []
     effective_date = context.get("closing_settlement_date")
     try:
@@ -183,7 +207,7 @@ def create(request, *, closing_context=None):
                     CollectorForm(
                         data,
                         prefix=f"collector_{pk}",
-                        require_handover=not simple_review,
+                        require_handover=not combined_confirmation,
                     )
                 )
                 for pk in ids
@@ -202,7 +226,7 @@ def create(request, *, closing_context=None):
                     collectors=[
                         (
                             form.cleaned_data | {"handover_confirmed": True}
-                            if simple_review
+                            if combined_confirmation
                             else form.cleaned_data
                         )
                         for form in collector_forms
@@ -251,7 +275,8 @@ def create(request, *, closing_context=None):
             }
         )
         header_data.pop("payment_confirmed", None)
-        header = _style(ConfirmationForm(initial=header_data))
+        header_data.pop("payment_and_handover_confirmed", None)
+        header = _style(ConfirmationForm(initial=header_data, combined=simple_review))
         header.fields["paid_by"].required = len(preview["rows"]) == 1
         if confirming:
             context["confirmation_errors"] = (
@@ -268,10 +293,6 @@ def create(request, *, closing_context=None):
                     require_handover=not simple_review,
                     initial={"loan_id": pk, "collector_type": "borrower"},
                 )
-            )
-        if simple_review:
-            header.fields["payment_confirmed"].label = (
-                "I confirm any payment due was received and all collateral was handed over to the borrowers or collectors listed above."
             )
         context["confirmation_form"] = header
     selected = preview["rows"] if preview else []

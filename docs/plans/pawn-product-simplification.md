@@ -195,7 +195,8 @@ The later combined local run at `8195d0e5` passed 222 PostgreSQL tests in
 lending setup concurrency, notices, collateral corrections, pledge-book
 reports and downloads, and borrower statements and exports. The format-only
 commit `207b8d0c` preserved all five affected Python syntax trees. The full
-Loans suite on `363fb06c` is tracked separately.
+Loans suite on `363fb06c` separately passed all 3,363 PostgreSQL tests.
+That result applies to the earlier application revision.
 
 The dedicated portability run passed 81 tests on the same application
 revision. It covered simple business workbooks, setup compatibility,
@@ -322,7 +323,7 @@ responsibilities. Candidate timing and acceptance evidence stays on this roadmap
 | Current origination and chronological issue | Entry availability and the write gate for a new loan | Verify Workspace readiness and register numbering before replacing the switch with setup and register checks. |
 | Renewal | The accepted current balance selects the renewal workflow. The switch still gates the issue of a new successor ticket. | The switch-off regression refused both the current form and a paper-mode submission against the accepted loan without creating a renewal or successor. Keep the issuance gate until a shared readiness check can replace it. |
 | Existing current loan detail, payment and corrections | The scoped accepted balance selects the detail and servicing handler. With issuance disabled, the old detail URL redirects to current detail, payment succeeds, and the retired notice action stays hidden and returns 404 directly. | The historical detail still uses the switch for legacy notice presentation. |
-| Combined closing | Default purpose for an empty selection and simplified handover review. A selected set of accepted current loans opens current review regardless of the switch. | With no explicit purpose, mixed or retained-only selections show the chooser under either setting. The empty-selection default and simplified handover review still depend on rollout. |
+| Combined closing | The switch still controls the initial purpose when no loans have been selected. An all-current selection uses the same release review and explicit combined handover confirmation under either setting. | Mixed or retained-only selections with no explicit purpose show the chooser. Earlier review forms can still confirm handover per loan. |
 | Daily reporting | The cash daybook serves enabled Workspaces and Workspaces with accepted current balances. Other Workspaces use the event activity view. | Preserve earlier event evidence, including corrections and non-cash activity, when converging on one ordinary cash view. |
 | Borrower notices | Suppresses the legacy workflow across enabled Workspaces. The accepted balance independently retires it for individual current loans in direct notices, the notice register's Retry action, scheduled dispatch, Monitoring and auction preparation. | Verify remaining Workspace-level notice screens and historical intents. The local notice register regression preserves failed delivery evidence after conversion and verifies that the unavailable retry action stays hidden while its endpoint returns 404. |
 | Business Data and historical import | The workbook flag and the shared current-lending check control the exchange, queue admission and legacy import routes. Accepted current loans preserve that access and keep legacy mutations blocked with issuance off. | Empty prepared Workspaces still use the issuance setting. Verify full recovery and retained evidence access before retiring historical tools. |
