@@ -26,6 +26,10 @@ Business Data restore and historical import use the same printed-number
 format. Sequence width sets minimum padding. A number that has grown past
 that width retains its original printed reference, and each import still
 checks the applicable range and dates.
+Current-state New Loan issues by chronological identity or by the live
+counter for an unconverted register. The supported historical import
+workflow remains available for earlier paper references in an unconverted
+register.
 
 ## Compatibility sequence
 

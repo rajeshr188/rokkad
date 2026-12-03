@@ -433,7 +433,7 @@ def enable_chronological_tickets(
     return sequence
 
 
-def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
+def chronological_ticket_identity(loan, *, number=None):
     """Return the validated identity while the caller's write holds the locks."""
     if not connection.in_atomic_block:
         raise ValueError("Ticket assignment requires an atomic loan write.")
@@ -444,10 +444,6 @@ def chronological_ticket_identity(loan, *, number=None, paper_reference=""):
                 "Enter a ticket number only for a chronological register."
             )
         return None
-    if paper_reference:
-        raise TicketNumberError(
-            "Enter the numeric ticket in the chronological register."
-        )
     assert_series_can_issue(loan.series, as_of_date=loan.loan_date)
     number, _ = chronological_ticket_proposal(
         loan.series, day=loan.loan_date, number=number, sequence=sequence

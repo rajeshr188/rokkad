@@ -1334,12 +1334,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         sequence = LoanNumberSequence.objects.get(
             series=self.loan.series, document_kind="PAWN_LOAN"
         )
-        sequence.starting_number = sequence.next_number = 10
+        sequence.width = 2
+        sequence.starting_number = sequence.next_number = 120
         sequence.live_start_date = self.today
         sequence.save()
         next_number = sequence.next_number
-        counter = next_number - 1
-        reference = f"{sequence.prefix}{counter:0{sequence.width}d}"
         loan = originate_current_state_loan(
             self.command(),
             actor=self.actor,
@@ -1347,70 +1346,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             accepted_balance_date=self.today,
             initial_interest=12,
             initial_fees=3,
-            paper_loan_number=reference,
-        )
-        self.assertEqual(loan.loan_number, reference)
-        for rejected, reason in (
-            (reference, "already in use"),
-            (
-                f"{sequence.prefix}{next_number:0{sequence.width}d}",
-                "below its live starting number",
-            ),
-        ):
-            with self.subTest(reference=rejected):
-                with self.assertRaisesMessage(ValueError, reason):
-                    originate_current_state_loan(
-                        self.command(), actor=self.actor, paper_loan_number=rejected
-                    )
-        from apps.tenant_apps.loans.services.number_allocation import (
-            preview_earlier_number,
-        )
-
-        self.assertEqual(
-            preview_earlier_number(loan.series),
-            {
-                "earlier_number": f"{sequence.prefix}{2:0{sequence.width}d}",
-                "earlier_date": self.today.isoformat(),
-            },
-        )
-        skipped = f"{sequence.prefix}{2:0{sequence.width}d}"
-        # Existing registers can still carry a retained skipped-number record.
-        LoanNumberSequence.objects.filter(pk=sequence.pk).update(
-            skipped_earlier_numbers=[2]
         )
         self.assertEqual(
-            preview_earlier_number(loan.series)["earlier_number"],
-            f"{sequence.prefix}{3:0{sequence.width}d}",
-        )
-        with self.assertRaisesMessage(ValueError, "marked as skipped"):
-            originate_current_state_loan(
-                self.command(), actor=self.actor, paper_loan_number=skipped
-            )
-        sequence.refresh_from_db()
-        self.assertEqual(sequence.next_number, next_number)
-        automatic = originate_current_state_loan(self.command(), actor=self.actor)
-        self.assertEqual(
-            automatic.loan_number, f"{sequence.prefix}{next_number:0{sequence.width}d}"
+            loan.loan_number, f"{sequence.prefix}{next_number:0{sequence.width}d}"
         )
         automatic = originate_current_state_loan(self.command(), actor=self.actor)
         self.assertEqual(
             automatic.loan_number,
             f"{sequence.prefix}{next_number + 1:0{sequence.width}d}",
         )
-        with self.assertRaisesMessage(ValueError, "below its live starting number"):
-            originate_current_state_loan(
-                self.command(),
-                actor=self.actor,
-                paper_loan_number=automatic.loan_number,
-            )
-        with self.assertRaisesMessage(ValueError, "already in use"):
-            originate_current_state_loan(
-                self.command(),
-                actor=self.actor,
-                accepted_principal=400,
-                accepted_balance_date=self.today,
-                paper_loan_number=reference,
-            )
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, next_number + 2)
         self.assertEqual(loan.principal_amount, 500)
         self.assertEqual(loan.current_balance.total_due, 415)
         self.assertFalse(PawnLoanPayment.objects.filter(loan=loan).exists())

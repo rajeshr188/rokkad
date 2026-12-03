@@ -23,10 +23,7 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
     shadow_fingerprint,
     shadow_values,
 )
-from apps.tenant_apps.loans.services.number_allocation import (
-    allocate_number,
-    preserve_paper_loan_number,
-)
+from apps.tenant_apps.loans.services.number_allocation import allocate_number
 from apps.tenant_apps.loans.services.origination_settings import (
     collateral_photos_required,
 )
@@ -57,13 +54,12 @@ def originate_current_state_loan(
     accepted_principal=None,
     accepted_balance_date=None,
     historical_net_payout=None,
-    paper_loan_number="",
     sequence_number=None,
 ):
     """Create one paid-out loan without lifecycle evidence or event replay."""
     if actor is None:
         raise CurrentStateOriginationError("Origination requires an authorized actor.")
-    command = prepare_current_state_draft(command, paper_loan_number=paper_loan_number)
+    command = prepare_current_state_draft(command)
     loan = create_pawn_draft(command, actor=actor)
     return _activate_new_current_state_loan(
         loan,
@@ -73,14 +69,13 @@ def originate_current_state_loan(
         accepted_principal=accepted_principal,
         accepted_balance_date=accepted_balance_date,
         historical_net_payout=historical_net_payout,
-        paper_loan_number=paper_loan_number,
         sequence_number=sequence_number,
-        recorded_terms=command.use_recorded_terms and not paper_loan_number,
+        recorded_terms=command.use_recorded_terms,
     )
 
 
-def prepare_current_state_draft(command, *, paper_loan_number):
-    if command.use_recorded_terms and not paper_loan_number:
+def prepare_current_state_draft(command):
+    if command.use_recorded_terms:
         if (
             command.loan_date >= timezone.localdate()
             or not LoanNumberSequence.objects.filter(
@@ -94,16 +89,6 @@ def prepare_current_state_draft(command, *, paper_loan_number):
             raise CurrentStateOriginationError(
                 "Agreed item rates require an earlier loan date in a chronological register."
             )
-    if paper_loan_number and not command.use_recorded_terms:
-        # Existing internal paper admissions carry a single recorded loan rate.
-        command = replace(
-            command,
-            use_recorded_terms=True,
-            collateral=tuple(
-                replace(item, agreed_monthly_rate=command.monthly_interest_rate)
-                for item in command.collateral
-            ),
-        )
     return replace(command, defer_approval_checks=False, current_settings=True)
 
 
@@ -116,7 +101,6 @@ def _activate_new_current_state_loan(
     accepted_principal=None,
     accepted_balance_date=None,
     historical_net_payout=None,
-    paper_loan_number="",
     sequence_number=None,
     recorded_terms=False,
     record_payout=True,
@@ -159,7 +143,6 @@ def _activate_new_current_state_loan(
     elif (
         record_payout
         and not recorded_terms
-        and not paper_loan_number
         and loan.loan_date == timezone.localdate()
         and advance is not None
         and withheld_fees is not None
@@ -188,26 +171,16 @@ def _activate_new_current_state_loan(
                 raise CurrentStateOriginationError(
                     f"Collateral {item.description} requires at least one photograph."
                 )
-    identity = chronological_ticket_identity(
-        loan, number=sequence_number, paper_reference=paper_loan_number
-    )
+    identity = chronological_ticket_identity(loan, number=sequence_number)
     if identity is not None:
         loan.sequence_number, loan.loan_number = identity
     else:
-        loan.loan_number = (
-            preserve_paper_loan_number(
-                series=loan.series,
-                reference=paper_loan_number,
-                loan_date=loan.loan_date,
-            )
-            if paper_loan_number
-            else allocate_number(
-                series=loan.series,
-                document_kind=LoanDocumentKind.PAWN_LOAN,
-                actor=actor,
-                skip_occupied_pawn_numbers=True,
-            ).value
-        )
+        loan.loan_number = allocate_number(
+            series=loan.series,
+            document_kind=LoanDocumentKind.PAWN_LOAN,
+            actor=actor,
+            skip_occupied_pawn_numbers=True,
+        ).value
     loan.state = "ACTIVE"
     loan.updated_by = actor
     loan.full_clean()
