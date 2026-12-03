@@ -16,8 +16,9 @@ records source, release and recovery evidence.
 
 Open the primary `rokkad` folder in VS Code for consolidation.
 `git branch --show-current` confirms the open branch. The review is based
-on `main` at `cddee020`. GitHub's task branch is at `37849ddd`; the commits
-after it are local. Production moved to the Nanode
+on `main` at `cddee020`. [Draft PR #71](https://github.com/rajeshr188/rokkad/pull/71)
+held the latest application revision at `e1011e11` when the consolidated
+local checks began. Production moved to the Nanode
 on 3 December with Loans migration `0134`. The Nanode cutover branch
 retains the deployment and recovery evidence. An earlier browser or
 database review applies to its recorded revision.

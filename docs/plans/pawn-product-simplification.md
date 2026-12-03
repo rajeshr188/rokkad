@@ -90,26 +90,27 @@ These counts use committed Git trees and the same paths at every revision.
 Loans runtime Python excludes `tests/` and `migrations/`. The rollout count
 is the number of runtime Python files containing `current_state_lending_enabled`.
 
-| Measure | Starting GitHub base `8ed35099` | Follow-up base `cddee020` | Local follow-up `e3e8e84d` |
+| Measure | Starting GitHub base `8ed35099` | Follow-up base `cddee020` | Draft candidate `e1011e11` |
 | --- | ---: | ---: | ---: |
 | Tracked files under `docs/` | 1,366 | 1,367 | 1,367 |
 | Tracked files under `apps/tenant_apps/loans/` | 881 | 883 | 885 |
 | Loans runtime Python files | 483 | 483 | 485 |
 | Loans templates | 236 | 236 | 237 |
 | Loans migration Python files | 137 | 138 | 138 |
-| Loans runtime files referencing the rollout switch | 25 | 22 | 20 |
+| Loans runtime files referencing the rollout switch | 25 | 22 | 19 |
 | Agent memory lines | 316 | 324 | 110 |
 
-Against `cddee020`, `e3e8e84d` adds 1,681 and removes 1,431 Loans runtime
-lines, for a net increase of 250. At `925da00b` this increase was 352 lines.
+Against `cddee020`, `e1011e11` adds 1,860 and removes 1,523 Loans runtime
+lines, for a net increase of 337. The earlier net counts were 352 at
+`925da00b` and 250 at `e3e8e84d`.
 The follow-up added shared money parsing, lending rule fields, a
 current-defaults comparison command and a Workspace-wide pledge-book snapshot
 service. It removed the Loans views and borrower-correction re-export modules.
-The portfolio and risk-alert notice routes use the shared loan-level rule in
-place of their direct rollout checks. Python dependency manifests and locks
-match both baselines. No follow-up migration files changed. On the local
-PostgreSQL fixture, the latest candidate produced no pending migrations or
-model changes. The remaining ordinary compatibility paths leave both
+The portfolio and risk-alert notice routes and Loan Health use the shared
+loan-level rule in place of their direct rollout checks. Python dependency
+manifests and locks match both baselines. No follow-up migration files changed.
+The `e1011e11` local PostgreSQL fixture had no pending migrations or model
+changes. The remaining ordinary compatibility paths leave both
 assessment scores at 5/10.
 
 ### Candidate acceptance gaps
@@ -122,6 +123,29 @@ assessment scores at 5/10.
 | Data exchange and recovery | Workbook tests cover import, export and occupied-Workspace refusal. The matched production JCL pilot verified 13,083 restored private-media files and 987 saved document hashes. A read-only Nanode audit confirmed encrypted R2 completion at `20261203T053020Z` and `20261203T080005Z`. Both operational checkpoint prefixes lacked a separate private-media archive. | Locate and verify a matching private-media archive and receipt held elsewhere, or capture a new coordinated pair. Independently restore the database and private media for the intended recovery scope and verify the protected receipt. |
 | Repository and migration footprint | The tracked inventory compares equivalent paths. Ruff, Black, documentation and migration checks have passed on local candidate revisions. | Finish dependency-led legacy retirement and consolidate the active documentation after the supported compatibility paths are settled. |
 | Integration | Focused and combined PostgreSQL runs passed on identified local revisions. | Review the candidate diff, then verify the selected hosted jobs on the exact revision before integration. |
+
+### Draft review assessment
+
+The [canonical operation map](#canonical-operation-map) and
+[Monitoring sources](#monitoring-read-and-refresh-responsibilities) identify
+the owning calculation, servicing, reporting and worker paths. The
+[retirement inventory](#dependency-led-implementation-inventory) records
+completed removals, while the [rollout inventory](#rollout-switch-dependencies)
+and [numbering dependencies](#numbering-dependencies-to-retire-after-register-conversion)
+state where earlier agreements, records or unconverted registers still need
+compatibility. The footprint above provides the comparative source and
+dependency counts and retains both assessment scores at 5/10.
+
+The [accepted financial read contract](../domain/pawn-loan-financial-read-models.md)
+and [current defaults decision](../adr/2026-11-27-current-pawn-lending-defaults.md)
+explain the shared financial, correction and setup paths. The
+[production recovery evidence](#migration-and-paired-recovery),
+[owner review](#review-record) and [commercial review](#commercial-readiness-assessment)
+record data preservation and the remaining operational acceptance.
+The local check plan includes the pinned 3,376-test Loans run and the
+334-test changed-module run on `e1011e11`. Hosted verification for the exact integration revision is
+pending. The separately authorized numbering and production recovery exercises
+remain open after those application checks.
 
 ### Dependency-led implementation inventory
 
