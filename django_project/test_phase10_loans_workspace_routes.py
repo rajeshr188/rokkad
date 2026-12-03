@@ -691,6 +691,7 @@ class DirectLoansAdapterTests(TestCase):
             book_pk=27,
             loan_pk=28,
             evidence_pk=29,
+            payment_pk=30,
             starter_key="fixture-starter",
         )
         for pattern in urlpatterns:

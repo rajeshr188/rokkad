@@ -17,6 +17,12 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 
 ## Consolidation follow-up
 
+Loans URLs and Workspace wrappers now import their decorated handlers
+directly. The removed views re-export had no other runtime callers.
+All 243 Loans routes and 19 Workspace loan wrappers matched their prior
+paths, names and callback bindings. All 217 local route, permission,
+setup, media and document tests passed.
+
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test
 results and approvals are retained in their source documents and Git history.
