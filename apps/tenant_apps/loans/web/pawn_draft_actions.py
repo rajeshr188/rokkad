@@ -898,9 +898,7 @@ def pawn_collateral_photo_add(request, pk, item_pk):
             messages.success(request, f"Photograph appended to {item.description}.")
     else:
         messages.error(request, "Select a valid collateral photograph.")
-    if PawnLoanCurrentBalance.objects.filter(
-        loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
-    ).exists():
+    if PawnLoanCurrentBalance.accepted_for(loan) is not None:
         url = reverse(
             "workspace_loans:current_state_detail",
             args=[request.workspace.slug, loan.pk],

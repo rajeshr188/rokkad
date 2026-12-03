@@ -1,5 +1,6 @@
 import copy
 from datetime import date
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.core.exceptions import PermissionDenied
@@ -126,6 +127,77 @@ class OpeningImportTests(OpeningImportFixture):
             self.assertEqual(balance_values(origin.loan, date(2021, 2, 2))["principal"], "0")
             reverse_pawn_loan_event(released.loan_event.pk, actor=self.actor, reason="Cancelled handoff")
             self.assertEqual(balance_values(origin.loan, date(2021, 2, 2))["principal"], "1000")
+
+    def test_transitioned_opening_can_release_in_series_closed_to_new_loans(self):
+        from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+        from apps.tenant_apps.loans.services.current_balance_shadow import (
+            sync_current_balance_shadow,
+        )
+        from apps.tenant_apps.loans.services.current_state_activation import (
+            activate_current_state_balance,
+        )
+        from apps.tenant_apps.loans.services.current_state_closure import (
+            close_current_state_loan,
+            release_custody_revision,
+        )
+        from apps.tenant_apps.loans.services.current_state_corrections import (
+            confirm_current_state_interest,
+        )
+        from apps.tenant_apps.loans.services.current_state_payoff import (
+            suggest_current_state_interest,
+        )
+        from apps.tenant_apps.loans.services.license_series import set_series_active
+
+        day = date(2021, 2, 2)
+        payoff_date = date(2021, 3, 2)
+        with self.scoped(), patch("django.utils.timezone.localdate", return_value=payoff_date):
+            origin = self.write()
+            loan = origin.loan
+            legacy_payoff = get_current_loan_position(loan.pk, as_of_date=payoff_date)
+            self.assertTrue(legacy_payoff.complete)
+            shadow = sync_current_balance_shadow(
+                loan.pk, as_of_date=day, actor=self.actor
+            )
+            balance = activate_current_state_balance(
+                loan.pk,
+                actor=self.actor,
+                as_of_date=day,
+                expected_revision=shadow.revision,
+                expected_fingerprint=shadow.source_fingerprint,
+                accepted_interest_outstanding=10,
+            )
+            self.assertEqual(balance.total_due, Decimal("1010"))
+            interest = suggest_current_state_interest(loan, balance, payoff_date=payoff_date)
+            self.assertGreater(interest, 0)
+            self.assertEqual(balance.total_due + interest, legacy_payoff.collection_total_due)
+            confirm_current_state_interest(
+                loan.pk,
+                actor=self.actor,
+                reason="Reviewed payoff through the release date",
+                expected_revision=balance.revision,
+                interest_outstanding=balance.interest_outstanding + interest,
+                position_date=payoff_date,
+            )
+            balance.refresh_from_db()
+            set_series_active(self.series, is_active=False, actor=self.actor)
+            custody_revision = release_custody_revision(
+                loan.collateral_items.order_by("pk")
+            )
+            result = close_current_state_loan(
+                loan.pk,
+                actor=self.actor,
+                effective_date=payoff_date,
+                request_key="transitioned-opening",
+                expected_revision=balance.revision,
+                settlement_amount=balance.total_due,
+                expected_custody_revision=custody_revision,
+            )
+            balance.refresh_from_db()
+            self.assertEqual(balance.total_due, 0)
+            self.assertEqual(result.release.release_number, "HR-00001")
+            self.assertEqual(result.release.settlement_amount, legacy_payoff.collection_total_due)
+            self.assertEqual(loan.collateral_items.get().custody_state, "WITH_CUSTOMER")
+            self.assertEqual(self.write().pk, origin.pk)
 
     def test_changed_accepted_review_conflicts_and_confirmation_binds_setup(self):
         with self.scoped():

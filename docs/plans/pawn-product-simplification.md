@@ -165,6 +165,19 @@ scopes across the eight active registers. They preserved the effective terms,
 including explicit unset tenures and the absence of a bronze rate. Lakshmi's
 rehearsal used an isolated replay of the approved access extension.
 
+The expanded 3 December read-only production comparison included JSK2.
+All four lending Workspaces still had zero current settings rows. The
+original eight registers matched the dated reader for policy and metal
+rates. JSK2 has neither policy nor rates in either reader. Its current
+terms need owner input before lending or migration parity can be tested.
+
+A PostgreSQL regression copies dated local values through the existing
+current-defaults writer at Workspace, licence and register scope. Each
+save preserves effective values and inheritance sources. After the last
+save, current resolution makes no dated policy or metal-rate queries,
+preserves an explicitly unset tenure and leaves the unconfigured bronze
+rate absent.
+
 The dated policy readers also serve direct callers beyond the unconverted
 scope fallback. Historical origination and paper entry need terms effective
 on the original loan or payout date. The agreement summary uses dated
@@ -186,6 +199,27 @@ these callers until their record cohorts and entry routes are verified.
 | Monitoring | Current position and collateral valuation -> live projection and saved risk assessment | Worker persistence remains for transitions, alerts and expensive/appraisal-dependent valuation. |
 | Reports and documents | Canonical loan, balance, payment, custody, auction and issued-document readers | Exact old reprints and statutory/historical source disclosures remain immutable compatibility. |
 | Business data | Simple XLSX business exchange plus matching-schema backup/private-media recovery | Narrow historical converters remain for actual unsupported source cohorts. |
+
+On 3 December an isolated replay of the preserved JSK-KNB archive
+reconciled 1,952 loans and 1,992 collateral items, with 53,680,480 principal
+and 8,899,146 interest at import. All 1,952 passed the transition review
+and the rollback-only checks for principal, interest, fees and custody.
+The test body verified rollback. PostgreSQL ran out of disk space during
+test-role teardown, so the command exited with an error. A separate local
+regression passed for a representative imported opening in a series
+closed to new lending. The current release writer collected the same
+1,010 as legacy servicing, assigned the existing series' release number,
+returned the collateral and left source import retries idempotent. The
+production-shaped release check still needs a fresh checkpoint. A 3 December
+read-only production census found 1,952 active loans and 1,952 opening
+events, with zero other loan events, accepted balances, current payments or
+releases. This confirms that no new lending or recorded settlement had
+changed the cohort at the census time. It does not compare every stored
+field. A follow-up regression quotes payoff one month after activation,
+checks the suggestion against the historical collection total, records
+confirmation and releases at that total. The first payoff suggestion can
+still consult historical servicing when an item-level interest position is
+unavailable, so that reader remains a dependency.
 
 ### Monitoring read and refresh responsibilities
 
@@ -210,6 +244,27 @@ need separate verification because the switch controls different behaviors.
 At `8c8b52a9`, 22 non-test, non-migration Loans files still reference the
 switch. Compared with `b87787e2`, the direct notice view and auction service
 and view now depend on the shared notice rule.
+
+The 3 December live Nanode census used a read-only transaction and counted
+accepted balances by `source=CURRENT_STATE`. The rollout switch evaluated
+true in all four lending Workspaces. The status counts distinguish open
+servicing from retained history.
+
+| Workspace | Loans | Accepted current balances | Active loans | Active with accepted balance |
+| --- | ---: | ---: | ---: | ---: |
+| JCL | 30,091 | 2,484 | 2,433 | 2,433 |
+| JSK | 5,970 | 1,531 | 1,492 | 1,492 |
+| JSK-KNB | 1,952 | 0 | 1,952 | 0 |
+| Lakshmi | 12,126 | 2,436 | 2,352 | 2,352 |
+
+JSK-KNB's opening records require the historical servicing boundary today,
+even though the Workspace can issue new loans. The loan detail and
+collateral-photo routes select current servicing from the accepted row,
+and the current action endpoint explicitly requires that row. Removing
+historical servicing based on the Workspace switch would strand the imported
+active loans. The existing Workspace transition command is the candidate
+conversion path. Rehearse it on an isolated restore and reconcile balances,
+custody and release behavior before considering a production conversion.
 
 ### Implementation sequence
 

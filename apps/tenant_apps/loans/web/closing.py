@@ -36,13 +36,6 @@ def _current_state_release_url(request, loan):
     return f"{url}?tab=payments&action=close#close-action"
 
 
-def _is_current_state(loan):
-    return (
-        getattr(getattr(loan, "current_balance", None), "source", None)
-        == PawnLoanCurrentBalance.Source.CURRENT_STATE
-    )
-
-
 @loans_action_required("loan.release")
 @require_http_methods(["GET", "POST"])
 @never_cache
@@ -71,7 +64,9 @@ def create(request, *, loan_ids=None):
     )
     if len(loans) != len(ids):
         raise Http404("Selected loans were not found in this workspace.")
-    current_loans = [_is_current_state(loan) for loan in loans]
+    current_loans = [
+        PawnLoanCurrentBalance.accepted_for(loan) is not None for loan in loans
+    ]
     if not purpose and "purpose" not in data and current_loans and all(current_loans):
         purpose = "CURRENT"
         limit = MAX_BATCH_LOANS
@@ -163,7 +158,7 @@ def close(request, pk):
         pk=pk,
         workspace=request.loans_workspace,
     )
-    if _is_current_state(loan):
+    if PawnLoanCurrentBalance.accepted_for(loan) is not None:
         return redirect(_current_state_release_url(request, loan))
     if request.method == "GET":
         return create(request, loan_ids=[pk])

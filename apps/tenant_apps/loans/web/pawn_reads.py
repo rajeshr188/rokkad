@@ -351,9 +351,7 @@ def pawn_loan_list(request):
 @never_cache
 def pawn_loan_detail(request, pk):
     loan = _pawn_loan_for_workspace(request, pk)
-    if PawnLoanCurrentBalance.objects.filter(
-        loan=loan, source=PawnLoanCurrentBalance.Source.CURRENT_STATE
-    ).exists():
+    if PawnLoanCurrentBalance.accepted_for(loan) is not None:
         from .counter_navigation import with_counter_return
 
         return redirect(

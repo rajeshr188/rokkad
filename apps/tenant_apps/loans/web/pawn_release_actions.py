@@ -7,28 +7,19 @@ import uuid
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.http import HttpResponseGone
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
 
 from apps.tenant_apps.loans.access import LOANS_ADMIN_ACTION, loans_action_required
 from apps.tenant_apps.loans.forms import PawnFullReleaseForm
-from apps.tenant_apps.loans.models import PawnLoan
 from apps.tenant_apps.loans.services import (
     preview_pawn_loan_full_release,
     release_pawn_loan_in_full,
 )
 
-
-def _pawn_loan_for_workspace(request, pk):
-    return get_object_or_404(
-        PawnLoan.objects.select_related(
-            "borrower", "license", "series"
-        ).prefetch_related("collateral_items", "loan_events"),
-        pk=pk,
-        workspace=request.loans_workspace,
-    )
+from .pawn_read_helpers import loan_for_servicing_action
 
 
 def _full_release_quote(loan):
@@ -42,7 +33,7 @@ def _full_release_quote(loan):
 @never_cache
 @preserve_counter_return
 def pawn_loan_release_full(request, pk, *, closing_context=None):
-    loan = _pawn_loan_for_workspace(request, pk)
+    loan = loan_for_servicing_action(request, pk)
     quote = _full_release_quote(loan)
     initial = {"request_key": uuid.uuid4().hex}
     minimum_settlement = (
@@ -112,7 +103,7 @@ def pawn_loan_release_full(request, pk, *, closing_context=None):
 @loans_action_required("loan.release")
 @preserve_counter_return
 def pawn_loan_release_partial(request, pk):
-    _pawn_loan_for_workspace(request, pk)
+    loan_for_servicing_action(request, pk)
     return HttpResponseGone(
         "Partial collateral release is no longer supported. "
         "Use full release or release and renew into a newly numbered PawnLoan."

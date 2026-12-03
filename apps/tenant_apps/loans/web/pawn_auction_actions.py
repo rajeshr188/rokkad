@@ -154,11 +154,9 @@ def pawn_loan_auction_cancel(request, auction_pk):
 @loans_setup_required
 def pawn_loan_auction_complete(request, auction_pk):
     auction = _pawn_auction_for_workspace(request, auction_pk)
-    balance = getattr(auction.loan, "current_balance", None)
+    balance = PawnLoanCurrentBalance.accepted_for(auction.loan)
     current = auction.current_state_sale or (
-        balance
-        and balance.source == PawnLoanCurrentBalance.Source.CURRENT_STATE
-        and not auction.loan_event_id
+        balance is not None and not auction.loan_event_id
     )
     if current:
         form = CurrentPawnAuctionSaleForm(

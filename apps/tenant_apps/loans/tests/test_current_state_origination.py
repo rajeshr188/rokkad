@@ -5357,6 +5357,105 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(quote.context["estimated_payoff"], Decimal("390.75"))
 
+    def test_copying_dated_scopes_preserves_effective_terms_and_missing_rates(self):
+        from django.core.exceptions import ValidationError
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from apps.tenant_apps.loans.services.current_lending_settings import (
+            resolve_current_lending_defaults,
+            save_current_lending_defaults,
+        )
+        from apps.tenant_apps.loans.services.economic_policies import (
+            create_pawn_loan_economic_policy,
+            create_pawn_metal_interest_rate_policy,
+        )
+
+        self.start_active_trial()
+        create_pawn_loan_economic_policy(
+            workspace=self.tenant,
+            default_tenure_months=12,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal("0.75"),
+            effective_from=self.today,
+            actor=self.actor,
+        )
+        create_pawn_metal_interest_rate_policy(
+            workspace=self.tenant,
+            metal="GOLD",
+            monthly_interest_rate=Decimal("1.5"),
+            effective_from=self.today,
+            actor=self.actor,
+        )
+        create_pawn_loan_economic_policy(
+            workspace=self.tenant,
+            license=self.loan.license,
+            series=self.loan.series,
+            default_tenure_months=None,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal("0.8"),
+            effective_from=self.today,
+            actor=self.actor,
+        )
+        scopes = [
+            dict(license_id=None, series_id=None),
+            dict(license_id=self.loan.license_id, series_id=None),
+            dict(license_id=self.loan.license_id, series_id=self.loan.series_id),
+        ]
+        before = [
+            resolve_current_lending_defaults(workspace_id=self.tenant.pk, **scope)
+            for scope in scopes
+        ]
+        for scope, previous in zip(scopes, before, strict=True):
+            original = resolve_current_lending_defaults(
+                workspace_id=self.tenant.pk, **scope
+            )
+            self.assertEqual(original.values, previous.values)
+            migrated = save_current_lending_defaults(
+                workspace=self.tenant,
+                actor=self.actor,
+                overrides=original.local_values,
+                expected_revision=original.revision,
+                **scope,
+            )
+            self.assertEqual(migrated.values, previous.values)
+            self.assertEqual(migrated.sources, previous.sources)
+
+        with CaptureQueriesContext(connection) as queries:
+            current = resolve_current_lending_defaults(
+                workspace_id=self.tenant.pk, **scopes[-1]
+            )
+        self.assertEqual(current.values, before[-1].values)
+        self.assertIsNone(current.values["default_tenure_months"])
+        self.assertNotIn("bronze_monthly_interest_rate", current.values)
+        for query in queries:
+            self.assertNotIn("loans_pawnloaneconomicpolicy", query["sql"])
+            self.assertNotIn("loans_pawnmetalinterestratepolicy", query["sql"])
+
+        licence = resolve_current_lending_defaults(
+            workspace_id=self.tenant.pk, **scopes[1]
+        )
+        save_current_lending_defaults(
+            workspace=self.tenant,
+            actor=self.actor,
+            overrides={**licence.local_values, "gold_monthly_interest_rate": "3"},
+            expected_revision=licence.revision,
+            **scopes[1],
+        )
+        with self.assertRaisesMessage(ValidationError, "Lending defaults changed"):
+            save_current_lending_defaults(
+                workspace=self.tenant,
+                actor=self.actor,
+                overrides=current.local_values,
+                expected_revision=current.revision,
+                **scopes[-1],
+            )
+        refreshed = resolve_current_lending_defaults(
+            workspace_id=self.tenant.pk, **scopes[-1]
+        )
+        self.assertEqual(refreshed.monthly_rate("GOLD"), Decimal("3"))
+        self.assertEqual(refreshed.local_values, current.local_values)
+
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
