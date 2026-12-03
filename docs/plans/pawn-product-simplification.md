@@ -1308,6 +1308,18 @@ established, use a new coordinated checkpoint. Keep the dump and media
 isolated throughout restore and release only aggregate results from the
 protected location. The JCL drill covers the selected pilot scope.
 
+The 3 December read-only Nanode check sized the full recovery scope at
+32,094 referenced objects and 1.16 GiB of media across eight Workspaces.
+All references resolved. Capture the dump from the same exported transaction
+snapshot used for the reference inventory. During a scheduled write pause,
+record the R2 identities and start the dump from that snapshot. Resume
+writers after verifying the inventory and confirming that the dump imported
+the snapshot. Copy media after reopening using conditional reads against the
+captured identities, then independently restore and verify the matched pair.
+The fenced former host had 7.67 GiB free before restore staging. Use a
+protected restore target with capacity for the compressed dump, archive,
+extracted bytes, restored database and temporary files.
+
 Use the [local pair verifier](../../scripts/verify_pawn_recovery_pair.py)
 after restoring a checkpoint. Supply the original database dump and media
 ZIP, the cold-restored media directory, the restored database's object-key
