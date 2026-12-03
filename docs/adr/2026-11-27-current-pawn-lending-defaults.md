@@ -42,6 +42,9 @@ serializes changes, rejects a stale edit and records before and after values.
 Current settings validate in the shared calculation policy directly. Imported
 payout snapshots use the same calculation checks and validate their saved
 snapshot version when loading.
+The current-defaults editor, dated rules editor and earlier-agreement form
+reuse the same input field definitions. Each form applies its own defaults
+and missing-value rules.
 The new table uses direct Workspace ownership, forced RLS and database scope
 guards. Matching-schema native recovery includes the settings records.
 

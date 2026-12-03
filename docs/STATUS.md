@@ -26,6 +26,10 @@ Removed 32 setup form aliases from the central Loans forms module.
 Document, economic, funding, custody and licence setup forms are imported
 from their owning modules. All 208 local setup, forms, funding, media and
 earlier-agreement tests passed on a fresh PostgreSQL database.
+Current defaults and earlier-agreement confirmation now share field
+definitions with dated setup without depending on the dated form class.
+The 14 field definitions and their order matched before and after the
+move. All 40 local lending form and agreement tests passed.
 
 The agent memory now points to the current architecture, domain contracts,
 active work index and release runbook. Dated environment details, test

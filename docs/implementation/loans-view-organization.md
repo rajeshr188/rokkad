@@ -55,14 +55,15 @@ Feature handlers import their form classes from the owning modules.
 | Layouts, editing blocks, assets and print profiles | `web/document_forms.py` |
 | Licence creation, renewal and register setup | `web/license_forms.py` |
 | Calculation rules, fees and monitoring policy | `web/economic_forms.py` |
+| Calculation inputs shared by current defaults, dated rules and earlier agreements | `web/lending_rule_fields.py` |
 | Funding draft, activation, repayment, closure and correction | `web/funding_forms.py` |
 | Storage and physical verification | `web/custody_forms.py` |
 | Pawn intake and lifecycle forms | `forms.py` |
 
 The form modules depend on models and their validation contracts.
 Services own record changes, numbering and workflow authorization.
-The earlier-agreement confirmation still reuses calculation field definitions
-from the economic setup form.
+Each form gets its own copy of a shared field so it can set its own labels,
+required values and inheritance choices.
 
 ## Verification
 
