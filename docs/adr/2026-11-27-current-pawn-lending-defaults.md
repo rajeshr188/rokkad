@@ -50,6 +50,9 @@ The dated calculation rule and metal-rate readers share the same register,
 licence and Workspace precedence. Each selects the applicable row in a single
 policy query after scope validation, retaining the effective-date and
 recorded-before filters used to reproduce earlier agreements.
+The current-defaults fallback loads only the latest eligible policy per
+unconverted scope and the latest eligible rate per metal in that scope.
+The resolved values retain their existing order for pending renewal reviews.
 The write validates the effective configuration,
 serializes changes, rejects a stale edit and records before and after values.
 Current settings validate in the shared calculation policy directly. Imported
