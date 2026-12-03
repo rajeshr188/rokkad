@@ -251,6 +251,16 @@ The Nanode read from both R2 buckets. One saved PDF per Workspace matched the
 hash recorded at issuance. Production traffic remained on the old server.
 The production backup health and cutover recovery checks are still open.
 
+### Post-cutover recovery evidence (3 December 2026)
+
+The protected Nanode cutover record at `07efd411` confirms that production
+writes moved to the Nanode and the old server was fenced. The normal backup
+timer published and read back encrypted PostgreSQL checkpoint
+`20261203T053020Z` in R2. A verified private-media archive from the same
+checkpoint and an independent restore remain outstanding. Automatic expiry
+and the backup-health timer were held pending independent restore acceptance.
+The earlier JCL-pilot restore provides separate matched recovery evidence.
+
 ## Forward-only pawn numbering preview (2 December 2026)
 
 Published business setup package formats retain their existing schemas.

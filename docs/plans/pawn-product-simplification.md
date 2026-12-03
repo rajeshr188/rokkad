@@ -114,12 +114,12 @@ assessment scores at 5/10.
 
 ### Candidate acceptance gaps
 
-| Requirement | Local evidence | Remaining acceptance |
+| Requirement | Verified evidence | Remaining acceptance |
 | --- | --- | --- |
 | Ordinary lending, servicing and corrections | Current-state HTTP regressions cover issuance, payment, bulk closing, renewal, cancellation and reversals. The switch-disabled tests verify record-selected servicing. | Review remaining legacy writers and establish which Workspace defaults can enter current setup without a rollout switch. |
-| Numbers, settings and financial terms | Chronology tests cover issue, earlier date correction and renewal. Converted scopes resolve current settings without dated-policy queries, and prior agreements retain their terms. | Reconcile the seven flagged paper registers and verify effective settings across real unconverted scopes. |
-| Reports, monitoring and documents | Current balances feed borrower statements. Daily activity, cash reports, saved risk and live rate impact have local regressions. Desktop and mobile Chromium counter journeys and synthetic monthly report measurements passed on the candidate. | Complete owner print and qualified statutory review, and verify performance with representative operating workloads. |
-| Data exchange and recovery | Workbook tests cover import, export and occupied-Workspace refusal. The JCL pilot verified 13,083 restored private-media files against a matched production database checkpoint. | Retain the protected checkpoint receipt for review. |
+| Numbers, settings and financial terms | Chronology tests cover issue, earlier date correction and renewal. Converted scopes resolve current settings without dated-policy queries, and prior agreements retain their terms. The 3 December read-only preview found JCL LINODE-11 eligible at that checkpoint. | Refresh the pilot preview, compare the latest paper ticket and reserved numbers, and review the exact digest before any separately authorized activation. Record the source findings for the seven flagged registers and verify effective settings across real unconverted scopes. |
+| Reports, monitoring and documents | Current balances feed borrower statements. Daily activity, cash reports, saved risk and live rate impact have local regressions. Desktop and mobile Chromium counter journeys and synthetic monthly report measurements passed on the candidate. The owner confirmed satisfactory paper-book, physical print, statutory, counter and calculation checks on 2 December. | Retain the underlying per-register findings, print settings, qualified review record and walkthrough measurements where required. Verify performance with representative operating workloads. |
+| Data exchange and recovery | Workbook tests cover import, export and occupied-Workspace refusal. The matched production JCL pilot verified 13,083 restored private-media files and 987 saved document hashes. The Nanode backup timer published and verified encrypted R2 readback for post-cutover checkpoint `20261203T053020Z`, recorded in `07efd411` on the cutover branch. | Locate a private-media archive and receipt that match the Nanode database checkpoint, or capture a new coordinated pair. Independently restore the database and private media for the intended recovery scope and verify the protected receipt. |
 | Repository and migration footprint | The tracked inventory compares equivalent paths. Ruff, Black, documentation and migration checks have passed on local candidate revisions. | Finish dependency-led legacy retirement and consolidate the active documentation after the supported compatibility paths are settled. |
 | Integration | Focused and combined PostgreSQL runs passed on identified local revisions. | Review the candidate diff, then verify the selected hosted jobs on the exact revision before integration. |
 
@@ -185,13 +185,15 @@ registers still show date-order or format exceptions. JCL LINODE-11 had no
 exceptions across 885 numbered loans. JSK2 adds a distinct import cohort:
 1,470 of 1,471 retained references do not match its present numbering format.
 The chronological audit cannot establish date-order parity for references it
-could not parse. Reconcile those references to their occupied paper numbers
-before a cutoff, keeping the existing register and printed ticket identities.
+could not parse. JSK2 remains outside the pilot while its occupied paper
+slots are unresolved. Any future review must preserve the existing register
+and printed ticket identities.
 
 The 3 December read-only preview accepted a proposed 4 December cutoff
 for JCL LINODE-11 at number 887. The highest reserved slot was 886 and
-there were no unresolved references. This result is a snapshot. A fresh
-preview and a comparison with the paper book are required at activation.
+there were no unresolved references. Refresh the preview, compare the latest
+issued ticket and reservations against the paper book, and record approval of
+the exact digest before activating the pilot.
 JSK2 remained blocked at A53387. A narrow format probe matched 1,470
 references to an A-prefixed numeric candidate, including the one canonical
 reference, but found one collision and one unmatched reference. Formatting
