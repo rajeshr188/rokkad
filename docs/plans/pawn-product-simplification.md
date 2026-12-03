@@ -160,6 +160,15 @@ The chronological audit cannot establish date-order parity for references it
 could not parse. Reconcile those references to their occupied paper numbers
 before a cutoff, keeping the existing register and printed ticket identities.
 
+The 3 December read-only preview accepted a proposed 4 December cutoff
+for JCL LINODE-11 at number 887. The highest reserved slot was 886 and
+there were no unresolved references. This result is a snapshot. A fresh
+preview and a comparison with the paper book are required at activation.
+JSK2 remained blocked at A53387. A narrow format probe matched 1,470
+references to an A-prefixed numeric candidate, including the one canonical
+reference, but found one collision and one unmatched reference. Formatting
+alone therefore cannot establish unique occupied paper slots.
+
 The follow-up review at `71cd4f37` is based on `main` at `cddee020`.
 It removes 55 net lines across 19 non-test Loans files. Accepted-balance
 selection is shared across servicing and counter routes, and entry
