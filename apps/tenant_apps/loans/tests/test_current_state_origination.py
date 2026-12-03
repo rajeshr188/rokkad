@@ -1247,6 +1247,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     def test_origination_creates_current_rows_without_lifecycle_evidence(self):
         import fitz
         from django.db import DatabaseError, connection, transaction
+        from django.test.utils import CaptureQueriesContext
 
         from apps.tenant_apps.loans.documents.pledge_book import render_pledge_book
         from apps.tenant_apps.loans.models import PawnLendingSettings, PawnLoanFeePolicy
@@ -1268,9 +1269,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             value=Decimal("15"),
             effective_from=self.today,
         )
-        loan = originate_current_state_loan(
-            self.command(), actor=self.actor, initial_interest=20, initial_fees=5
-        )
+        with CaptureQueriesContext(connection) as queries:
+            loan = originate_current_state_loan(
+                self.command(), actor=self.actor, initial_interest=20, initial_fees=5
+            )
+        audit_table = connection.ops.quote_name(LoanChangeLog._meta.db_table)
+        audit_writes = [
+            query["sql"]
+            for query in queries
+            if query["sql"].startswith(
+                (f"INSERT INTO {audit_table}", f"DELETE FROM {audit_table}")
+            )
+        ]
+        self.assertEqual(len(audit_writes), 1)
+        self.assertIn("CURRENT_STATE_ORIGINATED", audit_writes[0])
         self.assertEqual(loan.state, "ACTIVE")
         self.assertTrue(loan.loan_number)
         balance = PawnLoanCurrentBalance.objects.get(loan=loan)

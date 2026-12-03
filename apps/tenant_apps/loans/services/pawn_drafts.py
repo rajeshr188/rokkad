@@ -209,7 +209,37 @@ def create_pawn_draft(
 def _create_pawn_draft(
     command: CreatePawnDraftCommand, *, actor, submission_id=None
 ) -> PawnLoan:
-    """Internal draft construction inside an authorized atomic command."""
+    loan, collateral = _build_pawn_loan(
+        command, actor=actor, submission_id=submission_id
+    )
+    LoanChangeLog.objects.create(
+        loan=loan,
+        event_kind=PawnLoanEventKind.DRAFT_CREATED.value,
+        to_state=PawnLoanState.DRAFT.value,
+        actor=actor,
+        metadata={
+            "loan_number": loan.loan_number,
+            "numbering": "AT_APPROVAL",
+            "collateral_count": len(collateral),
+            "draft": _draft_snapshot(loan, collateral),
+        },
+    )
+    return loan
+
+
+def prepare_pawn_loan_for_issue(
+    command: CreatePawnDraftCommand, *, actor, submission_id=None
+):
+    """Build the loan and collateral for an enclosing atomic issue or renewal."""
+    if not transaction.get_connection().in_atomic_block:
+        raise PawnDraftError("Loan preparation requires an atomic issue or renewal.")
+    workspace_id = _require_active_workspace(command.workspace_id)
+    require_workspace_action(Company.objects.get(pk=workspace_id), actor, "data.create")
+    loan, _ = _build_pawn_loan(command, actor=actor, submission_id=submission_id)
+    return loan
+
+
+def _build_pawn_loan(command: CreatePawnDraftCommand, *, actor, submission_id=None):
     workspace_id = _require_active_workspace(command.workspace_id)
     borrower = _active_party(command.borrower_id)
     license, series = _setup_for_workspace(
@@ -357,18 +387,6 @@ def _create_pawn_draft(
     for item in collateral:
         item.loan = loan
     PawnCollateralItem.objects.bulk_create(collateral)
-    LoanChangeLog.objects.create(
-        loan=loan,
-        event_kind=PawnLoanEventKind.DRAFT_CREATED.value,
-        to_state=PawnLoanState.DRAFT.value,
-        actor=actor,
-        metadata={
-            "loan_number": loan.loan_number,
-            "numbering": "AT_APPROVAL",
-            "collateral_count": len(collateral),
-            "draft": _draft_snapshot(loan, collateral),
-        },
-    )
     if resolved and resolved.confirmed_ltv_exception:
         eligible_value = sum(
             item.selected_value for item in resolved.economics.tranches
@@ -378,7 +396,7 @@ def _create_pawn_draft(
             "actual_loan_ltv_ratio": str(principal_amount / eligible_value),
             "approved_item_ltv_ratio": str(resolved.effective_ltv_ratio),
         }
-    return loan
+    return loan, collateral
 
 
 @transaction.atomic

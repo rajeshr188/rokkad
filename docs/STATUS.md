@@ -57,8 +57,18 @@ check detected no model changes.
 
 The local monitoring benchmark now attaches copied policy and disbursal
 snapshots after their own loan rows exist. A focused check verified snapshot
-ownership on 12 synthetic copies. The mixed benchmark reached its 3,000-loan
-stage, reconciled the sampled assessments and verified quote invalidation.
+ownership on 12 synthetic copies. Both the 3,000- and 10,000-loan mixed stages
+reconciled sampled assessments and verified quote invalidation. At 10,000
+loans, the portfolio summary ran in 1.65 seconds and the committed worker
+verified 50 assessments in 7.19 seconds on the local PostgreSQL fixture.
+
+Current-state New Loan and renewal now prepare the loan and collateral
+inside the issue transaction, then record origination directly. Both paths
+reuse the draft constructor's permissions, lending terms and collateral
+checks. Browser submissions retain their existing retry and photo rollback
+boundary. The legacy draft flow records its draft audit as part of saving.
+All 101 targeted PostgreSQL checks passed. The origination regression
+observed one audit write for the accepted loan.
 
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
