@@ -1253,6 +1253,17 @@ catalogue and its three attachments. The ignored evidence directory
 runner, log and artifact digests. The production cutover checkpoint requires
 its own paired rehearsal.
 
+The local candidate `248b3730` repeated paired recovery from that fictional
+checkpoint with a reviewed forward-only register added. A fresh PostgreSQL
+dump and matching private-media archive restored into an empty database and
+media directory. A restricted runtime login matched all 14 loans, the
+register settings, issued ticket identities, the cutoff audit, nine issued
+PDFs, the auction catalogue and its three attachments. After restore, both
+workbook preview and apply rejected a second reference for the reserved paper
+number, and preview accepted an unused historical slot. The runner, log and
+receipt are under the ignored local evidence directory
+`.tmp/pawn-product-simplification-20261129/integrated-207b8d0c/`.
+
 The JCL pilot completed a matched production database and private-media
 rehearsal at checkpoint `20261202T024501Z`. A restricted reader verified
 13,083 restored media references. Every cold-restored file matched the
