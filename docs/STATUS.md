@@ -82,6 +82,10 @@ reserved below a forward-only cutoff alongside reviewed paper slot aliases.
 Cutoff approvals now bind the legacy reservation settings. Editing a skipped
 number invalidates an earlier approval even if the counter is unchanged.
 All 12 local chronology, cutoff and workbook checks passed.
+Future-dated cutoffs show the start date in setup and keep the register out
+of the ordinary New Loan picker until that date. Ticket previews honor the
+same date; releases retain their independent sequence. The setup and numbering
+run passed 127 checks, and all 10 focused checks passed on the final change.
 Loan Health applies the shared borrower-notice eligibility rule before
 looking up delivery options. Alerts for accepted current loans remain visible,
 while eligible retained alerts can still offer a notice preview. The combined

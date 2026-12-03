@@ -10,6 +10,8 @@ from django.urls import reverse
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.orgs.audit import AuditLog
 from apps.tenant_apps.loans import models as m
+from apps.tenant_apps.loans.domain import LoanDocumentKind
+from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
 from apps.tenant_apps.loans.forms import PawnDraftForm
 from apps.tenant_apps.loans.selectors.series import (
     running_series,
@@ -22,6 +24,7 @@ from apps.tenant_apps.loans.services.license_series import (
 from apps.tenant_apps.loans.services.number_allocation import (
     allocate_pawn_loan_number,
     allocate_release_number,
+    preview_number,
     SequenceExhaustedError,
 )
 from apps.tenant_apps.loans.services.pawn_release import release_pawn_loan_in_full
@@ -339,6 +342,44 @@ class SeriesAvailabilityTests(WorkspaceTestCase):
         )
         self.assertContains(page, "Open for new loans")
         self.assertContains(page, "Existing loans remain serviceable")
+
+    def test_forward_cutoff_keeps_new_issue_scheduled_until_its_date(self):
+        cutoff = date(2026, 7, 19)
+        m.LoanNumberSequence.objects.filter(
+            series=self.series, document_kind=LoanDocumentKind.PAWN_LOAN
+        ).update(chronological=True, chronological_cutoff=cutoff, minimum_number=8)
+        self.assertFalse(running_series(self.tenant).filter(pk=self.series.pk).exists())
+        self.assertEqual(
+            series_new_loan_status(self.series)["label"], "Numbering scheduled"
+        )
+        with self.assertRaisesMessage(TicketNumberError, "starts on 19/07/2026"):
+            preview_number(series=self.series, document_kind=LoanDocumentKind.PAWN_LOAN)
+        release = preview_number(
+            series=self.series, document_kind=LoanDocumentKind.PAWN_LOAN_RELEASE
+        )
+        page = self.client.get(
+            reverse(
+                "workspace_loans:series_update", args=[self.tenant.slug, self.series.pk]
+            )
+        )
+        self.assertContains(page, "New issue in this register starts on 19/07/2026.")
+        with patch("django.utils.timezone.localdate", return_value=cutoff):
+            self.assertTrue(
+                running_series(self.tenant).filter(pk=self.series.pk).exists()
+            )
+            self.assertTrue(series_new_loan_status(self.series)["running"])
+            self.assertEqual(
+                preview_number(
+                    series=self.series, document_kind=LoanDocumentKind.PAWN_LOAN
+                ).counter,
+                8,
+            )
+            self.assertEqual(
+                preview_number(
+                    series=self.series, document_kind=LoanDocumentKind.PAWN_LOAN_RELEASE
+                ),
+                release,
+            )
 
 
 @override_settings(

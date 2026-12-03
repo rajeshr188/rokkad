@@ -15,6 +15,8 @@ def running_series(workspace, *, as_of_date=None):
             | Q(
                 number_sequences__next_number__lte=F("number_sequences__maximum_number")
             ),
+            Q(number_sequences__chronological_cutoff__isnull=True)
+            | Q(number_sequences__chronological_cutoff__lte=day),
             workspace=workspace,
             is_active=True,
             license__is_active=True,
@@ -56,6 +58,12 @@ def series_new_loan_status(series, *, as_of_date=None):
         return {
             "label": "Numbering unavailable",
             "reason": "An active loan-number sequence is required.",
+            "running": False,
+        }
+    if sequence.chronological_cutoff and day < sequence.chronological_cutoff:
+        return {
+            "label": "Numbering scheduled",
+            "reason": f"New issue in this register starts on {sequence.chronological_cutoff:%d/%m/%Y}.",
             "running": False,
         }
     if sequence.chronological:
