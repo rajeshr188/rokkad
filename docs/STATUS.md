@@ -90,6 +90,12 @@ The authenticated Loan Health workload also passed through Django middleware
 and template rendering. All 79 timed requests returned HTTP 200 with the
 expected Workspace rows. Per-wave medians were 0.250 to 0.264 seconds
 while restricted workers refreshed the same 100-loan portfolio.
+A monitoring attempt whose input quote changes during calculation now
+discards an obsolete failure before it can replace a saved assessment or
+raise a staff alert. A restricted-role concurrency test verified that an
+older attempt left a newer current-loan assessment and its retry schedule
+intact. All 29 local PostgreSQL monitoring operations, scheduling and
+efficiency tests passed.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its

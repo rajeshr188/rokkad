@@ -144,16 +144,6 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
         old_projection = _projection(snapshot)
         after = _source_fingerprint(loan_id, workspace_id, as_of_date)
         if before != after:
-            if snapshot:
-                snapshot.status = (
-                    LoanRiskSnapshot.Status.STALE
-                    if snapshot.assessment_fingerprint
-                    else LoanRiskSnapshot.Status.ERROR
-                )
-                snapshot.error_message = (
-                    "Source evidence changed during assessment; refresh required."
-                )
-                snapshot.save(update_fields=("status", "error_message", "updated_at"))
             raise RiskSnapshotRefreshError(
                 "Source evidence changed during assessment; retry refresh."
             )
@@ -388,16 +378,12 @@ def _record_error(
         from .risk_scheduling import failed_due_at
 
         now = timezone.now()
-        # A calculation begun on old evidence must not defer a correction that
-        # committed before this ERROR write. Later invalidation is fenced by
-        # this snapshot lock and will reset the hint after our commit.
-        changed = _source_fingerprint(loan_id, workspace_id, as_of_date) != fingerprint
-        failures, due_at = (
-            (0, now)
-            if changed
-            else failed_due_at(
-                as_of_date, existing.failure_count if existing else 0, now
-            )
+        # Discard failures from obsolete inputs. The committed source change
+        # already invalidated the snapshot and made it eligible for a retry.
+        if _source_fingerprint(loan_id, workspace_id, as_of_date) != fingerprint:
+            return
+        failures, due_at = failed_due_at(
+            as_of_date, existing.failure_count if existing else 0, now
         )
         snapshot, _ = LoanRiskSnapshot.objects.update_or_create(
             loan=loan,

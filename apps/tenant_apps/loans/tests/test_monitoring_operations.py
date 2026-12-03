@@ -498,6 +498,72 @@ class MonitoringOperationsTests(TransactionTestCase):
             )
             self.assertEqual(self.loan.risk_events.count(), before_events)
 
+    def test_obsolete_failure_preserves_a_newer_current_loan_assessment(self):
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.tests.test_current_state_origination import (
+            CurrentStateOriginationTests,
+        )
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = originate_current_state_loan(
+                CurrentStateOriginationTests.command(self), actor=self.actor
+            )
+            risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+
+        real_assess = risk_snapshots.get_pawn_loan_risk_assessment
+        newer = None
+
+        def publish_and_refresh():
+            try:
+                with workspace_context(self.tenant.pk):
+                    self.restrict()
+                    Rate.objects.create(
+                        rate_source=self.source, buying_rate=3400, selling_rate=3500
+                    )
+                    return risk_snapshots.refresh_loan_risk_snapshot(
+                        loan.pk, as_of_date=self.today
+                    )
+            finally:
+                connections.close_all()
+
+        def older_attempt(*args, **kwargs):
+            nonlocal newer
+            with (
+                patch.object(
+                    risk_snapshots, "get_pawn_loan_risk_assessment", real_assess
+                ),
+                ThreadPoolExecutor(max_workers=1) as pool,
+            ):
+                newer = pool.submit(publish_and_refresh).result(timeout=15)
+            raise ValueError("Simulated failure on the previous quote")
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            with (
+                patch.object(
+                    risk_snapshots,
+                    "get_pawn_loan_risk_assessment",
+                    side_effect=older_attempt,
+                ),
+                self.assertRaisesMessage(
+                    risk_snapshots.RiskSnapshotRefreshError,
+                    "failure on the previous quote",
+                ),
+            ):
+                risk_snapshots.refresh_loan_risk_snapshot(
+                    loan.pk, as_of_date=self.today
+                )
+            saved = LoanRiskSnapshot.objects.get(loan=loan)
+            self.assertEqual(saved.status, "CURRENT")
+            self.assertEqual(saved.assessment_fingerprint, newer.assessment_fingerprint)
+            self.assertEqual(saved.refresh_due_at, newer.refresh_due_at)
+            self.assertFalse(
+                loan.risk_alerts.filter(alert_kind="ASSESSMENT_FAILURE").exists()
+            )
+
     def test_stale_scope_lock_fences_rate_and_policy_after_final_fingerprint(self):
         for source in ("rate", "policy"):
             with self.subTest(source=source):
