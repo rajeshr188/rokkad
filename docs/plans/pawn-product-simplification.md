@@ -1312,10 +1312,14 @@ The 3 December read-only Nanode check sized the full recovery scope at
 32,094 referenced objects and 1.16 GiB of media across eight Workspaces.
 All references resolved. Capture the dump from the same exported transaction
 snapshot used for the reference inventory. During a scheduled write pause,
-record the R2 identities and start the dump from that snapshot. Resume
-writers after verifying the inventory and confirming that the dump imported
-the snapshot. Copy media after reopening using conditional reads against the
-captured identities, then independently restore and verify the matched pair.
+record the R2 identities and keep the exporting transaction open until
+`pg_dump --snapshot` exits. Reopen writes after the snapshot is exported and
+the identity manifest is stored securely. A fictional PostgreSQL check reopened
+writes before the dump imported the snapshot and verified that the dump
+contained only the earlier row. Copy media after reopening using conditional
+reads against the captured identities. If an identity changes or a required
+object is missing, stop and recapture. Independently restore and verify the
+matched pair before accepting it.
 The fenced former host had 7.67 GiB free before restore staging. Use a
 protected restore target with capacity for the compressed dump, archive,
 extracted bytes, restored database and temporary files.
