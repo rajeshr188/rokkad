@@ -6,7 +6,6 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
 from apps.tenant_apps.loans.access import loans_setup_required
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.filters import (
     PawnLoanNoticeFilter,
 )
@@ -97,7 +96,9 @@ def pawn_risk_portfolio(request):
             status=LoanRiskAlert.Status.OPEN,
             loan__state="ACTIVE",
         )
-        .select_related("loan", "loan__borrower", "source_event")
+        .select_related(
+            "loan__borrower", "loan__workspace", "loan__current_balance", "source_event"
+        )
         .annotate(
             priority=Case(
                 When(severity="CRITICAL", then=Value(0)),
@@ -111,13 +112,12 @@ def pawn_risk_portfolio(request):
     )
     alerts_page = Paginator(alerts_query, 25).get_page(request.GET.get("alert_page", 1))
     alert_rows = []
-    borrower_delivery = not current_state_lending_enabled(request.loans_workspace)
     for alert in alerts_page:
         readiness = (
             assess_risk_alert_communication_readiness(alert.pk)
-            if borrower_delivery
-            and alert.alert_kind
+            if alert.alert_kind
             in {LoanRiskAlert.Kind.DPD_WORSENING, LoanRiskAlert.Kind.MATURITY}
+            and not legacy_borrower_notice_retired(alert.loan)
             else None
         )
         email = (

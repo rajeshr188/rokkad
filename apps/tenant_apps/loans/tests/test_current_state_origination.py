@@ -173,6 +173,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(loan.current_balance.revision, 2)
 
     def test_current_loan_legacy_notices_stay_retired_with_issuance_switch_off(self):
+        from types import SimpleNamespace
+
         from apps.tenant_apps.loans.services.pawn_notices import (
             PawnLoanNoticeError,
             create_pawn_loan_notice,
@@ -182,22 +184,30 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20
         )
-        snapshot = LoanRiskSnapshot.objects.create(
-            workspace=self.tenant, loan=loan, as_of_date=self.today, status="ERROR"
-        )
-        alert = LoanRiskAlert.objects.create(
-            workspace=self.tenant,
-            loan=loan,
-            source_event=LoanRiskEvent.objects.create(
+
+        def maturity_alert(target):
+            snapshot = LoanRiskSnapshot.objects.create(
                 workspace=self.tenant,
-                loan=loan,
-                snapshot=snapshot,
-                event_type="MATURITY",
+                loan=target,
                 as_of_date=self.today,
-                trigger_key="retired-risk-notice",
-            ),
-            alert_kind=LoanRiskAlert.Kind.MATURITY,
-        )
+                status="ERROR",
+            )
+            return LoanRiskAlert.objects.create(
+                workspace=self.tenant,
+                loan=target,
+                source_event=LoanRiskEvent.objects.create(
+                    workspace=self.tenant,
+                    loan=target,
+                    snapshot=snapshot,
+                    event_type="MATURITY",
+                    as_of_date=self.today,
+                    trigger_key="risk-notice-presentation",
+                ),
+                alert_kind=LoanRiskAlert.Kind.MATURITY,
+            )
+
+        alert = maturity_alert(loan)
+        retained_alert = maturity_alert(self.loan)
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse(
@@ -218,6 +228,25 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertContains(report, loan.loan_number)
             self.assertNotContains(report, url)
+            with patch(
+                "apps.tenant_apps.loans.web.operations.assess_risk_alert_communication_readiness"
+            ) as readiness:
+                readiness.return_value.channels = (
+                    SimpleNamespace(channel="EMAIL", eligible=True),
+                )
+                portfolio = client.get(
+                    reverse(
+                        "workspace_loans:pawn_risk_portfolio", args=[self.tenant.slug]
+                    )
+                )
+            readiness.assert_called_once_with(retained_alert.pk)
+            self.assertContains(portfolio, "Preview email", count=1)
+            self.assertNotContains(portfolio, risk_notice)
+            rows = {
+                row.pk: (email, whatsapp)
+                for row, email, whatsapp in portfolio.context["open_alert_rows"]
+            }
+            self.assertEqual(rows[alert.pk], (None, None))
             with patch(
                 "apps.tenant_apps.loans.web.risk_actions.preview_risk_borrower_notice"
             ) as preview:
