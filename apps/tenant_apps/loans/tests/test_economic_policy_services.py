@@ -242,6 +242,42 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
         )
         return create_pawn_economic_configuration(**(values | changes))
 
+    def test_dated_register_fallback_selects_each_policy_in_one_query(self):
+        from apps.tenant_apps.loans.models import LoanSeries
+
+        series = LoanSeries.objects.create(license=self.license, name="WH", code="WH")
+        workspace_defaults = self.configuration()
+        licence_defaults = self.configuration(
+            license=self.license, effective_until=date(2026, 9, 26)
+        )
+        scope = dict(
+            workspace_id=self.tenant.pk,
+            license_id=self.license.pk,
+            series_id=series.pk,
+        )
+        for date_and_cutoff, expected in (
+            (dict(as_of_date=date(2026, 9, 26)), licence_defaults),
+            (dict(as_of_date=date(2026, 9, 27)), workspace_defaults),
+            (
+                dict(
+                    as_of_date=date(2026, 9, 26),
+                    recorded_before=licence_defaults.economic_policy.created_at,
+                ),
+                workspace_defaults,
+            ),
+        ):
+            with self.subTest(**date_and_cutoff):
+                with self.assertNumQueries(3):
+                    policy = resolve_pawn_loan_economic_policy(
+                        **scope, **date_and_cutoff
+                    )
+                with self.assertNumQueries(3):
+                    rate = resolve_pawn_metal_interest_rate_policy(
+                        **scope, **date_and_cutoff, metal="GOLD"
+                    )
+                self.assertEqual(policy, expected.economic_policy)
+                self.assertEqual(rate, expected.gold_rate_policy)
+
     def test_same_day_revision_preserves_evidence_scope_and_atomicity(self):
         from apps.orgs.audit import AuditLog
         from apps.tenant_apps.loans.models import (
