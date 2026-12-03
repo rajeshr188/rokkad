@@ -11,8 +11,10 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanCurrentBalance,
 )
-from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
 from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.loans.selectors.financial_inputs import (
+    get_pawn_loan_financial_inputs,
+)
 from apps.tenant_apps.loans.selectors.retained_agreement import (
     original_payout_deductions,
     retained_agreed_interest,
@@ -72,13 +74,15 @@ def activate_current_state_balance(
             "Activation date must match the reviewed shadow date."
         )
 
-    recorded = get_pawn_loan_balance(loan, as_of_date=as_of_date)
-    fingerprint = shadow_fingerprint(shadow_values(loan, recorded, as_of_date))
+    inputs = get_pawn_loan_financial_inputs(loan.pk, as_of_date=as_of_date)
+    fingerprint = shadow_fingerprint(shadow_values(loan, inputs.balance, as_of_date))
     if fingerprint != shadow.source_fingerprint:
         raise CurrentStateActivationError(
             "Legacy recorded debt changed; reconcile it again."
         )
-    position = get_current_loan_position(loan.pk, as_of_date=as_of_date)
+    position = get_current_loan_position(
+        loan.pk, as_of_date=as_of_date, financial_inputs=inputs
+    )
     if not position.complete:
         raise CurrentStateActivationError(
             "Current position has unresolved integrity warnings and cannot be activated."
