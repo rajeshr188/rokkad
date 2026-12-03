@@ -1557,6 +1557,17 @@ this local service measurement. The local driver and output are
 `.tmp/current_monitoring_quote_waves.py` and
 `.tmp/current-monitoring-quote-waves-aa177e58.log`.
 
+At `085e25ba`, the local HTTP variant substituted authenticated Loan Health
+requests through Django middleware and template rendering for the selector
+calls. Each of the 79 timed requests returned HTTP 200 and a 50-loan page
+scoped to the expected Workspace. Across three quote waves, the per-wave
+median request time ranged from 0.250 to 0.264 seconds, with a maximum of
+0.346 seconds. The workers caught up in 8.70 to 9.49 seconds per wave.
+All 300 results matched the active quote and canonical position. This run
+used Django's in-process client and excludes network, browser and Nanode
+capacity measurements. The local driver and output are
+`.tmp/current_monitoring_http.py` and `.tmp/current-monitoring-http-085e25ba.log`.
+
 The authenticated loan directory was also measured on the retained
 read-only JCL, JSK and Lakshmi copy at published draft `0553bba0`. Three
 active and three closed requests per Workspace all rendered successfully.
