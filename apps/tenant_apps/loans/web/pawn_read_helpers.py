@@ -25,6 +25,8 @@ def _pawn_loan_for_workspace(request, pk):
             "borrower",
             "license",
             "series",
+            "workspace",
+            "current_balance",
             "created_by",
             "product_version__product",
             "policy_snapshot",

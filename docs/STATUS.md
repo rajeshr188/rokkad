@@ -43,6 +43,9 @@ All 13 local PostgreSQL notice tests passed.
 The loan portfolio now uses the same loan-level notice rule. Its overdue
 notice link stays available for eligible retained loans and stays hidden for
 accepted current loans when issuance is off. Twenty-one local tests passed.
+The legacy detail and direct risk-alert notice routes now share that rule.
+Twenty-four local tests passed, including direct GET and POST rejection for
+an accepted loan's retained risk alert with issuance switched off.
 
 The read-only lending defaults check captures local values, effective
 values and inheritance sources for each active scope before and after

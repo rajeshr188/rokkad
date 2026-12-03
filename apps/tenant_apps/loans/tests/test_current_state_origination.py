@@ -14,6 +14,8 @@ from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanEntryPreference,
     LoanNumberSequence,
+    LoanRiskAlert,
+    LoanRiskEvent,
     LoanSeries,
     LoanRiskSnapshot,
     PawnCollateralCustodyEvent,
@@ -180,6 +182,22 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         loan = originate_current_state_loan(
             self.command(), actor=self.actor, initial_interest=20
         )
+        snapshot = LoanRiskSnapshot.objects.create(
+            workspace=self.tenant, loan=loan, as_of_date=self.today, status="ERROR"
+        )
+        alert = LoanRiskAlert.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            source_event=LoanRiskEvent.objects.create(
+                workspace=self.tenant,
+                loan=loan,
+                snapshot=snapshot,
+                event_type="MATURITY",
+                as_of_date=self.today,
+                trigger_key="retired-risk-notice",
+            ),
+            alert_kind=LoanRiskAlert.Kind.MATURITY,
+        )
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse(
@@ -187,6 +205,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         legacy_detail = reverse(
             "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
+        )
+        risk_notice = reverse(
+            "workspace_loans:pawn_risk_borrower_notice_create",
+            args=[self.tenant.slug, alert.pk],
         )
         with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
             self.assertNotContains(client.get(legacy_detail, follow=True), url)
@@ -196,6 +218,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             self.assertContains(report, loan.loan_number)
             self.assertNotContains(report, url)
+            with patch(
+                "apps.tenant_apps.loans.web.risk_actions.preview_risk_borrower_notice"
+            ) as preview:
+                self.assertEqual(client.get(risk_notice).status_code, 404)
+                self.assertEqual(client.post(risk_notice).status_code, 404)
+                preview.assert_not_called()
             with self.assertRaisesMessage(PawnLoanNoticeError, "notices are retired"):
                 create_pawn_loan_notice(
                     loan.pk,
