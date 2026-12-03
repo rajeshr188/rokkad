@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-09-11
+updated: 2026-12-03
 tags: [loans, architecture, maintenance]
 ---
 
@@ -43,6 +43,8 @@ custody mutation, communication, funding, reports and operations handlers.
 - Keep Workspace lookups and permission decorators with their handlers. Moving
   files does not authorize changing role grants, license scope or data isolation.
 - Patch service dependencies in tests at the module where the handler uses them.
+- Import interest, full release and renewal from their owning service modules
+  (`pawn_interest`, `pawn_release` and `pawn_renewals`).
 - Rendering, publication, document evidence and financial rules still belong to
   the existing services; the extraction does not change them.
 
