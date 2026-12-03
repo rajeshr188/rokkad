@@ -1,324 +1,110 @@
 ---
 status: active
 owner: project
-updated: 2026-11-21
+updated: 2026-12-03
 tags: [agents, context, architecture]
+related: [README.md, STATUS.md, constitution.md, plans/active.md]
 ---
 
 # Agent memory
 
-Read [Status](STATUS.md) for current source and release identities, and the
-[pawn product simplification roadmap](plans/pawn-product-simplification.md)
-for the selected goal and its acceptance evidence. The [active work index](plans/active.md)
-records checkout and retention constraints. This file holds durable rules.
-The [17 November snapshot](archive/context/2026-11-17/INDEX.md) preserves
-superseded experiments and their historical approvals.
+Use [AGENTS.md](../AGENTS.md) for repository instructions and the
+[documentation index](README.md) to find the current contracts. Read
+[Status](STATUS.md) for verified source, production and recovery evidence.
+The [active work index](plans/active.md) identifies the working checkout and
+protected local work. Dated releases, experiments and provider reviews are
+retained evidence. The previous memory is available with
+`git show 38e8c535:docs/AGENT_MEMORY.md`.
 
 ## Current product direction
 
-- On 1 December the owner selected architectural consolidation and repository
-  simplification as the active continuation of the pawn product simplification
-  roadmap. Preserve the accepted product while converging on one implementation
-  per ordinary pawn operation, one authoritative representation per business
-  fact, narrow named historical compatibility, and a smaller canonical
-  documentation set. Begin with dependency-led inventory and verified callers;
-  do not treat file-count reduction or legacy naming alone as removal evidence.
-
-- On 27 November the owner adopted the [unified Rokkad Cloud MVP roadmap](rokkad-mvp-unified-goal.md).
-  It governs implementation order and acceptance. Phase 1 replaces the earlier
-  automatic-only direction with editable number/date suggestions derived from
-  saved records. Existing numbering and policy paths remain compatibility until
-  replacements are verified. Phase 10 requires explicit owner acceptance of the
-  integrated MVP. Rokkad Local and unrelated capabilities stay separate.
-
-- On 28 November the owner accepted the integrated MVP after reviewing JCL.
-  The [roadmap](rokkad-mvp-unified-goal.md) tracks post-acceptance cleanup
-  against the verified production release. Existing custody, documents,
-  numbering and imported evidence remain part of the compatibility audit.
-
-- Rokkad Cloud is the primary commercial investment. Aim for a dependable
-  pawn register that an owner can set up and run independently. Rokkad Local
-  remains an independent offline-first Android product. Use PledgeBook as a
-  simplicity reference. Prioritize verified counter workflows and a controlled
-  paid pilot. See [commercial readiness](plans/commercial-readiness.md).
-
-- The owner selected the [current-state lending architecture](adr/2026-11-21-current-state-lending-architecture.md)
-  on 21 November. Ordinary Pawn is an owner-operated register, calculator,
-  monitoring assistant, document system and portable store of accepted current
-  records. Keep explicit payments/custody, atomic corrections, lightweight audit,
-  Workspace isolation, backups and required documents. Transition reads first via
-  one canonical current position, then monitoring, writers and XLSX exchange.
-  Existing records remain readable until reconciled and separately retired. Khata,
-  Funding, auctions, Notify and statutory retention require separate decisions.
-
-  Older bullets below remain compatibility/release context. Where they require
-  expanding immutable evidence, replay or provenance for ordinary Pawn, this
-  21 November decision takes precedence.
-
-- Maintain existing Rokkad, with clear setup and fewer duplicated responsibilities.
-  Party, Loans, Rates and Notify v2 are the supported business apps. General-ledger
-  accounting, DEA, Girvi, Contact, Product and legacy Notify are retired.
-- The owner rejected the origination redesign and selected
-  [restored production behavior](adr/2026-11-16-restore-production-loan-behavior.md).
-  Workspace entry preferences and SIMPLE/EXTENDED approval/disbursal remain live
-  behavior. Preserve reversal-to-APPROVED, renewal, issued documents, unpaid
-  valuation and action-specific authority/retry contracts. Single Record loan,
-  universal-form, direct-state and per-series intent experiments remain history.
-  The old release candidate and its 16 November deployment approval remain held.
-- Improve the existing application incrementally. Do not start a fresh lending
-  engine, rewrite financial history or silently join new work to a frozen release.
-  Refactoring must name the replaced responsibility and remove its duplicate.
-- The owner confirms flexible bullet allows principal part-payments before closure.
-  Use GOLD-FLEXIBLE/FLEXIBLE_PARTIAL_PAYMENT. New Workspace creation prepares only
-  its DRAFT; explicit activation remains. Historical/operator catalogue seeding
-  stays compatible. Preserve other active products and old loan bindings.
-- [Focused setup](adr/2026-11-16-focused-flexible-loan-setup.md) uses reviewed
-  Workspace defaults, essential-first fields and explicit advanced scope/errors.
-  Suggestions are unsaved. Do not seed over existing settings or backfill earlier
-  financial terms. Keep fractional input/signature contracts and dated overrides.
-- Business setup owns the live summary. The dashboard retains a lightweight
-  authorized reminder with existing dismiss/complete/reopen state; it does not
-  calculate another checklist. Team invitations remain optional. Keep active
-  borrower guidance and command checks. Loan health owns detailed portfolio
-  evidence/worker diagnostics. One reviewed rate writer serves all scopes, with
-  a small old paired-metal POST/signature adapter preserving open forms/retries.
-- Quote age concerns collateral buying prices, not monthly interest. Retain the
-  owner-selected seven-day prospective fallback and existing saved limits;
-  monitoring freshness is independent. Completed paper recording preserves actual
-  source facts. New financial defaults require review and explicit confirmation.
-- Preserve independent fixes: persisted-decimal LTV review, compact numbers, ticket
-  contact-frame autofit, shared collateral conversion, repayment-balance attention,
-  earlier-receipt disclosure, paginated lending/monitoring history and supported
-  workflows replacing generic Data tools. The print fix `2bc3e9af` searches a real
-  readable fit; font measurements need not be monotonic. Fail rather than clip.
-- Immediate completion signs the persisted draft representation: reload before
-  internal review so `0.90` versus `0.900000` does not falsely change evidence.
-  Preserve contract checks and both immediate and saved-draft regression cases.
-- Calculated monitoring LTV uses at most two percentage decimals; configured
-  six-place ratios may need four percentage decimals. Unknown is not zero.
-  Display formatting never changes inputs, thresholds, fingerprints or evidence.
-- Tenure on ordinary loan entry is collapsed by default with a summary; users can
-  expand it. Validation errors open controls. Preserve enabled fields, saved-term
-  edit restrictions, exceptions, actual files and no-JavaScript access.
-- An unavailable repayment balance renders attention, never zero or HTTP 500.
-  An unbound GET exposes the error in context rather than calling form.add_error.
-  Preserve date-only opening cutover restrictions. Earlier-receipt fields disclose
-  the existing PAPER workflow and preserve unknown fees versus explicit zero.
+- Rokkad Cloud is an owner-operated pawn register for counter work, servicing,
+  documents, monitoring and usable Business Data exchange. Rokkad Local is
+  a separate Android product.
+- The [current-state lending decision](adr/2026-11-21-current-state-lending-architecture.md)
+  and [pawn workflow map](domain/pawn-mvp-workflows.md) govern ordinary loan
+  behavior. Keep existing customer records serviceable while migrating
+  compatible cohorts. Earlier SIMPLE/EXTENDED and paper workflows remain
+  where their callers and evidence require them.
+- The owner accepted the integrated pawn MVP after reviewing JCL. The
+  [accepted rollout record](rokkad-mvp-unified-goal.md) and current
+  [consolidation roadmap](plans/pawn-product-simplification.md) document
+  that acceptance and the subsequent work.
+- Verify the caller and its supported workflow before removing a service,
+  format or template. Include dynamic registration, retained documents,
+  existing customer records and disaster recovery in the check.
 
 ## Workspace and application boundaries
 
-- Follow [control-plane contracts](architecture/control-plane-contracts.md).
-  Workspace identity is explicit domain/path identity; Company.slug is immutable.
-  schema_name is retained metadata, not database tenancy. Membership, ownership,
-  authorization, lifecycle, billing, entitlements and RLS are separate checks.
-- Workspace-owned tables require direct non-null ownership, forced RLS, registry
-  coverage and adversarial tests under a restricted role. Profile preferences or
-  owner labels never establish authority. Preserve matching request/DB context.
-- Use ordinary Django services/commands for business writes and selectors/facades
-  for cross-app reads. Templates do not calculate/post financial actions. See the
+- The [control-plane contracts](architecture/control-plane-contracts.md) define
+  Workspace identity, membership, ownership, access and entitlements. A
+  profile preference cannot establish request authority. Workspace identity,
+  authorized membership, commercial access and RLS must each be valid.
+- Workspace-owned rows require direct ownership, forced RLS, registry coverage
+  and cross-Workspace tests on the restricted role. Follow the
   [constitution](constitution.md) and [dependency policy](implementation/dependency-policy.md).
+- Party owns borrower identity, Loans owns agreements and servicing, Rates
+  supplies valuation inputs, and Notify v2 owns authorized delivery. Khata
+  and Funding have separate rules. Retired DEA, Girvi, Contact, Product and
+  legacy Notify must stay out of supported code.
 
 ## Financial and physical evidence
 
-- Loans is operational lending, not a general ledger. Completed actions retain
-  immutable event evidence; corrections use explicit reversal/compensation.
-  Never edit completed money, custody or document evidence in place.
-- Preserve each saved calculator/policy version, dates, rounding, advance coverage,
-  source lineage and reversal links. New policy defaults must not reinterpret old
-  contracts. Unknown interest, receipts and refunds are not zero.
-- Current full closing automatically records completed simple native policy-1/2
-  periods before settlement within the existing transaction. Completed accruals
-  survive release reversal; paired partial catch-up follows its existing reversal.
-  Compound, renewal, auction and imported boundaries retain their own requirements.
-  See the [closing decision](adr/2026-10-31-full-closing-completed-interest.md).
-- An event recording a payout or return is different from physical cash/custody.
-  A date alone is not payment evidence. Mistaken whole-closure correction requires
-  explicit non-receipt, continuous custody, checked items and source/reason.
-  RA00692 and duplicate draft #59947 are resolved; do not infer authorization for
-  another live D00062 correction from the historical discussion.
-- Drafts can be cancelled using the existing audited lifecycle. Do not turn cleanup
-  into hard deletion of loan rows, media or financial history. Loan numbers remain
-  stable across supported reversals. See [loan journeys](flows/loan-journey.md).
-- Prospective origination and already-completed payouts use different evidence and
-  permission checks within the current entry experience. Preserve actual-fact
-  admission, saved recording input, submission identity and photo recovery.
-  Unmerged preparation/FW-032 experiments are not capabilities shipped on main.
-- Collateral fact correction has the PR #46 compact description form and
-  changed-field review integrated in main. Measurements stay
-  editable in a disclosure; reference, reason, explicit confirmation, signed review
-  and existing money/custody/audit rules remain required. Native validation must
-  reveal invalid controls inside nested disclosures. Read Status for integration
-  state; local UI acceptance is not deployment or hosted-CI acceptance.
-- Paper-entry readiness uses structured issue codes from the effective-term
-  reader. Display messages are for people and must not determine workflow state.
-- Draft preparation shares `save_draft_with_photos` and
-  `persist_draft_collateral`; preserve their atomic photo compensation and item
-  identity guarantees across prospective and completed-payout entry. They are
-  internal implementation helpers imported from `services.pawn_drafts`, not
-  package-facade APIs.
-- The shared-layout native/HTMX form guard is pending-request feedback only.
-  Preserve submit action values, form/file inputs and custom workflow guards;
-  keep downloads and dedicated controllers explicitly exempt where navigation
-  or request ownership differs. Server-side identity, authorization and replay
-  protection remain action-specific and authoritative.
-- Routine completed-payout draft saves and the routine entry's photo-bound
-  preview/admission command selection are handled in
-  `web/recording_preparations.py`; keep them separate from archive and correction
-  dispatch in the historical recording view. Shared confirmation still calls the
-  selected existing financial command.
-- The Guided/Compact application-view preference was removed on 7 November 2026.
-  Keep one consistent presentation across pages. It never affected authority or
-  financial facts. Loan detail Tabs/Classic remains a separate, still-supported
-  navigation preference.
+- Accepted balances, recorded cash and actual custody are distinct facts.
+  Record corrections through their authorized workflows with a reason,
+  before/after values and actor. Preserve original issued documents and the
+  evidence that supports an earlier transaction.
+- Use [chronological numbering](adr/2026-11-27-pawn-series-chronology.md),
+  [current lending defaults](adr/2026-11-27-current-pawn-lending-defaults.md)
+  and the [financial read contract](domain/pawn-loan-financial-read-models.md)
+  for tickets, settings and balance reads. New defaults do not change an
+  existing agreement. Keep unavailable amounts distinct from zero.
+- Historical admission, review tokens, retries, photo persistence and document
+  issuance all have specific authority and lifetime rules. Keep shared draft
+  and photo-rollback services in use. Respect structured eligibility codes
+  and keep financial posting out of templates and form-submit guards.
 
 ## Monitoring, imports and documents
 
-- Closed-position reading displays retained source amounts and inline/normalized
-  jewellery without treating stored amounts as verified original principal, debt
-  or release cash. Both embedded and compact evidence remain supported. Use the
-  explicit source_sections sequence for grouped template iteration: the mapping
-  has an items key that masks dict.items in Django. Preserve source_groups for
-  archive consumers and exact source exports.
-
-- Financial reads use canonical loan evidence and frozen contracts. Monitoring is
-  a projection, never the owner of balances. Preserve assessment timestamps,
-  quote provenance, invalidation, failures and authorized recovery. Broader worker
-  load/capacity work remains separately selected; do not resume large local load
-  runs from old plans. See [monitoring architecture](architecture/post-origination-loan-monitoring.md).
-- Legacy/import/opening/history services remain supported where they preserve
-  current customer records. Older wire formats, export schemas and migration
-  support are not unused merely because their names contain legacy or old versions.
-  See [portability](architecture/data-portability.md).
-- Generic model import must not bypass reviewed Loans admission. Preserve original
-  customer/source/media evidence, explicit gaps, reconciliation and actor authority.
-- Discretionary portability expansion is frozen following the 7 November audit.
-  Fixture-only extraction and generic model Data tools retirement are now integrated;
-  dated pre-delivery descriptions in the audit are historical.
-  Preserve existing formats, reviewed financial admission, retained evidence and
-  recovery paths; see [the audit](architecture/data-portability-redundancy-audit-20261107.md).
-- Khata, funding and pawn are distinct supported capabilities with their own
-  boundaries. Templates may be selected dynamically; do not remove them based only
-  on a literal-reference search.
-- Printing uses versioned design/paper/workflow evidence. Starter samples do not
-  establish customer declarations or physical-printer acceptance. Preserve issued
-  copies, file hashes, activation checks and locking. See [printing](flows/document-printing-workflows.md).
+- [Monitoring](architecture/post-origination-loan-monitoring.md) consumes
+  accepted position and valuation evidence. It owns assessment freshness,
+  invalidation and alerts. Preserve provenance and access rules when reusing
+  a saved assessment.
+- [Business Data](implementation/simple-business-xlsx-20261121.md) is the
+  ordinary exchange contract. [Data portability](architecture/data-portability.md)
+  describes supported older evidence and formats. Use the reviewed admission
+  path for financial records and preserve identifiers, explicit gaps and
+  links to source media.
+- Preserve the saved version and artifact when reprinting. Follow the
+  [printing workflow](flows/document-printing-workflows.md) and
+  [statutory traceability](domain/pawn-mvp-statutory-traceability.md) for
+  physical and statutory acceptance. Fictional samples prove application behavior.
 
 ## Billing, providers and private data
 
-- Verified captured-payment evidence precedes paid access. Preserve immutable
-  agreement/payment/refund/review history and unknown-outcome recovery. An active
-  paid period takes precedence over a plain continuity extension; stronger lifecycle
-  or read-only restrictions remain. See [billing](flows/subscription-checkout.md).
-- Public monthly billing and routine receipts were accepted on 25 October. First
-  payment is not renewal/failure/settlement acceptance. Historical offer amounts,
-  balances, temporary extensions and pilot windows are dated facts, not current
-  provider or commercial-state verification.
-- Notify delivers authorized intent and never determines loan state. Delivery
-  failure does not reverse a completed financial action. Owner/platform WhatsApp
-  and customer/Workspace WhatsApp have separate identities, consent and controls.
-- The latest recorded JCL Workspace tests on 28 October were consumed with Meta
-  authorization rejection, no delivery evidence and no retry authority. Persistent
-  send/customer gates were empty. The 27-29 October window is expired. Never resend
-  old/unknown attempts, broaden grants, reset capacity or revive a dated window.
-  See [review preparation](implementation/whatsapp-meta-review-preparation-20261028.md).
-- Receipt reconciliation is independent of sending authority. STOP, consumed attempts
-  and privacy removals survive recovery. Disconnect is not erasure; an independently
-  held latest authenticated receipt is needed to establish journal freshness.
-- Surepass attended sandbox retrieval/address saving and uncharged usage evidence
-  do not authorize production or paid metering. Durable dispatch/delivery, provider
-  terms, price/caps and retention remain separate acceptance work.
-- Never print credentials, raw recovery keys, customer dumps or private media.
-  Ignored outputs, backups, exports and snapshots can be irreplaceable evidence.
-  Prior access/transfer approvals are specific to their destinations and scopes.
-- The historical application has a separately verified offline restoration.
-  Its Linode retirement was still pending in the 5 November record; do not remove
-  shared DNS/mail or other instances. See
-  [legacy preservation](implementation/legacy-offline-preservation-20261105.md).
+- [Subscription checkout](flows/subscription-checkout.md) requires verified
+  captured payment before granting paid access. Preserve agreement, settlement,
+  refund and recovery evidence. Stronger Workspace restrictions still apply.
+- [Notify](domain/notifications.md) delivers authorized intent. Keep platform
+  and Workspace senders, consent and approval separate. Verify current provider
+  evidence before any retry. Preserve opt-outs and receipt history through recovery.
+- Keep raw secrets, customer data and recovery keys out of command output and
+  Git. Prior transfer authority applies to its specific payload and destination.
 
 ## Development, operations and preservation
 
-- Follow AGENTS.md and [Contributing](../CONTRIBUTING.md). Account for dirty,
-  local-only, pushed, merged and deployed work separately. Use one coherent task
-  branch/checkout plus the currently needed recovery checkout. No blanket stash,
-  reset, clean, force pull, history rewrite or pruning as routine housekeeping.
-  Delete a local branch only after its history, files, processes and recovery
-  purpose are accounted for. Keep unique experiments and all three old stashes.
-- The [14 November preservation](implementation/worktree-retirement-20261114.md)
-  retains exact local files, branch/stash history and eleven unreferenced commits
-  in a verified recovery packet. Its compact archives remain dependencies after
-  expanded source folders were expired. Never apply old stashes or merge variants
-  merely because they were recovered. Preserve FW-032 `c80b0d22`, experiment
-  `ffa1c2e8`, preparation `f881a6af` and compatible recovery `7f0721aa`.
-- Local synthetic development uses the isolated `rokkad-dev` Compose DB/media and
-  private `.env.container`; the current owner review is a separate source overlay
-  on port 8003. See [development baseline](implementation/development-baseline-20261114.md)
-  and Status. Preserve the old shared development DB; its earlier schema gap is
-  not permission to migrate it. Worktrees share root `.venv314`; environment files
-  resolve from each checkout. Never copy/print credentials as a shortcut.
-- Use Python 3.14/PostgreSQL 16 and exact runtime/development/browser locks. Do not
-  upgrade packages during housekeeping. Migrate only with owner settings; web and
-  workers use the restricted role. Test with test settings in an exact disposable
-  DB. Do not run competing suites on one DB. Reused fixtures/roles can differ from
-  a fresh migration-seeded database; final checks must account for that distinction.
-  Migration tests restore the original full leaf graph.
-- CI discovers all test occurrences and balances complete classes; timing cannot
-  omit tests. Selected local coverage is not a full hosted matrix. Preserve failed
-  run evidence and report overlapping coverage honestly. Shared fixture reuse is
-  guarded by discovery checks; do not blanket-deduplicate inherited tests.
-  See [CI guide](implementation/container-and-ci.md#ci) and
-  [setup profiling](implementation/ci-setup-profile-20261114.md). CI optimization is
-  complete; publish coherent batches and run required exact-revision checks.
-- F401 can represent exports/registration. Django discovers apps, commands,
-  templates and formats dynamically; literal-reference search alone cannot prove
-  code unused. No new framework, queue, cache or permanent staging server without
-  a demonstrated need. Separate Django/Android rebuild handovers are specifications,
-  not implemented replacements or authorization to reinterpret customer contracts.
-- [Development to production](flows/development-to-production.md) selects an accepted
-  commit, builds one artifact outside production and promotes the same verified
-  bytes. Archive descriptor/config/layer hashes and engine IDs are different
-  identities; preserve `/2` verification and compatible target import. Do not
-  overwrite occupied tags or relabel failed recovery as acceptance. Preserve all
-  web/worker/timer readers and release-specific static/configuration bindings.
-- accounts 0004 and orgs 0014 are applied in the recorded production baseline.
-  The old pre-upgrade image is not an image-only rollback for that schema. A
-  pre-release DB restore is a pre-reopen path; preserve writes after reopening.
-  Follow [recovery rehearsal](implementation/origination-upgrade-recovery-rehearsal-20261113.md)
-  and [cutover evidence](implementation/origination-production-cutover-20261113.md).
-  Owner migration authority is not blanket legacy-table SELECT authority; use the
-  existing read-only backup path for fingerprints. Owner status does not bypass
-  commercial access during production checks.
-- The owner prioritizes low recurring cost. Shared 4 GB/$24 compute, isolated
-  sequential receipt cycles and [four-hour backups](adr/2026-11-16-lean-four-hour-backups.md)
-  are recorded installed operations, separate from app deployment. Do not infer
-  Nanode readiness or CPU savings from code deletion or job counts. Preserve the
-  isolated storage-inventory reader and assess capacity from fresh measurements.
-  Live PostgreSQL/Caddy have historical rehearsal names; do not retire them as
-  obsolete. Preserve owner-paused large local load tests.
-- Four-hour backup RPO is explicit: gzip level 1, low-priority dump client, two
-  local copies plus uncovered holds, all remote points within 24 hours and latest
-  available UTC-daily points for 30 days. One parent lock covers generation,
-  publication and retention. Keep tested rollback custody and monthly sampled
-  recovery. Upload success is not restore proof. Do not expand closed one-time
-  historical archival into normal backup work or apply blanket bucket-age expiry.
-- The private R2 bucket is `rokkad-production-backups`. Protected historical,
-  release and journal custody needs a named recovery purpose/review date before
-  expiry. Old 64-character revision values may be source-overlay fingerprints,
-  not missing commits. Preserve executable/source reader dependencies. See
-  [efficiency record](implementation/development-deployment-efficiency-20261115.md)
-  and [remaining storage audit](plans/production-storage-retirement-20261115.md).
-- The known mail watchdog bounce is a suppressed verification failure; do not
-  clear it by moving cutoffs, unsuppressing or replaying mail. Receipt processing
-  and sending authority remain independent. Provider acceptance needs explicit
-  source review, not assumptions from a configured account.
-- Keep logs in `.tmp/<dated-task>/` and synthetic captures in `outputs/<dated-task>/`.
-  `static/` is source; `staticfiles/` is generated. Ignored data, backups, customer
-  imports, media and recovery packets are not disposable. Never print raw secrets,
-  recovery keys or customer dumps; plaintext customer DB/configuration must not
-  enter this synced repository. Transfer approvals are destination/payload-specific.
-- Docker resources are shared with other projects. Global reclaimable figures
-  are not a Rokkad deletion list. Preserve active review/dev resources, offline
-  legacy custody, recovery images, unknown-source builds and all data volumes
-  until their exact dependencies/custody are verified. No blanket Docker prune.
-- Use bounded, serialized filesystem inventories on Windows; earlier PowerShell
-  and concurrent broad scans exhausted resources. Never compose destructive moves
-  across shells. Verify exact resolved workspace paths before recursive operations.
+- [Contributing](../CONTRIBUTING.md) and the [active work index](plans/active.md)
+  define the Git workflow and retained branch/worktree custody. Keep unique
+  history, all recorded stashes and compatible recovery refs.
+- Use the pinned Python and PostgreSQL versions, test settings and an isolated
+  test database. Use owner settings for migrations and the restricted role
+  for web and workers. [Containers and CI](implementation/container-and-ci.md)
+  defines the development and verification entry points. Record exactly which
+  revision passed each check and distinguish local checks from hosted CI.
+- Follow [development to production](flows/development-to-production.md) for
+  artifact identity, backup, restore, rollbacks, handoff and routine retention.
+  Read [Status](STATUS.md) for the verified host and release. The owner
+  prioritizes low recurring cost. Size work from fresh measurements.
+- Preserve ignored source data, recovery artifacts and data volumes until their
+  custody is verified. Keep Windows inventories bounded. Verify the resolved
+  workspace paths before recursive moves or deletion and use one shell.

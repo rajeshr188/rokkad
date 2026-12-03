@@ -17,6 +17,10 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 
 ## Consolidation follow-up
 
+The agent memory now points to the current architecture, domain contracts,
+active work index and release runbook. Dated environment details, test
+results and approvals are retained in their source documents and Git history.
+
 The local review branch shares accepted-balance selection across ordinary
 servicing, loan detail, auction, release and counter routing. The New Loan
 form, valuation preflight and setup checklist share lending terms and rate
