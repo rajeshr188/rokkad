@@ -16,7 +16,6 @@ from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_loan_fee_policies,
 )
 from apps.tenant_apps.loans.services.current_lending_settings import (
-    POLICY_FIELDS,
     RATE_FIELDS,
     resolve_current_lending_defaults,
     resolve_entry_lending_context,
@@ -33,8 +32,6 @@ from apps.tenant_apps.loans.models import (
 from apps.tenant_apps.loans.services import (
     NumberAllocationError,
     preview_number,
-    resolve_pawn_loan_economic_policy,
-    resolve_pawn_metal_interest_rate_policy,
 )
 
 
@@ -268,26 +265,19 @@ def get_pawn_setup_checklist(workspace):
             ).value
         except (NumberAllocationError, ValueError) as exc:
             row["release_error"] = str(exc)
+        scope = dict(
+            workspace_id=workspace.pk, license_id=series.license_id, series_id=series.pk
+        )
+        defaults = None
         try:
-            defaults = (
-                resolve_current_lending_defaults(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                )
-                if current
-                else None
-            )
-            if defaults:
+            if current:
+                defaults = resolve_current_lending_defaults(**scope)
                 terms = defaults.require_policy()
+                rate_for_metal = defaults.monthly_rate
             else:
-                policy = resolve_pawn_loan_economic_policy(
-                    workspace_id=workspace.pk,
-                    license_id=series.license_id,
-                    series_id=series.pk,
-                    as_of_date=today,
+                terms, rate_for_metal = resolve_entry_lending_context(
+                    **scope, as_of_date=today, current_settings=False
                 )
-                terms = {name: getattr(policy, name) for name in POLICY_FIELDS}
         except ValueError as exc:
             row["error"] = str(exc)
             series_rows.append(row)
@@ -307,16 +297,7 @@ def get_pawn_setup_checklist(workspace):
             )
         for metal in ("GOLD", "SILVER", "BRONZE"):
             try:
-                if defaults:
-                    monthly_rate = defaults.monthly_rate(metal)
-                else:
-                    monthly_rate = resolve_pawn_metal_interest_rate_policy(
-                        workspace_id=workspace.pk,
-                        license_id=series.license_id,
-                        series_id=series.pk,
-                        metal=metal,
-                        as_of_date=today,
-                    ).monthly_interest_rate
+                monthly_rate = rate_for_metal(metal)
             except ValueError:
                 continue
             appraisal_only = (
