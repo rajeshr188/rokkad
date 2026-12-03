@@ -150,6 +150,9 @@ Both the one-loan and Workspace commands apply each conversion through the
 same activation service. Under the loan and balance locks, it checks the
 reviewed shadow against one fresh financial read and uses that read for the
 collection-interest check. A payment after review requires a fresh review.
+The Workspace command builds each shadow from the recorded balance it already
+read under the loan lock during batch review. Activation still checks that
+shadow against fresh recorded debt before switching servicing authority.
 
 For an approved production window, pause lending writes for that Workspace,
 verify the backup and run the review again on the current business date.

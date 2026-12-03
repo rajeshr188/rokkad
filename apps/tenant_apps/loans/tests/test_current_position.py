@@ -286,12 +286,16 @@ class CurrentPositionTests(WorkspaceTestCase):
             )
 
         output = StringIO()
-        call_command(
-            "transition_current_state_workspace",
-            **options,
-            rehearse=True,
-            stdout=output,
-        )
+        with patch(
+            "apps.tenant_apps.loans.services.current_balance_shadow.get_pawn_loan_balance"
+        ) as redundant_shadow_read:
+            call_command(
+                "transition_current_state_workspace",
+                **options,
+                rehearse=True,
+                stdout=output,
+            )
+        redundant_shadow_read.assert_not_called()
         self.assertEqual(
             json.loads(output.getvalue()), review | {"action": "rehearsed"}
         )
