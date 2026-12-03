@@ -19,7 +19,7 @@
     {% if entry_purpose == 'paper' %}data-paper-entry{% else %}data-submit-guard="off" data-draft-save-form data-preparation-save="true"
       {% if form.recorded_terms %}data-recorded-terms{% else %}{% if current_state_entry %}data-payout-review="true"{% endif %} data-valuation-method="{{ direct_valuation_method }}" data-live-amounts="{% url 'workspace_loans:pawn_draft_amounts' request.workspace.slug %}" data-draft-id="{{ loan.pk|default:'' }}" data-valuation-preflight="{% url 'workspace_loans:pawn_valuation_readiness' request.workspace.slug %}"{% endif %}
     {% endif %}>
-    {% csrf_token %}<input type="hidden" name="entry_mode" value="{{ entry_purpose }}"><input type="hidden" name="entry_values" value="{{ entry_values|default:'{}' }}">{% if loan and entry_purpose != 'paper' %}<input type="hidden" name="draft_revision" value="{{ draft_revision }}">{% endif %}
+    {% csrf_token %}<input type="hidden" name="entry_mode" value="{{ entry_purpose }}">{% if loan and entry_purpose != 'paper' %}<input type="hidden" name="draft_revision" value="{{ draft_revision }}">{% endif %}
     {% if entry_purpose == 'paper' %}<p class="small" role="status" aria-live="polite" data-paper-review-status></p>{% endif %}
     {% if entry_purpose == 'paper' %}{{ form.routine_entry }}<input type="hidden" name="intent_token" value="{{ intent_token }}"><input type="hidden" name="prepare_completed" value="1"><input type="hidden" name="preparation_revision" value="{{ preparation_revision }}">
     {% else %}{% if not loan %}<input type="hidden" name="submission_token" value="{{ submission_token|default:'' }}">{% endif %}<div class="alert alert-info" role="status" aria-live="polite" data-draft-save-status hidden></div>{% endif %}
