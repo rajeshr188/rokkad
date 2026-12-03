@@ -49,6 +49,10 @@ retry after its original product version was retired.
 Borrower correction now has one service import path. The correction tests
 use the same service as the view after removal of its old re-export module.
 All 20 local borrower correction tests passed.
+The dated lending rules preview now reads financial terms independently of
+the Workspace's New Loan path. If saved register paths disagree, the page
+shows the conflict alongside the selected rates and terms so the owner can
+review both. All 28 local lending setup and setup experience tests passed.
 
 The numbering roadmap now identifies the live counter callers and the
 evidence needed before retirement. Ordinary New Loan still needs its

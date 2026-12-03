@@ -7,9 +7,6 @@ from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_loan_fee_policies,
     PawnEconomicPolicyError,
 )
-from apps.tenant_apps.loans.services.entry_purpose import (
-    new_loan_entry_purpose as default_entry_purpose,
-)
 from apps.tenant_apps.loans.services.origination_summary import (
     calculation_terms,
     policy_source,
@@ -17,9 +14,7 @@ from apps.tenant_apps.loans.services.origination_summary import (
 from apps.tenant_apps.loans.services.product_catalog import active_product_versions
 
 
-def effective_lending_terms(
-    *, workspace, license=None, series=None, day, include_compatibility=True
-):
+def effective_lending_terms(*, workspace, license=None, series=None, day):
     if current_workspace_id() != workspace.pk:
         raise ValueError("Select the matching Workspace.")
     if series:
@@ -87,13 +82,6 @@ def effective_lending_terms(
         workspace_id=workspace.pk,
         license_id=license.pk if license else None,
         as_of_date=day,
-    )
-    if not include_compatibility:
-        return result
-    result["entry"] = default_entry_purpose(
-        workspace=workspace,
-        license_id=license.pk if license else None,
-        series_id=series.pk if series else None,
     )
     result["products"] = list(
         active_product_versions(workspace.pk, on=day)
