@@ -22,6 +22,10 @@ under a series lock and reject stale conflicts with the entered values intact.
 When the sequence is already loaded, chronological previews and writes use
 that row for both validation and printed formatting. Issuance uses the locked
 row and checks the retained ticket identities before saving.
+Business Data restore and historical import use the same printed-number
+format. Sequence width sets minimum padding. A number that has grown past
+that width retains its original printed reference, and each import still
+checks the applicable range and dates.
 
 ## Compatibility sequence
 

@@ -432,6 +432,34 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             LoanNumberSequence.objects.get(document_kind="PAWN_LOAN").next_number, 1
         )
 
+    def test_historical_import_accepts_ticket_numbers_longer_than_padding(self):
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
+        sequence.width = 2
+        sequence.starting_number = sequence.next_number = 120
+        sequence.live_start_date = self.today
+        sequence.save()
+        config = replace(self.config, historical=True)
+        for action in (preview_historical_business_data, apply_simple_business_data):
+            with self.assertRaisesMessage(
+                SimpleBusinessImportError, "does not match the selected series"
+            ):
+                action(
+                    self.workbook(loan_number="PL-0105", historical=True),
+                    config=config,
+                    actor=self.actor,
+                )
+        content = self.workbook(loan_number="PL-105", historical=True)
+        self.assertEqual(
+            preview_historical_business_data(
+                content, config=config, actor=self.actor
+            ).counts["Loans"],
+            1,
+        )
+        apply_simple_business_data(content, config=config, actor=self.actor)
+        self.assertEqual(PawnLoan.objects.get().loan_number, "PL-105")
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, 120)
+
     def test_workbook_restores_numeric_ticket_without_advancing_legacy_counter(self):
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
         sequence.chronological = True
@@ -892,6 +920,13 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
     def test_restore_can_save_a_release_with_no_valuation_snapshot(self):
         self._assert_release_round_trip(returned_at=native.timezone.now())
 
+    def test_restore_retains_release_reference_beyond_minimum_padding(self):
+        self._assert_release_round_trip(
+            returned_at=native.timezone.now(), release_number="R-105", release_width=2
+        )
+        sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN_RELEASE")
+        self.assertEqual(sequence.next_number, 106)
+
     def test_restore_preserves_date_only_collateral_return(self):
         self._assert_release_round_trip(returned_at=None)
 
@@ -977,6 +1012,8 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         representative=None,
         assignment=None,
         ownership=None,
+        release_number="R-00002",
+        release_width=5,
     ):
         import json
 
@@ -987,7 +1024,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "principal_outstanding": 0,
             "interest_outstanding": 0,
             "fees_outstanding": 0,
-            "release_number": "R-00002",
+            "release_number": release_number,
             "release_date": self.today,
             "release_is_full_release": True,
             "release_settlement_amount": 468,
@@ -1038,7 +1075,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         collateral_columns = SHEETS["Collateral"]
         for field, value in {
             "custody_state": "WITH_CUSTOMER",
-            "release_item_number": "R-00002",
+            "release_item_number": release_number,
             "returned_at": returned_at.isoformat() if returned_at else None,
         }.items():
             workbook["Collateral"].cell(
@@ -1049,7 +1086,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             series=self.series,
             document_kind="PAWN_LOAN_RELEASE",
             prefix="R-",
-            width=5,
+            width=release_width,
             maximum_number=10000,
         )
         content = BytesIO()
@@ -1061,7 +1098,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
 
         loan = PawnLoan.objects.get()
         release = loan.releases.get()
-        self.assertEqual(release.release_number, "R-00002")
+        self.assertEqual(release.release_number, release_number)
         borrower = {"name": "Borrower when released", "party_code": "C-1"}
         if lost_ticket:
             borrower.update(
@@ -1127,7 +1164,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         else:
             self.assertIsNone(row.get(LOAN_OWNERSHIP_HANDOVER_COLUMN))
         collateral_row = exported.rows["Collateral"][0]
-        self.assertEqual(collateral_row["release_item_number"], "R-00002")
+        self.assertEqual(collateral_row["release_item_number"], release_number)
         self.assertEqual(
             collateral_row.get("returned_at"),
             returned_at.isoformat() if returned_at else None,

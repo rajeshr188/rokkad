@@ -107,6 +107,11 @@ confirmed that a loaded sequence needs only one identity query and that
 release sequences are rejected. All 38 local PostgreSQL numbering tests
 passed, including legacy and chronological issue, release, renewal,
 populated upgrades, and concurrent issue and retry.
+Business Data historical import and restore now use the shared ticket
+parser for pawn and release references. Restoring a reference beyond
+minimum padding keeps its printed identity and advances only the applicable
+counter. All 41 Business Data PostgreSQL tests passed, including forward-only
+workbook validation and release round trips.
 In three fictional restored registers, activation rejected a stale review,
 issued the next ticket in the same register, and preserved ten retained
 tickets, nine stored document hashes and the independent release counters.
