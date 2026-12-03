@@ -25,6 +25,11 @@ register review expires when inherited terms change. The roadmap records
 the production census, local transition and payoff rehearsals, and the
 remaining production validation.
 
+The numbering roadmap now identifies the live counter callers and the
+evidence needed before retirement. Ordinary New Loan still needs its
+fallback for unconverted registers. Unnumbered historical drafts,
+reservations and release documents have their own callers to verify.
+
 ## Isolated Nanode release rehearsal (2 December 2026)
 
 The Nanode loaded and verified the merged `b92da111` archive. Migration
