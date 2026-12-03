@@ -277,6 +277,13 @@ unavailable, so that reader remains a dependency.
 
 ### Monitoring read and refresh responsibilities
 
+Monitoring inputs and live rate impact now use the same accepted balance
+check as servicing. The selectors preserve the saved agreement's
+valuation method where it applies. Live rate impact still uses its
+prefetched batch and the existing valuation functions.
+The follow-up passed 31 local tests covering monitoring inputs, valuation
+basis, query efficiency and live rate impact.
+
 The [Monitoring architecture](../architecture/post-origination-loan-monitoring.md#pipeline-and-source-map)
 defines the live comparison, portfolio reads, saved assessments and worker
 responsibilities. Candidate timing and acceptance evidence stays on this roadmap.
