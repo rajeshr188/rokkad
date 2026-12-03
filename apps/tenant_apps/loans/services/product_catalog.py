@@ -37,17 +37,24 @@ class DefaultProductDefinition:
 PRIMARY_PRODUCT_CODE = "GOLD-FLEXIBLE"
 
 
-def current_state_product_version(workspace_id, loan_date):
-    candidates = (
-        LoanProductVersion.objects.filter(
-            workspace_id=workspace_id,
-            product__workspace_id=workspace_id,
-            product__is_active=True,
-            status=LoanProductVersionStatus.ACTIVE.value,
-            repayment_structure=LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value,
+def active_product_versions(workspace_id, *, on=None):
+    versions = LoanProductVersion.objects.filter(
+        workspace_id=workspace_id,
+        product__workspace_id=workspace_id,
+        product__is_active=True,
+        status=LoanProductVersionStatus.ACTIVE.value,
+    )
+    if on is not None:
+        versions = versions.filter(
+            Q(available_from__isnull=True) | Q(available_from__lte=on),
+            Q(available_until__isnull=True) | Q(available_until__gte=on),
         )
-        .filter(Q(available_from__isnull=True) | Q(available_from__lte=loan_date))
-        .filter(Q(available_until__isnull=True) | Q(available_until__gte=loan_date))
+    return versions
+
+
+def current_state_product_version(workspace_id, loan_date):
+    candidates = active_product_versions(workspace_id, on=loan_date).filter(
+        repayment_structure=LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value,
     )
     preferred = list(candidates.filter(product__code=PRIMARY_PRODUCT_CODE)[:2])
     available = preferred or list(candidates[:2])
