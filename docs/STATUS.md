@@ -84,6 +84,13 @@ All 99 targeted PostgreSQL tests passed across full release, paper closure,
 opening-loan renewal, settlement continuation, lending limits and the retired
 partial-release route.
 
+Current-state renewal now selects its flexible product version in the
+service. The review signs that version and the confirmation checks it
+before calculating the successor quote. Completed retries continue using
+the saved successor after its product is retired. New Loan, setup and
+renewal share one bounded catalogue query, including when they use a
+fallback. All 14 focused catalogue and renewal tests passed.
+
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.
 All 243 Loans routes and 19 Workspace loan wrappers matched their prior

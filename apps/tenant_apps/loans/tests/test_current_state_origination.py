@@ -733,13 +733,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         terms = dict(
             top_up=Decimal("10"),
             series_id=source.series_id,
-            product_version_id=source.product_version_id,
             tenure_months=6,
         )
         review = preview_current_state_renewal(source, actor=self.actor, **terms)
         self.assertEqual(review.net_payout, -25)
         renewal = renew_current_state_loan(
-            source.pk, actor=self.actor, expected_revision=review.revision, **terms
+            source.pk,
+            actor=self.actor,
+            expected_revision=review.revision,
+            product_version_id=review.command.product_version_id,
+            **terms,
         )
         report = get_owner_report(
             section="cash_daybook",
@@ -5077,12 +5080,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             terms = {
                 "top_up": Decimal("100"),
                 "series_id": source.series_id,
-                "product_version_id": source.product_version_id,
                 "tenure_months": 6,
             }
             review = preview_current_state_renewal(source, actor=self.actor, **terms)
             renewal = renew_current_state_loan(
-                source.pk, actor=self.actor, expected_revision=review.revision, **terms
+                source.pk,
+                actor=self.actor,
+                expected_revision=review.revision,
+                product_version_id=review.command.product_version_id,
+                **terms,
             )
             self.assertEqual(renewal.successor_loan.loan_number, "S-0002")
         self.assertEqual(
@@ -6629,7 +6635,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 actor=self.actor,
                 top_up=10,
                 series_id=loan.series_id,
-                product_version_id=loan.product_version_id,
                 tenure_months=loan.tenure_months,
             )
         lift = {

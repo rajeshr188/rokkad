@@ -663,7 +663,7 @@ def _setup_for_workspace(*, workspace_id, license_id, series_id):
 def _active_product_version(
     workspace_id, product_version_id, loan_date, tenure_months, *, recorded_terms=False
 ):
-    from .product_catalog import active_product_versions
+    from .product_catalog import active_product_versions, product_allows_tenor
 
     try:
         version = (
@@ -690,11 +690,7 @@ def _active_product_version(
             loan_date.year * 12 + loan_date.month - 1 + tenure_months
         ) // 12 > date.max.year:
             raise PawnDraftError("Enter an agreed tenure with a valid maturity date.")
-    elif (
-        not version.minimum_tenor_months
-        <= int(tenure_months)
-        <= version.maximum_tenor_months
-    ):
+    elif not product_allows_tenor(version, tenure_months):
         raise PawnDraftError(
             "Loan tenor is outside the selected product version limits."
         )

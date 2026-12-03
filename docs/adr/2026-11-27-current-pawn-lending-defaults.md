@@ -29,9 +29,13 @@ validation. Eligible licence fees take precedence over Workspace defaults,
 with effective dates and historical recording cutoffs applied before selection.
 The worked example and loan quotes turn those fee records into the same
 calculation inputs.
-Setup, draft entry and renewal share the active-product lookup for the
-Workspace. Current entry still selects the applicable flexible version.
-Existing agreements keep their saved product version and calculation inputs.
+Setup, current entry and renewal share one lookup for the applicable
+flexible product version in the Workspace. The primary product takes
+precedence. Another flexible product qualifies when it is the only eligible
+fallback. The renewal service selects the version for review. Confirmation
+checks the signed version before calculating the successor quote, and an
+exact completed retry returns the saved successor. Existing agreements keep
+their saved product version and calculation inputs.
 Paper-entry suggestions use the same active-product filter for their date
 and still require a unique compatible choice. Draft split and replacement
 use the same filter for new destinations. A completed split retry can use

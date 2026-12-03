@@ -63,6 +63,40 @@ class LoanProductCatalogTests(WorkspaceTestCase):
             flexible.pk,
         )
 
+    def test_current_state_prefers_primary_and_rejects_ambiguous_fallbacks(self):
+        _, _, primary, _ = seed_default_loan_products(actor=self.actor)
+        today = timezone.localdate()
+
+        def activate_alternative(code):
+            product = LoanProduct.objects.create(
+                workspace=self.tenant, code=code, name=code
+            )
+            version = LoanProductVersion.objects.create(
+                workspace=self.tenant,
+                product=product,
+                version=1,
+                repayment_structure=primary.repayment_structure,
+                payment_frequency=primary.payment_frequency,
+                maximum_tenor_months=primary.maximum_tenor_months,
+                extra_payment_rule=primary.extra_payment_rule,
+                calculation_contract_version=primary.calculation_contract_version,
+            )
+            return activate_product_version(version.pk, actor=self.actor)
+
+        first = activate_alternative("FLEXIBLE-A")
+        with self.assertNumQueries(1):
+            self.assertEqual(
+                current_state_product_version(self.tenant.pk, today).pk, first.pk
+            )
+        activate_alternative("FLEXIBLE-B")
+        with self.assertNumQueries(1), self.assertRaises(LoanProductCatalogError):
+            current_state_product_version(self.tenant.pk, today)
+        activate_product_version(primary.pk, actor=self.actor)
+        with self.assertNumQueries(1):
+            self.assertEqual(
+                current_state_product_version(self.tenant.pk, today).pk, primary.pk
+            )
+
     def test_seed_creates_four_draft_versions_idempotently(self):
         first = seed_default_loan_products(actor=self.actor)
         second = seed_default_loan_products(actor=self.actor)
