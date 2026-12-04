@@ -500,8 +500,14 @@ allowed both registers on 2 January. The licence expiry therefore leaves
 nine days after the terms expire. Resolve the policy expiry before copying
 that Workspace. The other three Workspaces with active registers had
 six of seven registers with all calculation defaults and at least one
-monthly rate. Review their exact configured terms and inheritance on an
-isolated restore before applying any conversion.
+monthly rate. A disposable PostgreSQL run rebuilt their pseudonymized
+production configuration and matched the captured local values, effective
+values and inheritance across all scopes. Copying both complete
+Workspaces and their active licence and register scopes preserved the
+terms and eliminated dated calculation and rate reads for six registers.
+The remaining Workspace lacked complete defaults and was held. This run
+contained configuration only; verify fees and existing agreements before
+applying a production conversion.
 
 The 3 December rehearsal on the freshly restored fictional candidate copied
 six licence and register scopes across three Workspaces using the existing
