@@ -37,6 +37,12 @@ holds separately. Never expire existing protected history by a blanket age rule.
 Exercise one downloaded/decrypted restore monthly and after material recovery
 changes. Full restore of every routine point is not part of normal generation.
 
+The publisher supports opt-in multipart upload through
+`ROKKAD_BACKUP_STREAM_UPLOAD=1`. It encrypts before transmission, uploads one
+8 MiB part at a time and confirms the source dump before completing the
+object. Full checksum and size verification precedes the completion record.
+The staged single-object path remains available by removing the opt-in.
+
 The historical cleanup closes at 26 old DBs, ten checkpoints and 84 archived
 journals independently preserved; sixteen remaining checkpoint originals stay
 intact. Stop expanding that one-time archival batch. Its protected index and
