@@ -65,7 +65,10 @@ def lending_defaults_inventory(workspace_id):
 
 
 def scheduled_dated_changes(workspace_id, day, scopes):
-    active_scopes = {(row["license_id"], row["series_id"]) for row in scopes}
+    active_scopes = {
+        (row["license_id"], row["series_id"]): row["has_current_record"]
+        for row in scopes
+    }
     changes = []
     for kind, model in (
         ("calculation_policy", PawnLoanEconomicPolicy),
@@ -80,7 +83,13 @@ def scheduled_dated_changes(workspace_id, day, scopes):
             )
         )
         changes.extend(
-            {"kind": kind, **row}
+            {
+                "kind": kind,
+                **row,
+                "masked_by_current_settings": active_scopes[
+                    row["license_id"], row["series_id"]
+                ],
+            }
             for row in rows
             if (row["license_id"], row["series_id"]) in active_scopes
         )
