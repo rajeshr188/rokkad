@@ -5,7 +5,8 @@ The existing dump service and retention stay unchanged until restore acceptance.
 """
 
 import argparse
-from contextlib import nullcontext
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, nullcontext, suppress
 from datetime import datetime, timedelta, timezone
 import hashlib
 import io
@@ -29,6 +30,9 @@ PREFIX = "operational/v1/"
 RELEASE_PREFIX = "releases/v1/"
 PROFILE = "rokkad-encrypted-recovery/1"
 CONFIG = Path("/etc/rokkad/backup-r2.json")
+AGE_HEADER = b"age-encryption.org/v1\n"
+PART_BYTES = 8 * 1024**2
+MAX_ARCHIVE_BYTES = 4 * 1024**3
 
 
 def sha256(path):
@@ -97,45 +101,102 @@ def validate_latest(folder, now, check_catalogue=catalogue):
     return path, latest, fingerprint
 
 
+def write_package(dump, deployment, target):
+    with target:
+        with tarfile.open(fileobj=target, mode="w|") as package:
+            info = tarfile.TarInfo("database.dump")
+            info.size = dump.stat().st_size
+            info.mode = 0o600
+            with dump.open("rb") as source:
+                package.addfile(info, source)
+            for name, data in deployment.items():
+                if name not in {
+                    "recovery.json",
+                    "runtime.env",
+                    "production_settings.py",
+                    "production-compose.yml",
+                    "production-release.json",
+                }:
+                    raise ValueError("Unrecognized recovery package member")
+                info = tarfile.TarInfo(name)
+                info.mode = 0o600
+                info.size = len(data)
+                package.addfile(info, io.BytesIO(data))
+
+
+@contextmanager
+def encrypted_stream(dump, deployment, recipient, age_binary):
+    with (
+        subprocess.Popen(
+            [age_binary, "--encrypt", "--recipient", recipient],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        ) as process,
+        ThreadPoolExecutor(max_workers=1) as writer,
+    ):
+        packaged = writer.submit(write_package, dump, deployment, process.stdin)
+        try:
+            yield process.stdout
+            packaged.result(timeout=120)
+            if process.wait(timeout=120):
+                raise ValueError("Backup encryption failed")
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+
 def encrypt_package(dump, deployment, destination, recipient, age_binary="age"):
     """Stream a fixed package to age; no second plaintext database dump is written."""
     with destination.open("xb") as ciphertext:
-        process = subprocess.Popen(
-            [age_binary, "--encrypt", "--recipient", recipient],
-            stdin=subprocess.PIPE,
-            stdout=ciphertext,
-            stderr=subprocess.DEVNULL,
-        )
-        try:
-            with tarfile.open(fileobj=process.stdin, mode="w|") as package:
-                info = tarfile.TarInfo("database.dump")
-                info.size = dump.stat().st_size
-                info.mode = 0o600
-                with dump.open("rb") as source:
-                    package.addfile(info, source)
-                for name, data in deployment.items():
-                    if name not in {
-                        "recovery.json",
-                        "runtime.env",
-                        "production_settings.py",
-                        "production-compose.yml",
-                        "production-release.json",
-                    }:
-                        raise ValueError("Unrecognized recovery package member")
-                    info = tarfile.TarInfo(name)
-                    info.mode = 0o600
-                    info.size = len(data)
-                    package.addfile(info, io.BytesIO(data))
-            process.stdin.close()
-            if process.wait(timeout=120):
-                raise ValueError("Backup encryption failed")
-        except BaseException:
-            process.kill()
-            process.wait()
-            raise
+        with encrypted_stream(dump, deployment, recipient, age_binary) as stream:
+            shutil.copyfileobj(stream, ciphertext, length=1024 * 1024)
     with destination.open("rb") as incoming:
-        if incoming.read(len(b"age-encryption.org/v1\n")) != b"age-encryption.org/v1\n":
+        if incoming.read(len(AGE_HEADER)) != AGE_HEADER:
             raise ValueError("Expected an encrypted age artifact")
+
+
+def upload_encrypted(
+    client, key, dump, deployment, recipient, check_source, *, age_binary="age"
+):
+    """Complete the multipart object only after tar, age, and the source check pass."""
+    object_args = {"Bucket": BUCKET, "Key": key}
+    upload_id = client.create_multipart_upload(
+        **object_args, ContentType="application/octet-stream"
+    )["UploadId"]
+    upload_args = {**object_args, "UploadId": upload_id}
+    parts = []
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with encrypted_stream(dump, deployment, recipient, age_binary) as stream:
+            while chunk := stream.read(PART_BYTES):
+                if not parts and not chunk.startswith(AGE_HEADER):
+                    raise ValueError("Expected an encrypted age artifact")
+                size += len(chunk)
+                if size > MAX_ARCHIVE_BYTES:
+                    raise ValueError(
+                        "Archive exceeds the operational backup size limit"
+                    )
+                number = len(parts) + 1
+                result = client.upload_part(
+                    **upload_args, PartNumber=number, Body=chunk
+                )
+                parts.append({"PartNumber": number, "ETag": result["ETag"]})
+                digest.update(chunk)
+        if not parts:
+            raise ValueError("Empty encrypted archive")
+        check_source()
+        client.complete_multipart_upload(
+            **upload_args, MultipartUpload={"Parts": parts}
+        )
+    except BaseException:
+        # Preserve the original failure even if the provider cannot confirm abort.
+        with suppress(Exception):
+            client.abort_multipart_upload(**upload_args)
+        raise
+    return digest.hexdigest(), size
 
 
 def download_verified(client, key, destination, digest, size, *, prefix=PREFIX):
@@ -188,7 +249,16 @@ def existing_completion(client, key):
 
 
 def publish(
-    client, dump, latest, deployment, image_id, config, staging, encrypt=encrypt_package
+    client,
+    dump,
+    latest,
+    deployment,
+    image_id,
+    config,
+    staging,
+    encrypt=encrypt_package,
+    *,
+    streaming=False,
 ):
     """Completion is published only after verifying downloaded encrypted bytes."""
     recipient_id = hashlib.sha256(config["recipient"].encode()).hexdigest()
@@ -231,24 +301,35 @@ def publish(
             existing["artifact_bytes"],
         )
         return existing
-    ciphertext = staging / "recovery.tar.age"
-    encrypt(dump, deployment, ciphertext, config["recipient"])
-    if sha256(dump) != latest["sha256"] or dump.stat().st_size != latest["size_bytes"]:
-        raise ValueError("Source backup changed during encryption; upload refused")
     artifact_key = base + uuid.uuid4().hex + ".tar.age"
-    digest = sha256(ciphertext)
-    size = ciphertext.stat().st_size
-    # Current archives are ~157 MiB. Refuse files requiring a new multipart workflow.
-    if size > 4 * 1024**3:
-        raise ValueError("Archive exceeds the supported single-object size")
-    with ciphertext.open("rb") as body:
-        client.put_object(
-            Bucket=BUCKET,
-            Key=artifact_key,
-            Body=body,
-            ContentLength=size,
-            ContentType="application/octet-stream",
+
+    def check_source():
+        if (
+            sha256(dump) != latest["sha256"]
+            or dump.stat().st_size != latest["size_bytes"]
+        ):
+            raise ValueError("Source backup changed during encryption; upload refused")
+
+    if streaming:
+        digest, size = upload_encrypted(
+            client, artifact_key, dump, deployment, config["recipient"], check_source
         )
+    else:
+        ciphertext = staging / "recovery.tar.age"
+        encrypt(dump, deployment, ciphertext, config["recipient"])
+        check_source()
+        digest = sha256(ciphertext)
+        size = ciphertext.stat().st_size
+        if size > MAX_ARCHIVE_BYTES:
+            raise ValueError("Archive exceeds the operational backup size limit")
+        with ciphertext.open("rb") as body:
+            client.put_object(
+                Bucket=BUCKET,
+                Key=artifact_key,
+                Body=body,
+                ContentLength=size,
+                ContentType="application/octet-stream",
+            )
     download_verified(client, artifact_key, None, digest, size)
     marker = {
         **expected,
@@ -348,10 +429,9 @@ def main():
     regular(folder / ".backup.lock", folder)
     with backup_lock(folder / ".backup.lock"):
         dump, latest, _ = validate_latest(folder, datetime.now(timezone.utc))
-        if (
-            shutil.disk_usage(folder).free - dump.stat().st_size - 128 * 1024**2
-            < 5 * 1024**3
-        ):
+        streaming = os.environ.get("ROKKAD_BACKUP_STREAM_UPLOAD") == "1"
+        staging_bytes = 0 if streaming else dump.stat().st_size + 128 * 1024**2
+        if shutil.disk_usage(folder).free - staging_bytes < 5 * 1024**3:
             raise ValueError(
                 "Insufficient guarded space for encryption and download verification"
             )
@@ -376,7 +456,14 @@ def main():
         )
         with tempfile.TemporaryDirectory(prefix="publish-", dir=work) as temporary:
             marker = publish(
-                client, dump, latest, deployment, image_id, config, Path(temporary)
+                client,
+                dump,
+                latest,
+                deployment,
+                image_id,
+                config,
+                Path(temporary),
+                streaming=streaming,
             )
         # This is upload acceptance only, never a retention/restore acceptance flag.
         report = {
