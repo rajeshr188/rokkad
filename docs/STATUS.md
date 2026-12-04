@@ -47,6 +47,12 @@ The three dated changes in the production inventory are expiry dates on
 one Workspace policy and its two metal rates, all on 1 January 2030. The
 inventory flags scheduled rows that an existing current settings record
 masks at the same scope.
+The affected active licence expires on 10 January 2030. Both active
+registers passed the deployed issuance guard on 2 January, after the
+dated terms expired. The conversion inventory now reports licence expiry
+alongside effective dates. Outside that case, six of seven active
+registers have complete calculation defaults and at least one monthly
+interest rate. Their exact terms and inheritance still need isolated review.
 
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan

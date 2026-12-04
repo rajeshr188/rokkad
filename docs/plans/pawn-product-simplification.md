@@ -481,7 +481,9 @@ Compare `local_values`, `effective_values` and `sources` for every scope on
 the same local date. A copied scope should gain `has_current_record` while
 the three comparison fields stay equal. `dated_fallback_fields` identifies
 effective values still inherited from dated policy, including values from a
-parent scope when the register already has a current settings row. Review
+parent scope when the register already has a current settings row.
+`licence_expires_on` records the separate issuance boundary for licence
+and register rows. Review
 `scheduled_dated_changes` before copying a scope. The
 `masked_by_current_settings` flag identifies dated rows the resolver already
 skips because the same scope has a current record. Fees, product bindings and historical
@@ -492,8 +494,14 @@ across eight Workspaces, five active licences and nine active registers.
 Three Workspace scopes, four licence scopes and eight register scopes used
 dated values. The other seven scopes had no resolved terms. One Workspace
 scope had a calculation policy and two metal rates that expire on
-1 January 2030. No future starts were found. Review how to preserve the
-intended expiry before copying that scope.
+1 January 2030. No future starts were found. Its one active licence
+expires on 10 January 2030. On production, the read-only issuance guard
+allowed both registers on 2 January. The licence expiry therefore leaves
+nine days after the terms expire. Resolve the policy expiry before copying
+that Workspace. The other three Workspaces with active registers had
+six of seven registers with all calculation defaults and at least one
+monthly rate. Review their exact configured terms and inheritance on an
+isolated restore before applying any conversion.
 
 The 3 December rehearsal on the freshly restored fictional candidate copied
 six licence and register scopes across three Workspaces using the existing
