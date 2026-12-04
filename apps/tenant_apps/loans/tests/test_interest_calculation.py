@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.test import SimpleTestCase
 
-from apps.tenant_apps.loans.services import (
+from apps.tenant_apps.loans.services.pawn_interest import (
     PawnInterestError,
     calculate_accrual_interest,
 )

@@ -29,13 +29,15 @@ from apps.tenant_apps.loans.services.pawn_disbursal import preview_approved_disb
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.loans.services import (
     assess_pawn_loan_event_reversal,
-    capitalize_pawn_loan_interest,
     disburse_pawn_loan,
-    finalize_pawn_loan_accrual,
-    preview_pawn_loan_accruals,
     preview_pawn_loan_repayment,
     record_pawn_loan_repayment,
     reverse_pawn_loan_event,
+)
+from apps.tenant_apps.loans.services.pawn_interest import (
+    capitalize_pawn_loan_interest,
+    finalize_pawn_loan_accrual,
+    preview_pawn_loan_accruals,
 )
 
 from .pawn_read_helpers import loan_for_servicing_action

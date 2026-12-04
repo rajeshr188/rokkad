@@ -29,9 +29,13 @@ validation. Eligible licence fees take precedence over Workspace defaults,
 with effective dates and historical recording cutoffs applied before selection.
 The worked example and loan quotes turn those fee records into the same
 calculation inputs.
-Setup, draft entry and renewal share the active-product lookup for the
-Workspace. Current entry still selects the applicable flexible version.
-Existing agreements keep their saved product version and calculation inputs.
+Setup, current entry and renewal share one lookup for the applicable
+flexible product version in the Workspace. The primary product takes
+precedence. Another flexible product qualifies when it is the only eligible
+fallback. The renewal service selects the version for review. Confirmation
+checks the signed version before calculating the successor quote, and an
+exact completed retry returns the saved successor. Existing agreements keep
+their saved product version and calculation inputs.
 Paper-entry suggestions use the same active-product filter for their date
 and still require a unique compatible choice. Draft split and replacement
 use the same filter for new destinations. A completed split retry can use
@@ -46,6 +50,9 @@ The dated calculation rule and metal-rate readers share the same register,
 licence and Workspace precedence. Each selects the applicable row in a single
 policy query after scope validation, retaining the effective-date and
 recorded-before filters used to reproduce earlier agreements.
+The current-defaults fallback loads only the latest eligible policy per
+unconverted scope and the latest eligible rate per metal in that scope.
+The resolved values retain their existing order for pending renewal reviews.
 The write validates the effective configuration,
 serializes changes, rejects a stale edit and records before and after values.
 Current settings validate in the shared calculation policy directly. Imported

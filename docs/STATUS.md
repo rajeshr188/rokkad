@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-02
+updated: 2026-12-03
 tags: [status, release, housekeeping]
 ---
 
@@ -17,11 +17,207 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 
 ## Consolidation follow-up
 
+Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
+adjacent Loans modules and another 139 for Workspace isolation, the first-loan
+journey and Business Data. Both native and imported-loan browser checks, 50
+JavaScript checks and 40 tooling tests passed. The CI shard planner accounted
+for all 3,388 discovered Loans tests. Static code, application boundaries,
+repository hygiene, document archives and current documentation links passed.
+
+A new local paired restore of the same candidate applied Loans `0132` through
+`0134` and verified 12 loans across four fictional Workspaces. All 16 private
+files matched their restored copies, including 13 hashes stored in PostgreSQL.
+Authenticated downloads matched the original bytes under the restricted role.
+The post-cutover production pair remains a separate acceptance gate.
+
+Register review, single historical admission and batch admission now share
+the retained import alias reader. An opening import with a different local
+ticket kept its original source number reserved in the mapped register and
+blocked duplicate admission. All 147 targeted PostgreSQL tests passed on
+the final implementation, including chronology, concurrent allocation,
+historical import and Business Data exchange.
+
+New Loan now reads only the selected register's inventory for chronological
+ticket suggestions. On a three-register fixture the preview used three SQL
+statements instead of twelve and returned the same number and date bounds.
+All 68 targeted PostgreSQL tests passed, including chronological and counter
+origination, release, and renewal.
+
+Interest ageing and the Loans directory export now use the same dated loan
+summary. Both showed an unavailable amount before the accepted balance date.
+Interest ageing still reports monthly attribution separately and preloads
+retained receipt reversals for the selected loans. A three-receipt comparison
+matched the report rows and totals while issuing 19 SQL statements instead of
+21. All 49 targeted report and export tests passed.
+
+Retained batch release now uses the fee amount already read by the full-release
+quote. On a retained opening with unpaid interest and fees, signed evidence
+and settlement components matched with 64 SQL statements instead of 67. All 65
+targeted release and batch-correction tests passed.
+
 On `eb4df561`, all 334 changed-module and adjacent regressions passed in
 three isolated PostgreSQL batches. All 76 JavaScript checks and 33 CI workflow
 checks passed. The separate full Loans run on `2bb347d8` lost its process
-before reporting a result. Hosted verification remains pending for draft PR
-#71 and will cover the complete candidate.
+before reporting a result. [PR #71](https://github.com/rajeshr188/rokkad/pull/71)
+passed hosted verification on `9db40918` in
+[run 47112968205](https://github.com/rajeshr188/rokkad/actions/runs/47112968205)
+and merged into `main` as `9410fd67` on 3 December.
+The [post-merge run](https://github.com/rajeshr188/rokkad/actions/runs/47117961261)
+passed and retained the tested image for that exact `main` revision.
+
+On the same revision, a local PostgreSQL rehearsal converted nine fictional
+lending settings scopes. Ten existing agreements retained their terms,
+product bindings and fee deductions. Current quotes matched before and after
+conversion. Each new issue recorded the licence fee selected for its quote.
+The converted quote made one fee-policy query and no dated calculation or
+metal-rate queries. Every rehearsal change rolled back.
+
+For scopes still using dated policies, the defaults resolver loads one
+eligible policy per scope and one rate per metal per scope. A mixed-scope
+fixture loaded four rows instead of seven and matched the ordered values,
+source rows and revision. All 94 targeted tests passed on a fresh local
+PostgreSQL database, including new loans and renewals. An earlier run used
+a test database that already contained a policy row. Django detected no
+schema changes.
+
+A separate local rehearsal activated forward-only numbering in three
+fictional registers. It preserved ten existing tickets and nine saved
+document hashes. New issues took their expected ticket numbers, and an exact
+handover retry reused its release number in each register. Release allocation
+left the next pawn-ticket suggestion unchanged. Every change rolled back.
+
+Two restricted-role workers reconciled 500 current-state loans in each of
+three sequential quote waves across two fictional Workspaces. All 1,500
+saved assessments matched their Workspace quote and accepted exposure.
+Refreshes completed in 31.8 to 36.6 seconds with 180 concurrent authenticated
+Loan Health requests and payment-and-void pairs in total. These are local
+service and template measurements. Production capacity and overlapping quote
+updates require separate observations.
+
+New origination and ordinary closure now write the same accepted balance
+fingerprint as payments, renewal, cancellation, corrections and auctions.
+This removes two runtime imports of the legacy balance-shadow service.
+The normal balance update refreshes the fingerprint. Historical conversion
+verifies its original shadow fingerprint before accepting a recorded balance.
+This removed 25 net runtime lines. All 78 local PostgreSQL origination,
+payment, accepted-position and auction tests passed. The Django migration
+check detected no model changes.
+
+The local monitoring benchmark now attaches copied policy and disbursal
+snapshots after their own loan rows exist. A focused check verified snapshot
+ownership on 12 synthetic copies. Both the 3,000- and 10,000-loan mixed stages
+reconciled sampled assessments and verified quote invalidation. At 10,000
+loans, the portfolio summary ran in 1.65 seconds and the committed worker
+verified 50 assessments in 7.19 seconds on the local PostgreSQL fixture.
+
+Current-state New Loan and renewal now prepare the loan and collateral
+inside the issue transaction, then record origination directly. Both paths
+reuse the draft constructor's permissions, lending terms and collateral
+checks. Browser submissions retain their existing retry and photo rollback
+boundary. The legacy draft flow records its draft audit as part of saving.
+All 101 targeted PostgreSQL checks passed. The origination regression
+observed one audit write for the accepted loan.
+
+Release readiness now calculates settlement for the full outstanding pledge.
+A partial selection returns a full-release requirement before quoting an
+amount or looking up rates. The retired partial-release URL gives HTTP 410
+and directs the operator to full release or renewal. Renewal still selects
+the collateral carried into the successor loan, and release documents keep
+their existing settlement evidence fields. Before-and-after output matched
+in 24 full-release cases covering saved valuations, missing values,
+previously returned items and a funding-lender custody blocker.
+All 99 targeted PostgreSQL tests passed across full release, paper closure,
+opening-loan renewal, settlement continuation, lending limits and the retired
+partial-release route.
+
+Current-state renewal now selects its flexible product version in the
+service. The review signs that version and the confirmation checks it
+before calculating the successor quote. Completed retries continue using
+the saved successor after its product is retired. New Loan, setup and
+renewal share one bounded catalogue query, including when they use a
+fallback. All 14 focused catalogue and renewal tests passed.
+The broader PostgreSQL catalogue, origination and closing run passed
+72 tests on `92c96a2a`.
+
+The retained full-release writer now reuses the recorded balance from
+settlement preparation for readiness and posting. It uses the fresh
+preparation returned after interest recognition under the loan lock.
+On the same fictional concession fixture, the quote and write went from
+57 to 52 and 285 to 235 SQL statements respectively. Quote amounts,
+release number, cash, concession, closing balance and custody matched.
+The 78-test PostgreSQL run covered native and retained closures, renewal,
+concessions, retries and reversals. The readiness selector also verifies
+that the reused balance and collateral belong to the scoped loan.
+
+Retained renewal now sends its already scoped collateral and recorded
+balance through the same readiness selector. Confirmation uses the balance
+read after the paired interest accrual. The selector that reloaded the loan,
+collateral and balance had no remaining callers and was removed. Across four
+fictional source loans, each preview and write used five fewer SQL statements.
+The review fingerprints, source settlements, successor numbers and custody matched.
+All 84 targeted PostgreSQL tests passed, including retained openings,
+missing source valuation, frozen lending limits, renewal and reversals.
+Another 89 passed for current origination, payments, draft submission and
+the product catalogue on the same application revision.
+
+A fresh local paired recovery at `e0ae9d13` upgraded a fictional database
+through Loans `0134` and restored the resulting dump and private-media
+archive into a second database. Restricted-role reads matched the loan,
+agreement, balance, payment, custody, correction and document fingerprints
+for 12 loans across four Workspaces. All 16 media files matched, including
+13 hashes recorded in PostgreSQL. Authenticated document downloads matched
+the saved bytes. The post-cutover production pair remains a separate gate.
+
+Interest, full release and renewal callers now import their owning service
+modules. The Loans package dropped 23 forwarding exports. The executable
+syntax outside imports matched across the 12 updated callers. Django
+discovered 4,045 Loans and Business Data tests without import failures.
+All 54 targeted PostgreSQL tests passed, including interest, settlement,
+release concessions, renewal and redisbursement.
+
+A follow-up caller audit removed 47 unused package-level service exports,
+including draft split, obligation, reversal, collateral and notice helpers.
+This deleted 91 lines from the package initializer. Django discovered 5,436
+tests across the installed project apps without import errors. All 70 focused
+PostgreSQL tests passed for draft processing, numbering, historical intake,
+accepted positions and recorded auctions.
+
+Interest, repayment, release, renewal and auction services share a Workspace
+loan lookup. All nine calls retained their original query structure, related
+records, lock targets and operation errors. Each rejected missing Workspace
+scope without issuing SQL. The consolidation removed 27 net runtime lines,
+and all 76 focused PostgreSQL tests passed.
+
+Business Data now reads each Loans row's latest unreversed release with
+one correlated lookup. Number, date, cash and handover fields come from
+the same release. A restricted-role comparison on the restored fictional
+database matched all 12 loan rows, including two with release evidence.
+The Loans query went from 19 release lookups to one. All 46 targeted
+workbook and source-evidence tests passed.
+
+The Collateral sheet also reads each item's release number and return time
+together. Its query now looks up the loan's latest unreversed release once
+and the matching item once. All 12 collateral rows matched the previous
+output on the restored fictional database, including two with release evidence.
+All 46 targeted workbook and source-evidence tests passed again.
+
+Seven lending services now share the accepted balance revision, actor and
+fingerprint update. Sale completion uses the revision already advanced by
+a remittance recorded with the sale. Sale completion without a remittance
+advances the revision itself. All 107 targeted PostgreSQL tests passed.
+The Django migration check found no changes.
+
+Historical balance activation now uses one financial read under lock to verify
+the reviewed shadow and reconcile collection interest. Both operator commands
+use that activation service. A recorded payment invalidated a prior single-loan
+review in testing. A Workspace rehearsal rolled back its balance and audit,
+and apply replayed the reviewed totals on the fictional fixture. All 75 targeted
+PostgreSQL tests passed, including opening imports and Business Data exchange.
+
+The Workspace conversion command now saves the shadow from the balance it read
+under lock during the batch review. A before-and-after rehearsal on the same
+fictional loan matched the review totals and used 131 SQL statements instead
+of 134. The full targeted local run passed 76 tests, including the comparison.
 
 Loans URLs and Workspace wrappers now import their decorated handlers
 directly. The removed views re-export had no other runtime callers.

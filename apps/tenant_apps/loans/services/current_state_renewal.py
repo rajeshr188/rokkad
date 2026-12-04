@@ -20,19 +20,17 @@ from .action_access import require_loan_action
 from .collateral_media import _inherit_collateral_photos
 from .current_state_closure import release_custody_revision
 from .current_state_origination import _activate_new_current_state_loan, _money
-from .current_state_payments import current_balance_fingerprint
 from .risk_scheduling import invalidate_loan_monitoring
 from .current_state_payoff import has_unconfirmed_projected_interest
 from .license_series import assert_series_can_issue
 from .pawn_drafts import (
     CollateralDraftInput,
     CreatePawnDraftCommand,
-    _active_product_version,
-    create_pawn_draft,
+    prepare_pawn_loan_for_issue,
 )
 from .pawn_economics import resolve_pawn_draft_economics
 from .physical_verification import assert_physical_verification_clear
-from .product_catalog import current_state_product_version
+from .product_catalog import current_state_product_version, product_allows_tenor
 from .storage_operations import carry_storage_to_renewal_successor
 
 
@@ -66,7 +64,7 @@ class RenewalReview:
 
 
 def _review(
-    loan, balance, items, *, top_up, series_id, product_version_id, tenure_months
+    loan, balance, items, *, top_up, series_id, tenure_months, reviewed_product_id=None
 ):
     today = timezone.localdate()
     if (
@@ -106,14 +104,11 @@ def _review(
     if series is None:
         raise ValueError("Choose a numbering series in this workspace.")
     assert_series_can_issue(series)
-    product = _active_product_version(
-        loan.workspace_id, product_version_id, today, tenure_months
-    )
-    if product.repayment_structure not in (
-        "SINGLE_PAYMENT_BULLET",
-        "FLEXIBLE_PARTIAL_PAYMENT",
-    ):
-        raise ValueError("Choose an active bullet repayment product.")
+    product = current_state_product_version(loan.workspace_id, today)
+    if reviewed_product_id is not None and product.pk != reviewed_product_id:
+        raise ValueError("Review this loan before confirming renewal.")
+    if not product_allows_tenor(product, tenure_months):
+        raise ValueError("Loan tenor is outside the selected product version limits.")
     principal = balance.principal_outstanding + top_up
     weights = [item.allocated_principal or Decimal("0") for item in items]
     if any(weight <= 0 for weight in weights):
@@ -198,11 +193,16 @@ def _review(
     )
 
 
-def preview_current_state_renewal(loan, *, actor, **terms):
+def preview_current_state_renewal(loan, *, actor, top_up, series_id, tenure_months):
     require_loan_action(loan, actor, "loan.release", "loan.disburse", "data.create")
     balance = PawnLoanCurrentBalance.objects.get(loan=loan)
     review = _review(
-        loan, balance, tuple(loan.collateral_items.order_by("pk")), **terms
+        loan,
+        balance,
+        tuple(loan.collateral_items.order_by("pk")),
+        top_up=top_up,
+        series_id=series_id,
+        tenure_months=tenure_months,
     )
     if review.net_payout < 0:
         require_loan_action(loan, actor, "loan.repay")
@@ -238,11 +238,7 @@ def renew_current_state_loan(
         ):
             raise ValueError("This loan has already been renewed.")
         return existing
-    # The catalogue governs a new successor. An exact retry uses the saved version.
-    if (
-        current_state_product_version(loan.workspace_id, timezone.localdate()).pk
-        != product_version_id
-    ):
+    if product_version_id is None:
         raise ValueError("Review this loan before confirming renewal.")
     balance = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
     items = tuple(loan.collateral_items.select_for_update().order_by("pk"))
@@ -252,15 +248,15 @@ def renew_current_state_loan(
         items,
         top_up=top_up,
         series_id=series_id,
-        product_version_id=product_version_id,
         tenure_months=tenure_months,
+        reviewed_product_id=product_version_id,
     )
     if review.revision != expected_revision:
         raise ValueError("The renewal changed. Review the updated settlement.")
     if review.net_payout < 0:
         require_loan_action(loan, actor, "loan.repay")
 
-    successor = create_pawn_draft(review.command, actor=actor)
+    successor = prepare_pawn_loan_for_issue(review.command, actor=actor)
     successor_items = tuple(successor.collateral_items.order_by("pk"))
     for old, new in zip(items, successor_items, strict=True):
         new.renewed_from = old
@@ -319,9 +315,7 @@ def renew_current_state_loan(
     ) = Decimal("0")
     balance.position_date = today
     balance.interest_position = None
-    balance.updated_by = actor
-    balance.revision += 1
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    balance.revise_accepted(loan.state, actor=actor)
     balance.save()
     invalidate_loan_monitoring(loan)
     LoanChangeLog.objects.create(

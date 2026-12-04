@@ -86,6 +86,14 @@ recovery evidence.
 
 ### Follow-up source footprint
 
+The local retirement candidate `f567abd9` is 17 commits ahead of the verified
+main merge `9410fd67`. Git reports 675 lines added and 779 removed across
+30 runtime files. The test changes add 607 net lines in 16 files. Two
+benchmark scripts add 136 net lines and 12 documentation files add 202 net
+lines. The branch has no migration or Python dependency changes. These
+counts measure the branch diff. The retained register, policy and recovery
+requirements still determine when their compatibility code can retire.
+
 These counts use committed Git trees and the same paths at every revision.
 Loans runtime Python excludes `tests/` and `migrations/`. The rollout count
 is the number of runtime Python files containing `current_state_lending_enabled`.
@@ -112,6 +120,14 @@ manifests and locks match both baselines. No follow-up migration files changed.
 The `e1011e11` local PostgreSQL fixture had no pending migrations or model
 changes. The remaining ordinary compatibility paths leave both
 assessment scores at 5/10.
+
+The cleanup at `e0ae9d13` removed direct dependencies and repeated reads
+from origination, release and renewal. Compared with merged `9410fd67`,
+the Git trees each have 485 Loans runtime Python files, 237 Loans HTML
+templates and 19 runtime files that reference the rollout helper. The
+removed calls and query counts are in [Status](../STATUS.md#consolidation-follow-up).
+Those results establish a simpler path within the workflows and leave the
+remaining rollout and repository footprint checks open.
 
 ### Candidate acceptance gaps
 

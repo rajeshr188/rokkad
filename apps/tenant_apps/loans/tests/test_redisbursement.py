@@ -22,8 +22,8 @@ from apps.tenant_apps.loans.services import (
     reopen_pawn_loan,
     reverse_pawn_loan_event,
     update_pawn_draft,
-    preview_pawn_loan_accruals,
 )
+from apps.tenant_apps.loans.services.pawn_interest import preview_pawn_loan_accruals
 from apps.tenant_apps.loans.services.obligations import reconcile_loan_obligations
 from apps.tenant_apps.loans.services.pawn_tranches import (
     get_pawn_principal_tranche_balances,

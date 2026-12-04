@@ -14,7 +14,7 @@ from django.views.decorators.cache import never_cache
 
 from apps.tenant_apps.loans.access import LOANS_ADMIN_ACTION, loans_action_required
 from apps.tenant_apps.loans.forms import PawnFullReleaseForm
-from apps.tenant_apps.loans.services import (
+from apps.tenant_apps.loans.services.pawn_release import (
     preview_pawn_loan_full_release,
     release_pawn_loan_in_full,
 )

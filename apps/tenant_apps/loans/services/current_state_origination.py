@@ -19,17 +19,13 @@ from apps.tenant_apps.loans.services.action_access import require_loan_action
 from apps.tenant_apps.loans.services.chronological_issuance import (
     chronological_ticket_identity,
 )
-from apps.tenant_apps.loans.services.current_balance_shadow import (
-    shadow_fingerprint,
-    shadow_values,
-)
 from apps.tenant_apps.loans.services.number_allocation import allocate_number
 from apps.tenant_apps.loans.services.origination_settings import (
     collateral_photos_required,
 )
 from apps.tenant_apps.loans.services.pawn_drafts import (
     CreatePawnDraftCommand,
-    create_pawn_draft,
+    prepare_pawn_loan_for_issue,
 )
 
 
@@ -60,7 +56,7 @@ def originate_current_state_loan(
     if actor is None:
         raise CurrentStateOriginationError("Origination requires an authorized actor.")
     command = prepare_current_state_draft(command)
-    loan = create_pawn_draft(command, actor=actor)
+    loan = prepare_pawn_loan_for_issue(command, actor=actor)
     return _activate_new_current_state_loan(
         loan,
         actor=actor,
@@ -219,12 +215,9 @@ def _activate_new_current_state_loan(
         revision=1,
         updated_by=actor,
     )
-    balance.source_fingerprint = shadow_fingerprint(
-        shadow_values(loan, balance, balance_date)
-    )
+    balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save()
 
-    # The helper's draft never commits as a business lifecycle stage.
     original_appraisals = {}
     if not recorded_terms and loan.loan_date == timezone.localdate():
         original_appraisals = {
@@ -233,7 +226,6 @@ def _activate_new_current_state_loan(
                 latest_appraised_value__isnull=False
             ).values_list("pk", "latest_appraised_value")
         }
-    LoanChangeLog.objects.filter(loan=loan, event_kind="DRAFT_CREATED").delete()
     payout = {}
     if paid_at_issue is not None:
         payout = {
@@ -256,14 +248,12 @@ def _activate_new_current_state_loan(
             "profile": "current-state-origination/1",
             "balance_id": balance.pk,
             "position_date": balance_date.isoformat(),
-            "principal": format(balance.principal_outstanding, "f"),
+            **balance.recorded_amounts(),
             **(
                 {"original_appraisals": original_appraisals}
                 if original_appraisals
                 else {}
             ),
-            "interest": format(balance.interest_outstanding, "f"),
-            "fees": format(balance.fees_outstanding, "f"),
             **payout,
             **({"recorded_agreement": True} if recorded_terms else {}),
             **(

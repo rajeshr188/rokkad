@@ -23,7 +23,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     PawnLoanRenewal,
 )
-from apps.tenant_apps.loans.services import (
+from apps.tenant_apps.loans.services.pawn_renewals import (
     PawnRenewalError,
     RetainedCollateralInput,
     preview_pawn_loan_renewal_plan,

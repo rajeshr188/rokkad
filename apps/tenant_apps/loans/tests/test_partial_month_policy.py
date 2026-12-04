@@ -393,7 +393,7 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
     def test_first_month_advance_consumed_once_then_weekly_charge_and_finalization(
         self,
     ):
-        from apps.tenant_apps.loans.services import (
+        from apps.tenant_apps.loans.services.pawn_interest import (
             preview_pawn_loan_accruals,
             finalize_pawn_loan_accrual,
         )
@@ -436,7 +436,9 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
         self.assertEqual(result.release_day_catch_up_interest, Decimal("20"))
 
     def test_legacy_half_month_policy_and_daily_policy_are_independent(self):
-        from apps.tenant_apps.loans.services import preview_pawn_loan_accruals
+        from apps.tenant_apps.loans.services.pawn_interest import (
+            preview_pawn_loan_accruals,
+        )
 
         self.originate(method="SLAB", minimum=False, advance=0)
         legacy = self.loan
@@ -455,7 +457,9 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
         )
 
     def test_daily_proration_after_first_month(self):
-        from apps.tenant_apps.loans.services import preview_pawn_loan_accruals
+        from apps.tenant_apps.loans.services.pawn_interest import (
+            preview_pawn_loan_accruals,
+        )
 
         self.originate(method="ACTUAL_DAYS", advance=0)
         periods = preview_pawn_loan_accruals(self.loan.pk, as_of_date=date(2026, 9, 8))
@@ -465,7 +469,9 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
     def test_non_full_month_renewal_and_auction_keep_explicit_period_finalization(
         self,
     ):
-        from apps.tenant_apps.loans.services import finalize_pawn_loan_accrual
+        from apps.tenant_apps.loans.services.pawn_interest import (
+            finalize_pawn_loan_accrual,
+        )
         from apps.tenant_apps.loans.services.settlement_preparation import (
             prepare_loan_settlement,
         )
@@ -508,7 +514,7 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
     def test_weekly_release_persists_exact_event_and_retries_without_double_charge(
         self,
     ):
-        from apps.tenant_apps.loans.services import (
+        from apps.tenant_apps.loans.services.pawn_release import (
             release_pawn_loan_in_full,
         )
         from apps.tenant_apps.loans.services.pawn_release import (
@@ -560,10 +566,10 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
     def test_legacy_full_month_closing_saves_advance_period_atomically(self):
         from copy import deepcopy
         from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
-        from apps.tenant_apps.loans.services import (
+        from apps.tenant_apps.loans.services.pawn_release import (
             release_pawn_loan_in_full,
-            reverse_pawn_loan_event,
         )
+        from apps.tenant_apps.loans.services import reverse_pawn_loan_event
         from apps.tenant_apps.loans.services.pawn_release import (
             PawnReleaseError,
             preview_pawn_loan_full_release,
@@ -640,7 +646,9 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
         from django.contrib.auth.models import Permission
         from apps.orgs.models import Membership, Role
         from apps.tenancy.testing import workspace_role_permissions
-        from apps.tenant_apps.loans.services import release_pawn_loan_in_full
+        from apps.tenant_apps.loans.services.pawn_release import (
+            release_pawn_loan_in_full,
+        )
         from apps.tenant_apps.loans.services.pawn_release import (
             preview_pawn_loan_full_release,
         )
@@ -711,10 +719,10 @@ class PartialMonthLifecycleTests(WorkspaceTestCase):
 
     def test_closing_recognizes_multiple_unpaid_completed_periods_once(self):
         from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
-        from apps.tenant_apps.loans.services import (
+        from apps.tenant_apps.loans.services.pawn_release import (
             release_pawn_loan_in_full,
-            reverse_pawn_loan_event,
         )
+        from apps.tenant_apps.loans.services import reverse_pawn_loan_event
         from apps.tenant_apps.loans.services.pawn_release import (
             preview_pawn_loan_full_release,
         )

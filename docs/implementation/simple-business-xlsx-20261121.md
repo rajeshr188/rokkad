@@ -33,6 +33,9 @@ row. Draft, approved and cancelled loans export zero debt because they are not
 disbursed obligations.
 
 The Loans and Collateral sheets use the most recent unreversed release.
+For the Loans sheet, one lookup supplies the release number, date, cash
+amounts and handover evidence together. The database passes amounts as
+decimal text so the exporter can write them as Excel amounts.
 When a mistaken release is undone and the pledge returns to active custody,
 the workbook carries that custody and the accepted balance. Full database
 and private media recovery preserves the reversed release, original memo and

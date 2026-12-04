@@ -14,7 +14,10 @@ from django.db import transaction
 from apps.orgs.models import Company
 from django.utils import timezone
 
-from apps.tenant_apps.loans.services.action_access import require_loan_action
+from apps.tenant_apps.loans.services.action_access import (
+    require_loan_action,
+    get_scoped_pawn_loan,
+)
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
     PawnLoanEventKind,
@@ -44,9 +47,9 @@ from apps.tenant_apps.loans.models import (
     PawnLoanRenewalReversal,
     current_tenant_workspace_id,
 )
-from apps.tenant_apps.loans.selectors import (
-    get_pawn_loan_balance,
-    get_pawn_loan_release_readiness,
+from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
+from apps.tenant_apps.loans.selectors.release_readiness import (
+    release_readiness_from_balance,
 )
 from apps.tenant_apps.loans.services.event_recording import (
     record_loan_event,
@@ -239,10 +242,11 @@ def preview_pawn_loan_renewal_source(
         )
         partial = preparation.catch_up_accrual
         balance = preparation.balance_before_catch_up
-        readiness = get_pawn_loan_release_readiness(
-            source.pk,
+        readiness = release_readiness_from_balance(
+            source,
+            balance=preparation.continuation.recorded_balance,
+            collateral_items=items,
             selected_item_ids=tuple(item.pk for item in items),
-            as_of_date=effective_date,
         )
         if readiness.blockers:
             raise PawnRenewalError(
@@ -601,10 +605,11 @@ def renew_pawn_loan(
             additional_collateral=additional_collateral,
             successor_principal=successor_principal,
         )
-        readiness = get_pawn_loan_release_readiness(
-            source.pk,
+        readiness = release_readiness_from_balance(
+            source,
+            balance=balance,
+            collateral_items=items,
             selected_item_ids=tuple(item.pk for item in items),
-            as_of_date=renewal_date,
         )
         if readiness.blockers:
             raise PawnRenewalError(
@@ -1502,37 +1507,25 @@ def _renewal_plan_fingerprint(**values):
 
 
 def _locked_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnRenewalError("PawnLoan renewal requires an active tenant schema.")
-    try:
-        return (
-            PawnLoan.objects.select_for_update(of=("self",))
-            .select_related("workspace", "borrower", "policy_snapshot")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnRenewalError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_for_update(of=("self",)).select_related(
+            "workspace", "borrower", "policy_snapshot"
+        ),
+        loan_id,
+        error=PawnRenewalError,
+        missing_workspace="PawnLoan renewal requires an active tenant schema.",
+    )
 
 
 def _tenant_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnRenewalError("PawnLoan renewal requires an active tenant schema.")
-    try:
-        return (
-            PawnLoan.objects.select_related(
-                "workspace", "license", "series", "borrower", "policy_snapshot"
-            )
-            .prefetch_related("collateral_items")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnRenewalError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_related(
+            "workspace", "license", "series", "borrower", "policy_snapshot"
+        ).prefetch_related("collateral_items"),
+        loan_id,
+        error=PawnRenewalError,
+        missing_workspace="PawnLoan renewal requires an active tenant schema.",
+    )
 
 
 def _locked_renewal(renewal_id):

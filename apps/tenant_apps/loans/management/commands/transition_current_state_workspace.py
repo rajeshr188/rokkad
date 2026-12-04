@@ -128,7 +128,12 @@ class Command(BaseCommand):
                 "The reviewed loan count or collection interest does not match."
             )
         for loan, position, custody in reviewed:
-            shadow = sync_current_balance_shadow(loan.pk, as_of_date=day, actor=actor)
+            shadow = sync_current_balance_shadow(
+                loan.pk,
+                as_of_date=day,
+                actor=actor,
+                financial_inputs=position.financial_inputs,
+            )
             accepted = activate_current_state_balance(
                 loan.pk,
                 actor=actor,

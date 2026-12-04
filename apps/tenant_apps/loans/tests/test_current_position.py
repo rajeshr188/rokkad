@@ -34,6 +34,7 @@ from apps.tenant_apps.loans.services.current_state_activation import (
     CurrentStateActivationError,
     activate_current_state_balance,
 )
+from apps.tenant_apps.loans.services.pawn_repayment import record_pawn_loan_repayment
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     PawnLoanCurrentBalance,
@@ -253,6 +254,71 @@ class CurrentPositionTests(WorkspaceTestCase):
                 as_of_date=self.today,
             )
         self.assertFalse(PawnLoanCurrentBalance.objects.filter(loan=self.loan).exists())
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-position"],
+    )
+    def test_workspace_transition_reviews_rehearses_and_applies_same_totals(self):
+        options = {
+            "workspace_id": self.tenant.pk,
+            "actor_id": self.actor.pk,
+            "as_of_date": self.today,
+        }
+        output = StringIO()
+        call_command("transition_current_state_workspace", **options, stdout=output)
+        review = json.loads(output.getvalue())
+        self.assertEqual(review["legacy_active_count"], 1)
+        self.assertFalse(PawnLoanCurrentBalance.objects.filter(loan=self.loan).exists())
+        options.update(
+            expected_count=1,
+            expected_collection_interest=Decimal(review["collection_interest"]),
+        )
+
+        with self.assertRaisesMessage(
+            CommandError, "collection interest does not match"
+        ):
+            call_command(
+                "transition_current_state_workspace",
+                **(options | {"expected_collection_interest": Decimal("0.01")}),
+                rehearse=True,
+                stdout=StringIO(),
+            )
+
+        output = StringIO()
+        with patch(
+            "apps.tenant_apps.loans.services.current_balance_shadow.get_pawn_loan_balance"
+        ) as redundant_shadow_read:
+            call_command(
+                "transition_current_state_workspace",
+                **options,
+                rehearse=True,
+                stdout=output,
+            )
+        redundant_shadow_read.assert_not_called()
+        self.assertEqual(
+            json.loads(output.getvalue()), review | {"action": "rehearsed"}
+        )
+        self.assertFalse(PawnLoanCurrentBalance.objects.filter(loan=self.loan).exists())
+        self.assertFalse(
+            LoanChangeLog.objects.filter(
+                loan=self.loan, event_kind="CURRENT_STATE_ACTIVATED"
+            ).exists()
+        )
+
+        output = StringIO()
+        call_command(
+            "transition_current_state_workspace", **options, apply=True, stdout=output
+        )
+        self.assertEqual(json.loads(output.getvalue()), review | {"action": "applied"})
+        balance = PawnLoanCurrentBalance.objects.get(
+            loan=self.loan, source="CURRENT_STATE"
+        )
+        self.assertEqual(
+            balance.interest_outstanding, options["expected_collection_interest"]
+        )
+        self.item.refresh_from_db()
+        self.assertEqual(self.item.custody_state, "IN_VAULT")
 
     def test_shadow_sync_never_overwrites_current_state_authority(self):
         shadow = sync_current_balance_shadow(
@@ -537,6 +603,26 @@ class CurrentStateActivationTests(WorkspaceTestCase):
                 actor=self.actor,
                 as_of_date=self.today,
                 expected_revision=shadow.revision + 1,
+                expected_fingerprint=shadow.source_fingerprint,
+            )
+        shadow.refresh_from_db()
+        self.assertEqual(shadow.source, "LEGACY_SHADOW")
+
+    def test_activation_rejects_legacy_payment_recorded_after_shadow_review(self):
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        record_pawn_loan_repayment(
+            self.loan.pk, actor=self.actor, amount="100.00", request_key="after-review"
+        )
+        with self.assertRaisesMessage(
+            CurrentStateActivationError, "Legacy recorded debt changed"
+        ):
+            activate_current_state_balance(
+                self.loan.pk,
+                actor=self.actor,
+                as_of_date=self.today,
+                expected_revision=shadow.revision,
                 expected_fingerprint=shadow.source_fingerprint,
             )
         shadow.refresh_from_db()
