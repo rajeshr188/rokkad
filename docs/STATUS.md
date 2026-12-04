@@ -79,6 +79,15 @@ bindings. Effective fees and product selection matched, and none of the
 six converted registers queried dated calculation or rate policies.
 The conversion rolled back and the disposable database was removed.
 
+On 4 December, owner-approved review `dafbb0a0c463` was applied on Nanode
+for JCL `LINODE-10`, `LINODE-8`, `LINODE-11`, `LINODE-4` and JSK
+`LINODE-1`, `LINODE-2`. The transaction copied 11 current settings
+scopes. Independent readback matched the local values, effective terms,
+inheritance, fee policy IDs and selected products. The six registers
+resolved without dated calculation or rate queries. Public HTTPS
+returned HTTP 200. This operation wrote settings only; the Workspace
+with the expiry mismatch and the incomplete Workspace were excluded.
+
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
 journey and Business Data. Both native and imported-loan browser checks, 50

@@ -516,8 +516,13 @@ Workspaces and all six registers. The full rows for 27,258 numbered loans,
 their current balances, policy snapshots and disbursal snapshots matched
 by checksum. Effective fees, product selection and its tenor boundaries
 also matched. All six registers resolved without dated calculation or
-rate reads. The writes rolled back. A production apply still needs fresh
-scope reviews and owner approval.
+rate reads. The rehearsal writes rolled back. The owner then approved
+review `dafbb0a0c463` for the six JCL and JSK registers. The 4 December
+production apply copied all 11 reviewed settings scopes and verified
+persisted terms, inheritance, fee policies and product selection. The
+six registers resolved without dated calculation or rate queries. The
+expiry mismatch and incomplete Workspace defaults still block global
+fallback retirement.
 
 The 3 December rehearsal on the freshly restored fictional candidate copied
 six licence and register scopes across three Workspaces using the existing
