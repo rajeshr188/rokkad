@@ -114,6 +114,7 @@ class PublishTests(unittest.TestCase):
         self.assertNotIn(self.config['secret_access_key'],json.dumps(marker))
         self.assertEqual(self.publish(),marker)
         self.assertEqual(len(self.store.puts),2)
+        self.assertEqual(list(self.folder.glob('work-*/verified.age')), [])
 
     def test_corrupt_download_never_publishes_completion(self):
         self.store.corrupt=True
