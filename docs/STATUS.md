@@ -52,7 +52,14 @@ registers passed the deployed issuance guard on 2 January, after the
 dated terms expired. The conversion inventory now reports licence expiry
 alongside effective dates. Outside that case, six of seven active
 registers have complete calculation defaults and at least one monthly
-interest rate. Their exact terms and inheritance still need isolated review.
+interest rate. A disposable PostgreSQL rehearsal recreated the three
+unaffected Workspaces from pseudonymized production configuration. All
+seven register lookups matched the captured terms and sources. The
+existing settings writer converted two Workspaces and six registers with
+no change in terms or inheritance. All six then resolved without queries
+to dated calculation or metal-rate tables. The remaining register needs
+complete Workspace defaults. The fixture contained configuration only;
+fee handling and existing agreements were outside this rehearsal.
 
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
