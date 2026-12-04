@@ -506,8 +506,12 @@ values and inheritance across all scopes. Copying both complete
 Workspaces and their active licence and register scopes preserved the
 terms and eliminated dated calculation and rate reads for six registers.
 The remaining Workspace lacked complete defaults and was held. This run
-contained configuration only; verify fees and existing agreements before
-applying a production conversion.
+contained configuration only. A separate synthetic issuance regression
+verified gross-to-net agreement inputs, the licence fee override, the
+selected product and the earlier saved agreement across a defaults copy.
+The production cohort still uses dated fees at all three licences and
+product selection at both Workspaces. Reconcile the retained production
+agreements on a restored copy before applying a production conversion.
 
 The 3 December rehearsal on the freshly restored fictional candidate copied
 six licence and register scopes across three Workspaces using the existing
