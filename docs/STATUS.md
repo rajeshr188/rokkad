@@ -7,9 +7,13 @@ tags: [status, release, housekeeping]
 
 # Status
 
-The Nanode disk-operations branch adds a read-only disk inventory with a
-daily systemd timer and explicit-ID release-image cleanup with dry-run.
-Host rollout and streaming backup changes remain pending.
+PR #73 merged the read-only disk inventory and explicit-ID release-image
+cleanup tool. On 4 December 2026, the daily disk-check timer was installed
+and enabled on production Nanode. The initial service run succeeded and
+reported 33 GB free (31% used). The cleanup dry run found no eligible images.
+Operational backup publication now verifies R2 readback in bounded chunks
+without storing a second encrypted archive. Direct streaming upload and
+production rollout remain pending.
 
 ## Pledge book downloads (3 December 2026)
 
