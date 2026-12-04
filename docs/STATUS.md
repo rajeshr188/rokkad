@@ -61,6 +61,15 @@ to dated calculation or metal-rate tables. The remaining register needs
 complete Workspace defaults. The fixture contained configuration only;
 fee handling and existing agreements were outside this rehearsal.
 
+A separate isolated issuance regression copied defaults between two
+otherwise equivalent loans. Both used the same selected product, agreed
+terms and licence-level fee override. The earlier issued reference and
+recorded agreement also matched after the copy. Two focused PostgreSQL
+tests passed. In the six-register production cohort, all three licences
+still resolve dated fees and both Workspaces select a product version.
+Read-only counts found 27,267 numbered loans, including 153 with saved
+terms and 5,603 with product bindings. No production settings were copied.
+
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
 journey and Business Data. Both native and imported-loan browser checks, 50

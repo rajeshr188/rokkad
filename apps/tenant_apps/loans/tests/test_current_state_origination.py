@@ -5490,6 +5490,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(quote.context["estimated_payoff"], Decimal("390.75"))
 
     def test_copying_dated_scopes_preserves_effective_terms_and_missing_rates(self):
+        from dataclasses import replace
+
         from django.core.exceptions import ValidationError
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
@@ -5497,6 +5499,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.management.commands.check_pawn_lending_defaults import (
             lending_defaults_inventory,
         )
+        from apps.tenant_apps.loans.models import PawnLoanFeePolicy
         from apps.tenant_apps.loans.services.current_lending_settings import (
             resolve_current_lending_defaults,
             save_current_lending_defaults,
@@ -5504,6 +5507,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.services.economic_policies import (
             create_pawn_loan_economic_policy,
             create_pawn_metal_interest_rate_policy,
+        )
+        from apps.tenant_apps.loans.services.product_catalog import (
+            current_state_product_version,
         )
 
         self.start_active_trial()
@@ -5532,6 +5538,41 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             effective_from=self.today,
             actor=self.actor,
         )
+        for license, value in (
+            (None, Decimal("10")),
+            (self.loan.license, Decimal("15")),
+        ):
+            PawnLoanFeePolicy.objects.create(
+                workspace=self.tenant,
+                license=license,
+                code="COPY-REVIEW",
+                name="Processing fee",
+                calculation_type="FIXED",
+                value=value,
+                effective_from=self.today,
+            )
+
+        def issue():
+            product = current_state_product_version(self.tenant.pk, self.today)
+            return originate_current_state_loan(
+                replace(self.command(), product_version_id=product.pk), actor=self.actor
+            )
+
+        def agreement(loan):
+            return (
+                loan.product_version_id,
+                loan.principal_amount,
+                loan.monthly_interest_rate,
+                loan.tenure_months,
+                loan.agreed_interest_terms,
+                loan.advance_interest_deducted,
+                loan.fees_deducted_at_payout,
+            )
+
+        earlier = issue()
+        snapshot = agreement(earlier)
+        self.assertEqual(earlier.fees_deducted_at_payout, Decimal("15"))
+        issued_reference = earlier.loan_number
         scopes = [
             dict(license_id=None, series_id=None),
             dict(license_id=self.loan.license_id, series_id=None),
@@ -5603,6 +5644,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         for query in queries:
             self.assertNotIn("loans_pawnloaneconomicpolicy", query["sql"])
             self.assertNotIn("loans_pawnmetalinterestratepolicy", query["sql"])
+
+        later = issue()
+        self.assertEqual(agreement(later), snapshot)
+        earlier.refresh_from_db()
+        self.assertEqual(agreement(earlier), snapshot)
+        self.assertEqual(earlier.loan_number, issued_reference)
 
         licence = resolve_current_lending_defaults(
             workspace_id=self.tenant.pk, **scopes[1]
