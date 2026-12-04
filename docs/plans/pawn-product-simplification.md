@@ -553,6 +553,15 @@ The production paper-book mappings and activation reviews remain required.
 The same three registers passed again with duplicate-slot rejection enabled
 in `30237fb3`.
 
+The 4 December production read-only inventory found nine active pawn
+sequences on counters and nine active release sequences. It found no
+unnumbered drafts. Eight registers had stored chronology exceptions,
+with 124 reversed date boundaries and 1,472 unparseable ticket references.
+JCL `LINODE-11` had no flagged exceptions among 893 issued tickets. Its
+new software-only preview found reserved slot 894, counter 895, and
+candidate `RA00895` with digest `3dcc69d9c8e7`. Paper confirmation and a
+fresh approved digest still govern activation.
+
 | Caller | Dependency and retirement condition |
 | --- | --- |
 | Current-state New Loan | The chronological path assigns the ticket under a register lock and checks retained references. A register still on a counter allocates the next unused pawn reference. Remove that fallback after every issuing register has a verified chronological path. Existing paper tickets use chronological historical entry where eligible or the supported historical admission workflow. |
