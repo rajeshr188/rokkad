@@ -5542,6 +5542,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             for scope in scopes
         ]
         inventory_before = lending_defaults_inventory(self.tenant.pk)
+        self.assertTrue(
+            all(
+                set(row["dated_fallback_fields"]) == set(row["effective_values"])
+                for row in inventory_before
+            )
+        )
         audited_scopes = [
             {"license_id": row["license_id"], "series_id": row["series_id"]}
             for row in inventory_before
@@ -5564,6 +5570,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(migrated.sources, previous.sources)
 
         inventory_after = lending_defaults_inventory(self.tenant.pk)
+        self.assertTrue(
+            all(not row["dated_fallback_fields"] for row in inventory_after)
+        )
         for original, migrated in zip(inventory_before, inventory_after, strict=True):
             scope = {
                 "license_id": original["license_id"],

@@ -38,6 +38,12 @@ import. The supported-app import boundary check passed. Both operator
 transition commands still serve historical loans. The Monitoring policy
 receiver remains registered during Django startup.
 
+The lending-defaults inventory now identifies which effective fields still
+come from dated policies. A read-only production snapshot checked eight
+Workspaces, five active licences and nine active registers. None had a
+current settings row. Eight active registers still resolved dated values;
+the ninth had no resolved terms.
+
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
 journey and Business Data. Both native and imported-loan browser checks, 50

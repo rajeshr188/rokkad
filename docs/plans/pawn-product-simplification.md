@@ -479,10 +479,19 @@ rules editor to copy dated defaults. The command uses a read-only snapshot
 and reports the Workspace, active licences and their active registers.
 Compare `local_values`, `effective_values` and `sources` for every scope on
 the same local date. A copied scope should gain `has_current_record` while
-the three comparison fields stay equal. Before copying a scope, review its
-`scheduled_dated_changes` for future policy starts and active policy expiry
+the three comparison fields stay equal. `dated_fallback_fields` identifies
+effective values still inherited from dated policy, including values from a
+parent scope when the register already has a current settings row. Before
+copying a scope, review its `scheduled_dated_changes` for future policy starts and active policy expiry
 dates that the copy could bypass. Fees, product bindings and historical
 agreements require their own checks.
+
+A read-only 4 December production snapshot found zero current settings rows
+across eight Workspaces, five active licences and nine active registers.
+Three Workspace scopes, four licence scopes and eight register scopes used
+dated values. The other seven scopes had no resolved terms. One active
+scope had three dated rows with a future start or expiry. Review that
+schedule and effective terms before copying the affected scope.
 
 The 3 December rehearsal on the freshly restored fictional candidate copied
 six licence and register scopes across three Workspaces using the existing

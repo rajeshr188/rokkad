@@ -87,6 +87,7 @@ class LendingDefaultsCommandTests(TransactionTestCase):
         (scope,) = report["scopes"]
         self.assertEqual(report["workspace_id"], self.workspace.pk)
         self.assertFalse(scope["has_current_record"])
+        self.assertEqual(scope["dated_fallback_fields"], ["gold_monthly_interest_rate"])
         self.assertEqual(
             Decimal(scope["effective_values"]["gold_monthly_interest_rate"]), 2
         )
