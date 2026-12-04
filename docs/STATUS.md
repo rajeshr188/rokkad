@@ -12,8 +12,13 @@ cleanup tool. On 4 December 2026, the daily disk-check timer was installed
 and enabled on production Nanode. The initial service run succeeded and
 reported 33 GB free (31% used). The cleanup dry run found no eligible images.
 Operational backup publication now verifies R2 readback in bounded chunks
-without storing a second encrypted archive. Direct streaming upload and
-production rollout remain pending.
+without storing a second encrypted archive. An opt-in multipart publisher
+streams encrypted parts directly to R2 and verifies the resulting object
+before recording completion. Retention coverage checks also stream readback.
+A synthetic PostgreSQL dump was encrypted through the multipart publisher,
+decrypted and restored locally. A separate synthetic two-part upload passed
+byte verification and decryption on Nanode through its production R2
+transport, and the test object was removed. Production rollout is pending.
 
 ## Pledge book downloads (3 December 2026)
 

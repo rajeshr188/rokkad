@@ -14,7 +14,6 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-import tempfile
 
 import publish_operational_backup as p
 import retain_operational_backups as local
@@ -275,25 +274,17 @@ def main():
         work = p.ROOT / "backups/off-server"
         if work.is_symlink() or work.resolve() != work:
             raise ValueError("Unexpected private verification directory")
-        if (
-            shutil.disk_usage(work).free - 2 * latest["size_bytes"] - 128 * 1024**2
-            < 5 * 1024**3
-        ):
-            raise ValueError("Insufficient guarded download verification capacity")
-        with tempfile.TemporaryDirectory(prefix="retention-", dir=work) as temporary:
-            verify = [matching[-1], *local_plan["coverage"].values()]
-            unique = {row["key"]: row for row in verify}
-            for index, row in enumerate(unique.values()):
-                marker = row["marker"]
-                downloaded = Path(temporary) / (str(index) + ".age")
-                p.download_verified(
-                    client,
-                    marker["artifact_key"],
-                    downloaded,
-                    marker["artifact_sha256"],
-                    marker["artifact_bytes"],
-                )
-                downloaded.unlink()
+        verify = [matching[-1], *local_plan["coverage"].values()]
+        unique = {row["key"]: row for row in verify}
+        for row in unique.values():
+            marker = row["marker"]
+            p.download_verified(
+                client,
+                marker["artifact_key"],
+                None,
+                marker["artifact_sha256"],
+                marker["artifact_bytes"],
+            )
         report = {
             "checked_at": now.isoformat(),
             "policy": POLICY,
