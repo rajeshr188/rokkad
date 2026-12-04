@@ -17,11 +17,6 @@ from apps.tenant_apps.loans.services.current_state_renewal import (
 )
 
 
-from apps.tenant_apps.loans.services.product_catalog import (
-    current_state_product_version,
-)
-
-
 class TopUpRenewalForm(forms.Form):
     top_up = forms.DecimalField(
         min_value=Decimal("0.01"), max_digits=18, decimal_places=2, label="Gross top-up"
@@ -93,15 +88,12 @@ def current_state_renewal(request, loan):
                     loan.workspace.slug,
                     renewal.successor_loan_id,
                 )
-            terms["product_version_id"] = current_state_product_version(
-                loan.workspace_id, timezone.localdate()
-            ).pk
             review = preview_current_state_renewal(loan, actor=request.user, **terms)
             token = signing.dumps(
                 {
                     "loan": loan.pk,
                     "revision": review.revision,
-                    "product_version": terms["product_version_id"],
+                    "product_version": review.command.product_version_id,
                 },
                 salt="current-state-renewal",
             )

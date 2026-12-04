@@ -733,13 +733,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         terms = dict(
             top_up=Decimal("10"),
             series_id=source.series_id,
-            product_version_id=source.product_version_id,
             tenure_months=6,
         )
         review = preview_current_state_renewal(source, actor=self.actor, **terms)
         self.assertEqual(review.net_payout, -25)
         renewal = renew_current_state_loan(
-            source.pk, actor=self.actor, expected_revision=review.revision, **terms
+            source.pk,
+            actor=self.actor,
+            expected_revision=review.revision,
+            product_version_id=review.command.product_version_id,
+            **terms,
         )
         report = get_owner_report(
             section="cash_daybook",
@@ -1247,6 +1250,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
     def test_origination_creates_current_rows_without_lifecycle_evidence(self):
         import fitz
         from django.db import DatabaseError, connection, transaction
+        from django.test.utils import CaptureQueriesContext
 
         from apps.tenant_apps.loans.documents.pledge_book import render_pledge_book
         from apps.tenant_apps.loans.models import PawnLendingSettings, PawnLoanFeePolicy
@@ -1268,9 +1272,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             value=Decimal("15"),
             effective_from=self.today,
         )
-        loan = originate_current_state_loan(
-            self.command(), actor=self.actor, initial_interest=20, initial_fees=5
-        )
+        with CaptureQueriesContext(connection) as queries:
+            loan = originate_current_state_loan(
+                self.command(), actor=self.actor, initial_interest=20, initial_fees=5
+            )
+        audit_table = connection.ops.quote_name(LoanChangeLog._meta.db_table)
+        audit_writes = [
+            query["sql"]
+            for query in queries
+            if query["sql"].startswith(
+                (f"INSERT INTO {audit_table}", f"DELETE FROM {audit_table}")
+            )
+        ]
+        self.assertEqual(len(audit_writes), 1)
+        self.assertIn("CURRENT_STATE_ORIGINATED", audit_writes[0])
         self.assertEqual(loan.state, "ACTIVE")
         self.assertTrue(loan.loan_number)
         balance = PawnLoanCurrentBalance.objects.get(loan=loan)
@@ -1278,6 +1293,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(balance.principal_outstanding, 500)
         self.assertEqual(balance.interest_outstanding, 20)
         self.assertEqual(balance.fees_outstanding, 5)
+        self.assertEqual(
+            balance.source_fingerprint, balance.accepted_fingerprint(loan.state)
+        )
         loan.refresh_from_db()
         self.assertEqual(loan.advance_interest_deducted, 10)
         self.assertEqual(loan.fees_deducted_at_payout, 15)
@@ -1608,6 +1626,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         balance.refresh_from_db()
         self.assertEqual(result.loan.state, "CLOSED")
         self.assertEqual(balance.total_due, 0)
+        self.assertEqual(
+            balance.source_fingerprint, balance.accepted_fingerprint(result.loan.state)
+        )
         self.assertIsNone(result.release.loan_event)
         self.assertEqual(result.release.settlement_amount, 0)
         self.assertEqual(PawnLoanRelease.objects.filter(loan=loan).count(), 1)
@@ -3020,6 +3041,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ageing_options = dict(
                 section="interest_ageing", as_of_date=next_month, query=loan.loan_number
             )
+            earlier = get_owner_report(**(ageing_options | {"as_of_date": self.today}))[
+                "rows"
+            ][0]["cells"]
+            self.assertEqual(earlier[2:5], (None, None, None))
+            self.assertEqual(earlier[9], "Unavailable before balance date")
             aged = get_owner_report(**ageing_options)["rows"][0]["cells"]
             self.assertEqual(aged[2:5], (400, 15, 415))
             self.assertIsNone(aged[6])
@@ -3974,6 +4000,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertEqual(loan.state, "ACTIVE" if shortfall else "CLOSED")
             self.assertEqual(loan.current_balance.total_due, 45 if shortfall else 0)
             self.assertEqual(loan.current_balance.position_date, sale_date)
+            self.assertEqual(
+                loan.current_balance.revision, data["expected_revision"] + 1
+            )
+            self.assertEqual(loan.current_balance.updated_by, self.actor)
+            self.assertEqual(
+                loan.current_balance.source_fingerprint,
+                loan.current_balance.accepted_fingerprint(loan.state),
+            )
             self.assertEqual(
                 loan.collateral_items.get().custody_state, "AUCTION_DISPOSED"
             )
@@ -5059,12 +5093,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             terms = {
                 "top_up": Decimal("100"),
                 "series_id": source.series_id,
-                "product_version_id": source.product_version_id,
                 "tenure_months": 6,
             }
             review = preview_current_state_renewal(source, actor=self.actor, **terms)
             renewal = renew_current_state_loan(
-                source.pk, actor=self.actor, expected_revision=review.revision, **terms
+                source.pk,
+                actor=self.actor,
+                expected_revision=review.revision,
+                product_version_id=review.command.product_version_id,
+                **terms,
             )
             self.assertEqual(renewal.successor_loan.loan_number, "S-0002")
         self.assertEqual(
@@ -6357,8 +6394,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(sequence.next_number, expected_counter)
         preview = client.get(create_url, {"series": loan.series_id})
+        context_name = (
+            "selected_number_preview"
+            if sequence_number is None
+            else "chronological_preview"
+        )
         self.assertEqual(
-            preview.context["selected_number_preview"]["value"],
+            preview.context[context_name]["value"],
             f"{sequence.prefix}{next_number + 1:0{sequence.width}d}",
         )
         sequence.refresh_from_db()
@@ -6611,7 +6653,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 actor=self.actor,
                 top_up=10,
                 series_id=loan.series_id,
-                product_version_id=loan.product_version_id,
                 tenure_months=loan.tenure_months,
             )
         lift = {

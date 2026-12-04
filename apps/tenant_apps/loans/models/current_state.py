@@ -1,7 +1,10 @@
+import hashlib
+import json
+import uuid
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
-import uuid
 
 from apps.tenancy.models import WorkspaceOwnedModel
 
@@ -91,6 +94,39 @@ class PawnLoanCurrentBalance(WorkspaceOwnedModel):
             + self.interest_outstanding
             + self.fees_outstanding
         )
+
+    def recorded_amounts(self):
+        return {
+            "principal": format(self.principal_outstanding, "f"),
+            "interest": format(self.interest_outstanding, "f"),
+            "fees": format(self.fees_outstanding, "f"),
+        }
+
+    def revise_accepted(self, loan_state, *, actor):
+        """Refresh revision metadata before the service saves an accepted update."""
+        self.revision += 1
+        self.updated_by = actor
+        self.source_fingerprint = self.accepted_fingerprint(loan_state)
+
+    def accepted_fingerprint(self, loan_state):
+        payload = {
+            **self.recorded_amounts(),
+            "position_date": self.position_date.isoformat(),
+            "revision": self.revision,
+            "state": loan_state,
+        }
+        if self.interest_position is not None:
+            payload["interest_position"] = self.interest_position
+        if self.interest_review_required:
+            payload["interest_review_required"] = True
+        if self.release_hold_reference:
+            payload["release_hold"] = (
+                self.release_hold_reference,
+                self.release_hold_reason,
+            )
+        return hashlib.sha256(
+            json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+        ).hexdigest()
 
     def clean(self):
         super().clean()

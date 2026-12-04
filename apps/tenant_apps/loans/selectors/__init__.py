@@ -12,7 +12,6 @@ from .release_readiness import (
     PawnLoanReleaseReadinessError,
     ReleaseReadinessBlocker,
     calculate_pawn_loan_release_readiness,
-    get_pawn_loan_release_readiness,
 )
 from .reports import (
     PawnLoanEventReportRow,
@@ -103,7 +102,6 @@ __all__ = [
     "PawnLoanReleaseReadinessError",
     "ReleaseReadinessBlocker",
     "calculate_pawn_loan_release_readiness",
-    "get_pawn_loan_release_readiness",
     "PawnLoanPortfolioRow",
     "PawnLoanEventReportRow",
     "PawnLoanReconciliationIssue",

@@ -98,15 +98,19 @@ class PawnDraftUiTests(WorkspaceTestCase):
         from django.core.exceptions import PermissionDenied
         from apps.tenant_apps.loans.services import (
             record_pawn_loan_repayment,
-            release_pawn_loan_in_full,
             approve_pawn_loan,
             disburse_pawn_loan,
             reopen_pawn_loan,
             cancel_pawn_loan,
+        )
+        from apps.tenant_apps.loans.services.pawn_release import (
+            release_pawn_loan_in_full,
+        )
+        from apps.tenant_apps.loans.services.pawn_interest import (
             finalize_pawn_loan_accrual,
             capitalize_pawn_loan_interest,
-            renew_pawn_loan,
         )
+        from apps.tenant_apps.loans.services.pawn_renewals import renew_pawn_loan
 
         license, series = self._configured_setup()
         self.client.post(
@@ -292,9 +296,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
         from django.contrib.auth.models import Permission
         from django.contrib.contenttypes.models import ContentType
         from django.core.exceptions import PermissionDenied
-        from apps.tenant_apps.loans.services import (
+        from apps.tenant_apps.loans.services.pawn_interest import (
             finalize_pawn_loan_accrual,
             capitalize_pawn_loan_interest,
+        )
+        from apps.tenant_apps.loans.services.pawn_release import (
             preview_pawn_loan_full_release,
             release_pawn_loan_in_full,
         )

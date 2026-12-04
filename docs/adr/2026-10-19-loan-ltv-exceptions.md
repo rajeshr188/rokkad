@@ -30,8 +30,8 @@ Approval freezes the original policy reference and normal ratio alongside the
 accepted effective ratio and reason, in `loan-ltv-exception/1`. A frozen authorization claim retains the authorizer identity/time alongside the
 approval actor, including after user removal and source remapping. Signed reviews bind the proposal
 and resolved contract. Disbursal persists the effective ratio in the ordinary
-LoanPolicySnapshot. Existing headroom and partial-release readers then use that
-accepted loan limit. Current monitoring valuation and risk-warning thresholds
+LoanPolicySnapshot. Headroom and source-loan renewal review use that accepted
+loan limit. Current monitoring valuation and risk-warning thresholds
 remain independent; accepting extra lending exposure cannot silence warnings.
 
 Reopening permits a new reviewed decision, preserving previous approvals. Active

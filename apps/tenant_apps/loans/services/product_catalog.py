@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Case, Max, Q, Value, When
 
 from .action_access import require_setup_administration
 from apps.orgs.audit import AuditLog
@@ -53,16 +53,30 @@ def active_product_versions(workspace_id, *, on=None):
 
 
 def current_state_product_version(workspace_id, loan_date):
-    candidates = active_product_versions(workspace_id, on=loan_date).filter(
-        repayment_structure=LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value,
+    candidates = list(
+        active_product_versions(workspace_id, on=loan_date)
+        .filter(
+            repayment_structure=LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value
+        )
+        .annotate(
+            preference=Case(
+                When(product__code=PRIMARY_PRODUCT_CODE, then=Value(0)),
+                default=Value(1),
+            )
+        )
+        .order_by("preference", "pk")[:2]
     )
-    preferred = list(candidates.filter(product__code=PRIMARY_PRODUCT_CODE)[:2])
-    available = preferred or list(candidates[:2])
-    if len(available) != 1:
+    if not candidates or (
+        len(candidates) == 2 and candidates[0].preference == candidates[1].preference
+    ):
         raise LoanProductCatalogError(
             "Set up one applicable flexible repayment type for this loan date."
         )
-    return available[0]
+    return candidates[0]
+
+
+def product_allows_tenor(version, months):
+    return version.minimum_tenor_months <= int(months) <= version.maximum_tenor_months
 
 
 DEFAULT_PRODUCTS = (

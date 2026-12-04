@@ -10,15 +10,31 @@ related:
 
 # PawnLoan Financial Read Models
 
+Retained interest, repayment, release, renewal and auction services use one
+Workspace-scoped loan lookup. Each caller supplies the query and lock scope it
+needs. Actor authorization remains a separate service check.
+Retained batch release uses the individual full-release quote for the fee
+and interest split. The batch still verifies the quote under lock before
+calling the release writer.
+
+Current-state payments, closures, renewals, cancellations and corrections
+advance the accepted balance revision and refresh its actor and fingerprint
+through the balance model. The fingerprint covers the accepted amounts,
+position date, loan state, revision and any saved interest or hold details.
+When auction completion records a remittance payment, the payment advances
+the revision and the sale refreshes the fingerprint for the final loan state
+and position date on that same revision. Legacy activation retains the
+source fingerprint verified during the conversion.
+
 The loan portfolio and borrower statement both resolve a dated accepted
 position from the balance and custody already loaded with the loan. A report
 date before that balance's position date shows an unavailable position.
 Loans without an accepted record still use their historical evidence.
-The Loans directory Excel export and interest ageing also read accepted
-amounts directly. A date before the accepted position stays unavailable.
-An accepted balance with outstanding interest does not establish how many
-months of interest are unpaid. Older loans use their existing calculation
-and collection evidence.
+The Loans directory Excel export and interest ageing share the loan summary
+reader for dated amounts. A date before the accepted position stays unavailable.
+Interest ageing shows monthly attribution as unavailable on accepted balances
+and loads retained receipt reversals together for the selected loans. Older
+loans use their existing calculation and collection evidence.
 
 The Portfolio metrics page groups held custody separately from active loan
 risk. Held pure weight is net grams multiplied by purity, with missing

@@ -114,6 +114,33 @@ class OpeningImportFixture(PortabilityFixture):
 
 
 class OpeningImportTests(OpeningImportFixture):
+    def test_number_checks_preserve_opening_source_alias_after_local_mapping(self):
+        from apps.tenant_apps.loans.services.recorded_numbers import (
+            LockedNumberClaims,
+            identity,
+            reject_existing_source,
+            ticket_reference_index,
+        )
+
+        with self.scoped():
+            origin = self.write(setup=self.setup | {"local_loan_number": "LOCAL-1"})
+            original = origin.document["review"]["source"]["number"]
+            self.assertNotEqual(identity(original), identity(origin.loan.loan_number))
+            other = m.LoanSeries.objects.create(
+                license=self.series.license, name="Other register", code="OTHER"
+            )
+            self.assertIn(
+                identity(original), ticket_reference_index(self.a.pk, self.series.pk)
+            )
+            self.assertNotIn(
+                identity(original), ticket_reference_index(self.a.pk, other.pk)
+            )
+            with self.assertRaisesMessage(ValueError, "imported financial origin"):
+                reject_existing_source(self.a.pk, original.swapcase())
+            claims = LockedNumberClaims(self.a.pk)
+            with self.assertRaisesMessage(ValueError, "imported origin"):
+                claims.reject(original.swapcase(), ())
+
     def canonical_customer_binding(self):
         from uuid import UUID, uuid5
 

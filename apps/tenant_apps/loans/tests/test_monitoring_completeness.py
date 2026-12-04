@@ -426,10 +426,12 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             )
 
     def test_closed_loan_skips_live_health_and_invalidation_then_reopens(self):
-        from apps.tenant_apps.loans.services import (
+        from apps.tenant_apps.loans.services.pawn_release import (
             preview_pawn_loan_full_release,
             release_pawn_loan_in_full,
-            reverse_pawn_loan_event,
+        )
+        from apps.tenant_apps.loans.services import reverse_pawn_loan_event
+        from apps.tenant_apps.loans.services.pawn_interest import (
             finalize_pawn_loan_accrual,
         )
         from apps.tenant_apps.loans.web.pawn_reads import pawn_loan_detail

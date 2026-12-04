@@ -170,17 +170,32 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
         for row in (
             _current_rows(PawnLoanEconomicPolicy, workspace_id, day)
             .filter(unconverted_scopes)
-            .order_by("-effective_from", "-revision", "-pk")
+            .order_by("license_id", "series_id", "-effective_from", "-revision", "-pk")
+            .distinct("license_id", "series_id")
         ):
-            legacy_policies.setdefault((row.license_id, row.series_id), row)
-        for row in (
+            legacy_policies[row.license_id, row.series_id] = row
+        selected_rates = (
             _current_rows(PawnMetalInterestRatePolicy, workspace_id, day)
             .filter(unconverted_scopes)
-            .order_by("-effective_from", "-revision", "-pk")
-        ):
-            rates_by_scope.setdefault((row.license_id, row.series_id), {}).setdefault(
-                row.metal, row
+            .order_by(
+                "license_id",
+                "series_id",
+                "metal",
+                "-effective_from",
+                "-revision",
+                "-pk",
             )
+            .distinct("license_id", "series_id", "metal")
+        )
+        # In-flight renewal reviews sign the resolved values in their original order.
+        for row in sorted(
+            selected_rates,
+            key=lambda rate: (rate.effective_from, rate.revision, rate.pk),
+            reverse=True,
+        ):
+            rates_by_scope.setdefault((row.license_id, row.series_id), {})[
+                row.metal
+            ] = row
 
     values, sources, legacy_rates = {}, {}, {}
     reviewed_scopes = []

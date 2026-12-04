@@ -40,6 +40,7 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
+from apps.tenant_apps.loans.services.action_access import get_scoped_pawn_loan
 from apps.tenant_apps.loans.services.event_recording import record_loan_event
 from apps.tenant_apps.loans.services.pawn_disbursal import (
     assert_pawn_loan_financial_actions_allowed,
@@ -547,10 +548,7 @@ def _complete_current_state_sale(
     fees_applied=None,
 ):
     from .current_state_closure import check_current_state_release_readiness
-    from .current_state_payments import (
-        current_balance_fingerprint,
-        record_current_state_payment,
-    )
+    from .current_state_payments import record_current_state_payment
     from .statutory_notices import require_statutory_readiness
     from .risk_scheduling import invalidate_loan_monitoring
 
@@ -695,8 +693,6 @@ def _complete_current_state_sale(
         balance.principal_outstanding -= principal
         balance.interest_outstanding -= interest
         balance.fees_outstanding -= fees
-        balance.revision += 1
-        balance.updated_by = actor
     auction.state = PawnLoanAuctionState.COMPLETED.value
     auction.completed_at = timezone.now()
     auction.buyer_name = buyer_name
@@ -720,7 +716,10 @@ def _complete_current_state_sale(
     loan.save(update_fields=["state", "updated_by", "updated_at"])
     balance.position_date = effective_date
     balance.interest_position = None
-    balance.source_fingerprint = current_balance_fingerprint(balance, loan)
+    if payment is None:
+        balance.revise_accepted(loan.state, actor=actor)
+    else:
+        balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save(
         update_fields=[
             "principal_outstanding",
@@ -1106,19 +1105,14 @@ def _record_auction_accrual(loan, *, preview, actor):
 
 
 def _locked_loan(loan_id):
-    workspace_id = current_tenant_workspace_id()
-    if workspace_id is None:
-        raise PawnAuctionError("PawnLoan auction requires an active tenant schema.")
-    try:
-        return (
-            PawnLoan.objects.select_for_update(of=("self",))
-            .select_related("workspace", "borrower", "policy_snapshot")
-            .get(pk=loan_id, workspace_id=workspace_id)
-        )
-    except PawnLoan.DoesNotExist as exc:
-        raise PawnAuctionError(
-            "PawnLoan was not found in the active workspace."
-        ) from exc
+    return get_scoped_pawn_loan(
+        PawnLoan.objects.select_for_update(of=("self",)).select_related(
+            "workspace", "borrower", "policy_snapshot"
+        ),
+        loan_id,
+        error=PawnAuctionError,
+        missing_workspace="PawnLoan auction requires an active tenant schema.",
+    )
 
 
 def _locked_auction(auction_id):

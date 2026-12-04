@@ -8,7 +8,7 @@ import json
 
 from django.db.models import F, OuterRef, Subquery, TextField
 from django.db.models.fields.json import KeyTextTransform
-from django.db.models.functions import Cast, Coalesce
+from django.db.models.functions import Cast, Coalesce, JSONObject
 from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
@@ -472,9 +472,51 @@ def _confirmed_payout_cells(loan):
 
 
 def _loan_rows(workspace_id, as_of_date, balances):
-    releases = PawnLoanRelease.objects.filter(
-        workspace_id=workspace_id, loan_id=OuterRef("pk"), reversal__isnull=True
-    ).order_by("-effective_date", "-id")
+    release_rows = (
+        PawnLoanRelease.objects.filter(
+            workspace_id=workspace_id, loan_id=OuterRef("pk"), reversal__isnull=True
+        )
+        .order_by("-effective_date", "-id")
+        .annotate(
+            workbook_release=JSONObject(
+                release_number=F("release_number"),
+                effective_date=F("effective_date"),
+                is_full_release=F("is_full_release"),
+                **{
+                    field: Cast(field, TextField())
+                    for field in LOAN_RELEASE_FIELDS
+                    if field != "is_full_release"
+                },
+                borrower_handover=JSONObject(
+                    **{
+                        field: F(f"valuation_snapshot__borrower_handover__{field}")
+                        for field in (
+                            "name",
+                            "party_code",
+                            "lost_ticket_declaration_reference",
+                            "lost_ticket_security_reference",
+                        )
+                    }
+                ),
+                agent_handover=JSONObject(
+                    name=F("valuation_snapshot__agent_handover__name"),
+                    declaration_reference=F(
+                        "valuation_snapshot__agent_handover__declaration_reference"
+                    ),
+                ),
+                representative_handover=JSONObject(
+                    **{
+                        field: F(
+                            f"valuation_snapshot__representative_handover__{field}"
+                        )
+                        for field in REPRESENTATIVE_HANDOVER_FIELDS
+                    }
+                ),
+                assignment_handover=F("valuation_snapshot__assignment_handover"),
+                ownership_handover=F("valuation_snapshot__ownership_handover"),
+            )
+        )
+    )
     payout_evidence = LoanChangeLog.objects.filter(
         workspace_id=workspace_id,
         loan_id=OuterRef("pk"),
@@ -493,50 +535,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
         )
         .annotate(
             workbook_payout=Subquery(payout_evidence.values("metadata__payout")[:1]),
-            workbook_release_number=Subquery(releases.values("release_number")[:1]),
-            workbook_release_date=Subquery(releases.values("effective_date")[:1]),
-            workbook_collector_name=Subquery(
-                releases.values("valuation_snapshot__borrower_handover__name")[:1]
-            ),
-            workbook_collector_code=Subquery(
-                releases.values("valuation_snapshot__borrower_handover__party_code")[:1]
-            ),
-            workbook_agent_name=Subquery(
-                releases.values("valuation_snapshot__agent_handover__name")[:1]
-            ),
-            workbook_agent_declaration=Subquery(
-                releases.values(
-                    "valuation_snapshot__agent_handover__declaration_reference"
-                )[:1]
-            ),
-            workbook_lost_ticket_declaration=Subquery(
-                releases.values(
-                    "valuation_snapshot__borrower_handover__lost_ticket_declaration_reference"
-                )[:1]
-            ),
-            workbook_lost_ticket_security=Subquery(
-                releases.values(
-                    "valuation_snapshot__borrower_handover__lost_ticket_security_reference"
-                )[:1]
-            ),
-            **{
-                f"workbook_representative_{field}": Subquery(
-                    releases.values(
-                        f"valuation_snapshot__representative_handover__{field}"
-                    )[:1]
-                )
-                for field in REPRESENTATIVE_HANDOVER_FIELDS
-            },
-            **{
-                f"workbook_release_{field}": Subquery(releases.values(field)[:1])
-                for field in LOAN_RELEASE_FIELDS
-            },
-            workbook_assignment=Subquery(
-                releases.values("valuation_snapshot__assignment_handover")[:1]
-            ),
-            workbook_ownership=Subquery(
-                releases.values("valuation_snapshot__ownership_handover")[:1]
-            ),
+            workbook_release=Subquery(release_rows.values("workbook_release")[:1]),
         )
         .order_by("id")
     )
@@ -547,9 +546,15 @@ def _loan_rows(workspace_id, as_of_date, balances):
         )
         advance, deducted = original_payout_deductions(loan, payout)
         balance = balances.get(loan.pk)
+        release = loan.workbook_release or {}
+        borrower_handover = release.get("borrower_handover") or {}
+        agent = release.get("agent_handover") or {}
+        representative = release.get("representative_handover") or {}
+        assignment = release.get("assignment_handover") or {}
+        ownership_handover = release.get("ownership_handover")
         ownership = (
-            json.dumps(loan.workbook_ownership, separators=(",", ":"))
-            if loan.workbook_ownership
+            json.dumps(ownership_handover, separators=(",", ":"))
+            if ownership_handover
             else None
         )
         if ownership and len(ownership) > 32767:
@@ -589,16 +594,17 @@ def _loan_rows(workspace_id, as_of_date, balances):
             interest,
             fees,
             position_date,
-            loan.workbook_release_number or "",
-            loan.workbook_release_date,
+            release.get("release_number", ""),
+            date.fromisoformat(release["effective_date"]) if release else None,
             loan.is_imported_closed_position,
             loan.license.license_number,
             loan.series.code,
             loan.product_version.product.code if loan.product_version_id else None,
             loan.product_version.version if loan.product_version_id else None,
+            release.get("is_full_release"),
             *(
-                getattr(loan, f"workbook_release_{field}")
-                for field in LOAN_RELEASE_FIELDS
+                Decimal(release[field]) if release else None
+                for field in LOAN_RELEASE_FIELDS[1:]
             ),
             *(terms.get(field) for field in INTEREST_TERM_FIELDS),
             advance,
@@ -608,20 +614,14 @@ def _loan_rows(workspace_id, as_of_date, balances):
             True if balance and balance.interest_review_required else None,
             balance.release_hold_reference if balance else "",
             balance.release_hold_reason if balance else "",
-            loan.workbook_collector_name,
-            loan.workbook_collector_code,
-            loan.workbook_agent_name,
-            loan.workbook_agent_declaration,
-            loan.workbook_lost_ticket_declaration,
-            loan.workbook_lost_ticket_security,
-            *(
-                getattr(loan, f"workbook_representative_{field}")
-                for field in REPRESENTATIVE_HANDOVER_FIELDS
-            ),
-            *(
-                (loan.workbook_assignment or {}).get(field)
-                for field in ASSIGNMENT_HANDOVER_FIELDS
-            ),
+            borrower_handover.get("name"),
+            borrower_handover.get("party_code"),
+            agent.get("name"),
+            agent.get("declaration_reference"),
+            borrower_handover.get("lost_ticket_declaration_reference"),
+            borrower_handover.get("lost_ticket_security_reference"),
+            *(representative.get(field) for field in REPRESENTATIVE_HANDOVER_FIELDS),
+            *(assignment.get(field) for field in ASSIGNMENT_HANDOVER_FIELDS),
             ownership,
             *_confirmed_payout_cells(loan),
         )
@@ -632,24 +632,31 @@ def _collateral_rows(workspace_id, balances):
     latest_releases = PawnLoanRelease.objects.filter(
         workspace_id=workspace_id, loan_id=OuterRef("loan_id"), reversal__isnull=True
     ).order_by("-effective_date", "-id")
-    release_items = PawnLoanReleaseItem.objects.filter(
-        workspace_id=workspace_id,
-        collateral_item_id=OuterRef("pk"),
-        release_id=OuterRef("workbook_latest_release_id"),
-    ).order_by()
+    release_items = (
+        PawnLoanReleaseItem.objects.filter(
+            workspace_id=workspace_id,
+            collateral_item_id=OuterRef("pk"),
+            release_id=OuterRef("workbook_latest_release_id"),
+        )
+        .order_by()
+        .annotate(
+            workbook_release=JSONObject(
+                number=F("release__release_number"), returned_at=F("returned_at")
+            )
+        )
+    )
     rows = (
         PawnCollateralItem.objects.filter(workspace_id=workspace_id)
+        .alias(workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]))
         .annotate(
             workbook_loan_state=F("loan__state"),
-            workbook_latest_release_id=Subquery(latest_releases.values("pk")[:1]),
-            workbook_item_release_number=Subquery(
-                release_items.values("release__release_number")[:1]
-            ),
-            workbook_returned_at=Subquery(release_items.values("returned_at")[:1]),
+            workbook_release=Subquery(release_items.values("workbook_release")[:1]),
         )
         .order_by("id")
     )
     for item in rows:
+        release = item.workbook_release or {}
+        returned_at = release.get("returned_at")
         order, position = None, {}
         balance = balances.get(item.loan_id)
         if (
@@ -675,12 +682,8 @@ def _collateral_rows(workspace_id, balances):
             item.monthly_interest_rate,
             item.interest_rate_override,
             item.interest_override_reason,
-            item.workbook_item_release_number,
-            (
-                item.workbook_returned_at.isoformat()
-                if item.workbook_returned_at
-                else None
-            ),
+            release.get("number"),
+            datetime.fromisoformat(returned_at).isoformat() if returned_at else None,
             order,
             position.get("principal"),
             position.get("period_principal"),
