@@ -7,6 +7,10 @@ tags: [status, release, housekeeping]
 
 # Status
 
+The Nanode disk-operations branch adds a read-only disk inventory with a
+daily systemd timer and explicit-ID release-image cleanup with dry-run.
+Host rollout and streaming backup changes remain pending.
+
 ## Pledge book downloads (3 December 2026)
 
 The everyday pledge book offers PDF and Excel snapshots of active and closed

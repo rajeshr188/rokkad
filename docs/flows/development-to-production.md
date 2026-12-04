@@ -133,6 +133,27 @@ custody before exact local expiry. Preserve source history and audit records.
 Never use blanket `docker system prune`, `down -v`, wildcard database drops or
 unverified archive deletion as release cleanup.
 
+Run `bash scripts/check_host_disk.sh` for the root filesystem and bounded
+Docker, deployment and journal inventories. The check exits unsuccessfully
+at 80% usage. To schedule it, install the script in
+`/usr/local/lib/rokkad/check_host_disk.sh`, copy the matching
+`deploy/systemd/rokkad-disk-check.*` units to `/etc/systemd/system/`, then
+run `systemctl daemon-reload` and `systemctl enable --now rokkad-disk-check.timer`.
+Use `journalctl -u rokkad-disk-check.service` to inspect results.
+
+For reviewed image expiry, run
+`bash scripts/cleanup_release_images.sh --dry-run LIVE_ID ROLLBACK_ID EXPIRED_ID...`
+with full image IDs and set `ROKKAD_STAGED_IMAGE` if staging a candidate.
+Use `--apply` during a quiet deployment window after reviewing the output.
+The command handles images only. It leaves volumes and shared parent layers
+alone. Continue to verify off-host custody before expiring any protected hold.
+
+Check WAL using `pg_ls_waldir()` with an authorized PostgreSQL operator
+connection and compare totals over time. If WAL grows persistently, inspect
+replication slots, archive failures and open transactions. Never delete WAL
+files manually. Review the database container's Docker logging configuration
+separately from the app Compose settings.
+
 Follow the [owner-selected four-hour backup policy](../adr/2026-11-16-lean-four-hour-backups.md):
 one consistent compressed full DB snapshot every four hours, all completed remote
 points within 24 hours plus the latest available UTC-daily point for 30 days,
