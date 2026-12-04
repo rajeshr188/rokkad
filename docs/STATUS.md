@@ -15,10 +15,10 @@ Operational backup publication now verifies R2 readback in bounded chunks
 without storing a second encrypted archive. An opt-in multipart publisher
 streams encrypted parts directly to R2 and verifies the resulting object
 before recording completion. Retention coverage checks also stream readback.
-A synthetic PostgreSQL dump was encrypted through the multipart publisher,
-decrypted and restored locally. A separate synthetic two-part upload passed
-byte verification and decryption on Nanode through its production R2
-transport, and the test object was removed. Production rollout is pending.
+A synthetic PostgreSQL dump went through Nanode's production R2 transport,
+checksum readback, decryption and isolated PostgreSQL restore. A separate
+synthetic two-part upload verified multi-part handling. Both rehearsal
+objects were removed. Production rollout is pending.
 
 ## Pledge book downloads (3 December 2026)
 
