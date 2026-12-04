@@ -41,6 +41,11 @@ def lending_defaults_inventory(workspace_id):
         defaults = resolve_current_lending_defaults(
             workspace_id=workspace_id, license_id=license_id, series_id=series_id
         )
+        source_scopes = {
+            "Workspace": (None, None),
+            "Licence": (license_id, None),
+            "Register": (license_id, series_id),
+        }
         rows.append(
             {
                 "license_id": license_id,
@@ -49,6 +54,11 @@ def lending_defaults_inventory(workspace_id):
                 "local_values": defaults.local_values,
                 "effective_values": defaults.values,
                 "sources": defaults.sources,
+                "dated_fallback_fields": sorted(
+                    field
+                    for field, source in defaults.sources.items()
+                    if source_scopes[source] not in current_scopes
+                ),
             }
         )
     return rows
