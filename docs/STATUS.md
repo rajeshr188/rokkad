@@ -70,6 +70,15 @@ still resolve dated fees and both Workspaces select a product version.
 Read-only counts found 27,267 numbered loans, including 153 with saved
 terms and 5,603 with product bindings. No production settings were copied.
 
+The restored 4 December production checkpoint tested the six-register
+conversion using the existing settings writer under the recorded Workspace
+owners. All 27,258 numbered loan rows and their current balances, policy
+snapshots and disbursal snapshots matched before and after by checksum.
+The checkpoint included 144 saved agreement terms and 5,594 product
+bindings. Effective fees and product selection matched, and none of the
+six converted registers queried dated calculation or rate policies.
+The conversion rolled back and the disposable database was removed.
+
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
 journey and Business Data. Both native and imported-loan browser checks, 50

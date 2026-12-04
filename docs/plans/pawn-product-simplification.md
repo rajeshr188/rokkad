@@ -510,8 +510,14 @@ contained configuration only. A separate synthetic issuance regression
 verified gross-to-net agreement inputs, the licence fee override, the
 selected product and the earlier saved agreement across a defaults copy.
 The production cohort still uses dated fees at all three licences and
-product selection at both Workspaces. Reconcile the retained production
-agreements on a restored copy before applying a production conversion.
+product selection at both Workspaces. A separate isolated restore of the
+4 December production checkpoint copied the reviewed values for both
+Workspaces and all six registers. The full rows for 27,258 numbered loans,
+their current balances, policy snapshots and disbursal snapshots matched
+by checksum. Effective fees, product selection and its tenor boundaries
+also matched. All six registers resolved without dated calculation or
+rate reads. The writes rolled back. A production apply still needs fresh
+scope reviews and owner approval.
 
 The 3 December rehearsal on the freshly restored fictional candidate copied
 six licence and register scopes across three Workspaces using the existing
