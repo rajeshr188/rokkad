@@ -5,6 +5,7 @@ The existing dump service and retention stay unchanged until restore acceptance.
 """
 
 import argparse
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 import hashlib
 import io
@@ -138,6 +139,7 @@ def encrypt_package(dump, deployment, destination, recipient, age_binary="age"):
 
 
 def download_verified(client, key, destination, digest, size, *, prefix=PREFIX):
+    """Verify the remote stream, optionally saving a copy for restore."""
     if (
         prefix not in (PREFIX, RELEASE_PREFIX)
         or not key.startswith(prefix)
@@ -151,12 +153,14 @@ def download_verified(client, key, destination, digest, size, *, prefix=PREFIX):
     total = 0
     hashed = hashlib.sha256()
     try:
-        with destination.open("xb") as target:
+        output = destination.open("xb") if destination is not None else nullcontext()
+        with output as target:
             while chunk := stream.read(1024 * 1024):
                 total += len(chunk)
                 if total > size:
                     raise ValueError("Remote artifact exceeds its accepted size")
-                target.write(chunk)
+                if target is not None:
+                    target.write(chunk)
                 hashed.update(chunk)
     finally:
         stream.close()
@@ -222,7 +226,7 @@ def publish(
         download_verified(
             client,
             existing["artifact_key"],
-            staging / "verified.age",
+            None,
             existing["artifact_sha256"],
             existing["artifact_bytes"],
         )
@@ -245,7 +249,7 @@ def publish(
             ContentLength=size,
             ContentType="application/octet-stream",
         )
-    download_verified(client, artifact_key, staging / "verified.age", digest, size)
+    download_verified(client, artifact_key, None, digest, size)
     marker = {
         **expected,
         "artifact_key": artifact_key,
@@ -345,7 +349,7 @@ def main():
     with backup_lock(folder / ".backup.lock"):
         dump, latest, _ = validate_latest(folder, datetime.now(timezone.utc))
         if (
-            shutil.disk_usage(folder).free - 2 * dump.stat().st_size - 128 * 1024**2
+            shutil.disk_usage(folder).free - dump.stat().st_size - 128 * 1024**2
             < 5 * 1024**3
         ):
             raise ValueError(
