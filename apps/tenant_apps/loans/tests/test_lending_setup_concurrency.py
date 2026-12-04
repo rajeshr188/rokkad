@@ -5,6 +5,7 @@ from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
 import json
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.db import connections
@@ -12,11 +13,16 @@ from django.test import TransactionTestCase
 from django.utils import timezone
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans import models as m
+from apps.tenant_apps.loans.services.current_lending_settings import (
+    resolve_current_lending_defaults,
+    save_current_lending_defaults,
+)
 from apps.tenant_apps.loans.services.economic_policy_reviews import (
     preview_economic_change,
     confirm_economic_change,
 )
 from apps.tenant_apps.loans.services.economic_policies import (
+    create_pawn_loan_economic_policy,
     create_pawn_metal_interest_rate_policy,
 )
 from . import test_economic_policy_review_concurrency as fixtures
@@ -59,7 +65,7 @@ class EntryPreferenceConcurrencyTests(TransactionTestCase):
 class LendingDefaultsCommandTests(TransactionTestCase):
     setUp = fixtures.EconomicReviewConcurrencyTests.setUp
 
-    def test_reports_current_terms_and_dated_changes_without_writing(self):
+    def test_reports_schedule_before_and_after_copying_defaults(self):
         day = timezone.localdate()
         tomorrow = day + timedelta(days=1)
         with workspace_context(self.workspace.pk):
@@ -95,6 +101,58 @@ class LendingDefaultsCommandTests(TransactionTestCase):
             [row["id"] for row in report["scheduled_dated_changes"]],
             [expiring.pk, scheduled.pk],
         )
+        self.assertTrue(
+            all(
+                not row["masked_by_current_settings"]
+                for row in report["scheduled_dated_changes"]
+            )
+        )
         with workspace_context(self.workspace.pk):
             self.assertFalse(m.PawnLendingSettings.objects.exists())
             self.assertEqual(m.PawnMetalInterestRatePolicy.objects.count(), 2)
+            create_pawn_loan_economic_policy(
+                workspace=self.workspace,
+                valuation_method="LATEST_APPRAISAL",
+                maximum_ltv_ratio=Decimal("0.8"),
+                effective_from=day,
+                actor=self.actor,
+            )
+            create_pawn_loan_economic_policy(
+                workspace=self.workspace,
+                valuation_method="LATEST_APPRAISAL",
+                maximum_ltv_ratio=Decimal("0.9"),
+                effective_from=tomorrow,
+                actor=self.actor,
+            )
+            scope = {"workspace_id": self.workspace.pk}
+            today = resolve_current_lending_defaults(**scope)
+            with patch.object(timezone, "localdate", return_value=tomorrow):
+                day_after = resolve_current_lending_defaults(**scope)
+            self.assertEqual(day_after.monthly_rate("GOLD"), Decimal("3"))
+            self.assertEqual(day_after.values["maximum_ltv_ratio"], Decimal("0.9"))
+            saved = save_current_lending_defaults(
+                workspace=self.workspace,
+                license_id=None,
+                series_id=None,
+                overrides=today.local_values,
+                expected_revision=today.revision,
+                actor=self.actor,
+            )
+            self.assertEqual(saved.values, today.values)
+            with patch.object(timezone, "localdate", return_value=tomorrow):
+                day_after = resolve_current_lending_defaults(**scope)
+            self.assertEqual(day_after.monthly_rate("GOLD"), Decimal("2"))
+            self.assertEqual(day_after.values["maximum_ltv_ratio"], Decimal("0.8"))
+
+        output = StringIO()
+        call_command(
+            "check_pawn_lending_defaults", workspace_id=self.workspace.pk, stdout=output
+        )
+        report = json.loads(output.getvalue())
+        self.assertEqual(len(report["scheduled_dated_changes"]), 3)
+        self.assertTrue(
+            all(
+                row["masked_by_current_settings"]
+                for row in report["scheduled_dated_changes"]
+            )
+        )

@@ -43,6 +43,10 @@ come from dated policies. A read-only production snapshot checked eight
 Workspaces, five active licences and nine active registers. None had a
 current settings row. Eight active registers still resolved dated values;
 the ninth had no resolved terms.
+The three dated changes in the production inventory are expiry dates on
+one Workspace policy and its two metal rates, all on 1 January 2030. The
+inventory flags scheduled rows that an existing current settings record
+masks at the same scope.
 
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
