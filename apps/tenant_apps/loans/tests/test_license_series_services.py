@@ -228,12 +228,30 @@ class LicenseSeriesServiceTests(WorkspaceTestCase):
         license = self._create_license(expires_on=date(2026, 6, 30))
         series = create_series(license=license, name="Main", code="A", actor=self.user)
 
+        assert_series_can_issue(series, as_of_date=date(2026, 6, 30))
         with self.assertRaisesRegex(LicenseSeriesError, "expired"):
             assert_series_can_issue(series, as_of_date=date(2026, 7, 1))
+        assert_series_can_issue(
+            series,
+            as_of_date=date(2026, 7, 1),
+            document_kind=LoanDocumentKind.PAWN_LOAN_RELEASE,
+        )
         expire_license(license, actor=self.user)
         self.assertTrue(LoanLicense.objects.filter(pk=license.pk).exists())
         with self.assertRaisesRegex(LicenseSeriesError, "expired"):
             activate_license(license, actor=self.user, as_of_date=date(2026, 7, 1))
+
+    def test_licence_amendment_moves_the_issuance_boundary(self):
+        license = self._create_license(expires_on=date(2026, 6, 30))
+        series = create_series(license=license, name="Main", code="A", actor=self.user)
+        with self.assertRaisesRegex(LicenseSeriesError, "expired"):
+            assert_series_can_issue(series, as_of_date=date(2026, 7, 1))
+
+        update_license(license, actor=self.user, expires_on=date(2026, 7, 31))
+        series.refresh_from_db()
+        assert_series_can_issue(series, as_of_date=date(2026, 7, 1))
+        with self.assertRaisesRegex(LicenseSeriesError, "expired"):
+            assert_series_can_issue(series, as_of_date=date(2026, 8, 1))
 
     def test_inactive_license_and_series_each_block_issuance(self):
         license = self._create_license()

@@ -5578,10 +5578,19 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "license_id": original["license_id"],
                 "series_id": original["series_id"],
             }
+            if scope["license_id"] == self.loan.license_id:
+                self.assertEqual(
+                    original["licence_expires_on"], self.loan.license.expires_on
+                )
             if scope in scopes:
                 self.assertFalse(original["has_current_record"])
                 self.assertTrue(migrated["has_current_record"])
-            for field in ("local_values", "effective_values", "sources"):
+            for field in (
+                "local_values",
+                "effective_values",
+                "sources",
+                "licence_expires_on",
+            ):
                 self.assertEqual(original[field], migrated[field])
 
         with CaptureQueriesContext(connection) as queries:

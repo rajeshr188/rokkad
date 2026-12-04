@@ -27,9 +27,8 @@ def lending_defaults_inventory(workspace_id):
         workspace_id=workspace_id, is_active=True, license__in=licenses
     )
     scopes = [(None, None)]
-    scopes.extend(
-        (pk, None) for pk in licenses.order_by("pk").values_list("pk", flat=True)
-    )
+    licence_expiries = dict(licenses.order_by("pk").values_list("pk", "expires_on"))
+    scopes.extend((pk, None) for pk in licence_expiries)
     scopes.extend(series.order_by("license_id", "pk").values_list("license_id", "pk"))
     current_scopes = set(
         PawnLendingSettings.objects.filter(workspace_id=workspace_id).values_list(
@@ -50,6 +49,7 @@ def lending_defaults_inventory(workspace_id):
             {
                 "license_id": license_id,
                 "series_id": series_id,
+                "licence_expires_on": licence_expiries.get(license_id),
                 "has_current_record": (license_id, series_id) in current_scopes,
                 "local_values": defaults.local_values,
                 "effective_values": defaults.values,
