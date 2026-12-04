@@ -17,17 +17,15 @@ class CurrentBalanceShadowError(ValueError):
     pass
 
 
-def shadow_values(loan, balance, as_of_date):
-    return {
+def shadow_fingerprint(loan, balance, as_of_date):
+    """Hash the original review payload used by stored legacy shadows."""
+    values = {
         "principal": format(balance.principal_outstanding, "f"),
         "interest": format(balance.interest_outstanding, "f"),
         "fees": format(balance.fees_outstanding, "f"),
         "position_date": as_of_date.isoformat(),
         "state": loan.state,
     }
-
-
-def shadow_fingerprint(values):
     return hashlib.sha256(
         json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -48,8 +46,7 @@ def sync_current_balance_shadow(
     else:
         financial_inputs.require(loan.pk, as_of_date)
         balance = financial_inputs.balance
-    values = shadow_values(loan, balance, as_of_date)
-    fingerprint = shadow_fingerprint(values)
+    fingerprint = shadow_fingerprint(loan, balance, as_of_date)
     existing = (
         PawnLoanCurrentBalance.objects.select_for_update().filter(loan=loan).first()
     )

@@ -30,6 +30,14 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 
 ## Consolidation follow-up
 
+Historical balance preparation and activation now use one fingerprint
+function. A comparison against the prior revision matched the stored digest
+in 12 cases covering dates, loan states and decimal representations. All 34
+focused PostgreSQL tests passed across current position, payment and opening
+import. The supported-app import boundary check passed. Both operator
+transition commands still serve historical loans. The Monitoring policy
+receiver remains registered during Django startup.
+
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
 journey and Business Data. Both native and imported-loan browser checks, 50
