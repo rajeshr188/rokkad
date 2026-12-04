@@ -88,6 +88,16 @@ resolved without dated calculation or rate queries. Public HTTPS
 returned HTTP 200. This operation wrote settings only; the Workspace
 with the expiry mismatch and the incomplete Workspace were excluded.
 
+The numbering follow-up uses one sequence lookup for preview and locked
+allocation. Current production still has nine active pawn counters and
+nine separate release sequences. A read-only chronology scan found eight
+registers with stored exceptions and one clear software candidate:
+JCL `LINODE-11`, with 893 issued tickets and proposed next reference
+`RA00895`. It still requires a fresh paper-book comparison and approved
+cutoff. All 53 isolated PostgreSQL tests passed for concurrency, historical
+numbering migrations, series availability and delayed numbering. No
+production numbering settings were changed.
+
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
 journey and Business Data. Both native and imported-loan browser checks, 50

@@ -37,8 +37,9 @@ def preview_number(
     document_kind: LoanDocumentKind | str,
     skip_occupied_pawn_numbers=False,
 ) -> NumberAllocation:
-    assert_series_can_issue(series, document_kind=LoanDocumentKind(document_kind))
-    sequence = _get_ready_sequence(series=series, document_kind=document_kind)
+    kind = LoanDocumentKind(document_kind)
+    assert_series_can_issue(series, document_kind=kind)
+    sequence = _get_sequence(series=series, document_kind=kind)
     if sequence.chronological:
         from apps.tenant_apps.loans.selectors.series_chronology import (
             read_ticket_register,
@@ -70,21 +71,10 @@ def allocate_number(
     skip_occupied_pawn_numbers=False,
 ) -> NumberAllocation:
     """Allocate once under a row lock; committed numbers are never reclaimed."""
-    kind = LoanDocumentKind(document_kind).value
+    kind = LoanDocumentKind(document_kind)
     with transaction.atomic():
-        assert_series_can_issue(
-            series, document_kind=LoanDocumentKind(document_kind), for_update=True
-        )
-        try:
-            sequence = (
-                LoanNumberSequence.objects.select_for_update()
-                .select_related("series__license")
-                .get(series=series, document_kind=kind)
-            )
-        except LoanNumberSequence.DoesNotExist as exc:
-            raise NumberAllocationError(
-                "No number sequence is configured for this document kind."
-            ) from exc
+        assert_series_can_issue(series, document_kind=kind, for_update=True)
+        sequence = _get_sequence(series=series, document_kind=kind, for_update=True)
         if sequence.chronological:
             raise NumberAllocationError("Use chronological New Loan for this register.")
         allocation = _build_allocation(
@@ -114,14 +104,16 @@ def allocate_release_number(*, series: LoanSeries, actor=None) -> NumberAllocati
     )
 
 
-def _get_ready_sequence(
-    *, series: LoanSeries, document_kind: LoanDocumentKind | str
+def _get_sequence(
+    *, series: LoanSeries, document_kind: LoanDocumentKind, for_update=False
 ) -> LoanNumberSequence:
-    kind = LoanDocumentKind(document_kind).value
+    sequences = LoanNumberSequence.objects
+    if for_update:
+        sequences = sequences.select_for_update().select_related("series__license")
+    else:
+        sequences = sequences.select_related("series")
     try:
-        return LoanNumberSequence.objects.select_related("series").get(
-            series=series, document_kind=kind
-        )
+        return sequences.get(series=series, document_kind=document_kind.value)
     except LoanNumberSequence.DoesNotExist as exc:
         raise NumberAllocationError(
             "No number sequence is configured for this document kind."
