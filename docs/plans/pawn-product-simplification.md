@@ -479,10 +479,50 @@ rules editor to copy dated defaults. The command uses a read-only snapshot
 and reports the Workspace, active licences and their active registers.
 Compare `local_values`, `effective_values` and `sources` for every scope on
 the same local date. A copied scope should gain `has_current_record` while
-the three comparison fields stay equal. Before copying a scope, review its
-`scheduled_dated_changes` for future policy starts and active policy expiry
-dates that the copy could bypass. Fees, product bindings and historical
+the three comparison fields stay equal. `dated_fallback_fields` identifies
+effective values still inherited from dated policy, including values from a
+parent scope when the register already has a current settings row.
+`licence_expires_on` records the separate issuance boundary for licence
+and register rows. Review
+`scheduled_dated_changes` before copying a scope. The
+`masked_by_current_settings` flag identifies dated rows the resolver already
+skips because the same scope has a current record. Fees, product bindings and historical
 agreements require their own checks.
+
+A read-only 4 December production snapshot found zero current settings rows
+across eight Workspaces, five active licences and nine active registers.
+Three Workspace scopes, four licence scopes and eight register scopes used
+dated values. The other seven scopes had no resolved terms. One Workspace
+scope had a calculation policy and two metal rates that expire on
+1 January 2030. No future starts were found. Its one active licence
+expires on 10 January 2030. On production, the read-only issuance guard
+allowed both registers on 2 January. The licence expiry therefore leaves
+nine days after the terms expire. Resolve the policy expiry before copying
+that Workspace. The other three Workspaces with active registers had
+six of seven registers with all calculation defaults and at least one
+monthly rate. A disposable PostgreSQL run rebuilt their pseudonymized
+production configuration and matched the captured local values, effective
+values and inheritance across all scopes. Copying both complete
+Workspaces and their active licence and register scopes preserved the
+terms and eliminated dated calculation and rate reads for six registers.
+The remaining Workspace lacked complete defaults and was held. This run
+contained configuration only. A separate synthetic issuance regression
+verified gross-to-net agreement inputs, the licence fee override, the
+selected product and the earlier saved agreement across a defaults copy.
+The production cohort still uses dated fees at all three licences and
+product selection at both Workspaces. A separate isolated restore of the
+4 December production checkpoint copied the reviewed values for both
+Workspaces and all six registers. The full rows for 27,258 numbered loans,
+their current balances, policy snapshots and disbursal snapshots matched
+by checksum. Effective fees, product selection and its tenor boundaries
+also matched. All six registers resolved without dated calculation or
+rate reads. The rehearsal writes rolled back. The owner then approved
+review `dafbb0a0c463` for the six JCL and JSK registers. The 4 December
+production apply copied all 11 reviewed settings scopes and verified
+persisted terms, inheritance, fee policies and product selection. The
+six registers resolved without dated calculation or rate queries. The
+expiry mismatch and incomplete Workspace defaults still block global
+fallback retirement.
 
 The 3 December rehearsal on the freshly restored fictional candidate copied
 six licence and register scopes across three Workspaces using the existing
@@ -513,6 +553,15 @@ The production paper-book mappings and activation reviews remain required.
 The same three registers passed again with duplicate-slot rejection enabled
 in `30237fb3`.
 
+The 4 December production read-only inventory found nine active pawn
+sequences on counters and nine active release sequences. It found no
+unnumbered drafts. Eight registers had stored chronology exceptions,
+with 124 reversed date boundaries and 1,472 unparseable ticket references.
+JCL `LINODE-11` had no flagged exceptions among 893 issued tickets. Its
+new software-only preview found reserved slot 894, counter 895, and
+candidate `RA00895` with digest `3dcc69d9c8e7`. Paper confirmation and a
+fresh approved digest still govern activation.
+
 | Caller | Dependency and retirement condition |
 | --- | --- |
 | Current-state New Loan | The chronological path assigns the ticket under a register lock and checks retained references. A register still on a counter allocates the next unused pawn reference. Remove that fallback after every issuing register has a verified chronological path. Existing paper tickets use chronological historical entry where eligible or the supported historical admission workflow. |
@@ -536,11 +585,26 @@ verified evidence, and each remaining gate is tracked separately.
 | 3. Lending settings and policy | 60% | Compare and convert active scopes and isolate the remaining fee and product dependencies. |
 | 4. Economics, servicing and corrections | 80% | Finish historical parity and retirement review across the remaining corrections. |
 | 5. Monitoring | 75% | Verify representative sustained load and retire any redundant calculation or refresh paths supported by the results. |
-| 6. Reports, documents and data portability | 75% | Verify the post-cutover production recovery pair and remaining representative workloads. |
+| 6. Reports, documents and data portability | 75% | The post-cutover pair passed on 4 December. Verify the remaining representative workloads. See [Status](../STATUS.md). |
 | 7. Repository architecture | 70% | Complete the responsibility map after retiring the remaining ordinary compatibility paths. |
 | 8. Legacy and repository cleanup | 40% | Finish dependency-led source and schema retirement and verify upgrade and recovery. |
 | 9. Documentation and agent context | 80% | Update the canonical guides and inventories once the final dependencies settle. |
 | 10. Integrated verification and acceptance | 45% | Finish full regression, check the final candidate and record the release and acceptance evidence. |
+
+### Remaining implementation order
+
+1. Keep the reviewed balance transition usable for historical loans. Centralize
+   the fingerprint contract and use local transition, servicing and isolation
+   regressions for changes to the shared services.
+2. Reconcile active lending defaults and paper-register mappings on isolated
+   copies. Remove a dated-policy or numbering fallback only after the affected
+   scopes have a verified replacement. Preserve issued numbers and release
+   numbering.
+3. Reconcile retained servicing, correction and portability callers against
+   recovered data. Remove unused source first. Verify upgrade and recovery
+   before retiring schema or persisted evidence.
+4. Run the integrated suite on the final revision and record the remaining
+   production acceptance against that revision.
 
 The agent memory now links to the canonical contracts and keeps durable
 operating rules together. Historical approvals, old host and pilot details,
