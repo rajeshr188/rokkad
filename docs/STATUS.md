@@ -30,6 +30,74 @@ passed. A synthetic 26,000-row PDF rendered in about 11 seconds locally.
 
 ## Consolidation follow-up
 
+Historical balance preparation and activation now use one fingerprint
+function. A comparison against the prior revision matched the stored digest
+in 12 cases covering dates, loan states and decimal representations. All 34
+focused PostgreSQL tests passed across current position, payment and opening
+import. The supported-app import boundary check passed. Both operator
+transition commands still serve historical loans. The Monitoring policy
+receiver remains registered during Django startup.
+
+The lending-defaults inventory now identifies which effective fields still
+come from dated policies. A read-only production snapshot checked eight
+Workspaces, five active licences and nine active registers. None had a
+current settings row. Eight active registers still resolved dated values;
+the ninth had no resolved terms.
+The three dated changes in the production inventory are expiry dates on
+one Workspace policy and its two metal rates, all on 1 January 2030. The
+inventory flags scheduled rows that an existing current settings record
+masks at the same scope.
+The affected active licence expires on 10 January 2030. Both active
+registers passed the deployed issuance guard on 2 January, after the
+dated terms expired. The conversion inventory now reports licence expiry
+alongside effective dates. Outside that case, six of seven active
+registers have complete calculation defaults and at least one monthly
+interest rate. A disposable PostgreSQL rehearsal recreated the three
+unaffected Workspaces from pseudonymized production configuration. All
+seven register lookups matched the captured terms and sources. The
+existing settings writer converted two Workspaces and six registers with
+no change in terms or inheritance. All six then resolved without queries
+to dated calculation or metal-rate tables. The remaining register needs
+complete Workspace defaults. The fixture contained configuration only;
+fee handling and existing agreements were outside this rehearsal.
+
+A separate isolated issuance regression copied defaults between two
+otherwise equivalent loans. Both used the same selected product, agreed
+terms and licence-level fee override. The earlier issued reference and
+recorded agreement also matched after the copy. Two focused PostgreSQL
+tests passed. In the six-register production cohort, all three licences
+still resolve dated fees and both Workspaces select a product version.
+Read-only counts found 27,267 numbered loans, including 153 with saved
+terms and 5,603 with product bindings. No production settings were copied.
+
+The restored 4 December production checkpoint tested the six-register
+conversion using the existing settings writer under the recorded Workspace
+owners. All 27,258 numbered loan rows and their current balances, policy
+snapshots and disbursal snapshots matched before and after by checksum.
+The checkpoint included 144 saved agreement terms and 5,594 product
+bindings. Effective fees and product selection matched, and none of the
+six converted registers queried dated calculation or rate policies.
+The conversion rolled back and the disposable database was removed.
+
+On 4 December, owner-approved review `dafbb0a0c463` was applied on Nanode
+for JCL `LINODE-10`, `LINODE-8`, `LINODE-11`, `LINODE-4` and JSK
+`LINODE-1`, `LINODE-2`. The transaction copied 11 current settings
+scopes. Independent readback matched the local values, effective terms,
+inheritance, fee policy IDs and selected products. The six registers
+resolved without dated calculation or rate queries. Public HTTPS
+returned HTTP 200. This operation wrote settings only; the Workspace
+with the expiry mismatch and the incomplete Workspace were excluded.
+
+The numbering follow-up uses one sequence lookup for preview and locked
+allocation. Current production still has nine active pawn counters and
+nine separate release sequences. A read-only chronology scan found eight
+registers with stored exceptions and one clear software candidate:
+JCL `LINODE-11`, with 893 issued tickets and proposed next reference
+`RA00895`. It still requires a fresh paper-book comparison and approved
+cutoff. All 53 isolated PostgreSQL tests passed for concurrency, historical
+numbering migrations, series availability and delayed numbering. No
+production numbering settings were changed.
+
 Local candidate `f567abd9` passed 376 PostgreSQL tests across changed and
 adjacent Loans modules and another 139 for Workspace isolation, the first-loan
 journey and Business Data. Both native and imported-loan browser checks, 50

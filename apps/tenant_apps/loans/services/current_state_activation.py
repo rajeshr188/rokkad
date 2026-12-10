@@ -20,10 +20,7 @@ from apps.tenant_apps.loans.selectors.retained_agreement import (
     retained_agreed_interest,
     retained_payout,
 )
-from apps.tenant_apps.loans.services.current_balance_shadow import (
-    shadow_fingerprint,
-    shadow_values,
-)
+from apps.tenant_apps.loans.services.current_balance_shadow import shadow_fingerprint
 
 
 class CurrentStateActivationError(ValueError):
@@ -75,7 +72,7 @@ def activate_current_state_balance(
         )
 
     inputs = get_pawn_loan_financial_inputs(loan.pk, as_of_date=as_of_date)
-    fingerprint = shadow_fingerprint(shadow_values(loan, inputs.balance, as_of_date))
+    fingerprint = shadow_fingerprint(loan, inputs.balance, as_of_date)
     if fingerprint != shadow.source_fingerprint:
         raise CurrentStateActivationError(
             "Legacy recorded debt changed; reconcile it again."
