@@ -279,12 +279,10 @@ def _directory_rows(workspace_id, selected, *, for_export=False):
     ]
     local = (
         PawnLoan.objects.filter(workspace_id=workspace_id, pk__in=loan_ids)
-        .select_related("borrower", "license", "series")
+        .select_related("borrower", "license", "series", "current_balance")
         .prefetch_related("series__number_sequences")
     )
-    if for_export:
-        local = local.select_related("current_balance")
-    else:
+    if not for_export:
         local = local.select_related("risk_snapshot")
     local = local.prefetch_related(
         Prefetch(

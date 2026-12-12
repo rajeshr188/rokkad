@@ -11,6 +11,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPTS=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(SCRIPTS))
@@ -80,6 +81,49 @@ class PublishTests(unittest.TestCase):
         work.mkdir()
         return publisher.publish(self.store,self.dump,self.latest,{'recovery.json':b'{}'},
                                  self.image,self.config,work,encrypt or self.encrypt)
+
+    def test_recovery_package_preserves_live_lending_configuration(self):
+        for name in (
+            "production_settings.py",
+            "production-compose.yml",
+            "production-release.json",
+        ):
+            (self.folder / name).write_bytes(b"fictional configuration")
+        live = {
+            "Image": self.image,
+            "State": {"Running": True, "StartedAt": "2026-10-09T23:30:00Z"},
+            "Config": {
+                "Env": [
+                    "DB_NAME=rokkad_production_20260924",
+                    "DB_USER=rokkad_prod_runtime",
+                    "CURRENT_STATE_LENDING_ENABLED=True",
+                    "CURRENT_STATE_LENDING_WORKSPACE_SLUGS=first,second",
+                ],
+            },
+        }
+        with patch.object(publisher, "ROOT", self.folder), patch.object(
+            publisher.subprocess, "check_output", return_value=json.dumps([live])
+        ):
+            image, deployment = publisher.capture_deployment(self.latest, self.config)
+        archive_path = self.folder / "fictional-recovery.tar"
+        publisher.write_package(self.dump, deployment, archive_path.open("wb"))
+        with tarfile.open(archive_path) as archive:
+            metadata = json.load(archive.extractfile("recovery.json"))
+            recovered_environment = archive.extractfile("runtime.env").read()
+
+        self.assertEqual(image, self.image)
+        self.assertEqual(metadata["runtime_image"], self.image)
+        self.assertEqual(
+            hashlib.sha256(recovered_environment).hexdigest(),
+            metadata["configuration_sha256"]["runtime.env"],
+        )
+        self.assertIn(
+            b"CURRENT_STATE_LENDING_ENABLED=True", recovered_environment.splitlines()
+        )
+        self.assertIn(
+            b"CURRENT_STATE_LENDING_WORKSPACE_SLUGS=first,second",
+            recovered_environment.splitlines(),
+        )
 
     def test_fresh_validated_dump_and_catalogue(self):
         checked=[]

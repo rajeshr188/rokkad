@@ -44,12 +44,11 @@ from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_po
 from apps.tenant_apps.loans.selectors.transaction_completeness import (
     transaction_completeness,
 )
-from .test_recorded_origination import RecordedOriginationTests
-from .test_recorded_history import RecordedHistoryTests
+from . import test_recorded_history, test_recorded_origination
 
 
-class ClosedPositionAdmissionTests(RecordedOriginationTests):
-    prepare_history = RecordedHistoryTests.prepare_history
+class ClosedPositionAdmissionTests(test_recorded_origination.RecordedOriginationTests):
+    prepare_history = test_recorded_history.RecordedHistoryTests.prepare_history
 
     def setUp(self):
         super().setUp()

@@ -60,6 +60,14 @@ Registry publication and Nanode pull access still need setup and validation.
    An app rollback restores the recorded image and static configuration only
    after confirming compatibility with the migrated schema.
 
+The image and database checkpoints need the matching runtime configuration.
+Compose loads `.env.production.runtime` separately from the image. During an
+isolated recovery rehearsal, confirm that the restored runtime selects the
+expected current-lending cohort before exercising loan entry and servicing.
+Check `CURRENT_STATE_LENDING_ENABLED` and `CURRENT_STATE_LENDING_WORKSPACE_SLUGS`
+from the recovered process settings. Record the result without copying the
+runtime environment or its credentials into release evidence.
+
 ## Close the release
 
 - Keep one live application image, one verified compatible rollback image and

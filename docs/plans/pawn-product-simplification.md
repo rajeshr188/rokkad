@@ -20,7 +20,7 @@ verified production release runs source `141bf44b` with Loans migration
 `0131`. Its read-only checks covered JCL, JSK and Lakshmi. The eight active
 registers kept their printed layouts and numbering. The isolated recovery
 restored 48,015 loan records and the exact runtime was recovered separately.
-[Release and recovery record](../STATUS.md#pawn-mvp-closeout-28-november-2026)
+[Release and recovery record](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md#pawn-mvp-closeout-28-november-2026)
 
 Local source includes the closeout documentation at `5dbdf513` and the
 tested bulk-release fix at `8d4116e1`. The fix remains a separate release
@@ -482,6 +482,11 @@ the same local date. A copied scope should gain `has_current_record` while
 the three comparison fields stay equal. `dated_fallback_fields` identifies
 effective values still inherited from dated policy, including values from a
 parent scope when the register already has a current settings row.
+`dated_lookup_scopes` lists the applicable scopes that lack a current record.
+A scope can still be queried even when every effective field comes from
+current Workspace defaults. Empty licence and register records express
+inheritance, provided the dated rows at those scopes carry neither current
+values nor future changes.
 `licence_expires_on` records the separate issuance boundary for licence
 and register rows. Review
 `scheduled_dated_changes` before copying a scope. The
@@ -524,6 +529,17 @@ six registers resolved without dated calculation or rate queries. The
 expiry mismatch and incomplete Workspace defaults still block global
 fallback retirement.
 
+A 12 December read-only census found complete calculation defaults and
+at least one metal rate for all nine active registers under active licences.
+Six avoid dated calculation and metal-rate queries. JSK2 queries its licence
+and register scopes, which contribute no effective fields or scheduled dated
+changes. All 15 effective fields already come from current Workspace settings.
+Lakshmi's LINODE-3 and LINODE-4 still use dated calculation and rate records
+ending on 1 January 2030, while their active licence expires on 10 January 2030.
+Across the nine registers, eight resolve dated fee rows and all nine still
+use the product catalogue. Treat these dependencies separately when reviewing
+scope conversion. The census made no production writes.
+
 The 3 December rehearsal on the freshly restored fictional candidate copied
 six licence and register scopes across three Workspaces using the existing
 reviewed settings writer. All effective values, inheritance sources and ten
@@ -541,6 +557,11 @@ agreements were preserved, and all writes rolled back. Real Workspace
 defaults and the remaining fee and product dependencies still require review.
 
 ### Numbering dependencies to retire after register conversion
+
+The 12 December read-only register preview found no duplicate printed slots
+or numeric identity mismatches. Compare the paper book's latest issued number
+and date and any paper-only reservations before signing a final cutoff review.
+The production counter remains active.
 
 The local restored-copy rehearsal exercised three fictional registers on the
 current application code. Each rejected an unmatched review digest, applied
@@ -578,6 +599,14 @@ brief average approximately **65%** complete. Each milestone carries equal
 weight in this tracking estimate. Partial credit reflects implementation and
 verified evidence, and each remaining gate is tracked separately.
 
+The [current implementation map](../architecture/current-implementation.md)
+records responsibility and service boundaries for the local candidate. Its
+remaining compatibility paths identify what still needs production evidence
+before retirement. Compared with the fetched `origin/main` at `d9916f39`, the
+runtime candidate `b19e3dc8` changed 18 application source, command and
+template files, with 175 added and 208 removed lines. It changed no migrations.
+This measures the candidate's source footprint against its integration base.
+
 | Milestone | Estimate | Remaining gate |
 | --- | ---: | --- |
 | 1. Canonical pawn lending | 80% | Verify the remaining admitted record cohorts and retire superseded ordinary writers. |
@@ -586,12 +615,64 @@ verified evidence, and each remaining gate is tracked separately.
 | 4. Economics, servicing and corrections | 80% | Finish historical parity and retirement review across the remaining corrections. |
 | 5. Monitoring | 75% | Verify representative sustained load and retire any redundant calculation or refresh paths supported by the results. |
 | 6. Reports, documents and data portability | 75% | The post-cutover pair passed on 4 December. Verify the remaining representative workloads. See [Status](../STATUS.md). |
-| 7. Repository architecture | 70% | Complete the responsibility map after retiring the remaining ordinary compatibility paths. |
+| 7. Repository architecture | 70% | Retire the remaining ordinary compatibility paths where verified and update the responsibility map with the final boundaries. |
 | 8. Legacy and repository cleanup | 40% | Finish dependency-led source and schema retirement and verify upgrade and recovery. |
 | 9. Documentation and agent context | 80% | Update the canonical guides and inventories once the final dependencies settle. |
 | 10. Integrated verification and acceptance | 45% | Finish full regression, check the final candidate and record the release and acceptance evidence. |
 
-### Remaining implementation order
+### Evidence needed to close the ten consolidation milestones
+
+| Milestone | Verified to date | Evidence still needed |
+| --- | --- | --- |
+| Canonical pawn lending | All eight active production Workspaces use current lending and had no outstanding drafts or approvals in the 12 December census. A fictional reactivation passed entry and servicing checks. | Exercise the exact recovered configuration and inspect any historical cohorts that still need legacy writers before retiring those writers. |
+| Numbering | Focused tests cover simultaneous issuance and reviewed historical insertion. Production still had nine active pawn counters on 10 December. | Reconcile paper-only slots and approve cutoffs register by register. Recheck chronology and reprints after each verified conversion. |
+| Lending settings | Six production registers resolve calculation and rate defaults without dated lookups. | Resolve the remaining scope coverage, fees and product bindings before removing dated dependencies. |
+| Economics, servicing and corrections | Focused PostgreSQL tests cover accepted balances, valuation, current payments and closing. | Compare representative historical and current correction outcomes and retained evidence before retiring equivalent legacy paths. |
+| Monitoring | Signal invalidation and scheduling regressions passed. | Measure sustained representative live and saved monitoring workloads on the final revision. |
+| Reports and portability | Focused tests cover directory exports and saved evidence. Prior paired recovery is recorded at its tested revision. | Verify final report parity, workbook roundtrips, reprints, and same-checkpoint database and private-media recovery. |
+| Repository architecture | The current implementation map names the service boundaries. Eighteen Loans modules still referenced the rollout helper at the audit revision. | Recheck the retained dependencies after the remaining writer and rollout changes. |
+| Legacy cleanup | The branch removed unused code and reviewed archives, and the preservation manifest passed. | Verify dependency-led removals against upgrade, restore and remaining caller evidence. |
+| Documentation | The active status page and worktree index are current. Earlier status evidence is pinned to the merged revision. | Recheck canonical guides and final caller inventory at integration. |
+| Integrated acceptance | Focused regression, deployment entry-point and archive checks passed. | Complete exact-revision Loans and broader regression, desktop and mobile browser, performance, hosted CI, and recovery checks. Tie owner and qualified statutory acceptance to the reviewed workflows and artifacts. |
+
+### Order of work
+
+The six converted production registers have verified current calculation and
+metal-rate defaults. Their dated policy rows still serve other entry points.
+The shared draft economics resolver's callers identify these retirement gates:
+
+| Live entry point | Calculation and rate source | Evidence needed before removing the dated lookup |
+| --- | --- | --- |
+| Current counter entry and current renewal | Current settings for today's date, with compatibility fallback for scopes lacking current settings | Verify the remaining active scopes, including Lakshmi's coverage through licence expiry. |
+| Draft split and draft replacement | Dated settings at the source or proposed loan date. The existing routes are gated to Workspaces with legacy origination enabled. | Verify that any remaining drafts can be completed or resolved before retiring legacy origination. If current entry needs a split workflow, establish its own review contract against current settings. |
+| Legacy draft review and legacy renewal | Dated settings, with a separate retained-evidence path for historical approval | Verify remaining draft and loan cohorts before retiring or replacing these entry points. |
+| Fresh valuation review | Dated settings at the review date | Compare the review and saved evidence under current settings before moving this caller. |
+
+Fees and product selection are separate dependencies. Current entry still
+resolves dated fees through the shared economics service and selects a
+product version from the catalogue. A calculation and rate migration alone
+does not prove either dependency can retire.
+
+Before a Workspace switches away from legacy origination, check for `DRAFT`
+and `APPROVED` loans separately. A draft containing recorded payout preparation
+needs review of that preparation. An outstanding approval needs its payout
+status checked before any decision to replace it. The retirement decision
+requires a fresh count and a disposition for any outstanding records. A route
+test proves the guard works but cannot establish those counts.
+
+The 12 December restricted-role production census found no drafts or
+approvals across all eight active Workspaces, each using current lending.
+The rollout setting still defaults off for an installation without an explicit
+environment value. A recovery rehearsal should exercise restored application
+configuration as well as the restored database. Check entry and servicing
+after returning an archived Workspace to active use, and repeat the production
+cohort count before release. Historical draft handling requires evidence from
+any retained cohorts found by these checks.
+
+At candidate `4292131c`, 18 runtime Loans modules reference the rollout
+helper, including its definition. Remaining uses include entry and setup
+readiness, chronological issuance, renewal, notices, and operator transition
+commands. Selected-loan closing uses the accepted balance to choose its path.
 
 1. Keep the reviewed balance transition usable for historical loans. Centralize
    the fingerprint contract and use local transition, servicing and isolation
@@ -1385,7 +1466,7 @@ The JCL pilot completed a matched production database and private-media
 rehearsal at checkpoint `20261202T024501Z`. A restricted reader verified
 13,083 restored media references. Every cold-restored file matched the
 archive, and all 987 saved document hashes matched. See the
-[recovery result](../STATUS.md#jcl-paired-recovery-rehearsal-2-december-2026).
+[recovery result](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md#jcl-paired-recovery-rehearsal-2-december-2026).
 On 2 December the owner confirmed satisfactory paper-book comparison,
 physical print results and qualified statutory review. See the
 [owner confirmation](#review-record) for the evidence scope.

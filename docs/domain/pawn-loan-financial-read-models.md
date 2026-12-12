@@ -30,8 +30,13 @@ The loan portfolio and borrower statement both resolve a dated accepted
 position from the balance and custody already loaded with the loan. A report
 date before that balance's position date shows an unavailable position.
 Loans without an accepted record still use their historical evidence.
-The Loans directory Excel export and interest ageing share the loan summary
-reader for dated amounts. A date before the accepted position stays unavailable.
+The Loans directory page, its Excel export and interest ageing share the loan
+summary reader for dated accepted amounts. A date before the accepted position
+stays unavailable. The directory loads each page's accepted balances with its
+loans and still batches older servicing evidence when staff request amounts.
+The loan summary and operational position share the Workspace, source and
+reporting-date checks before using a loaded accepted balance. A failed check
+leaves that accepted balance unavailable.
 Interest ageing shows monthly attribution as unavailable on accepted balances
 and loads retained receipt reversals together for the selected loans. Older
 loans use their existing calculation and collection evidence.

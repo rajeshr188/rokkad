@@ -446,6 +446,35 @@ class RoutineEntryTests(WorkspaceTestCase):
             result.context["formset"][1]["allocated_principal"].value(), "4000"
         )
 
+    def test_same_metal_items_share_one_setup_lookup_in_paper_review(self):
+        from apps.tenant_apps.loans.services.paper_entry_terms import paper_entry_terms
+
+        client, path = self._entry_client()
+        data = self.paper_facts(client.get(path + "?entry=paper"))
+        data["collateral-1-metal"] = data["collateral-0-metal"]
+        with patch(
+            "apps.tenant_apps.loans.services.paper_entry_terms.paper_entry_terms",
+            wraps=paper_entry_terms,
+        ) as resolve_terms:
+            response = client.post(path, data)
+
+        self.assertIsNotNone(
+            response.context["review"], response.context["form"].errors
+        )
+        self.assertEqual(
+            [
+                call.kwargs["metal"]
+                for call in resolve_terms.call_args_list
+                if call.kwargs.get("principal") is None
+            ],
+            [data["collateral-0-metal"]],
+        )
+        formset = response.context["formset"]
+        self.assertEqual(
+            formset[0]["interest_rate_override"].value(),
+            formset[1]["interest_rate_override"].value(),
+        )
+
     def test_agreement_readiness_does_not_depend_on_message_wording(self):
         from unittest.mock import patch
 

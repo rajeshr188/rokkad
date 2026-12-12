@@ -20,7 +20,6 @@ from apps.tenant_apps.loans.domain.policies import (
     ValuationMethod,
 )
 from apps.tenant_apps.loans.models import (
-    LoanSeries,
     PawnLendingSettings,
     PawnLoanEconomicPolicy,
     PawnMetalInterestRatePolicy,
@@ -133,18 +132,12 @@ class CurrentLendingDefaults:
 
 
 def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id=None):
-    _require_scope_ids(workspace_id, license_id)
-    if (
-        series_id is not None
-        and not LoanSeries.objects.filter(
-            pk=series_id,
-            workspace_id=workspace_id,
-            license_id=license_id,
-        ).exists()
-    ):
-        raise PawnEconomicPolicyError(
-            "Choose a register under this licence in the active Workspace."
-        )
+    _require_scope_ids(
+        workspace_id,
+        license_id,
+        series_id,
+        series_error="Choose a register under this licence in the active Workspace.",
+    )
     scopes = [(None, None)]
     scope_query = Q(license_id=None, series_id=None)
     if license_id is not None:
