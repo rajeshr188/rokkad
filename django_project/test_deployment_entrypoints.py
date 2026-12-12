@@ -66,6 +66,25 @@ class ProductionSettingsTests(SimpleTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("must be nonnegative", result.stderr)
 
+    def test_current_lending_requires_explicit_runtime_configuration(self):
+        probe = (
+            "print(json.dumps([s.CURRENT_STATE_LENDING_ENABLED, "
+            "s.CURRENT_STATE_LENDING_WORKSPACE_SLUGS]))"
+        )
+        for enabled, slugs, expected in (
+            (None, None, [False, []]),
+            ("True", "*", [True, ["*"]]),
+            ("True", "first,second", [True, ["first", "second"]]),
+        ):
+            with self.subTest(enabled=enabled, slugs=slugs):
+                result = self.load_settings(
+                    probe="import json; " + probe,
+                    CURRENT_STATE_LENDING_ENABLED=enabled,
+                    CURRENT_STATE_LENDING_WORKSPACE_SLUGS=slugs,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout), expected)
+
     def test_single_proxy_keeps_clients_distinct_and_ignores_left_hand_spoof(self):
         from allauth.core.internal.httpkit import get_client_ip
         from django.test import RequestFactory

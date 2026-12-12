@@ -8,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 
+from apps.orgs.services.control_plane import archive_workspace, restore_workspace
 from apps.subscriptions.access_policy import WorkspaceActivity
 from apps.tenancy.testing import WorkspaceTestCase, set_workspace_trial_end
 from apps.tenant_apps.loans.models import (
@@ -171,6 +172,47 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         loan.refresh_from_db()
         self.assertEqual(loan.current_balance.principal_outstanding, Decimal("490"))
         self.assertEqual(loan.current_balance.revision, 2)
+
+    def test_reactivated_workspace_can_issue_and_service_current_loans(self):
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        slug = self.tenant.slug
+        entry = reverse("workspace_loans:current_state_create", args=[slug])
+        detail = reverse("workspace_loans:current_state_detail", args=[slug, loan.pk])
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        payment = {
+            "action": "payment",
+            "payment-payment_date": self.today.isoformat(),
+            "payment-principal_paid": "10",
+            "payment-interest_paid": "0",
+            "payment-fees_paid": "0",
+            "payment-expected_revision": loan.current_balance.revision,
+        }
+
+        archived = archive_workspace(
+            company=self.tenant, actor=self.tenant.owner, request=None
+        )
+        with override_settings(
+            CURRENT_STATE_LENDING_ENABLED=True,
+            CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+        ):
+            self.assertNotEqual(client.get(entry).status_code, 200)
+            client.post(detail, payment)
+            self.assertFalse(PawnLoanPayment.objects.filter(loan=loan).exists())
+            restore_workspace(company=archived, actor=self.tenant.owner, request=None)
+            self.assertEqual(client.get(entry).status_code, 200)
+            self.assertRedirects(
+                client.post(detail, payment), f"{detail}?tab=payments#payments"
+            )
+            new_loan = originate_current_state_loan(self.command(), actor=self.actor)
+
+        loan.refresh_from_db()
+        self.assertEqual(loan.current_balance.principal_outstanding, Decimal("490"))
+        self.assertNotEqual(loan.loan_number, new_loan.loan_number)
+        self.assertEqual(
+            new_loan.current_balance.principal_outstanding, Decimal("500")
+        )
 
     def test_current_loan_legacy_notices_stay_retired_with_issuance_switch_off(self):
         from types import SimpleNamespace
@@ -2450,7 +2492,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         overview = get_business_overview(workspace=self.tenant)
         self.assertEqual(overview["unavailable_balance_count"], 0)
 
-    def test_current_state_workspace_rejects_legacy_origination_posts(self):
+    def test_current_state_workspace_rejects_legacy_origination_routes(self):
         self.start_active_trial()
         client = self.make_workspace_client()
         client.force_login(self.actor)
@@ -2475,6 +2517,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     url = reverse(
                         f"workspace_loans:{name}", args=[self.tenant.slug, self.loan.pk]
                     )
+                    if name in {"pawn_loan_split", "pawn_loan_replace_draft"}:
+                        self.assertEqual(client.get(url).status_code, 404)
                     self.assertEqual(client.post(url).status_code, 404)
 
     @override_settings(

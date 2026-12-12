@@ -1,12 +1,10 @@
 import functools
 
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 
 from apps.orgs.access import resolve_workspace_access
 from apps.orgs.tenant_context import resolve_request_workspace
-
 
 PARTY_ADMIN_ACTION = "workspace.settings.manage"
 
@@ -77,33 +75,6 @@ def can_administer_party_data(request):
     return request.party_workspace_access.can(PARTY_ADMIN_ACTION)
 
 
-def party_workspace_required(view_func):
-    @functools.wraps(view_func)
-    @login_required
-    def _wrapped_view(request, *args, **kwargs):
-        assert_party_workspace_access(request)
-        return view_func(request, *args, **kwargs)
-
-    return _wrapped_view
-
-
-def party_permission_required(*permissions, require_all=False):
-    def _decorator(view_func):
-        @functools.wraps(view_func)
-        @login_required
-        def _wrapped_view(request, *args, **kwargs):
-            assert_party_permission(
-                request,
-                *permissions,
-                require_all=require_all,
-            )
-            return view_func(request, *args, **kwargs)
-
-        return _wrapped_view
-
-    return _decorator
-
-
 def party_action_required(action):
     def _decorator(view_func):
         @functools.wraps(view_func)
@@ -115,26 +86,3 @@ def party_action_required(action):
         return _wrapped_view
 
     return _decorator
-
-
-class PartyWorkspaceRequiredMixin(LoginRequiredMixin):
-    """Class-based view mixin equivalent of ``party_workspace_required``."""
-
-    def dispatch(self, request, *args, **kwargs):
-        assert_party_workspace_access(request)
-        return super().dispatch(request, *args, **kwargs)
-
-
-class PartyPermissionRequiredMixin(PartyWorkspaceRequiredMixin):
-    """Class-based view mixin for Party permission-gated endpoints."""
-
-    required_permissions = ()
-    permission_require_all = False
-
-    def dispatch(self, request, *args, **kwargs):
-        assert_party_permission(
-            request,
-            *self.required_permissions,
-            require_all=self.permission_require_all,
-        )
-        return super().dispatch(request, *args, **kwargs)

@@ -14,6 +14,11 @@ from apps.tenant_apps.loans.models import (
 )
 from .balances import PawnLoanBalance, get_pawn_loan_balance
 from .continuation import RECORDED_PROFILES
+from .current_position import (
+    BeforeAcceptedBalanceDate,
+    CurrentLoanPositionError,
+    require_accepted_balance_on,
+)
 from .servicing_contract import get_active_loan_servicing_position
 
 ZERO = Decimal("0")
@@ -132,13 +137,16 @@ def get_loan_summary(loan, *, as_of_date):
     current = PawnLoanCurrentBalance.accepted_for(loan)
     if current is not None:
         months_basis = ACCEPTED_MONTHS_BASIS
-        workspace_id = current_tenant_workspace_id()
-        if current.workspace_id != workspace_id or loan.workspace_id != workspace_id:
+        if loan.workspace_id != current_tenant_workspace_id():
             return LoanSummary(None, age, None, months_basis, "Unavailable")
-        if as_of_date < current.position_date:
+        try:
+            require_accepted_balance_on(current, as_of_date=as_of_date)
+        except BeforeAcceptedBalanceDate:
             return LoanSummary(
                 None, age, None, months_basis, "Unavailable before balance date"
             )
+        except CurrentLoanPositionError:
+            return LoanSummary(None, age, None, months_basis, "Unavailable")
         if current.interest_outstanding == ZERO:
             return LoanSummary(
                 current,

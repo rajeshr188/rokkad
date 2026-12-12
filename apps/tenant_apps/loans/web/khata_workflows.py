@@ -320,16 +320,18 @@ def operate(request, pk=None, action="new"):
         correction_blockers=correction_blockers, correction_blocker_count=correction_blocker_count)
     if action == "new":
         context.update(native_borrower=request.GET.get("native") == "1", borrower_q=request.GET.get("borrower_q", "")[:120])
+    template = "loans/khata/form.html"
     if action == "deposit":
+        template = "loans/khata/receive.html"
         context.update(_receipt_context(request), photo_required=collateral_photos_required(workspace.pk),
             received=account.collateral.filter(pk=request.GET.get("received")).first()
                 if request.GET.get("received", "").isdecimal() and len(request.GET["received"]) <= 18 else None)
     if action == "exchange":
+        template = "loans/khata/exchange.html"
         context["exchange_data"] = _exchange_data(request, account, form)
     if action in ("approve-change", "photo", "handover"):
         context["servicing_data"] = _servicing_data(account, form, action)
-    template = "exchange" if action == "exchange" else "receive" if action == "deposit" else "form"
-    return _private(render(request, "loans/khata/" + template + ".html", context))
+    return _private(render(request, template, context))
 
 
 @loans_workspace_required

@@ -13,14 +13,20 @@ from apps.tenant_apps.loans.services.closed_position_batch import (
     apply_closed_position_batch,
 )
 from apps.tenant_apps.loans.services.history_contract import digest
-from .test_closed_position_admission import ClosedPositionAdmissionTests
-from .test_recorded_origination import RecordedOriginationTests
+from . import test_closed_position_admission
+from . import test_recorded_origination
 
 
-class ClosedPositionBatchTests(RecordedOriginationTests):
-    prepare_history = ClosedPositionAdmissionTests.prepare_history
-    prepare_position = ClosedPositionAdmissionTests.prepare_position
-    retain_source = ClosedPositionAdmissionTests.retain_source
+class ClosedPositionBatchTests(test_recorded_origination.RecordedOriginationTests):
+    prepare_history = (
+        test_closed_position_admission.ClosedPositionAdmissionTests.prepare_history
+    )
+    prepare_position = (
+        test_closed_position_admission.ClosedPositionAdmissionTests.prepare_position
+    )
+    retain_source = (
+        test_closed_position_admission.ClosedPositionAdmissionTests.retain_source
+    )
 
     def setUp(self):
         super().setUp()
@@ -216,7 +222,7 @@ class ClosedPositionBatchTests(RecordedOriginationTests):
 
 
 class ClosedPositionBatchConcurrencyTests(TransactionTestCase):
-    make_snapshot = RecordedOriginationTests.make_snapshot
+    make_snapshot = test_recorded_origination.RecordedOriginationTests.make_snapshot
     prepare_history = ClosedPositionBatchTests.prepare_history
     prepare_position = ClosedPositionBatchTests.prepare_position
     prepare_batch = ClosedPositionBatchTests.prepare_batch
