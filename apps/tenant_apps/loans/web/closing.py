@@ -41,7 +41,6 @@ def _current_state_release_url(request, loan):
 @never_cache
 def create(request, *, loan_ids=None):
     data = request.POST if request.method == "POST" else request.GET
-    current_workspace = current_state_lending_enabled(request.loans_workspace)
     purpose = data.get("purpose", "")
     if purpose not in ("", "CURRENT", "PAPER") or (
         request.method == "POST" and not purpose
@@ -65,7 +64,11 @@ def create(request, *, loan_ids=None):
     current_loans = [
         PawnLoanCurrentBalance.accepted_for(loan) is not None for loan in loans
     ]
-    infer_current = all(current_loans) if loans else current_workspace
+    infer_current = (
+        all(current_loans)
+        if loans
+        else current_state_lending_enabled(request.loans_workspace)
+    )
     if "purpose" not in data and infer_current:
         purpose = "CURRENT"
         limit = MAX_BATCH_LOANS

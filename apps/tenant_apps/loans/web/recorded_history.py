@@ -371,10 +371,17 @@ class PaperHistoryForm(forms.Form):
                 )
 
                 data = self.data.copy()
+                use_setup_terms = data.get("exceptions") not in (
+                    "on",
+                    "true",
+                    "True",
+                    "1",
+                )
                 if self.itemized:
                     try:
                         count = min(100, int(data.get("collateral-TOTAL_FORMS", 0)))
                         actual = []
+                        defaults_by_metal = {}
                         for index in range(count):
                             prefix = f"collateral-{index}-"
                             if data.get(prefix + "DELETE") in ("on", "1", "true"):
@@ -394,22 +401,21 @@ class PaperHistoryForm(forms.Form):
                                 principal=data.get(prefix + "allocated_principal"),
                                 rate=data.get(prefix + "interest_rate_override"),
                             )
-                            if data.get("exceptions") not in (
-                                "on",
-                                "true",
-                                "True",
-                                "1",
-                            ):
-                                series = self.fields["series_id"].clean(
-                                    data.get("series_id")
-                                )
-                                day = self.fields["date"].clean(data.get("date"))
-                                defaults = paper_entry_terms(
-                                    workspace=workspace,
-                                    series=series,
-                                    day=day,
-                                    metal=item["metal"],
-                                )
+                            if use_setup_terms:
+                                if not defaults_by_metal:
+                                    series = self.fields["series_id"].clean(
+                                        data.get("series_id")
+                                    )
+                                    day = self.fields["date"].clean(data.get("date"))
+                                metal = item["metal"]
+                                if metal not in defaults_by_metal:
+                                    defaults_by_metal[metal] = paper_entry_terms(
+                                        workspace=workspace,
+                                        series=series,
+                                        day=day,
+                                        metal=metal,
+                                    )
+                                defaults = defaults_by_metal[metal]
                                 item_sources.extend(defaults["sources"])
                                 item_messages.extend(defaults["messages"])
                                 item_agreement_issues.extend(
@@ -446,8 +452,7 @@ class PaperHistoryForm(forms.Form):
                             data["rate"] = str(effective_rate(actual))
                             quantum = (
                                 defaults["values"].get("currency_quantum", "0.01")
-                                if data.get("exceptions")
-                                not in ("on", "true", "True", "1")
+                                if use_setup_terms
                                 else data.get("currency_quantum") or "0.01"
                             )
                             self.item_monthly = monthly_interest(
@@ -496,7 +501,7 @@ class PaperHistoryForm(forms.Form):
                     preferred = preferred_paper_product(workspace=workspace, day=day)
                     if not data.get("product_version_id") and preferred:
                         data["product_version_id"] = str(preferred.pk)
-                    if data.get("exceptions") not in ("on", "true", "True", "1"):
+                    if use_setup_terms:
                         for name, value in self.terms["values"].items():
                             if name == "rate" and self.itemized:
                                 continue

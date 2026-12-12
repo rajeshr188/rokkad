@@ -144,7 +144,7 @@ def calculation_terms(
     return result
 
 
-def _native_rules(loan, *, historical_context=None):
+def _native_rules(loan, items, *, historical_context=None, resolved=None):
     from .economic_policies import (
         resolve_pawn_loan_economic_policy,
         resolve_pawn_metal_interest_rate_policy,
@@ -174,8 +174,11 @@ def _native_rules(loan, *, historical_context=None):
                 )
         return calculation_terms(values, original_date=loan.loan_date), sources
     try:
-        items = tuple(loan.collateral_items.order_by("pk"))
-        if historical_context is not None:
+        if resolved is not None:
+            policy = resolved.economic_policy
+            rates = resolved.rate_policies
+            fees = resolved.fee_policies
+        elif historical_context is not None:
             from .historical_origination import historical_policies
 
             policy, rates, fees = historical_policies(
@@ -233,8 +236,14 @@ def _native_rules(loan, *, historical_context=None):
     return calculation_terms(values, original_date=loan.loan_date), sources
 
 
-def native_origination_summary(loan, economics, *, historical_context=None):
-    rules, sources = _native_rules(loan, historical_context=historical_context)
+def native_origination_summary(
+    loan, economics, *, historical_context=None, resolved=None, items=None
+):
+    if items is None:
+        items = tuple(loan.collateral_items.order_by("pk"))
+    rules, sources = _native_rules(
+        loan, items, historical_context=historical_context, resolved=resolved
+    )
     return dict(
         ltv_exception=(
             dict(
@@ -265,7 +274,7 @@ def native_origination_summary(loan, economics, *, historical_context=None):
                 principal=item.allocated_principal,
                 rate=item.monthly_interest_rate,
             )
-            for item in loan.collateral_items.order_by("pk")
+            for item in items
         ],
     )
 

@@ -89,6 +89,32 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         query.setdefault("state", "")
         return self.client.get(reverse("loans:pawn_loan_list"), query)
 
+    def test_directory_shares_activity_and_rollout_decisions(self):
+        from apps.subscriptions.access_policy import WorkspaceActivity
+
+        for current, mode in ((True, "full"), (False, "read_only")):
+            with (
+                self.subTest(current=current, mode=mode),
+                override_settings(
+                    CURRENT_STATE_LENDING_ENABLED=current,
+                    CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+                ),
+                patch(
+                    "apps.tenant_apps.loans.web.pawn_reads.workspace_activity",
+                    return_value=WorkspaceActivity(mode=mode, reason="Test activity"),
+                ) as activity,
+            ):
+                response = self.page(state="ACTIVE")
+                self.assertEqual(response.status_code, 200)
+                activity.assert_called_once()
+                choices = response.context["loan_filter"].form.fields["state"].choices
+                self.assertEqual("DRAFT" in dict(choices), not current)
+                self.assertEqual(
+                    bool(response.context["applied_scope_filters"]), not current
+                )
+                for key in ("can_collect", "can_release_selected", "can_create_loans"):
+                    self.assertEqual(response.context[key], mode == "full")
+
     def test_source_only_bookmark_without_status_keeps_retained_records_visible(self):
         evidence = self.accept()
         response = self.client.get(

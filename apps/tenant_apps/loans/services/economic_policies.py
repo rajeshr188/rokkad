@@ -275,11 +275,11 @@ def resolve_pawn_loan_economic_policy(
     recorded_before=None,
     series_id: int | None = None,
 ) -> PawnLoanEconomicPolicy:
-    _require_scope_ids(workspace_id, license_id)
+    _require_scope_ids(workspace_id, license_id, series_id)
     current = _current_rows(PawnLoanEconomicPolicy, workspace_id, as_of_date)
     if recorded_before is not None:
         current = current.filter(created_at__lt=recorded_before)
-    policy = _first_scoped_policy(current, workspace_id, license_id, series_id)
+    policy = _first_scoped_policy(current, license_id, series_id)
     if policy is None:
         scope = "this Workspace"
         if series_id is not None:
@@ -306,14 +306,14 @@ def resolve_pawn_metal_interest_rate_policy(
     series_id: int | None = None,
     recorded_before=None,
 ) -> PawnMetalInterestRatePolicy:
-    _require_scope_ids(workspace_id, license_id)
+    _require_scope_ids(workspace_id, license_id, series_id)
     metal_value = CollateralMetal(metal).value
     current = _current_rows(
         PawnMetalInterestRatePolicy, workspace_id, as_of_date
     ).filter(metal=metal_value)
     if recorded_before is not None:
         current = current.filter(created_at__lt=recorded_before)
-    policy = _first_scoped_policy(current, workspace_id, license_id, series_id)
+    policy = _first_scoped_policy(current, license_id, series_id)
     if policy is None:
         raise PawnEconomicPolicyError(
             f"No {metal_value.title()} monthly interest rate covers the selected register on {as_of_date}. Review Lending rules and the rate start date."
@@ -321,17 +321,11 @@ def resolve_pawn_metal_interest_rate_policy(
     return policy
 
 
-def _first_scoped_policy(current, workspace_id, license_id, series_id):
+def _first_scoped_policy(current, license_id, series_id):
     scopes = Q(license_id=None, series_id=None)
     if license_id is not None:
         scopes |= Q(license_id=license_id, series_id=None)
     if series_id is not None:
-        if not LoanSeries.objects.filter(
-            pk=series_id, workspace_id=workspace_id, license_id=license_id
-        ).exists():
-            raise PawnEconomicPolicyError(
-                "Series must belong to the policy workspace and license."
-            )
         scopes |= Q(series_id=series_id)
     scope_priority = Case(
         When(series_id__isnull=False, then=2),
@@ -412,7 +406,13 @@ def _require_scope(workspace_id, license):
         )
 
 
-def _require_scope_ids(workspace_id, license_id):
+def _require_scope_ids(
+    workspace_id,
+    license_id,
+    series_id=None,
+    *,
+    series_error="Series must belong to the policy workspace and license.",
+):
     active_workspace_id = current_tenant_workspace_id()
     if active_workspace_id is None:
         raise PawnEconomicPolicyError(
@@ -420,6 +420,13 @@ def _require_scope_ids(workspace_id, license_id):
         )
     if workspace_id != active_workspace_id:
         raise PawnEconomicPolicyError("The policy must belong to the active workspace.")
+    if series_id is not None and LoanSeries.objects.filter(
+        pk=series_id,
+        workspace_id=workspace_id,
+        license_id=license_id,
+        license__workspace_id=workspace_id,
+    ).exists():
+        return
     if (
         license_id is not None
         and not LoanLicense.objects.filter(
@@ -429,6 +436,8 @@ def _require_scope_ids(workspace_id, license_id):
         raise PawnEconomicPolicyError(
             "The license must belong to the policy workspace."
         )
+    if series_id is not None:
+        raise PawnEconomicPolicyError(series_error)
 
 
 __all__ = [
