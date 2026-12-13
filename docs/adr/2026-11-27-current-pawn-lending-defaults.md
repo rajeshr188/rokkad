@@ -29,6 +29,10 @@ validation. Eligible licence fees take precedence over Workspace defaults,
 with effective dates and historical recording cutoffs applied before selection.
 The worked example and loan quotes turn those fee records into the same
 calculation inputs.
+The combined draft payout review resolves the quote once and uses its policy,
+rates and fees for both the displayed agreement and the signed review.
+Confirmation resolves the inputs again under the existing transaction and
+rejects changed evidence.
 Setup, current entry and renewal share one lookup for the applicable
 flexible product version in the Workspace. The primary product takes
 precedence. Another flexible product qualifies when it is the only eligible

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-03
+updated: 2026-12-12
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -14,19 +14,21 @@ tracks the next goal, from statutory completeness and corrections through
 architectural consolidation and integrated review. [Status](../STATUS.md)
 records source, release and recovery evidence.
 
-Open the primary `rokkad` folder in VS Code for consolidation.
-`git branch --show-current` confirms the open branch. The review is based
-on `main` at `cddee020`. [Draft PR #71](https://github.com/rajeshr188/rokkad/pull/71)
-held the latest application revision at `e1011e11` when the consolidated
-local checks began. Production moved to the Nanode
-on 3 December with Loans migration `0134`. The Nanode cutover branch
-retains the deployment and recovery evidence. An earlier browser or
-database review applies to its recorded revision.
+Open `.worktrees/consolidation-balance-transition` within the primary
+`rokkad` folder for consolidation. `git branch --show-current` should report
+`work/rokkad-consolidation-review`. Its base is `d9916f39`, the merge of PR #76.
+On 12 December, GitHub `main` matched that base and local `main` was
+fast-forwarded to it without switching checkouts. The original local commit
+history is retained on `work/retire-collateral-intake`. Browser and database
+evidence applies to the recorded revision. See the
+[current implementation map](../architecture/current-implementation.md)
+for the last verified production and local candidate comparison.
 
 | Ref or checkout | Current purpose |
 | --- | --- |
-| Primary checkout on `work/consolidation-legacy-retirement-20261203` | Post-merge legacy dependency retirement and its verification. Starts from `9410fd67`. |
-| `.worktrees/consolidation-verification-20261203` at `2bb347d8` | Pinned revision of the interrupted 3,376-test Loans run. The previous 3,363-test result remains recorded against `363fb06c`. |
+| `.worktrees/consolidation-balance-transition` on `work/rokkad-consolidation-review` | Public review branch for post-merge consolidation and legacy dependency review. |
+| Primary checkout on `work/nanode-disk-efficient-operations` at `2bce2fe2` | Separate checkout with an uncommitted `templates/loans/setup/license_form.html` edit. Preserve that edit. |
+| `.worktrees/production-backup-retention` at `d74932c0` | Separate local backup and release archive retention changes. |
 | `.worktrees/owner-license-edit-20261203` at `5db8a45b` | Separate, locally committed owner licence edit. |
 | `.worktrees/release-recovery-20261113` on `work/release-recovery-compatibility-20261113` | Clean, compatible recovery checkout at `7f0721aa`. Open it for recovery work. |
 | `work/nanode-cutover-rehearsal-20261202` | Retained cutover evidence and the separate, undeployed licence continuation migration. |

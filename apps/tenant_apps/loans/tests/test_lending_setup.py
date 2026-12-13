@@ -265,6 +265,64 @@ class LendingSetupTests(WorkspaceTestCase):
         self.assertEqual(defaults.legacy_rates["GOLD"], register_rate)
         self.assertEqual(defaults.legacy_rates["SILVER"], revision.silver_rate_policy)
 
+    def test_inherited_only_scopes_can_drop_dated_lookups_without_changing_terms(self):
+        from django.test.utils import CaptureQueriesContext
+
+        from apps.tenant_apps.loans.management.commands.check_pawn_lending_defaults import (
+            lending_defaults_inventory,
+        )
+        from apps.tenant_apps.loans.services.current_lending_settings import (
+            save_current_lending_defaults,
+        )
+
+        def save_scope(license_id=None, series_id=None):
+            current = resolve_current_lending_defaults(
+                workspace_id=self.tenant.pk, license_id=license_id, series_id=series_id
+            )
+            return save_current_lending_defaults(
+                workspace=self.tenant,
+                license_id=license_id,
+                series_id=series_id,
+                overrides=current.local_values,
+                expected_revision=current.revision,
+                actor=self.owner,
+            )
+
+        save_scope()
+        before = lending_defaults_inventory(self.tenant.pk)
+        self.assertEqual(
+            [row["dated_lookup_scopes"] for row in before],
+            [[], ["Licence"], ["Licence", "Register"]],
+        )
+        self.assertTrue(all(not row["dated_fallback_fields"] for row in before))
+        self.assertTrue(all(not row["local_values"] for row in before[1:]))
+
+        save_scope(self.license.pk)
+        save_scope(self.license.pk, self.series.pk)
+        with self.assertNumQueries(2):
+            resolve_current_lending_defaults(
+                workspace_id=self.tenant.pk,
+                license_id=self.license.pk,
+                series_id=self.series.pk,
+            )
+        with CaptureQueriesContext(connection) as queries:
+            after = lending_defaults_inventory(self.tenant.pk)
+        self.assertFalse(
+            any(
+                table in query["sql"]
+                for table in (
+                    "loans_pawnloaneconomicpolicy",
+                    "loans_pawnmetalinterestratepolicy",
+                )
+                for query in queries
+            )
+        )
+        for earlier, updated in zip(before, after, strict=True):
+            self.assertTrue(updated["has_current_record"])
+            self.assertEqual(updated["dated_lookup_scopes"], [])
+            for field in ("local_values", "effective_values", "sources"):
+                self.assertEqual(updated[field], earlier[field])
+
     def test_term_only_change_preserves_other_rules_and_rates(self):
         original = self.original.economic_policy
         before_rates = list(m.PawnMetalInterestRatePolicy.objects.values())

@@ -55,6 +55,7 @@ SOURCES = (
     "docs/plans/platform-owner-whatsapp-phase1-20261014.md",
     "docs/adr/2026-10-14-platform-whatsapp-delivery-boundary.md",
     "docs/architecture/control-plane-contracts.md",
+    "docs/architecture/current-implementation.md",
     "README.md",
     "docs/architecture/post-origination-loan-monitoring.md",
     "docs/README.md",

@@ -242,7 +242,7 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
         )
         return create_pawn_economic_configuration(**(values | changes))
 
-    def test_dated_register_fallback_selects_each_policy_in_one_query(self):
+    def test_dated_register_fallback_checks_scope_and_loads_each_policy(self):
         from apps.tenant_apps.loans.models import LoanSeries
 
         series = LoanSeries.objects.create(license=self.license, name="WH", code="WH")
@@ -267,11 +267,11 @@ class PawnEconomicPolicyServiceTests(WorkspaceTestCase):
             ),
         ):
             with self.subTest(**date_and_cutoff):
-                with self.assertNumQueries(3):
+                with self.assertNumQueries(2):
                     policy = resolve_pawn_loan_economic_policy(
                         **scope, **date_and_cutoff
                     )
-                with self.assertNumQueries(3):
+                with self.assertNumQueries(2):
                     rate = resolve_pawn_metal_interest_rate_policy(
                         **scope, **date_and_cutoff, metal="GOLD"
                     )

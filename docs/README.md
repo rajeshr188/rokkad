@@ -18,6 +18,7 @@ tags: [docs, navigation, architecture]
 
 ## Architecture and development
 
+- The [current implementation map](architecture/current-implementation.md) identifies the service and data authority for ordinary lending and the compatibility paths still in use.
 - [Current-state lending architecture](adr/2026-11-21-current-state-lending-architecture.md) and the [constitution](constitution.md) define data ownership and financial invariants.
 - [Chronological numbering](adr/2026-11-27-pawn-series-chronology.md), [lending defaults](adr/2026-11-27-current-pawn-lending-defaults.md) and [financial read models](domain/pawn-loan-financial-read-models.md) define how tickets, terms and positions are resolved. [Monitoring architecture](architecture/post-origination-loan-monitoring.md) explains derived assessments.
 - [Control-plane contracts](architecture/control-plane-contracts.md) defines Workspace identity, membership, access and billing. [Dependency policy](implementation/dependency-policy.md) covers ownership and import boundaries.

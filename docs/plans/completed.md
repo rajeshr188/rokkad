@@ -362,7 +362,7 @@ and new-action backlog is not complete.
 
 Archived completed phase notes:
 
-- [Multi-tenant completed phases](../archive/multi-tenant/completed-phases/)
+- [Multi-tenant completed phases at the PR #76 baseline](https://github.com/rajeshr188/rokkad/tree/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/archive/multi-tenant/completed-phases)
 - [Root implementation reports](../archive/root/)
 - [Girvi migration/refactor reports](../archive/girvi/)
 - [DEA voucher/payment reports](../archive/dea/)

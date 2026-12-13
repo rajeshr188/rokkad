@@ -32,6 +32,10 @@ class CurrentLoanPositionError(ValueError):
     pass
 
 
+class BeforeAcceptedBalanceDate(CurrentLoanPositionError):
+    pass
+
+
 @dataclass(frozen=True)
 class CurrentLoanPosition:
     loan_id: int
@@ -227,8 +231,8 @@ def get_current_loan_position(
     )
 
 
-def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
-    """Resolve a dated position using an already loaded accepted balance."""
+def require_accepted_balance_on(balance, *, as_of_date):
+    """Validate a loaded accepted balance for a date in the active Workspace."""
     workspace_id = current_tenant_workspace_id()
     if (
         workspace_id is None
@@ -239,11 +243,16 @@ def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
         raise CurrentLoanPositionError(
             "Choose an accepted balance in the active Workspace and a reporting date."
         )
-    loan = balance.loan
     if as_of_date < balance.position_date:
-        raise CurrentLoanPositionError(
+        raise BeforeAcceptedBalanceDate(
             "Current rows cannot reconstruct a position before their position date."
         )
+
+
+def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
+    """Resolve a dated position using an already loaded accepted balance."""
+    require_accepted_balance_on(balance, as_of_date=as_of_date)
+    loan = balance.loan
     if loan.loan_date is None:
         raise CurrentLoanPositionError(
             "The accepted position has no loan date for calculating maturity."
