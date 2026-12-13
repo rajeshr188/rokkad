@@ -210,9 +210,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         loan.refresh_from_db()
         self.assertEqual(loan.current_balance.principal_outstanding, Decimal("490"))
         self.assertNotEqual(loan.loan_number, new_loan.loan_number)
-        self.assertEqual(
-            new_loan.current_balance.principal_outstanding, Decimal("500")
-        )
+        self.assertEqual(new_loan.current_balance.principal_outstanding, Decimal("500"))
 
     def test_current_loan_legacy_notices_stay_retired_with_issuance_switch_off(self):
         from types import SimpleNamespace

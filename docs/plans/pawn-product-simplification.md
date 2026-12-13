@@ -622,6 +622,38 @@ This measures the candidate's source footprint against its integration base.
 
 ### Evidence needed to close the ten consolidation milestones
 
+#### Audit decision, 13 December 2026
+
+Keep the ten-milestone objective and its last estimate of approximately
+two-thirds complete. Measure further progress by supported paths retired and
+verified, after accounting for remaining callers. Put discretionary cleanup
+behind the following checkpoints.
+
+1. **Integrate PR #77.** Format the six files reported by Black and repair
+   the completed-plans link to the removed archive directory in one commit.
+   Run the selected hosted checks once on the corrected revision. Merge only
+   after the checks pass and the revision is approved.
+2. **Verify the deployment candidate.** Confirm the live revision. The audit
+   comparison from the last recorded production revision, `cddee020`, to
+   `6ba36df1` covered 126 commits with no migration file changes. Rehearse the
+   exact candidate image with the matching runtime configuration and verify
+   rollback. Exercise ticket issue and printing, payment, release, and reports
+   before requesting deployment approval.
+3. **Retire one legacy origination route.** Start with the legacy draft split
+   route. Check switch-off entry, restored configuration, and any retained
+   drafts that still need the route. Verify a supported disposition for those
+   records and then remove the route and code with no remaining callers.
+   Retain shared approval and draft services while historical valuation or
+   renewal still uses them.
+4. **Continue numbering and dated settings independently.** Reconcile each
+   register with its paper book before approving its cutoff. Verify dated
+   fee and product dependencies before removing their fallback paths.
+
+The **PR #77** Loans, portability, billing, rates and Workspace boundary
+checks passed. Python quality and foundation checks failed on formatting
+and the removed-directory link. See the
+[hosted check run](https://github.com/rajeshr188/rokkad/actions/runs/48959695948).
+
 | Milestone | Verified to date | Evidence still needed |
 | --- | --- | --- |
 | Canonical pawn lending | All eight active production Workspaces use current lending and had no outstanding drafts or approvals in the 12 December census. A fictional reactivation passed entry and servicing checks. | Exercise the exact recovered configuration and inspect any historical cohorts that still need legacy writers before retiring those writers. |

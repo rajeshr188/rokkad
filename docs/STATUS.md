@@ -18,6 +18,12 @@ follow-up evidence added since that revision.
 
 ## Consolidation follow-up
 
+The first PR #77 hosted run passed all three Loans batches, portability,
+billing, rates and Workspace boundary checks. Python quality flagged six
+files for Black formatting, and the foundation link check found a reference
+to an archived directory. The follow-up applies the formatter and links to
+the historical directory at the merged baseline.
+
 At local revision `7defbad1`, the diff against the fetched PR #76 base touched
 21 non-test application, template and static files with 187 insertions and
 220 deletions. Documentation cleanup accounts for most of the overall line
