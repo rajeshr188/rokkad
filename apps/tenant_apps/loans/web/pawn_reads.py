@@ -26,13 +26,13 @@ from apps.tenant_apps.loans.services.pawn_disbursal import preview_approved_disb
 from apps.tenant_apps.party.selectors import party_identification
 
 from apps.tenant_apps.loans.access import loans_workspace_required
-from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.domain import (
     PawnLoanState,
     TransactionKind,
 )
 from apps.tenant_apps.loans.filters import PawnLoanFilter
 from apps.tenant_apps.loans.selectors.directory import loan_directory_page
+from apps.tenant_apps.loans.selectors.loan_summary import get_loan_summary
 from apps.tenant_apps.loans.models import (
     CollateralAppraisal,
     PawnLoan,
@@ -129,14 +129,6 @@ def pawn_loan_list(request):
         for row in page_obj.object_list
         if row["kind"] == "ordinary" and row["loan"].state == "ACTIVE"
     ]
-    accepted_balances = {
-        balance.loan_id: balance
-        for balance in PawnLoanCurrentBalance.objects.filter(
-            workspace=request.loans_workspace,
-            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-            loan_id__in=[row["loan"].pk for row in active_rows],
-        )
-    }
     amounts_date = timezone.localdate()
     from apps.tenant_apps.loans.selectors.assessment_evidence import (
         snapshot_coverage_usable,
@@ -151,8 +143,13 @@ def pawn_loan_list(request):
             and snapshot_coverage_usable(snapshot)
             else None
         )
-        row["accepted_balance"] = accepted_balances.get(row["loan"].pk)
-        row["display_balance"] = row["accepted_balance"]
+        loan = row["loan"]
+        row["accepted_balance"] = PawnLoanCurrentBalance.accepted_for(loan)
+        row["display_balance"] = (
+            get_loan_summary(loan, as_of_date=amounts_date).balance
+            if row["accepted_balance"] is not None
+            else None
+        )
     show_amounts = (
         request.GET.get(
             "amounts",
@@ -206,6 +203,7 @@ def pawn_loan_list(request):
             if value
         ]
     )
+    can_write = workspace_activity(request.loans_workspace).can_write
     context = {
         "loans": [r["loan"] for r in page_obj.object_list if r["kind"] == "ordinary"],
         "directory_rows": page_obj.object_list,
@@ -221,14 +219,13 @@ def pawn_loan_list(request):
         "can_export": request.loans_workspace_access.can("report.export"),
         "show_amounts": show_amounts,
         "amounts_date": amounts_date,
-        "can_collect": workspace_activity(request.loans_workspace).can_write
-        and request.loans_workspace_access.can("loan.repay"),
+        "can_collect": can_write and request.loans_workspace_access.can("loan.repay"),
         "applied_scope_filters": [],
         "selection_scope": sha256(selection_filters.encode()).hexdigest(),
         "selection_storage_key": f"loan-selection:{request.loans_workspace.pk}:{request.user.pk}",
         "max_selected_loans": MAX_SELECTED_LOANS,
         "selection_return_to": counter_return(request, from_page=True),
-        "can_release_selected": workspace_activity(request.loans_workspace).can_write
+        "can_release_selected": can_write
         and request.loans_workspace_access.can("loan.release"),
     }
     for row in page_obj.object_list:
@@ -282,7 +279,7 @@ def pawn_loan_list(request):
             if (
                 key == "state"
                 and context["unfiltered_active_view"]
-                and current_state_lending_enabled(request.loans_workspace)
+                and loan_filter.current_state
             ):
                 continue
             if value:
@@ -315,9 +312,7 @@ def pawn_loan_list(request):
         context.update(
             {
                 "readiness": readiness,
-                "can_create_loans": workspace_activity(
-                    request.loans_workspace
-                ).can_write
+                "can_create_loans": can_write
                 and request.loans_workspace_access.can("data.create"),
                 "can_review_paper_backlog": request.loans_workspace_access.can(
                     "data.edit"

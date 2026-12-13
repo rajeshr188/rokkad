@@ -255,10 +255,7 @@ def review_forward_ticket_cutoff(
     return review
 
 
-@transaction.atomic
-def apply_forward_ticket_cutoff(
-    series, *, minimum, cutoff, expected_digest, actor, retained_numbers=None
-):
+def _prepare_register_conversion(series, actor):
     require_setup_administration(series.workspace_id, actor)
     Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
     if not current_state_lending_enabled(series.license.workspace):
@@ -269,6 +266,14 @@ def apply_forward_ticket_cutoff(
     if sequence is None:
         raise TicketNumberError("Configure an active pawn ticket sequence first.")
     series.refresh_from_db(fields=("is_active",))
+    return sequence
+
+
+@transaction.atomic
+def apply_forward_ticket_cutoff(
+    series, *, minimum, cutoff, expected_digest, actor, retained_numbers=None
+):
+    sequence = _prepare_register_conversion(series, actor)
     try:
         review = review_forward_ticket_cutoff(
             series,
@@ -331,16 +336,7 @@ def apply_forward_ticket_cutoff(
 @transaction.atomic
 def apply_chronological_backfill(series, *, minimum, expected_digest, actor):
     """Apply only the exact reviewed register and enable its new writer atomically."""
-    require_setup_administration(series.workspace_id, actor)
-    Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
-    if not current_state_lending_enabled(series.license.workspace):
-        raise TicketNumberError(
-            "Enable current-state lending before switching this register."
-        )
-    sequence = _locked_sequence(series)
-    if sequence is None:
-        raise TicketNumberError("Configure an active pawn ticket sequence first.")
-    series.refresh_from_db(fields=("is_active",))
+    sequence = _prepare_register_conversion(series, actor)
     try:
         review = review_chronological_backfill(
             series, minimum=minimum, sequence=sequence, lock=True

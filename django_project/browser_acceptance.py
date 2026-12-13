@@ -1122,6 +1122,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 ).to_be_visible()
 
                 borrower_card.get_by_text("Add borrower photo", exact=True).click()
+                expect(
+                    borrower_card.locator("[data-photo-controls]")
+                ).not_to_have_attribute("hidden", "")
                 page.get_by_role("button", name="Use camera", exact=True).click()
                 take_photo = page.get_by_role("button", name="Take photo", exact=True)
                 expect(take_photo).to_be_enabled()
@@ -1139,6 +1142,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 tabs = page.get_by_role("navigation", name="Loan detail sections")
                 tabs.get_by_role("link", name="Collateral", exact=True).click()
                 page.get_by_text("Add photograph", exact=True).click()
+                expect(page.locator("#collateral-camera-dialog")).to_have_attribute(
+                    "data-initialized", "true"
+                )
                 page.get_by_role("button", name="Use camera/webcam").click()
                 camera = page.get_by_role(
                     "dialog", name="Capture collateral photograph"

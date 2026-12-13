@@ -64,20 +64,17 @@ for source in LOAN_SOURCES:
     dispatch_uid="loans-risk-stale-monitoring-policy",
 )
 def _mark_policy_scope(sender, instance, **kwargs):
-    def update():
-        queryset = LoanRiskSnapshot.objects.filter(
-            workspace_id=instance.workspace_id, loan__state="ACTIVE"
-        )
-        if instance.license_id:
-            queryset = queryset.filter(loan__license_id=instance.license_id)
-        queryset = queryset.filter(as_of_date__gte=instance.effective_from)
-        if instance.effective_until:
-            queryset = queryset.filter(as_of_date__lte=instance.effective_until)
-        invalidate_risk_snapshots(
-            queryset, message="Monitoring policy changed; reassessment required."
-        )
-
-    update()
+    queryset = LoanRiskSnapshot.objects.filter(
+        workspace_id=instance.workspace_id, loan__state="ACTIVE"
+    )
+    if instance.license_id:
+        queryset = queryset.filter(loan__license_id=instance.license_id)
+    queryset = queryset.filter(as_of_date__gte=instance.effective_from)
+    if instance.effective_until:
+        queryset = queryset.filter(as_of_date__lte=instance.effective_until)
+    invalidate_risk_snapshots(
+        queryset, message="Monitoring policy changed; reassessment required."
+    )
 
 
 @receiver(post_save, sender=Rate, dispatch_uid="loans-risk-stale-rate")
@@ -91,22 +88,19 @@ def _mark_rate_change(sender, instance, **kwargs):
         if signature is not None
     }
 
-    def update():
-        scope = Q()
-        for metal, effective_date in signatures:
-            scope |= Q(
-                loan__collateral_items__metal=metal,
-                as_of_date__gte=effective_date,
-            )
-        if scope:
-            invalidate_risk_snapshots(
-                LoanRiskSnapshot.objects.filter(
-                    scope, workspace_id=instance.workspace_id, loan__state="ACTIVE"
-                ),
-                message="Applicable valuation rate changed; reassessment required.",
-            )
-
-    update()
+    scope = Q()
+    for metal, effective_date in signatures:
+        scope |= Q(
+            loan__collateral_items__metal=metal,
+            as_of_date__gte=effective_date,
+        )
+    if scope:
+        invalidate_risk_snapshots(
+            LoanRiskSnapshot.objects.filter(
+                scope, workspace_id=instance.workspace_id, loan__state="ACTIVE"
+            ),
+            message="Applicable valuation rate changed; reassessment required.",
+        )
 
 
 def _rate_signature(rate):

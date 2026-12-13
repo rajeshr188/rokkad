@@ -2,7 +2,7 @@
 {% if loan.state == 'ACTIVE' %}
   {% if show_amounts %}
   <div class="border-top mt-2 pt-2" data-directory-amounts>
-    {% if row.accepted_balance and row.accepted_balance.position_date > amounts_date %}
+    {% if row.accepted_balance and not row.display_balance %}
     <p class="small text-warning mb-0">Current amount unavailable for this date.</p>
     {% elif row.display_balance %}
     {% with amount=row.display_balance %}

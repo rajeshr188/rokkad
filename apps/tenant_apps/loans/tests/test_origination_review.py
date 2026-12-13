@@ -100,6 +100,34 @@ class OriginationReviewTests(WorkspaceTestCase):
             ),
         )
 
+    def test_review_uses_one_set_of_resolved_fee_inputs(self):
+        from apps.tenant_apps.loans.services import economic_policies, pawn_economics
+        from apps.tenant_apps.loans.services.origination_summary import review_summary
+
+        _, path, _, _ = self.start_review()
+        with (
+            patch.object(
+                pawn_economics,
+                "resolve_pawn_loan_fee_policies",
+                wraps=pawn_economics.resolve_pawn_loan_fee_policies,
+            ) as resolve_quote_fees,
+            patch.object(
+                economic_policies,
+                "resolve_pawn_loan_fee_policies",
+                wraps=economic_policies.resolve_pawn_loan_fee_policies,
+            ) as resolve_summary_fees,
+        ):
+            page = self.client.get(path)
+
+        self.assertEqual(page.status_code, 200)
+        resolve_quote_fees.assert_called_once()
+        resolve_summary_fees.assert_not_called()
+        token = page.context["form"].initial["review_token"]
+        self.assertEqual(
+            signing.loads(token, salt=SALT)["reviewed_terms"],
+            review_summary(page.context["agreement"]),
+        )
+
     def test_one_review_then_confirmation_records_one_payout_and_retries(self):
         loan, path, facts, page = self.start_review()
         self.assertContains(page, "data-origination-agreement")

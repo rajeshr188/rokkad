@@ -21,7 +21,7 @@ from apps.tenant_apps.loans.access import (
 from apps.tenant_apps.loans.forms import PawnDisbursalForm
 from apps.tenant_apps.loans.models import PawnLoan
 from apps.tenant_apps.loans.services.loan_workflow import (
-    make_review,
+    make_review_with_agreement,
     review_and_disburse,
     set_loan_workflow,
     reviewed_term_changes,
@@ -113,12 +113,13 @@ def pawn_loan_review_disburse(request, pk):
                 workspace_slug=request.workspace.slug,
             )
     economics = None
+    agreement = None
     review_error = None
     preparation_attention = None
     available = loan.state == "DRAFT" and not loan.recording_preparation
     try:
         if available:
-            economics, token = make_review(
+            economics, token, agreement = make_review_with_agreement(
                 loan, actor=request.user, effective_date=form.initial["effective_date"]
             )
             from apps.tenant_apps.loans.services.origination_settings import (
@@ -140,7 +141,8 @@ def pawn_loan_review_disburse(request, pk):
     except (ValueError, ValidationError) as exc:
         available = False
         review_error = str(exc)
-    agreement = native_origination_summary(loan, economics)
+    if agreement is None:
+        agreement = native_origination_summary(loan, economics)
     changes = (
         reviewed_term_changes(
             loan,

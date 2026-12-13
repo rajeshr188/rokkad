@@ -12,12 +12,14 @@
   <div data-photo-camera hidden>
     <video data-photo-video autoplay playsinline muted class="rounded bg-dark w-100" style="max-height:22rem" aria-label="{% translate 'Live camera preview' %}"></video>
   </div>
-  <div class="d-flex flex-wrap align-items-end gap-2 mb-2" data-photo-controls hidden>
-    <div><label class="form-label small" for="customer-camera-facing">{% translate "Camera" %}</label><select class="form-select" id="customer-camera-facing" data-photo-facing><option value="user">{% translate "Front camera / webcam" %}</option><option value="environment">{% translate "Rear camera" %}</option></select></div>
-    <button type="button" class="btn btn-outline-primary" data-photo-start>{% translate "Use camera" %}</button>
-    <button type="button" class="btn btn-primary" data-photo-capture disabled>{% translate "Take photo" %}</button>
-    <button type="button" class="btn btn-outline-secondary" data-photo-stop disabled>{% translate "Stop camera" %}</button>
-    <button type="button" class="btn btn-outline-secondary" data-photo-discard hidden>{% translate "Discard new photo" %}</button>
+  <div data-photo-controls hidden>
+    <div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+      <div><label class="form-label small" for="customer-camera-facing">{% translate "Camera" %}</label><select class="form-select" id="customer-camera-facing" data-photo-facing><option value="user">{% translate "Front camera / webcam" %}</option><option value="environment">{% translate "Rear camera" %}</option></select></div>
+      <button type="button" class="btn btn-outline-primary" data-photo-start>{% translate "Use camera" %}</button>
+      <button type="button" class="btn btn-primary" data-photo-capture disabled>{% translate "Take photo" %}</button>
+      <button type="button" class="btn btn-outline-secondary" data-photo-stop disabled>{% translate "Stop camera" %}</button>
+      <button type="button" class="btn btn-outline-secondary" data-photo-discard hidden>{% translate "Discard new photo" %}</button>
+    </div>
   </div>
   <p class="small text-body-secondary" data-photo-status role="status" aria-live="polite">{% translate "Preview a camera photo or selected file before saving. Use camera again to retake it." %}</p>
   {% include "components/forms/accessible.html#field" with field=form.profile_photo %}

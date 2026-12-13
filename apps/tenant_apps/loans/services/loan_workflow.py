@@ -113,12 +113,15 @@ def _review_values(loan, *, historical_context=None):
         json.dumps(payload, sort_keys=True, default=str).encode()
     ).hexdigest()
     contract = _approval_payload(loan, items, resolved).get("collateral_economics")
-    return economics, digest, quotes["quotes"], contract
+    return resolved, digest, quotes["quotes"], contract, items
 
 
 def review_values(loan, *, historical_context=None):
     # Keep the v1 fingerprint and public result intact for issued reviews.
-    return _review_values(loan, historical_context=historical_context)[:3]
+    resolved, digest, quotes, _, _ = _review_values(
+        loan, historical_context=historical_context
+    )
+    return resolved.economics if resolved else None, digest, quotes
 
 
 def _contract_digest(contract):
@@ -127,22 +130,35 @@ def _contract_digest(contract):
     ).hexdigest()
 
 
-def make_review(loan, *, actor=None, effective_date=None):
-    economics, digest, _, contract = _review_values(loan)
+def make_review_with_agreement(loan, *, actor=None, effective_date=None):
+    """Return one quote and its matching signed and display terms."""
+    resolved, digest, _, contract, items = _review_values(loan)
+    economics = resolved.economics if resolved else None
+    agreement = None
     values = {"workspace": loan.workspace_id, "loan": loan.pk, "digest": digest}
     if actor is not None:
         from .origination_summary import native_origination_summary, review_summary
 
         effective_date = effective_date or timezone.localdate()
+        agreement = native_origination_summary(
+            loan, economics, resolved=resolved, items=items
+        )
         values.update(
             version=2,
             actor=actor.pk,
             date=effective_date.isoformat(),
             contract=_contract_digest(contract),
             photos_required=collateral_photos_required(loan.workspace_id),
-            reviewed_terms=review_summary(native_origination_summary(loan, economics)),
+            reviewed_terms=review_summary(agreement),
         )
-    return economics, signing.dumps(values, salt=SALT)
+    return economics, signing.dumps(values, salt=SALT), agreement
+
+
+def make_review(loan, *, actor=None, effective_date=None):
+    economics, token, _ = make_review_with_agreement(
+        loan, actor=actor, effective_date=effective_date
+    )
+    return economics, token
 
 
 def reviewed_term_changes(loan, *, actor, token, agreement):
@@ -226,7 +242,7 @@ def review_and_disburse(loan_id, *, actor, effective_date, token):
         return disburse_pawn_loan(loan.pk, actor=actor, effective_date=effective_date)
     if loan.state != "DRAFT":
         raise ValueError("Only a draft can use combined review and disbursal.")
-    economics, digest, reviewed_quotes, contract = _review_values(loan)
+    _, digest, reviewed_quotes, contract, _ = _review_values(loan)
     if reviewed.get("digest") != digest:
         raise ValueError(
             "Loan details or rates changed. Review the updated summary before confirming."

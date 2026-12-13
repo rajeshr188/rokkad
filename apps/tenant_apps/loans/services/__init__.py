@@ -57,7 +57,6 @@ from .pawn_disbursal import (
     disburse_pawn_loan,
 )
 from .pawn_repayment import (
-    ItemPrincipalAllocation,
     PawnRepaymentError,
     allocate_repayment,
     preview_pawn_loan_repayment,
@@ -74,7 +73,6 @@ from .documents import (
 )
 from .document_layouts import DocumentLayoutServiceError, LoanDocumentLayoutService
 from .document_issuance import (
-    ConfigurableDocumentIssueResult,
     issue_configurable_document,
 )
 from .print_profiles import (
@@ -90,9 +88,7 @@ from .pawn_notices import (
     retry_pawn_loan_notice,
 )
 from .pawn_auctions import (
-    PawnAuctionCompletionResult,
     PawnAuctionError,
-    PawnAuctionReversalResult,
     cancel_pawn_loan_auction,
     complete_pawn_loan_auction,
     initiate_pawn_loan_auction,
@@ -107,7 +103,6 @@ from .physical_verification import (
     record_physical_verification_observation,
     resolve_physical_verification_discrepancy,
     start_physical_verification,
-    unresolved_physical_verification_item_ids,
 )
 from .operational_notices import (
     LoanOperationalNoticeError,
@@ -133,7 +128,6 @@ from .economic_policies import (
     resolve_pawn_metal_interest_rate_policy,
 )
 from .pawn_economics import (
-    ResolvedPawnDraftEconomics,
     resolve_pawn_draft_economics,
 )
 from .funding_loans import (
@@ -228,7 +222,6 @@ __all__ = (
     "record_physical_verification_observation",
     "resolve_physical_verification_discrepancy",
     "start_physical_verification",
-    "unresolved_physical_verification_item_ids",
     "LoanOperationalNoticeError",
     "create_license_expiry_notice",
     "create_verification_discrepancy_notice",
@@ -246,7 +239,6 @@ __all__ = (
     "record_loan_event",
     "disburse_pawn_loan",
     "PawnRepaymentError",
-    "ItemPrincipalAllocation",
     "allocate_repayment",
     "preview_pawn_loan_repayment",
     "record_pawn_loan_repayment",
@@ -257,7 +249,6 @@ __all__ = (
     "PawnLoanDocumentService",
     "DocumentLayoutServiceError",
     "LoanDocumentLayoutService",
-    "ConfigurableDocumentIssueResult",
     "issue_configurable_document",
     "LoanDocumentPrintProfileService",
     "PrintProfileServiceError",
@@ -267,9 +258,7 @@ __all__ = (
     "dispatch_due_pawn_loan_notices",
     "dispatch_pawn_loan_notice",
     "retry_pawn_loan_notice",
-    "PawnAuctionCompletionResult",
     "PawnAuctionError",
-    "PawnAuctionReversalResult",
     "cancel_pawn_loan_auction",
     "complete_pawn_loan_auction",
     "initiate_pawn_loan_auction",
@@ -284,7 +273,6 @@ __all__ = (
     "resolve_pawn_loan_economic_policy",
     "resolve_pawn_loan_fee_policies",
     "resolve_pawn_metal_interest_rate_policy",
-    "ResolvedPawnDraftEconomics",
     "resolve_pawn_draft_economics",
     "AccrueFundingInterest",
     "ActivateFundingLoan",

@@ -25,6 +25,7 @@ from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
 from apps.tenant_apps.loans.selectors.financial_inputs import (
     get_pawn_loan_financial_inputs,
 )
+from apps.tenant_apps.loans.selectors.loan_summary import get_loan_summary
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     CurrentBalanceShadowError,
@@ -353,6 +354,19 @@ class CurrentPositionTests(WorkspaceTestCase):
         self.assertEqual(position.collection_total_due, Decimal("336.00"))
         self.assertEqual(position.projected_interest, Decimal("0"))
         self.assertEqual(batch.errors, {})
+
+        self.loan.refresh_from_db()
+        self.assertEqual(
+            get_loan_summary(self.loan, as_of_date=self.today).balance.total_due,
+            position.recorded_total_due,
+        )
+        earlier = self.today - timedelta(days=1)
+        batch = get_current_state_position_overrides([self.loan.pk], as_of_date=earlier)
+        summary = get_loan_summary(self.loan, as_of_date=earlier)
+        self.assertEqual(batch.positions, {})
+        self.assertIn("before their position date", batch.errors[self.loan.pk])
+        self.assertIsNone(summary.balance)
+        self.assertEqual(summary.balance_basis, "Unavailable before balance date")
 
     def test_shadow_balance_is_forced_workspace_scoped_under_runtime_role(self):
         shadow = sync_current_balance_shadow(

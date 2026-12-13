@@ -16,11 +16,14 @@ from .economic_policies import (
 )
 from .product_catalog import active_product_versions
 
+_UNRESOLVED = object()
+
 
 def paper_entry_terms(*, workspace, series, day, metal, principal=None):
     if series.workspace_id != workspace.pk:
         raise ValueError("Select a series in this Workspace.")
     values, messages, sources, agreement_issues = {}, [], [], []
+    policy = None
     try:
         policy = resolve_pawn_loan_economic_policy(
             workspace_id=workspace.pk,
@@ -95,7 +98,9 @@ def paper_entry_terms(*, workspace, series, day, metal, principal=None):
         messages.append(
             "Configured fees exceed the supported deducted document charge. Enter the actual supported charge as an exception."
         )
-    reference = paper_valuation_reference(workspace=workspace, series=series, day=day)
+    reference = paper_valuation_reference(
+        workspace=workspace, series=series, day=day, dated_policy=policy
+    )
     if reference:
         values.update(reference["values"])
     else:
@@ -111,7 +116,7 @@ def paper_entry_terms(*, workspace, series, day, metal, principal=None):
     )
 
 
-def paper_valuation_reference(*, workspace, series, day):
+def paper_valuation_reference(*, workspace, series, day, dated_policy=_UNRESOLVED):
     """Known configuration reference, independently of current monitoring.
 
     Prefer the already applicable dated setup; expired historical setup need not
@@ -122,15 +127,20 @@ def paper_valuation_reference(*, workspace, series, day):
     if series.workspace_id != workspace.pk:
         raise ValueError("Select a series in this Workspace.")
     for reference_day in dict.fromkeys((day, timezone.localdate())):
-        try:
-            policy = resolve_pawn_loan_economic_policy(
-                workspace_id=workspace.pk,
-                license_id=series.license_id,
-                series_id=series.pk,
-                as_of_date=reference_day,
-            )
-        except PawnEconomicPolicyError:
-            continue
+        if reference_day == day and dated_policy is not _UNRESOLVED:
+            if dated_policy is None:
+                continue
+            policy = dated_policy
+        else:
+            try:
+                policy = resolve_pawn_loan_economic_policy(
+                    workspace_id=workspace.pk,
+                    license_id=series.license_id,
+                    series_id=series.pk,
+                    as_of_date=reference_day,
+                )
+            except PawnEconomicPolicyError:
+                continue
         basis = (
             "Dated setup reference"
             if reference_day == day

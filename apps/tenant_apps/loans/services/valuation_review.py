@@ -54,13 +54,7 @@ def valuation_refresh_reason(loan, approval=None):
     return None
 
 
-def _scoped(loan):
-    if current_workspace_id() != loan.workspace_id:
-        raise PermissionDenied("Valuation review requires the active workspace.")
-
-
 def _eligible(loan):
-    _scoped(loan)
     if loan.state != "APPROVED" or loan.loan_events.exists():
         raise ValueError(
             "Use updated valuation for an approved native loan with no recorded payout or other financial events."
@@ -109,7 +103,8 @@ def _policy_values(row):
 
 
 def preview_updated_valuation(loan, *, actor):
-    _scoped(loan)
+    if current_workspace_id() != loan.workspace_id:
+        raise PermissionDenied("Valuation review requires the active workspace.")
     require_loan_action(loan, actor, "data.view")
     approval = _eligible(loan)
     today = timezone.localdate()
@@ -235,7 +230,7 @@ def preview_updated_valuation(loan, *, actor):
                 "label": label,
                 "old": display(old.get(key)),
                 "current": (
-                    display(getattr(resolved.economic_policy, key))
+                    display(resolved.policy_terms[key])
                     if resolved
                     else "Not yet validated"
                 ),

@@ -184,6 +184,21 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         row = list(earlier["Loans"].values)[1]
         self.assertEqual(row[10:14], ("Unavailable",) * 4)
         self.assertEqual(row[14], "Unavailable before balance date")
+
+        url = reverse("loans:pawn_loan_list")
+        query = {"q": "CURRENT-BALANCE", "amounts": "1"}
+        current_page = self.client.get(url, query)
+        current_row = current_page.context["directory_rows"][0]
+        self.assertEqual(current_row["display_balance"].total_due, Decimal("75.50"))
+        with patch(
+            "django.utils.timezone.localdate", return_value=today - timedelta(days=1)
+        ):
+            earlier_page = self.client.get(url, query)
+        earlier_row = earlier_page.context["directory_rows"][0]
+        self.assertIsNotNone(earlier_row["accepted_balance"])
+        self.assertIsNone(earlier_row["display_balance"])
+        self.assertNotIn("collection_position", earlier_row)
+        self.assertContains(earlier_page, "Current amount unavailable for this date.")
         self.assertFalse(m.PawnLoanEvent.objects.filter(loan=loan).exists())
 
     def test_borrower_state_licence_series_and_dates_use_the_screen_filters(self):
