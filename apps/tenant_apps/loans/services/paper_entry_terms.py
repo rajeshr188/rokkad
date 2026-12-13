@@ -16,7 +16,6 @@ from .economic_policies import (
 )
 from .product_catalog import active_product_versions
 
-
 _UNRESOLVED = object()
 
 

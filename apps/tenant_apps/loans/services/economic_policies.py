@@ -420,12 +420,15 @@ def _require_scope_ids(
         )
     if workspace_id != active_workspace_id:
         raise PawnEconomicPolicyError("The policy must belong to the active workspace.")
-    if series_id is not None and LoanSeries.objects.filter(
-        pk=series_id,
-        workspace_id=workspace_id,
-        license_id=license_id,
-        license__workspace_id=workspace_id,
-    ).exists():
+    if (
+        series_id is not None
+        and LoanSeries.objects.filter(
+            pk=series_id,
+            workspace_id=workspace_id,
+            license_id=license_id,
+            license__workspace_id=workspace_id,
+        ).exists()
+    ):
         return
     if (
         license_id is not None
