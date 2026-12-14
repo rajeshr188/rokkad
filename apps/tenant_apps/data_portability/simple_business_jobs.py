@@ -26,7 +26,9 @@ from .simple_business_import import (
 JOB_LIFETIME = timedelta(hours=24)
 
 
-def require_workbook_access(workspace_id, actor, operation, *, auction_evidence=False):
+def require_workbook_access(
+    workspace_id, actor, operation, *, auction_evidence=False, form_e_review=False
+):
     if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED or not actor.is_active:
         raise PermissionDenied("Workbook exchange is unavailable.")
     exporting = operation == SimpleBusinessWorkbookJob.Operation.EXPORT
@@ -35,6 +37,10 @@ def require_workbook_access(workspace_id, actor, operation, *, auction_evidence=
         resolve_workspace_access(actor=actor, workspace=workspace).require(
             "workspace.settings.manage"
         )
+    if form_e_review:
+        access = resolve_workspace_access(actor=actor, workspace=workspace)
+        access.require("data.view")
+        access.require("data.export")
     if not exporting and not workspace_uses_current_lending(workspace):
         raise PermissionDenied(
             "Current-state lending is unavailable for this Workspace."
@@ -42,8 +48,12 @@ def require_workbook_access(workspace_id, actor, operation, *, auction_evidence=
     return workspace
 
 
-def queue_workbook(*, workspace_id, actor, operation, config=None, content=b""):
-    workspace = require_workbook_access(workspace_id, actor, operation)
+def queue_workbook(
+    *, workspace_id, actor, operation, config=None, content=b"", form_e_review=False
+):
+    workspace = require_workbook_access(
+        workspace_id, actor, operation, form_e_review=form_e_review
+    )
     if operation not in SimpleBusinessWorkbookJob.Operation.values:
         raise ValueError("Select a supported workbook operation.")
     if operation != SimpleBusinessWorkbookJob.Operation.EXPORT:
@@ -53,11 +63,10 @@ def queue_workbook(*, workspace_id, actor, operation, config=None, content=b""):
             raise ValueError("Choose a workbook within the upload size limit.")
         parameters = asdict(config)
     else:
-        parameters = {
-            "auction_evidence": resolve_workspace_access(
-                actor=actor, workspace=workspace
-            ).can("workspace.settings.manage")
-        }
+        access = resolve_workspace_access(actor=actor, workspace=workspace)
+        parameters = {"auction_evidence": access.can("workspace.settings.manage")}
+        if form_e_review:
+            parameters["form_e_review"] = True
     try:
         with transaction.atomic():
             return SimpleBusinessWorkbookJob.objects.create(
@@ -80,16 +89,21 @@ def queue_workbook(*, workspace_id, actor, operation, config=None, content=b""):
 
 def _execute(job):
     auction_evidence = job.parameters.get("auction_evidence", False)
-    require_workbook_access(
+    form_e_review = job.parameters.get("form_e_review", False)
+    workspace = require_workbook_access(
         job.workspace_id,
         job.requested_by,
         job.operation,
         auction_evidence=auction_evidence,
+        form_e_review=form_e_review,
     )
     if job.operation == job.Operation.EXPORT:
+        review = (workspace, job.requested_by) if form_e_review else None
         return (
             export_simple_business_data(
-                workspace_id=job.workspace_id, include_auction_evidence=auction_evidence
+                workspace_id=job.workspace_id,
+                include_auction_evidence=auction_evidence,
+                form_e_review=review,
             ),
             {},
         )

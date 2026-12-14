@@ -18,6 +18,11 @@ follow-up evidence added since that revision.
 
 ## Consolidation follow-up
 
+The Business Data export now supports optional Form E review sheets in the
+same workbook. Import reads the structured Business Data sheets and ignores
+the Form E review sheets. Users need the ordinary Loans export permission to
+request or download the combined workbook. This change is local.
+
 The local Pledge Book Excel change uses the same recorded Form E particulars
 as the detailed preview. It shows payment dates and amounts, article and
 valuation evidence, redemption or sale details, and unresolved source gaps.

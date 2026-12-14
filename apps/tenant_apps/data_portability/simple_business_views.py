@@ -102,6 +102,7 @@ def export(request):
             workspace_id=request.workspace.pk,
             actor=request.user,
             operation=SimpleBusinessWorkbookJob.Operation.EXPORT,
+            form_e_review=request.POST.get("form_e_review") == "1",
         )
     except ValueError as exc:
         return HttpResponse(str(exc), status=409, content_type="text/plain")
@@ -134,6 +135,7 @@ def download(request, job_id):
         request.user,
         job.operation,
         auction_evidence=job.parameters.get("auction_evidence", False),
+        form_e_review=job.parameters.get("form_e_review", False),
     )
     response = HttpResponse(
         bytes(job.workbook),
