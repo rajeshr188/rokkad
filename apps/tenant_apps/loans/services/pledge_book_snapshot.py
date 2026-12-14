@@ -53,6 +53,7 @@ FORM_E_COLUMNS = (
     ("source", "Recorded source evidence", 46),
     ("reconciliation", "Source review required", 55),
 )
+FORM_E_REVIEW_SHEETS = ("Form E review", "Form E scope", "Form E continued")
 
 
 def snapshot_export(workspace, generated_at, export_format, *, actor, selection=None):
@@ -160,7 +161,26 @@ def _pdf(rows, caption):
 
 def _workbook(workspace, actor, cutoff, caption, selection):
     workbook = Workbook(write_only=True)
-    sheet = workbook.create_sheet("Pledge book")
+    append_form_e_review(
+        workbook,
+        workspace=workspace,
+        actor=actor,
+        cutoff=cutoff,
+        caption=caption,
+        selection=selection,
+    )
+    output = BytesIO()
+    workbook.save(output)
+    return (
+        output.getvalue(),
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+
+def append_form_e_review(
+    workbook, *, workspace, actor, cutoff, caption, selection=None
+):
+    sheet = workbook.create_sheet(FORM_E_REVIEW_SHEETS[0])
     sheet.freeze_panes = "A3"
     headings = ("Licence", "Register", *(label for _, label, _ in FORM_E_COLUMNS))
     widths = (22, 24, *(width for _, _, width in FORM_E_COLUMNS))
@@ -168,7 +188,7 @@ def _workbook(workspace, actor, cutoff, caption, selection):
         sheet.column_dimensions[get_column_letter(index)].width = width
     sheet.append([_text_cell(sheet, f"Form E review | {caption}")])
     sheet.append(headings)
-    scope = workbook.create_sheet("Scope and exclusions")
+    scope = workbook.create_sheet(FORM_E_REVIEW_SHEETS[1])
     scope.append(("Loan dates from", "Loan dates to", "Activity through"))
     continuation = None
     last_row = 2
@@ -234,7 +254,7 @@ def _workbook(workspace, actor, cutoff, caption, selection):
                 value = entry[key]
                 if isinstance(value, str) and len(value) > 32767:
                     if continuation is None:
-                        continuation = workbook.create_sheet("Continued particulars")
+                        continuation = workbook.create_sheet(FORM_E_REVIEW_SHEETS[2])
                         continuation.append(
                             (
                                 "Licence",
@@ -259,7 +279,7 @@ def _workbook(workspace, actor, cutoff, caption, selection):
                                 ),
                             ]
                         )
-                    value = "See Continued particulars"
+                    value = "See Form E continued"
                 if isinstance(value, str):
                     cell = _text_cell(sheet, value)
                 else:
@@ -273,12 +293,6 @@ def _workbook(workspace, actor, cutoff, caption, selection):
             last_row += 1
         check_working_report_unchanged(report, workspace=workspace)
     sheet.auto_filter.ref = f"A2:{get_column_letter(len(headings))}{last_row}"
-    output = BytesIO()
-    workbook.save(output)
-    return (
-        output.getvalue(),
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
 
 
 def _text_cell(sheet, value):
