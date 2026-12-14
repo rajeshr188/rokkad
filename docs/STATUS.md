@@ -18,6 +18,12 @@ follow-up evidence added since that revision.
 
 ## Consolidation follow-up
 
+The local Pledge Book Excel change uses the same recorded Form E particulars
+as the detailed preview. It shows payment dates and amounts, article and
+valuation evidence, redemption or sale details, and unresolved source gaps.
+The workbook remains a review export. Earlier missing facts require paper-book
+reconciliation. The change is pending integration and deployment.
+
 The first PR #77 hosted run passed all three Loans batches, portability,
 billing, rates and Workspace boundary checks. Python quality flagged six
 files for Black formatting, and the foundation link check found a reference

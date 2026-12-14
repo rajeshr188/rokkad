@@ -594,6 +594,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         borrower=borrower,
         address=address,
         principal=_money(principal),
+        principal_amount=principal,
         rates="\n".join(rates) or UNKNOWN,
         tenure=tenure,
         descriptions="\n".join(descriptions) or UNKNOWN,
@@ -783,7 +784,7 @@ def check_working_report_unchanged(report, *, workspace):
     )
     if changes != report.working_changes_at_start:
         raise ValueError(
-            "Selected loan records changed while the PDF was generated. Download again to include the latest records."
+            "Selected loan records changed while the report was generated. Download again to include the latest records."
         )
 
 
