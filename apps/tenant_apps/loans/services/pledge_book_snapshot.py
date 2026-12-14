@@ -1,5 +1,6 @@
 """Operational pledge book built from accepted Workspace loan records."""
 
+from datetime import date
 from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -8,6 +9,7 @@ from django.core.exceptions import PermissionDenied
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.utils import get_column_letter
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle
@@ -17,7 +19,11 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph
 
 from apps.tenancy.context import current_workspace_id
-from apps.tenant_apps.loans.models import PawnLoan
+from apps.tenant_apps.loans.models import LoanLicense, PawnLoan
+from apps.tenant_apps.loans.selectors.pledge_book import (
+    check_working_report_unchanged,
+    pledge_book_report,
+)
 
 COLUMNS = (
     "Licence",
@@ -30,9 +36,31 @@ COLUMNS = (
 )
 
 
-def snapshot_export(workspace, generated_at, export_format):
+FORM_E_COLUMNS = (
+    ("number", "Pledge number", 20),
+    ("date", "Loan date", 15),
+    ("borrower", "Pawner name", 26),
+    ("address", "Pawner full address", 38),
+    ("principal_amount", "Principal (INR)", 18),
+    ("rates", "Interest charged and basis", 34),
+    ("tenure", "Agreed redemption period", 25),
+    ("descriptions", "Pledged articles and weights", 48),
+    ("valuations", "Article values", 29),
+    ("payments", "Every payment and date", 46),
+    ("closures", "Redemption or auction particulars", 46),
+    ("owner", "Other owner name and address", 38),
+    ("recipients", "Redeemer or buyer name and address", 46),
+    ("source", "Recorded source evidence", 46),
+    ("reconciliation", "Source review required", 55),
+)
+
+
+def snapshot_export(workspace, generated_at, export_format, *, actor, selection=None):
     if current_workspace_id() != workspace.pk:
         raise PermissionDenied("Pledge book requires the matching Workspace context.")
+    caption = f"{workspace.name} | Generated {generated_at:%d %b %Y, %H:%M %Z}"
+    if export_format == "xlsx":
+        return _workbook(workspace, actor, generated_at.date(), caption, selection)
     loans = (
         PawnLoan.objects.filter(workspace=workspace, state__in=("ACTIVE", "CLOSED"))
         .select_related("license", "series", "borrower")
@@ -60,9 +88,6 @@ def snapshot_export(workspace, generated_at, export_format):
         )
         for loan in loans.iterator(chunk_size=1000)
     )
-    caption = f"{workspace.name} | Generated {generated_at:%d %b %Y, %H:%M %Z}"
-    if export_format == "xlsx":
-        return _workbook(rows, caption)
     return _pdf(rows, caption), "application/pdf"
 
 
@@ -133,26 +158,121 @@ def _pdf(rows, caption):
     return output.getvalue()
 
 
-def _workbook(rows, caption):
+def _workbook(workspace, actor, cutoff, caption, selection):
     workbook = Workbook(write_only=True)
     sheet = workbook.create_sheet("Pledge book")
     sheet.freeze_panes = "A3"
-    for letter, width in zip("ABCDEFG", (22, 24, 22, 14, 34, 19, 16), strict=True):
-        sheet.column_dimensions[letter].width = width
-    sheet.append([_text_cell(sheet, caption)])
-    sheet.append(COLUMNS)
+    headings = ("Licence", "Register", *(label for _, label, _ in FORM_E_COLUMNS))
+    widths = (22, 24, *(width for _, _, width in FORM_E_COLUMNS))
+    for index, width in enumerate(widths, start=1):
+        sheet.column_dimensions[get_column_letter(index)].width = width
+    sheet.append([_text_cell(sheet, f"Form E review | {caption}")])
+    sheet.append(headings)
+    scope = workbook.create_sheet("Scope and exclusions")
+    scope.append(("Loan dates from", "Loan dates to", "Activity through"))
+    continuation = None
     last_row = 2
-    for last_row, row in enumerate(rows, start=3):
-        cells = [
-            _text_cell(sheet, value) if isinstance(value, str) else value
-            for value in row
-        ]
-        cells[3] = WriteOnlyCell(sheet, value=row[3])
-        cells[3].number_format = "dd/mm/yyyy"
-        cells[5] = WriteOnlyCell(sheet, value=row[5])
-        cells[5].number_format = "#,##0.00"
-        sheet.append(cells)
-    sheet.auto_filter.ref = f"A2:G{last_row}"
+    licences = LoanLicense.objects.filter(workspace=workspace)
+    if selection:
+        licences = licences.filter(pk=selection["license"].pk)
+        cutoff = selection["cutoff"]
+    start = selection["start"] if selection else date.min
+    end = selection["end"] if selection else cutoff
+    series = selection["series"] if selection else None
+    scope.append(
+        (
+            start.isoformat() if selection else "Earliest recorded",
+            end.isoformat(),
+            cutoff.isoformat(),
+        )
+    )
+    scope.append(
+        (
+            "Licence",
+            "Register",
+            "Pledges exported",
+            "Loan records outside Form E selection",
+            "Workspace archival records outside report",
+        )
+    )
+    for license_id in licences.order_by("license_number", "pk").values_list(
+        "pk", flat=True
+    ):
+        report = pledge_book_report(
+            workspace=workspace,
+            actor=actor,
+            license_id=license_id,
+            series_id=series.pk if series else None,
+            start=start,
+            end=end,
+            cutoff=cutoff,
+            exporting=True,
+            working=True,
+        )
+        scope.append(
+            (
+                _text_cell(scope, report.license.license_number),
+                _text_cell(
+                    scope, series.pawn_display_name if series else "All registers"
+                ),
+                report.pending_count,
+                report.excluded_count,
+                report.archive_count,
+            )
+        )
+        for entry in report.entries:
+            reference = (
+                report.license.license_number,
+                entry["series"],
+                entry["number"],
+            )
+            entry["reconciliation"] = "\n".join(
+                [*entry["warnings"], *entry["blockers"]]
+            )
+            cells = [_text_cell(sheet, value) for value in reference[:2]]
+            for key, heading, _ in FORM_E_COLUMNS:
+                value = entry[key]
+                if isinstance(value, str) and len(value) > 32767:
+                    if continuation is None:
+                        continuation = workbook.create_sheet("Continued particulars")
+                        continuation.append(
+                            (
+                                "Licence",
+                                "Register",
+                                "Pledge number",
+                                "Field",
+                                "Part",
+                                "Evidence",
+                            )
+                        )
+                    for part, offset in enumerate(range(0, len(value), 32000), start=1):
+                        continuation.append(
+                            [
+                                *(
+                                    _text_cell(continuation, reference_value)
+                                    for reference_value in reference
+                                ),
+                                heading,
+                                part,
+                                _text_cell(
+                                    continuation, value[offset : offset + 32000]
+                                ),
+                            ]
+                        )
+                    value = "See Continued particulars"
+                if isinstance(value, str):
+                    cell = _text_cell(sheet, value)
+                else:
+                    cell = WriteOnlyCell(sheet, value=value)
+                    if key == "date":
+                        cell.number_format = "dd/mm/yyyy"
+                    elif key == "principal_amount":
+                        cell.number_format = "#,##0.00"
+                cells.append(cell)
+            sheet.append(cells)
+            last_row += 1
+        check_working_report_unchanged(report, workspace=workspace)
+    sheet.auto_filter.ref = f"A2:{get_column_letter(len(headings))}{last_row}"
     output = BytesIO()
     workbook.save(output)
     return (

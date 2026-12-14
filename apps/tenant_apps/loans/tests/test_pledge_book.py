@@ -432,7 +432,7 @@ class PledgeBookTests(WorkspaceTestCase):
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug])
-        self.assertContains(client.get(url), "Download Excel")
+        self.assertContains(client.get(url), "Download Form E Excel")
         self.assertContains(client.get(url, {"form_e": "1"}), "Pledge book (Form E)")
         data = {
             "license": self.license.pk,
@@ -474,14 +474,45 @@ class PledgeBookTests(WorkspaceTestCase):
         with fitz.open(stream=response.content, filetype="pdf") as document:
             self.assertIn("00001", "".join(page.get_text() for page in document))
 
+        self.ticket()
+        self.event(
+            "REPAYMENT", self.day, {"principal": "0", "interest": "50", "fees": "0"}
+        )
         response = client.get(url, {"format": "xlsx"})
         self.assertEqual(response.status_code, 200)
         workbook = load_workbook(BytesIO(response.content), read_only=True)
         try:
             rows = list(workbook.active.values)
-            self.assertIn("00001", {row[2] for row in rows[2:]})
-            self.assertTrue(
-                all(str(row[6]).lower() in {"active", "closed"} for row in rows[2:])
+            self.assertEqual(len(rows), 3)
+            entry = dict(zip(rows[1], rows[2], strict=True))
+            self.assertEqual(entry["Pledge number"], "00001")
+            self.assertEqual(entry["Pawner name"], "Frozen original name")
+            self.assertEqual(entry["Pawner full address"], "1 Original Street")
+            self.assertEqual(entry["Principal (INR)"], 10000)
+            self.assertIn("Original gold ring", entry["Pledged articles and weights"])
+            self.assertIn("Rs 50", entry["Every payment and date"])
+            self.assertIn(
+                self.day.strftime("%d/%m/%Y"), entry["Every payment and date"]
             )
+            self.assertEqual(entry["Other owner name and address"], "Not recorded")
+            self.assertIn("Separate article owner", entry["Source review required"])
+        finally:
+            workbook.close()
+
+        response = client.post(
+            reverse("workspace_loans:pledge_book_prepare", args=[self.tenant.slug]),
+            {
+                "license": self.license.pk,
+                "series": self.series.pk,
+                "start": self.today.isoformat(),
+                "end": self.today.isoformat(),
+                "cutoff": self.today.isoformat(),
+                "format": "xlsx",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        workbook = load_workbook(BytesIO(response.content), read_only=True)
+        try:
+            self.assertEqual(len(list(workbook.active.values)), 2)
         finally:
             workbook.close()
