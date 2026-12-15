@@ -18,6 +18,13 @@ follow-up evidence added since that revision.
 
 ## Consolidation follow-up
 
+The JCL restricted-role evidence audit found 26,649 imported closed loans
+with a linked archive and a retained pawner name. Both the admission and
+archive have no verified original principal for this cohort. Form E and the
+closed-loan detail page can display the verified archived name without
+changing the current Party record. Original principals remain pending
+reconciliation against an authoritative source for the amount issued.
+
 The 15 December restricted-role count found 30,230 eligible JCL Form E
 pledges, split across two licences with 22,234 and 7,996 entries. The Excel
 review now has its own bounded limit per licence. The detailed print report

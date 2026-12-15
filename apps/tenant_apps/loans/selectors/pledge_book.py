@@ -161,6 +161,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     approval_id = None
     current_origin = False
     closed_position = None
+    closed_source_name = None
     if snapshot:
         if snapshot.basis == "RECORDED":
             recording = snapshot.evidence["recording"]
@@ -228,6 +229,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             )
     elif opening and loan.is_imported_closed_position:
         closed_position = read_opening_evidence(loan, opening)["review"]["position"]
+        retained = closed_position["retained_evidence"]
+        if retained:
+            closed_source_name = retained["facts"]["borrower_name"]
         items = []
         source = {}
         principal = loan.principal_amount
@@ -241,6 +245,10 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         warnings.append(
             "Accepted closed position. Check the original pledge book for article particulars and earlier receipts."
         )
+        if principal is None:
+            warnings.append(
+                "Original principal requires reconciliation against the original pledge record."
+            )
     elif opening:
         opening_evidence = read_opening_evidence(loan, opening)
         review = opening_evidence["review"]
@@ -361,6 +369,11 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             "Borrower/address are retained source-snapshot particulars as of "
             + display_date(date.fromisoformat(imported_particulars["snapshot_date"]))
             + "; not proof of their particulars on the original pawning day. Current customer edits are not substituted."
+        )
+    elif closed_source_name:
+        borrower = closed_source_name
+        warnings.append(
+            "Pawner name comes from the retained import source. Verify the original address against the pledge record."
         )
     elif not ticket:
         warnings.append(
@@ -871,13 +884,20 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
         )
     )
     current = []
+    closed_positions = []
     with_collateral = []
     for loan in loans:
         is_current = PawnLoanCurrentBalance.accepted_for(loan) is not None
         if is_current:
             current.append(loan)
+        if loan.is_imported_closed_position:
+            closed_positions.append(loan)
         if is_current or loan.register_corrections:
             with_collateral.append(loan)
+    if closed_positions:
+        prefetch_related_objects(
+            closed_positions, "historical_import__archive_evidence"
+        )
     if with_collateral:
         prefetch_related_objects(
             with_collateral,
