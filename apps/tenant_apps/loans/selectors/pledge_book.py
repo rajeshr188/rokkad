@@ -230,6 +230,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     elif opening and loan.is_imported_closed_position:
         closed_position = read_opening_evidence(loan, opening)["review"]["position"]
         from ..services.closed_principal_corrections import accepted_original_principal
+
         retained = closed_position["retained_evidence"]
         if retained:
             closed_source_name = retained["facts"]["borrower_name"]
@@ -899,7 +900,9 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
         from ..services.closed_principal_corrections import correction_prefetch
 
         prefetch_related_objects(
-            closed_positions, "historical_import__archive_evidence", correction_prefetch()
+            closed_positions,
+            "historical_import__archive_evidence",
+            correction_prefetch(),
         )
     if with_collateral:
         prefetch_related_objects(
