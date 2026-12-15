@@ -19,7 +19,7 @@
  {% if retained_pawner_name %}<dt class="col-sm-4">Pawner name in retained source</dt><dd class="col-sm-8">{{ retained_pawner_name }}</dd>{% endif %}
  <dt class="col-sm-4">Original loan date</dt><dd class="col-sm-8">{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd>
  <dt class="col-sm-4">Closure date</dt><dd class="col-sm-8">{{ closed_on|date:"d/m/Y"|default:"Unknown" }}</dd>
- <dt class="col-sm-4">Original principal</dt><dd class="col-sm-8">{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}Unknown{% endif %}</dd>
+ <dt class="col-sm-4">Original principal</dt><dd class="col-sm-8">{% if original_principal != None %}₹{{ original_principal|indian_money }}{% else %}Unknown{% endif %}</dd>
  {% if source_details and source_details.stored_amount != None %}<dt class="col-sm-4">Stored loan amount (source)</dt><dd class="col-sm-8 text-break">{{ source_details.stored_amount|indian_money }}<div class="small text-body-secondary">Preserved source value; not verified original principal, current debt or the amount collected at release.</div></dd>{% endif %}
  <dt class="col-sm-4">Monthly interest rate</dt><dd class="col-sm-8">{% if loan.monthly_interest_rate != None %}{{ loan.monthly_interest_rate|compact_decimal }}%{% else %}Unknown{% endif %}</dd>
  <dt class="col-sm-4">Agreed tenure</dt><dd class="col-sm-8">{% if loan.tenure_months %}{{ loan.tenure_months }} months{% else %}Unknown{% endif %}</dd>

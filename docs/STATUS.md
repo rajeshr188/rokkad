@@ -12,6 +12,10 @@ The [active work index](plans/active.md) identifies the worktrees and the
 remaining milestones. PR #76 merged at `d9916f39`. The follow-ups below are
 local unless the entry explicitly identifies a production check.
 
+Historical closed-loan principal corrections are being prepared from the
+owner-confirmed legacy workbook issue amounts. The scoped correction preserves
+the original admission and zero balance. Production application is pending.
+
 Earlier release, recovery, and test evidence is preserved in the
 [status at the merged baseline](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md). This page keeps the
 follow-up evidence added since that revision.
