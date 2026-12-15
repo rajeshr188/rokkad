@@ -229,12 +229,13 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             )
     elif opening and loan.is_imported_closed_position:
         closed_position = read_opening_evidence(loan, opening)["review"]["position"]
+        from ..services.closed_principal_corrections import accepted_original_principal
         retained = closed_position["retained_evidence"]
         if retained:
             closed_source_name = retained["facts"]["borrower_name"]
         items = []
         source = {}
-        principal = loan.principal_amount
+        principal = accepted_original_principal(loan)
         loan_day, number = loan.loan_date, loan.loan_number
         tenure = (
             f"{loan.tenure_months} months"
@@ -895,8 +896,10 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
         if is_current or loan.register_corrections:
             with_collateral.append(loan)
     if closed_positions:
+        from ..services.closed_principal_corrections import correction_prefetch
+
         prefetch_related_objects(
-            closed_positions, "historical_import__archive_evidence"
+            closed_positions, "historical_import__archive_evidence", correction_prefetch()
         )
     if with_collateral:
         prefetch_related_objects(

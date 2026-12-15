@@ -1,7 +1,10 @@
 """Closed-loan reading preserves source meaning without current lending setup."""
 
 from copy import deepcopy
+from io import StringIO
+from unittest.mock import patch
 
+from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
 
@@ -118,6 +121,37 @@ class ClosedSourceDetailTests(WorkspaceTestCase):
                 "workspace_loans:pawn_loan_detail", args=[self.tenant.slug, loan.pk]
             )
         )
+
+    def test_owner_confirmed_principal_is_visible_without_rewriting_admission(self):
+        self.retain_source()
+        loan, _, _ = self.admit_position()
+        event = loan.loan_events.get()
+        options = dict(actor_email=self.actor.email, workbook_sha256="a" * 64)
+        for apply in (False, True, True):
+            with patch(
+                "sys.stdin",
+                StringIO("source_id,original_principal\ngirvi_loan:10,26000.00\n"),
+            ):
+                call_command(
+                    "correct_closed_original_principal",
+                    self.tenant.slug,
+                    apply=apply,
+                    **options,
+                )
+            self.assertEqual(
+                loan.change_log.filter(
+                    metadata__profile="legacy-closed-original-principal/1"
+                ).count(),
+                int(apply),
+            )
+        response = self.detail(loan)
+        self.assertContains(
+            response, 'Original principal</dt><dd class="col-sm-8">₹26,000'
+        )
+        loan.refresh_from_db()
+        self.assertIsNone(loan.principal_amount)
+        self.assertEqual(loan.state, "CLOSED")
+        self.assertEqual(loan.loan_events.get().payload, event.payload)
 
     def test_inline_description_and_source_amount_are_visible_without_item_rows(self):
         evidence = self.retain_source()
