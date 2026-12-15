@@ -370,6 +370,9 @@ def pawn_loan_detail(request, pk):
             dict(
                 loan=loan,
                 position=position,
+                retained_pawner_name=(position["retained_evidence"] or {})
+                .get("facts", {})
+                .get("borrower_name"),
                 position_as_of=date.fromisoformat(position["position"]["as_of"]),
                 closed_on=(
                     date.fromisoformat(position["loan"]["closed_on"])
