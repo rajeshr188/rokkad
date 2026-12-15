@@ -18,6 +18,13 @@ follow-up evidence added since that revision.
 
 ## Consolidation follow-up
 
+The 15 December restricted-role count found 30,230 eligible JCL Form E
+pledges, split across two licences with 22,234 and 7,996 entries. The Excel
+review now has its own bounded limit per licence. The detailed print report
+retains its 10,000-entry limit. Workbook queries stream customer, collateral,
+payment and balance rows in batches, and report consistency checks batch the
+selected loan IDs.
+
 The Business Data export now supports optional Form E review sheets in the
 same workbook. Import reads the structured Business Data sheets and ignores
 the Form E review sheets. Users need the ordinary Loans export permission to

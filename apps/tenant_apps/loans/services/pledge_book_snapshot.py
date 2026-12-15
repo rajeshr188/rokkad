@@ -54,6 +54,7 @@ FORM_E_COLUMNS = (
     ("reconciliation", "Source review required", 55),
 )
 FORM_E_REVIEW_SHEETS = ("Form E review", "Form E scope", "Form E continued")
+MAX_FORM_E_EXCEL_ENTRIES_PER_LICENCE = 50_000
 
 
 def snapshot_export(workspace, generated_at, export_format, *, actor, selection=None):
@@ -228,6 +229,7 @@ def append_form_e_review(
             cutoff=cutoff,
             exporting=True,
             working=True,
+            working_entry_limit=MAX_FORM_E_EXCEL_ENTRIES_PER_LICENCE,
         )
         scope.append(
             (

@@ -625,6 +625,7 @@ def pledge_book_report(
     pending=False,
     working=False,
     preview=False,
+    working_entry_limit=None,
 ):
     started = timezone.now()
     if current_workspace_id() != workspace.pk:
@@ -675,7 +676,7 @@ def pledge_book_report(
     if pending:
         selected = selected.filter(pledge_book_entry__isnull=True)
     pending_count = selected.count()
-    maximum = MAX_WORKING_ENTRIES if working else MAX_ENTRIES
+    maximum = (working_entry_limit or MAX_WORKING_ENTRIES) if working else MAX_ENTRIES
     if pending_count > maximum and not pending:
         raise ValueError(
             f"Select a shorter loan-date range or a series: this report supports up to {maximum:,} entries."
@@ -732,6 +733,13 @@ def pledge_book_report(
 
 
 def _working_report_changes(workspace, ids, started):
+    changes = set()
+    for batch in batched(ids, 4000):
+        changes.update(_working_batch_changes(workspace, batch, started))
+    return changes
+
+
+def _working_batch_changes(workspace, ids, started):
     # Imported timestamps and clocks can be ahead of the report's clock.
     # Compare the rows and timestamps before and after rendering, rather
     # than treating the mere presence of a later timestamp as a new write.
