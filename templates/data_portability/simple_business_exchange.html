@@ -10,6 +10,11 @@
     <p>Download the current business records. For workspace administrators, the workbook also includes any saved auction, remittance, item and surplus records for review.</p>
     <form method="post" action="{% url 'workspace_portability:simple_business_export' request.workspace.slug %}">
       {% csrf_token %}
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="include-form-e-review" name="form_e_review" value="1">
+        <label class="form-check-label" for="include-form-e-review">Include Form E review sheets</label>
+        <div class="form-text">Review sheets are for reading and printing. Imports use the structured data sheets.</div>
+      </div>
       <button type="submit" class="btn btn-outline-primary">Prepare Excel workbook</button>
     </form>
   </div></section>

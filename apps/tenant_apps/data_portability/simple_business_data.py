@@ -405,12 +405,16 @@ def _auction_surplus_rows(entries):
 
 def _customer_rows(workspace_id):
     addresses = {}
-    for row in PartyAddress.objects.filter(workspace_id=workspace_id).order_by(
-        "party_id", "-is_default", "id"
+    for row in (
+        PartyAddress.objects.filter(workspace_id=workspace_id)
+        .order_by("party_id", "-is_default", "id")
+        .iterator(chunk_size=1000)
     ):
         addresses.setdefault(row.party_id, row)
-    for party in Party.objects.filter(workspace_id=workspace_id).order_by(
-        "party_code", "id"
+    for party in (
+        Party.objects.filter(workspace_id=workspace_id)
+        .order_by("party_code", "id")
+        .iterator(chunk_size=1000)
     ):
         address = addresses.get(party.pk)
         yield (
@@ -654,7 +658,7 @@ def _collateral_rows(workspace_id, balances):
         )
         .order_by("id")
     )
-    for item in rows:
+    for item in rows.iterator(chunk_size=1000):
         release = item.workbook_release or {}
         returned_at = release.get("returned_at")
         order, position = None, {}
@@ -693,7 +697,7 @@ def _collateral_rows(workspace_id, balances):
 
 def _payment_rows(workspace_id):
     rows = PawnLoanPayment.objects.filter(workspace_id=workspace_id).order_by("id")
-    for payment in rows:
+    for payment in rows.iterator(chunk_size=1000):
         yield (
             str(payment.public_id),
             _business_key("loan", payment.loan_id),
@@ -732,14 +736,14 @@ def _rate_rows(workspace_id):
 
 
 def export_simple_business_data(
-    *, workspace_id, as_of_date=None, include_auction_evidence=False
+    *, workspace_id, as_of_date=None, include_auction_evidence=False, form_e_review=None
 ):
     """Return a values-only workbook. This function does not mutate business data."""
     as_of_date = as_of_date or timezone.localdate()
     workbook = Workbook(write_only=True)
     balance_rows = PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
     balances, balance_versions = {}, {}
-    for row in balance_rows:
+    for row in balance_rows.iterator(chunk_size=1000):
         balance_versions[row.loan_id] = (row.revision, row.source)
         if row.source == PawnLoanCurrentBalance.Source.CURRENT_STATE:
             balances[row.loan_id] = row
@@ -784,6 +788,28 @@ def export_simple_business_data(
         _append(sheet, headers, header=True)
         for row in sources[name]:
             _append(sheet, row)
+    if form_e_review is not None:
+        from apps.tenant_apps.loans.services.pledge_book_snapshot import (
+            append_form_e_review,
+        )
+
+        workspace, actor = form_e_review
+        if workspace.pk != workspace_id:
+            raise SimpleBusinessExportError(
+                "Form E review must match the exported Workspace."
+            )
+        try:
+            append_form_e_review(
+                workbook,
+                workspace=workspace,
+                actor=actor,
+                cutoff=as_of_date,
+                caption=f"{workspace.name} | Activity through {as_of_date:%d %b %Y}",
+            )
+        except ValueError as exc:
+            raise SimpleBusinessExportError(
+                "The Form E review could not be completed. Retry, or export Business Data and use the Form E filters separately."
+            ) from exc
     output = BytesIO()
     workbook.save(output)
     latest_balance_versions = {
@@ -803,4 +829,14 @@ def export_simple_business_data(
         raise SimpleBusinessExportError(
             "Auction evidence changed during export. Request a new workbook."
         )
-    return output.getvalue()
+    content = output.getvalue()
+    if form_e_review is not None:
+        from .simple_business_import import SimpleBusinessImportError, _preflight
+
+        try:
+            _preflight(content)
+        except SimpleBusinessImportError as exc:
+            raise SimpleBusinessExportError(
+                "The combined workbook exceeds the import limits. Export Business Data and Form E separately."
+            ) from exc
+    return content

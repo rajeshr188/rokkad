@@ -161,6 +161,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     approval_id = None
     current_origin = False
     closed_position = None
+    closed_source_name = None
     if snapshot:
         if snapshot.basis == "RECORDED":
             recording = snapshot.evidence["recording"]
@@ -228,9 +229,14 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             )
     elif opening and loan.is_imported_closed_position:
         closed_position = read_opening_evidence(loan, opening)["review"]["position"]
+        from ..services.closed_principal_corrections import accepted_original_principal
+
+        retained = closed_position["retained_evidence"]
+        if retained:
+            closed_source_name = retained["facts"]["borrower_name"]
         items = []
         source = {}
-        principal = loan.principal_amount
+        principal = accepted_original_principal(loan)
         loan_day, number = loan.loan_date, loan.loan_number
         tenure = (
             f"{loan.tenure_months} months"
@@ -241,6 +247,10 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         warnings.append(
             "Accepted closed position. Check the original pledge book for article particulars and earlier receipts."
         )
+        if principal is None:
+            warnings.append(
+                "Original principal requires reconciliation against the original pledge record."
+            )
     elif opening:
         opening_evidence = read_opening_evidence(loan, opening)
         review = opening_evidence["review"]
@@ -361,6 +371,11 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             "Borrower/address are retained source-snapshot particulars as of "
             + display_date(date.fromisoformat(imported_particulars["snapshot_date"]))
             + "; not proof of their particulars on the original pawning day. Current customer edits are not substituted."
+        )
+    elif closed_source_name:
+        borrower = closed_source_name
+        warnings.append(
+            "Pawner name comes from the retained import source. Verify the original address against the pledge record."
         )
     elif not ticket:
         warnings.append(
@@ -594,6 +609,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         borrower=borrower,
         address=address,
         principal=_money(principal),
+        principal_amount=principal,
         rates="\n".join(rates) or UNKNOWN,
         tenure=tenure,
         descriptions="\n".join(descriptions) or UNKNOWN,
@@ -624,6 +640,7 @@ def pledge_book_report(
     pending=False,
     working=False,
     preview=False,
+    working_entry_limit=None,
 ):
     started = timezone.now()
     if current_workspace_id() != workspace.pk:
@@ -674,7 +691,7 @@ def pledge_book_report(
     if pending:
         selected = selected.filter(pledge_book_entry__isnull=True)
     pending_count = selected.count()
-    maximum = MAX_WORKING_ENTRIES if working else MAX_ENTRIES
+    maximum = (working_entry_limit or MAX_WORKING_ENTRIES) if working else MAX_ENTRIES
     if pending_count > maximum and not pending:
         raise ValueError(
             f"Select a shorter loan-date range or a series: this report supports up to {maximum:,} entries."
@@ -731,6 +748,13 @@ def pledge_book_report(
 
 
 def _working_report_changes(workspace, ids, started):
+    changes = set()
+    for batch in batched(ids, 4000):
+        changes.update(_working_batch_changes(workspace, batch, started))
+    return changes
+
+
+def _working_batch_changes(workspace, ids, started):
     # Imported timestamps and clocks can be ahead of the report's clock.
     # Compare the rows and timestamps before and after rendering, rather
     # than treating the mere presence of a later timestamp as a new write.
@@ -783,7 +807,7 @@ def check_working_report_unchanged(report, *, workspace):
     )
     if changes != report.working_changes_at_start:
         raise ValueError(
-            "Selected loan records changed while the PDF was generated. Download again to include the latest records."
+            "Selected loan records changed while the report was generated. Download again to include the latest records."
         )
 
 
@@ -862,13 +886,24 @@ def _load_entries(workspace, ids, *, start, end, cutoff):
         )
     )
     current = []
+    closed_positions = []
     with_collateral = []
     for loan in loans:
         is_current = PawnLoanCurrentBalance.accepted_for(loan) is not None
         if is_current:
             current.append(loan)
+        if loan.is_imported_closed_position:
+            closed_positions.append(loan)
         if is_current or loan.register_corrections:
             with_collateral.append(loan)
+    if closed_positions:
+        from ..services.closed_principal_corrections import correction_prefetch
+
+        prefetch_related_objects(
+            closed_positions,
+            "historical_import__archive_evidence",
+            correction_prefetch(),
+        )
     if with_collateral:
         prefetch_related_objects(
             with_collateral,

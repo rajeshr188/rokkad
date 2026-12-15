@@ -359,6 +359,9 @@ def pawn_loan_detail(request, pk):
         )
     if loan.is_imported_closed_position:
         from datetime import date
+        from apps.tenant_apps.loans.services.closed_principal_corrections import (
+            accepted_original_principal,
+        )
         from apps.tenant_apps.loans.services.closed_position import read_position
         from apps.tenant_apps.loans.selectors.archive import historical_loan_details
 
@@ -370,6 +373,10 @@ def pawn_loan_detail(request, pk):
             dict(
                 loan=loan,
                 position=position,
+                original_principal=accepted_original_principal(loan),
+                retained_pawner_name=(position["retained_evidence"] or {})
+                .get("facts", {})
+                .get("borrower_name"),
                 position_as_of=date.fromisoformat(position["position"]["as_of"]),
                 closed_on=(
                     date.fromisoformat(position["loan"]["closed_on"])

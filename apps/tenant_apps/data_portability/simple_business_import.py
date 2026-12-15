@@ -59,6 +59,7 @@ from apps.tenant_apps.loans.selectors.loan_cash import confirmed_payout_cash
 from apps.tenant_apps.loans.services.auction_surplus import record_auction_surplus
 from apps.tenant_apps.loans.services.pawn_auctions import PawnAuctionError
 from apps.tenant_apps.loans.services.action_access import require_workspace_action
+from apps.tenant_apps.loans.services.pledge_book_snapshot import FORM_E_REVIEW_SHEETS
 from apps.tenant_apps.loans.services.current_state_payoff import store_interest_position
 from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
@@ -290,13 +291,18 @@ def preview_simple_business_data(content):
             BytesIO(content), read_only=True, data_only=False, keep_links=False
         )
         extended_sheets = SHEETS | AUCTION_EVIDENCE_SHEETS
-        if workbook.sheetnames == list(SHEETS):
+        names = tuple(workbook.sheetnames)
+        for review_suffix in (FORM_E_REVIEW_SHEETS, FORM_E_REVIEW_SHEETS[:2]):
+            if names[-len(review_suffix) :] == review_suffix:
+                names = names[: -len(review_suffix)]
+                break
+        if names == tuple(SHEETS):
             sheets = SHEETS
-        elif workbook.sheetnames == list(extended_sheets):
+        elif names == tuple(extended_sheets):
             sheets = extended_sheets
         else:
             raise SimpleBusinessImportError(
-                "Workbook must contain Customers, Loans, Collateral, Payments and Rates in that order, optionally followed by all three auction sheets."
+                "Workbook must contain Customers, Loans, Collateral, Payments and Rates in that order. The auction and Form E review sheets may follow."
             )
         if any(sheet.sheet_state != "visible" for sheet in workbook.worksheets):
             raise SimpleBusinessImportError("All workbook worksheets must be visible.")

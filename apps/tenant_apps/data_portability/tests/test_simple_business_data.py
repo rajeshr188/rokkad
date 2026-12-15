@@ -1763,10 +1763,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             kwargs={"workspace_slug": self.tenant.slug},
         )
         self.assertEqual(client.get(export_url).status_code, 405)
-        response = client.post(export_url)
+        response = client.post(export_url, {"form_e_review": "1"})
         self.assertEqual(response.status_code, 302)
         export_job = SimpleBusinessWorkbookJob.objects.get(operation="EXPORT")
-        self.assertEqual(export_job.parameters, {"auction_evidence": True})
+        self.assertEqual(
+            export_job.parameters, {"auction_evidence": True, "form_e_review": True}
+        )
         self.assertContains(client.get(response.url), "queued or processing")
         download_url = reverse(
             "workspace_portability:simple_business_download",
@@ -1774,17 +1776,43 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         self.assertEqual(client.get(download_url).status_code, 404)
         self._process_workbook()
-        self.assertEqual(client.get(download_url).status_code, 200)
+        download = client.get(download_url)
+        self.assertEqual(download.status_code, 200)
+        workbook = load_workbook(BytesIO(download.content))
+        try:
+            self.assertEqual(
+                workbook.sheetnames[-2:], ["Form E review", "Form E scope"]
+            )
+            self.assertEqual(
+                preview_simple_business_data(download.content).counts["Loans"], 0
+            )
+        finally:
+            workbook.close()
         exchange_url = reverse(
             "workspace_portability:simple_business_exchange",
             kwargs={"workspace_slug": self.tenant.slug},
         )
+        content = self.workbook()
+        workbook = load_workbook(BytesIO(content))
+        try:
+            workbook.create_sheet("Form E review").append(
+                ["Edited pledge text", 999999]
+            )
+            workbook.create_sheet("Form E scope")
+            output = BytesIO()
+            workbook.save(output)
+            self.assertEqual(
+                preview_simple_business_data(output.getvalue()).rows,
+                preview_simple_business_data(content).rows,
+            )
+        finally:
+            workbook.close()
         response = client.post(
             exchange_url,
             {
                 "file": SimpleUploadedFile(
                     "business.xlsx",
-                    self.workbook(),
+                    output.getvalue(),
                     content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 ),
                 "license": self.license.pk,
