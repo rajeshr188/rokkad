@@ -138,6 +138,8 @@ def _preview(request):
         values = form.cleaned_data
         try:
             data = request.POST if request.method == "POST" else request.GET
+            if data.get("format") == "xlsx":
+                return _snapshot_response(request, "xlsx", selection=values)
             exporting = data.get("format") == "pdf"
             if request.method == "POST" and not exporting:
                 url = reverse(
@@ -276,14 +278,30 @@ def preview(request):
 @loans_workspace_required
 @require_GET
 def snapshot_download(request):
-    request.loans_workspace_access.require("data.export")
     export_format = request.GET.get("format", "pdf")
     if export_format not in {"pdf", "xlsx"}:
         return _private(HttpResponse("Choose PDF or Excel.", status=400))
+    return _snapshot_response(request, export_format)
+
+
+def _snapshot_response(request, export_format, *, selection=None):
+    request.loans_workspace_access.require("data.export")
     generated_at = timezone.localtime()
-    content, content_type = snapshot_export(
-        request.loans_workspace, generated_at, export_format
-    )
+    try:
+        content, content_type = snapshot_export(
+            request.loans_workspace,
+            generated_at,
+            export_format,
+            actor=request.user,
+            selection=selection,
+        )
+    except ValueError:
+        return _private(
+            HttpResponse(
+                "The export could not be completed. Retry, or use the Form E preview for a smaller register or date range.",
+                status=409,
+            )
+        )
     response = HttpResponse(content, content_type=content_type)
     response["Content-Disposition"] = (
         f'attachment; filename="pledge-book-{generated_at.date()}.{export_format}"'

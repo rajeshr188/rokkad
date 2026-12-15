@@ -117,7 +117,7 @@ class ClosedPositionAdmissionTests(test_recorded_origination.RecordedOrigination
         source["facts"].update(
             loan_number="P-0010",
             borrower_reference=self.document["loan"]["borrower_reference"],
-            opened_on=None,
+            opened_on=self.document["loan"]["original_date"],
             closed_on=None,
             original_principal=None,
             reported_balance="0",
@@ -132,6 +132,30 @@ class ClosedPositionAdmissionTests(test_recorded_origination.RecordedOrigination
         )
         self.mapping["evidence_id"] = evidence.public_id
         return evidence
+
+    def test_form_e_recovers_archived_pawner_without_guessing_original_principal(self):
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
+
+        self.document["loan"]["original_date"] = self.today.isoformat()
+        evidence = self.retain_source()
+        loan, _, _ = self.admit_position()
+        report = pledge_book_report(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=loan.license_id,
+            start=self.today,
+            end=self.today,
+            cutoff=self.today,
+        )
+        row = next(entry for entry in report.entries if entry["loan_id"] == loan.pk)
+        self.assertEqual(row["borrower"], evidence.document["facts"]["borrower_name"])
+        self.assertEqual(row["address"], "Not recorded")
+        self.assertIsNone(row["principal_amount"])
+        self.assertIn(
+            "Original principal requires reconciliation", " ".join(row["warnings"])
+        )
+        loan.refresh_from_db()
+        self.assertIsNone(loan.principal_amount)
 
     def test_batch_review_of_a_closed_checkpoint_does_not_require_an_original_date(
         self,

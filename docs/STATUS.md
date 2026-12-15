@@ -12,11 +12,40 @@ The [active work index](plans/active.md) identifies the worktrees and the
 remaining milestones. PR #76 merged at `d9916f39`. The follow-ups below are
 local unless the entry explicitly identifies a production check.
 
+Historical closed-loan principal corrections are being prepared from the
+owner-confirmed legacy workbook issue amounts. The scoped correction preserves
+the original admission and zero balance. Production application is pending.
+
 Earlier release, recovery, and test evidence is preserved in the
 [status at the merged baseline](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md). This page keeps the
 follow-up evidence added since that revision.
 
 ## Consolidation follow-up
+
+The JCL restricted-role evidence audit found 26,649 imported closed loans
+with a linked archive and a retained pawner name. Both the admission and
+archive have no verified original principal for this cohort. Form E and the
+closed-loan detail page can display the verified archived name without
+changing the current Party record. Original principals remain pending
+reconciliation against an authoritative source for the amount issued.
+
+The 15 December restricted-role count found 30,230 eligible JCL Form E
+pledges, split across two licences with 22,234 and 7,996 entries. The Excel
+review now has its own bounded limit per licence. The detailed print report
+retains its 10,000-entry limit. Workbook queries stream customer, collateral,
+payment and balance rows in batches, and report consistency checks batch the
+selected loan IDs.
+
+The Business Data export now supports optional Form E review sheets in the
+same workbook. Import reads the structured Business Data sheets and ignores
+the Form E review sheets. Users need the ordinary Loans export permission to
+request or download the combined workbook. This change is local.
+
+The local Pledge Book Excel change uses the same recorded Form E particulars
+as the detailed preview. It shows payment dates and amounts, article and
+valuation evidence, redemption or sale details, and unresolved source gaps.
+The workbook remains a review export. Earlier missing facts require paper-book
+reconciliation. The change is pending integration and deployment.
 
 The first PR #77 hosted run passed all three Loans batches, portability,
 billing, rates and Workspace boundary checks. Python quality flagged six
