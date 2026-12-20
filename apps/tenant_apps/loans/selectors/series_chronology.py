@@ -92,6 +92,30 @@ def read_ticket_register(
     )
 
 
+def duplicate_licence_tickets(workspace_id, *, license_id=None):
+    """Map each conflicting issued loan to a peer, without changing evidence."""
+    from apps.tenant_apps.loans.services.recorded_numbers import identity
+
+    if workspace_id is None or current_workspace_id() != workspace_id:
+        raise ValueError("Ticket review requires the selected Workspace context.")
+    loans = PawnLoan.objects.filter(
+        workspace_id=workspace_id, loan_number__isnull=False
+    ).exclude(loan_number="")
+    if license_id is not None:
+        loans = loans.filter(license_id=license_id)
+    seen, conflicts = {}, {}
+    for pk, licence, reference in (
+        loans.order_by("pk")
+        .values_list("pk", "license_id", "loan_number")
+        .iterator(chunk_size=2000)
+    ):
+        first = seen.setdefault((licence, identity(reference)), pk)
+        if first != pk:
+            conflicts[pk] = first
+            conflicts.setdefault(first, pk)
+    return conflicts
+
+
 def inventory_series_chronology(
     workspace_id,
     *,
@@ -126,9 +150,11 @@ def inventory_series_chronology(
     rows = scoped_loans.order_by("series_id", "pk").values_list(
         "series_id", "pk", "loan_number", "loan_date", "sequence_number"
     )
+    conflicts = duplicate_licence_tickets(workspace_id)
     dates_by_series = defaultdict(list)
     counts = dict(
         numbered_loans=0,
+        duplicate_licence_ticket=0,
         parsed_numbers=0,
         missing_sequence=0,
         unparseable_number=0,
@@ -156,6 +182,13 @@ def inventory_series_chronology(
 
     for series, loan, reference, day, assigned in rows.iterator(chunk_size=2000):
         count("numbered_loans", series)
+        if loan in conflicts:
+            flag(
+                "duplicate_licence_ticket",
+                series,
+                loan,
+                conflicting_loan_id=conflicts[loan],
+            )
         if day is None:
             flag("missing_issue_date", series, loan)
         elif day > today:

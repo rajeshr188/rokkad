@@ -252,7 +252,10 @@ def _reference(obj):
 
 
 def _position(workspace, as_of):
-    from apps.tenant_apps.loans.models import PawnLoan
+    from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
+    from apps.tenant_apps.loans.selectors.current_position import (
+        require_accepted_balance_on,
+    )
     from apps.tenant_apps.loans.selectors.balances import get_pawn_loan_balance
     from apps.tenant_apps.loans.selectors.transaction_completeness import (
         transaction_completeness,
@@ -261,16 +264,25 @@ def _position(workspace, as_of):
     from .recorded_collections import recording_for, collection_balance
 
     rows = []
-    for loan in PawnLoan.objects.filter(workspace=workspace).order_by("pk"):
+    for loan in (
+        PawnLoan.objects.filter(workspace=workspace)
+        .select_related("current_balance")
+        .order_by("pk")
+    ):
         from .collateral_corrections import validate_correction_chain
 
         validate_correction_chain(loan)
-        balance = get_pawn_loan_balance(loan, as_of_date=as_of)
-        agreed = (
-            collection_balance(loan, as_of)
-            if recording_for(loan) and as_of >= loan.loan_date
-            else balance
-        )
+        balance = PawnLoanCurrentBalance.accepted_for(loan)
+        if balance is not None:
+            require_accepted_balance_on(balance, as_of_date=as_of)
+            agreed = balance
+        else:
+            balance = get_pawn_loan_balance(loan, as_of_date=as_of)
+            agreed = (
+                collection_balance(loan, as_of)
+                if recording_for(loan) and as_of >= loan.loan_date
+                else balance
+            )
         rows.append(
             dict(
                 id=loan.pk,

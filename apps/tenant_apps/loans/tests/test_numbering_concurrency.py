@@ -213,6 +213,47 @@ class NumberingConcurrencyTests(TransactionTestCase):
             new_loans = new_apps.get_model("loans", "PawnLoan").objects.using(alias)
             self.assertEqual(list(new_loans.order_by("pk").values()), mapped)
 
+    def test_saved_terms_upgrade_keeps_versioned_agreements_and_ticket_facts(self):
+        from django.db.migrations.executor import MigrationExecutor
+        from apps.tenancy.testing import historical_migration_database
+
+        with workspace_context(self.tenant.pk):
+            pawn_lifecycle.approve_pawn_loan(self.loans[0].pk, actor=self.owner)
+            sources = [
+                *self.loans,
+                *m.LoanNumberSequence.objects.all(),
+                *m.PawnCollateralItem.objects.all(),
+            ]
+        before = [("loans", "0134_forward_ticket_cutoff")]
+        after = [("loans", "0135_current_pawn_saved_terms")]
+        with historical_migration_database(self, before, sources) as (target, old_apps):
+
+            def snapshot(apps):
+                return {
+                    name: list(
+                        apps.get_model("loans", name)
+                        .objects.using(target.alias)
+                        .order_by("pk")
+                        .values()
+                    )
+                    for name in (
+                        "PawnLoan",
+                        "PawnCollateralItem",
+                        "LoanProductVersion",
+                        "LoanNumberSequence",
+                    )
+                }
+
+            original = snapshot(old_apps)
+            self.assertTrue(original["PawnLoan"][0]["loan_number"])
+            self.assertTrue(original["PawnLoan"][0]["product_version_id"])
+            self.assertTrue(original["PawnCollateralItem"])
+            executor = MigrationExecutor(target)
+            executor.migrate(after)
+            self.assertEqual(
+                snapshot(executor.loader.project_state(after).apps), original
+            )
+
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
 
     def setUp(self):

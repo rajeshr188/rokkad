@@ -30,7 +30,11 @@ M2 shares entry guidance for one form.
 M3 guards new chronological claims by licence.
 M4 routes standalone exposure and delinquency to accepted positions.
 M5 groups assessed exposure by licence and register.
-No production action. The earlier deployment discrepancy remains open.
+Closure checks now detect conflicting historical licence tickets, reconcile
+accepted balances during native recovery, reject duplicate physical checks
+and rank live LTV across comparable loans before pagination. The exact
+unknown-net-weight import is blocked by required evidence. No production
+action. The earlier deployment discrepancy remains open.
 
 ## Milestone 1A - historical checkpoint
 

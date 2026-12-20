@@ -120,20 +120,32 @@ def record_physical_verification_observation(
     actor,
 ):
     workspace_id = _workspace_id()
-    session = PawnPhysicalVerificationSession.objects.select_for_update().select_related(
-        "workspace", "scope_location"
-    ).get(pk=session_id, workspace_id=workspace_id)
+    session = (
+        PawnPhysicalVerificationSession.objects.select_for_update()
+        .select_related("workspace", "scope_location")
+        .get(pk=session_id, workspace_id=workspace_id)
+    )
     _require_owner(session.workspace, actor)
     if session.status != PawnPhysicalVerificationSession.Status.OPEN:
-        raise PawnPhysicalVerificationError("Completed verification sessions cannot change.")
+        raise PawnPhysicalVerificationError(
+            "Completed verification sessions cannot change."
+        )
     item = PawnCollateralItem.objects.select_for_update().get(
         pk=collateral_item_id, loan__workspace_id=workspace_id
     )
+    if session.observations.filter(collateral_item=item).exists():
+        raise PawnPhysicalVerificationError(
+            "This item was already checked in this verification session."
+        )
     expectation = session.expectations.filter(collateral_item=item).first()
     try:
-        classification = PawnPhysicalVerificationObservation.Classification(classification)
+        classification = PawnPhysicalVerificationObservation.Classification(
+            classification
+        )
     except ValueError as exc:
-        raise PawnPhysicalVerificationError("Unknown verification classification.") from exc
+        raise PawnPhysicalVerificationError(
+            "Unknown verification classification."
+        ) from exc
     observed = None
     if observed_location_id:
         observed = PawnStorageLocation.objects.get(
@@ -150,17 +162,30 @@ def record_physical_verification_observation(
             )
     else:
         if expectation is None:
-            raise PawnPhysicalVerificationError("The item was not expected in this verification scope.")
+            raise PawnPhysicalVerificationError(
+                "The item was not expected in this verification scope."
+            )
         if classification == PawnPhysicalVerificationObservation.Classification.FOUND:
             observed = observed or expectation.expected_location
             if observed.pk != expectation.expected_location_id:
-                raise PawnPhysicalVerificationError("Use Misplaced when the observed location differs.")
-        elif classification == PawnPhysicalVerificationObservation.Classification.MISSING:
+                raise PawnPhysicalVerificationError(
+                    "Use Misplaced when the observed location differs."
+                )
+        elif (
+            classification == PawnPhysicalVerificationObservation.Classification.MISSING
+        ):
             if observed is not None:
-                raise PawnPhysicalVerificationError("A missing item cannot have an observed location.")
-        elif classification == PawnPhysicalVerificationObservation.Classification.MISPLACED:
+                raise PawnPhysicalVerificationError(
+                    "A missing item cannot have an observed location."
+                )
+        elif (
+            classification
+            == PawnPhysicalVerificationObservation.Classification.MISPLACED
+        ):
             if observed is None or observed.pk == expectation.expected_location_id:
-                raise PawnPhysicalVerificationError("Misplaced evidence requires a different observed location.")
+                raise PawnPhysicalVerificationError(
+                    "Misplaced evidence requires a different observed location."
+                )
     return PawnPhysicalVerificationObservation.objects.create(
         session=session,
         expectation=expectation,
@@ -175,9 +200,11 @@ def record_physical_verification_observation(
 @transaction.atomic
 def complete_physical_verification(session_id, *, actor):
     workspace_id = _workspace_id()
-    session = PawnPhysicalVerificationSession.objects.select_for_update().select_related(
-        "workspace"
-    ).get(pk=session_id, workspace_id=workspace_id)
+    session = (
+        PawnPhysicalVerificationSession.objects.select_for_update()
+        .select_related("workspace")
+        .get(pk=session_id, workspace_id=workspace_id)
+    )
     _require_owner(session.workspace, actor)
     if session.status == PawnPhysicalVerificationSession.Status.COMPLETED:
         return session
@@ -210,33 +237,59 @@ def resolve_physical_verification_discrepancy(
     )
     _require_owner(observation.session.workspace, actor)
     if observation.session.status != PawnPhysicalVerificationSession.Status.COMPLETED:
-        raise PawnPhysicalVerificationError("Complete the verification session before resolution.")
-    if observation.classification == PawnPhysicalVerificationObservation.Classification.FOUND:
-        raise PawnPhysicalVerificationError("Found observations do not require resolution.")
+        raise PawnPhysicalVerificationError(
+            "Complete the verification session before resolution."
+        )
+    if (
+        observation.classification
+        == PawnPhysicalVerificationObservation.Classification.FOUND
+    ):
+        raise PawnPhysicalVerificationError(
+            "Found observations do not require resolution."
+        )
     if hasattr(observation, "resolution"):
         return observation.resolution
     try:
         outcome = PawnPhysicalVerificationResolution.Outcome(outcome)
     except ValueError as exc:
-        raise PawnPhysicalVerificationError("Unknown discrepancy resolution outcome.") from exc
+        raise PawnPhysicalVerificationError(
+            "Unknown discrepancy resolution outcome."
+        ) from exc
     reason = str(reason or "").strip()
     if not reason:
-        raise PawnPhysicalVerificationError("A reason is required for discrepancy resolution.")
+        raise PawnPhysicalVerificationError(
+            "A reason is required for discrepancy resolution."
+        )
     market = _money_or_none(current_market_value)
     agreed = _money_or_none(agreed_compensation)
     reference = str(compensation_reference or "").strip()
     if outcome == PawnPhysicalVerificationResolution.Outcome.LOST_COMPENSATED:
-        if observation.classification != PawnPhysicalVerificationObservation.Classification.MISSING:
-            raise PawnPhysicalVerificationError("Only a missing item can be classified as lost.")
-        if market is None or market <= 0 or agreed is None or agreed <= 0 or not reference:
+        if (
+            observation.classification
+            != PawnPhysicalVerificationObservation.Classification.MISSING
+        ):
+            raise PawnPhysicalVerificationError(
+                "Only a missing item can be classified as lost."
+            )
+        if (
+            market is None
+            or market <= 0
+            or agreed is None
+            or agreed <= 0
+            or not reference
+        ):
             raise PawnPhysicalVerificationError(
                 "Lost collateral requires market value, negotiated compensation, and cash-settlement reference."
             )
     elif any(value is not None for value in (market, agreed)) or reference:
-        raise PawnPhysicalVerificationError("Compensation evidence is only valid for lost collateral.")
+        raise PawnPhysicalVerificationError(
+            "Compensation evidence is only valid for lost collateral."
+        )
     if outcome == PawnPhysicalVerificationResolution.Outcome.LOCATION_CORRECTED:
         if observation.observed_location_id is None:
-            raise PawnPhysicalVerificationError("Location correction requires an observed location.")
+            raise PawnPhysicalVerificationError(
+                "Location correction requires an observed location."
+            )
         _correct_location(observation, actor=actor)
     if outcome == PawnPhysicalVerificationResolution.Outcome.CONFIRMED_FOUND:
         if observation.classification not in {
@@ -244,7 +297,9 @@ def resolve_physical_verification_discrepancy(
             PawnPhysicalVerificationObservation.Classification.MISPLACED,
             PawnPhysicalVerificationObservation.Classification.UNEXPECTED,
         }:
-            raise PawnPhysicalVerificationError("This discrepancy cannot be confirmed found.")
+            raise PawnPhysicalVerificationError(
+                "This discrepancy cannot be confirmed found."
+            )
     if outcome == PawnPhysicalVerificationResolution.Outcome.LOST_COMPENSATED:
         remove_collateral_from_storage(
             observation.collateral_item,
@@ -308,7 +363,9 @@ def _descendant_ids(scope):
 def _workspace_id():
     value = current_tenant_workspace_id()
     if value is None:
-        raise PawnPhysicalVerificationError("Physical verification requires an active tenant schema.")
+        raise PawnPhysicalVerificationError(
+            "Physical verification requires an active tenant schema."
+        )
     return value
 
 
@@ -326,7 +383,9 @@ def _money_or_none(value):
     try:
         return Decimal(str(value)).quantize(Decimal("0.01"))
     except (InvalidOperation, TypeError, ValueError) as exc:
-        raise PawnPhysicalVerificationError("Compensation amounts must be valid currency values.") from exc
+        raise PawnPhysicalVerificationError(
+            "Compensation amounts must be valid currency values."
+        ) from exc
 
 
 __all__ = [
