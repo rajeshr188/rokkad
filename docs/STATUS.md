@@ -30,6 +30,8 @@ M2 shares entry guidance for one form.
 M3 guards new chronological claims by licence.
 M4 routes standalone exposure and delinquency to accepted positions.
 M5 groups assessed exposure by licence and register.
+The [closure assessment](plans/consolidation-closure-20261221.md) records the
+integration gate, measured impact and remaining product gaps.
 Closure checks now detect conflicting historical licence tickets, reconcile
 accepted balances during native recovery, reject duplicate physical checks
 and rank live LTV across comparable loans before pagination. The exact
