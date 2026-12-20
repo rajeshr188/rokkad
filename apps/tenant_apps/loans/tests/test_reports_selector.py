@@ -156,6 +156,45 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
         self.assertEqual(result["rows"][0]["cells"][2], Decimal("800"))
         self.assertEqual(result["charts"][0]["labels"], ["L1 / A", "L2 / A"])
 
+    def test_f15_unknown_maturity_and_paid_held_are_outside_overdue_principal(self):
+        from unittest.mock import patch
+        from datetime import timedelta
+        from apps.tenant_apps.loans.selectors.portfolio_analysis import (
+            build_active_loan_analysis,
+            RecordedPortfolioBalance,
+        )
+
+        values = [
+            (
+                self._loan(),
+                RecordedPortfolioBalance(
+                    Decimal(amount),
+                    Decimal(0),
+                    Decimal(amount),
+                    self.as_of - timedelta(days=days) if days else None,
+                    bool(amount and days),
+                ),
+            )
+            for days, amount in ((2, 40000), (35, 30000), (None, 20000), (35, 0))
+        ]
+        with patch(
+            "apps.tenant_apps.loans.selectors.portfolio_analysis.iter_recorded_portfolio_balances",
+            return_value=values,
+        ):
+            report = build_active_loan_analysis(
+                [], section="maturity", as_of_date=self.as_of
+            )
+        self.assertEqual(
+            {r["cells"][0]: r["cells"][2] for r in report["rows"]},
+            {
+                "1-30 days past maturity": 40000,
+                "31-90 days past maturity": 30000,
+                "Maturity unknown": 20000,
+                "No recorded amount due": 0,
+            },
+        )
+        self.assertEqual(report["totals"][5], 2)
+
     def test_maturity_bands_and_unavailable_balances_are_not_zero_claims(self):
         from unittest.mock import patch
         from datetime import timedelta

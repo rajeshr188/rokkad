@@ -73,6 +73,7 @@ class RateImpact:
     excluded_principal: Decimal
     unknown_principal_count: int
     settled_count: int
+    stale_count: int
 
     @property
     def current_ltv(self):
@@ -131,25 +132,29 @@ def get_live_rate_impact(*, trial_rates):
                 workspace_id=workspace_id, license_id=license_id, as_of_date=today
             )
         except LoanRiskAssessmentError:
-            return None, {}
+            return None, {}, set()
         usable_rates = {}
+        stale_metals = set()
         for metal, name in COMMODITY_TO_RATE_METAL.items():
             quote = quotes.get(name)
-            if (
-                quote
-                and evidence_freshness(
-                    value=quote.buying_rate,
-                    effective_date=timezone.localdate(quote.effective_at),
-                    as_of_date=today,
-                    maximum_age_days=policy.rate_freshness_days,
-                )[0]
-                == "CURRENT"
-            ):
+            if not quote:
+                continue
+            status, _ = evidence_freshness(
+                value=quote.buying_rate,
+                effective_date=timezone.localdate(quote.effective_at),
+                as_of_date=today,
+                maximum_age_days=policy.rate_freshness_days,
+            )
+            if status == "CURRENT":
                 usable_rates[metal] = quote.buying_rate
-        return policy, usable_rates
+            elif status == "STALE":
+                stale_metals.add(metal)
+        return policy, usable_rates, stale_metals
 
     rows = []
-    appraisal_count = unavailable_count = settled_count = unknown_principal_count = 0
+    stale_count = appraisal_count = unavailable_count = settled_count = (
+        unknown_principal_count
+    ) = 0
     excluded_principal = Decimal("0")
     for loan in loans:
         balance = PawnLoanCurrentBalance.accepted_for(loan)
@@ -161,7 +166,7 @@ def get_live_rate_impact(*, trial_rates):
             excluded_principal += balance.principal_outstanding
         else:
             unknown_principal_count += 1
-        policy, rates = scope(loan.license_id)
+        policy, rates, stale_metals = scope(loan.license_id)
         saved = loan.policy_snapshot
         saved_method = saved.valuation_method if saved else ""
         basis = effective_monitoring_basis(
@@ -182,10 +187,14 @@ def get_live_rate_impact(*, trial_rates):
             or not loan.impact_items
             or any(
                 not monitoring_custody_eligible(item.custody_state, policy)
+                or item.net_weight is None
+                or item.purity_percentage is None
                 or item.metal not in rates
                 for item in loan.impact_items
             )
         ):
+            if any(item.metal in stale_metals for item in loan.impact_items):
+                stale_count += 1
             unavailable_count += 1
             continue
         quantum = saved.currency_quantum.normalize() if saved else Decimal("0.01")
@@ -230,4 +239,5 @@ def get_live_rate_impact(*, trial_rates):
         excluded_principal,
         unknown_principal_count,
         settled_count,
+        stale_count,
     )

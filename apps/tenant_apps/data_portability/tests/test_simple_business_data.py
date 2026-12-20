@@ -1395,7 +1395,33 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         ).value = 5
         measured = BytesIO()
         book.save(measured)
-        apply_simple_business_data(measured.getvalue(), config=config, actor=self.actor)
+        from datetime import datetime, timezone
+        from apps.tenant_apps.loans.selectors.pledge_activity import daily_activity
+
+        with patch(
+            "django.utils.timezone.now",
+            return_value=datetime(2026, 1, 12, 6, tzinfo=timezone.utc),
+        ):
+            apply_simple_business_data(
+                measured.getvalue(), config=config, actor=self.actor
+            )
+        register = SimpleNamespace(workspace=self.tenant, series=series)
+
+        def activity(day, basis):
+            return daily_activity(
+                register, actor=self.actor, start=jan(day), end=jan(day), basis=basis
+            )
+
+        (late,) = activity(12, "recorded")
+        self.assertTrue(late["late"])
+        self.assertIn("Imported payout", late["detail"])
+        self.assertEqual(late["event"].effective_date, jan(10))
+        self.assertEqual(late["event"].loan.loan_number, "A0001")
+        self.assertEqual(activity(12, "business"), [])
+        self.assertEqual(activity(10, "recorded"), [])
+        self.assertEqual(
+            activity(10, "business")[0]["event"].loan_id, late["event"].loan_id
+        )
         self.assertEqual(
             inventory_series_chronology(self.tenant.pk, summary_only=True)[
                 "duplicate_licence_ticket"
@@ -1443,6 +1469,170 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         self.assertEqual(
             sum(held.filter(metal="SILVER").values_list("net_weight", flat=True)), 150
+        )
+
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+
+        def daily(licence=None):
+            report = get_owner_report(
+                section="daily", as_of_date=jan(10), license_id=licence, export=True
+            )
+            return {label: value for label, value, _ in report["details"]}
+
+        from apps.tenant_apps.loans.selectors.collateral_metrics import (
+            held_metal_weights,
+        )
+
+        def weights():
+            return {r["metal"]: r for r in held_metal_weights(held)}
+
+        self.assertEqual(weights()["GOLD"]["gross_grams"], 8)
+        self.assertEqual(weights()["GOLD"]["gross_unknown"], 1)
+        self.assertEqual(weights()["SILVER"]["net_grams"], 150)
+        before = daily()
+        self.assertEqual(before["Net recorded loan cash movement"], -44500)
+        self.assertEqual(before["Physical handovers recorded"], 0)
+        self.assertEqual(
+            [
+                before[k]
+                for k in (
+                    "Opening principal",
+                    "Principal originated",
+                    "Principal settled",
+                    "Other principal movements",
+                    "Closing principal",
+                )
+            ],
+            [40000, 50000, 5000, 0, 85000],
+        )
+        self.assertEqual(daily(self.license.pk)["Closing principal"], 65000)
+        self.assertEqual(daily(second.pk)["Closing principal"], 20000)
+
+        from apps.tenant_apps.loans.services.current_state_closure import (
+            close_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.current_state_corrections import (
+            correct_current_state_position,
+            CurrentStateCorrectionError,
+        )
+        from apps.tenant_apps.loans.models import PawnCollateralCustodyEvent
+
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=self.series,
+            document_kind="PAWN_LOAN_RELEASE",
+            prefix="R",
+            width=4,
+            maximum_number=10000,
+        )
+        paid = loans.get(loan_number="A0002")
+        payments = list(PawnLoanPayment.objects.order_by("pk").values())
+        close_args = dict(
+            actor=self.actor,
+            effective_date=jan(11),
+            request_key="F12-return",
+            expected_revision=paid.current_balance.revision,
+            confirmed_borrower_id=paid.borrower_id,
+        )
+        result = close_current_state_loan(paid.pk, **close_args)
+        self.assertEqual(result.release.settlement_amount, 0)
+        self.assertTrue(close_current_state_loan(paid.pk, **close_args).already_closed)
+        self.assertEqual(
+            PawnCollateralCustodyEvent.objects.get(
+                release=result.release
+            ).effective_date,
+            jan(11),
+        )
+        self.assertEqual(held.count(), 3)
+        self.assertEqual(weights()["SILVER"]["net_grams"], 100)
+        handover = get_owner_report(section="daily", as_of_date=jan(11))
+        self.assertIn(("Physical handovers recorded", 1, 0), handover["details"])
+        self.assertIn(("Net recorded loan cash movement", 0, 0), handover["details"])
+        self.assertEqual(
+            sum(held.filter(metal="SILVER").values_list("net_weight", flat=True)), 100
+        )
+        self.assertEqual(loans.values("borrower_id").distinct().order_by().count(), 1)
+
+        first = loans.get(license=self.license, loan_number="A0001")
+        correction = dict(
+            actor=self.actor,
+            reason="Verified original principal from the issued paper agreement",
+            expected_revision=first.current_balance.revision,
+            loan_date=jan(1),
+            principal_amount=48000,
+            monthly_interest_rate=first.monthly_interest_rate,
+            tenure_months=first.tenure_months,
+            principal_outstanding=33000,
+            interest_outstanding=0,
+            fees_outstanding=0,
+            position_date=jan(10),
+        )
+        with self.assertRaises(CurrentStateCorrectionError):
+            correct_current_state_position(
+                first.pk, **dict(correction, principal_outstanding=50000)
+            )
+        with patch(
+            "django.utils.timezone.now",
+            return_value=datetime(2026, 1, 13, 6, tzinfo=timezone.utc),
+        ):
+            correct_current_state_position(first.pk, **correction)
+        change = first.change_log.get(event_kind="CURRENT_STATE_CORRECTED")
+        self.assertEqual(change.created_at.date(), jan(13))
+        self.assertEqual(change.metadata["after"]["loan_date"], jan(1).isoformat())
+        self.assertEqual(change.reason, correction["reason"])
+        self.assertEqual(
+            daily(),
+            dict(before, **{"Opening principal": 38000, "Closing principal": 83000}),
+        )
+        self.assertEqual(daily(self.license.pk)["Closing principal"], 63000)
+        from apps.tenant_apps.loans.web.reports import _owner_dataset
+
+        report = get_owner_report(section="daily", as_of_date=jan(10), export=True)
+        dataset = _owner_dataset("daily", report, jan(10))
+        self.assertIn(("Closing principal", 83000), [row[:2] for row in dataset.rows])
+        from apps.tenant_apps.loans.selectors.reports import get_pawn_party_statement
+        from apps.tenant_apps.loans.services.report_exports import (
+            build_party_statement_dataset,
+            render_report_dataset,
+        )
+
+        statement = get_pawn_party_statement(
+            party_id=first.borrower_id, as_of_date=jan(13)
+        )
+        self.assertEqual(statement.total_principal_outstanding, 83000)
+        self.assertEqual(len(statement.payments), 3)
+        self.assertEqual(statement.corrections, (change,))
+        early = get_pawn_party_statement(party_id=first.borrower_id, as_of_date=jan(9))
+        self.assertEqual(len(early.payments), 2)
+        self.assertFalse(early.corrections)
+        sheet = build_party_statement_dataset(statement)
+        self.assertEqual(
+            {row[-2] for row in sheet.rows if row[0] == "LOAN POSITION"},
+            {"Licence IMPORT / A", "Licence SECOND / A"},
+        )
+        self.assertEqual(
+            sum(row[4] for row in sheet.rows if row[0] == "RECEIPT"), 25000
+        )
+        self.assertTrue(all(len(row) == len(sheet.columns) for row in sheet.rows))
+        for fmt in ("csv", "xlsx", "pdf"):
+            self.assertTrue(render_report_dataset(sheet, fmt)[0])
+        unsafe = replace(sheet, rows=(("=1+2", " @ref", -100),))
+        self.assertIn(b"'=1+2", render_report_dataset(unsafe, "csv")[0])
+        book = load_workbook(BytesIO(render_report_dataset(unsafe, "xlsx")[0]))
+        self.assertEqual(tuple(book.active.values)[1][:3], ("'=1+2", "' @ref", -100))
+        self.assertEqual(Decimal(change.metadata["before"]["principal_amount"]), 50000)
+        self.assertEqual(Decimal(change.metadata["after"]["principal_amount"]), 48000)
+        self.assertEqual(
+            list(PawnLoanPayment.objects.order_by("pk").values()), payments
+        )
+        self.assertEqual(
+            get_current_counter_cash(loans=loans, start=jan(10), end=jan(10)), cash
+        )
+        self.assertEqual(
+            get_current_counter_cash(loans=loans, start=jan(13), end=jan(13))[
+                "new_loan_cash"
+            ],
+            0,
         )
 
     def test_restore_maps_each_loan_to_its_own_licence_and_series(self):

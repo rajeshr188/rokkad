@@ -225,17 +225,42 @@ def inventory_series_chronology(
                 )
 
     if by_series:
-        for series in sequences:
+        from apps.tenant_apps.loans.services.recorded_numbers import (
+            identity,
+            ticket_reference_index,
+        )
+
+        # Count distinct held identities, never allocate numbers from a census.
+        # Unassigned archive evidence may reserve a reference across registers.
+        statuses = {}
+        for sequence in scoped_sequences.select_related("series"):
+            series = sequence.series_id
             series_counts[series]
+            issued = {
+                identity(number)
+                for number in scoped_loans.filter(series_id=series)
+                .order_by()
+                .values_list("loan_number", flat=True)
+                .iterator()
+            }
+            retained = ticket_reference_index(workspace_id, series) - issued - {""}
+            statuses[series] = {
+                "licence_id": sequence.series.license_id,
+                "active": sequence.is_active,
+                "chronological": sequence.chronological,
+                "cutoff": sequence.chronological_cutoff,
+                "minimum": sequence.minimum_number,
+                "maximum": sequence.maximum_number,
+                "counter": sequence.next_number,
+                "skipped_count": len(sequence.skipped_earlier_numbers),
+                "reviewed_reserved_count": len(
+                    reviewed_retained_ticket_numbers(sequence)
+                ),
+                "additional_historical_claims": len(retained),
+            }
         return {
             "counts": counts,
             "series_counts": dict(series_counts),
-            "sequence_status": {
-                series: {
-                    "active": sequence["is_active"],
-                    "chronological": sequence["chronological"],
-                }
-                for series, sequence in sequences.items()
-            },
+            "sequence_status": statuses,
         }
     return counts if summary_only else {"counts": counts, "issues": issues}
