@@ -20,6 +20,33 @@ Earlier release, recovery, and test evidence is preserved in the
 [status at the merged baseline](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md). This page keeps the
 follow-up evidence added since that revision.
 
+## Milestone 1 ? local candidate
+
+The [approved scope assessment](plans/cloud-scope-assessment-20261221.md)
+records the 21 December baseline. The Form E checkout separately reports
+a 15 December release and historical principal corrections. That uncommitted
+note is unverified. Reconcile release and audit evidence independently before
+drawing conclusions or repeating any operation.
+
+[New Workspace setup](flows/loan-journey.md) now handles the existing
+flexible version automatically when current lending is enabled. Ordinary
+entry no longer selects a version in the form. Issue still requires the
+protected compatibility reference. Settings reuse inherited values from
+the same resolution. No schema, contractual calculation, numbering or
+production changes.
+
+Local verification on the milestone working tree based on 9e4bcb1b used
+disposable PostgreSQL 16 and test settings. Overlapping batches passed
+239 (payments, Business Data, reporting, documents, directory, setup,
+concurrency and isolation), 56 (settings, roles, catalogue, onboarding
+and interest), 49 (including four Chromium setup and counter journeys)
+and two (nonflexible rejection and Chromium earlier entry). Current-state
+origination passed 58 of 59 initially. The remaining test expected removed
+setup text and passed separately after the assertion was updated. An earlier
+177-test run overlapped edits and is excluded. Its 11 failures passed on
+unchanged main-equivalent source. Model drift and formatting checks passed.
+Hosted CI, restored cohort rehearsal and release verification remain open.
+
 ## Consolidation follow-up
 
 The JCL restricted-role evidence audit found 26,649 imported closed loans

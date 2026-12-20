@@ -270,11 +270,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             capture("03c-fees")
             page.get_by_role("link", name="Back to guided setup", exact=True).click()
             expect(lending_tab).to_have_attribute("aria-current", "step")
-            page.get_by_role("link", name="Review repayment type", exact=True).click()
-            enable = page.get_by_role("button", name=re.compile(r"^Enable .+ version"))
-            expect(enable).to_have_count(1)
-            enable.click()
-            expect(enable).to_have_count(0)
+            expect(
+                page.get_by_role("link", name="Review repayment type")
+            ).to_have_count(0)
             page.get_by_role("link", name="Continue: Ticket and first loan").click()
             capture("04-first-loan")
             page.get_by_role(

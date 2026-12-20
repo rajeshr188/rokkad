@@ -823,6 +823,48 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ),
         )
 
+    def test_current_issue_resolves_flexible_terms_once_without_a_product_input(self):
+        from dataclasses import replace
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from apps.tenant_apps.loans.models import LoanProductVersion
+
+        command = replace(self.command(), product_version_id=None)
+        with CaptureQueriesContext(connection) as queries:
+            loan = originate_current_state_loan(command, actor=self.actor)
+        reads = [
+            q["sql"]
+            for q in queries
+            if 'FROM "' + LoanProductVersion._meta.db_table + '"' in q["sql"]
+            and "ORDER BY" in q["sql"]
+        ]
+        self.assertEqual(len(reads), 1)
+        loan.refresh_from_db()
+        self.assertEqual(loan.product_version_id, self.loan.product_version_id)
+        self.assertEqual(loan.tenure_months, command.tenure_months)
+        self.assertTrue(loan.agreed_interest_terms)
+        self.assertEqual(
+            loan.collateral_items.get().allocated_principal, loan.principal_amount
+        )
+
+    def test_current_issue_rejects_an_explicit_nonflexible_version(self):
+        from dataclasses import replace
+
+        from apps.tenant_apps.loans.services.pawn_drafts import PawnDraftError
+        from apps.tenant_apps.loans.services.product_catalog import (
+            activate_product_version,
+            seed_default_loan_products,
+        )
+
+        bullet = seed_default_loan_products(actor=self.actor)[0]
+        activate_product_version(bullet.pk, actor=self.actor)
+        command = replace(self.command(), product_version_id=bullet.pk)
+        with self.assertRaisesMessage(PawnDraftError, "flexible pawn loans"):
+            originate_current_state_loan(command, actor=self.actor)
+        self.assertFalse(
+            PawnLoan.objects.filter(borrower_id=command.borrower_id).exists()
+        )
+
     def test_numbering_preflight_counts_existing_tickets_and_reports_reversed_dates(
         self,
     ):
@@ -2590,7 +2632,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(setup, "What applies by register today")
         self.assertContains(setup, "Next ticket preview")
         self.assertContains(setup, "Staff appraisal required.")
-        self.assertContains(setup, "select flexible partial payment automatically")
+        self.assertNotContains(setup, "Review repayment type")
         directory = client.get(
             reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
         )
@@ -2671,8 +2713,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
             {"step": "lending"},
         )
-        self.assertContains(checklist, "Enable flexible bullet lending")
-        self.assertContains(checklist, "Review repayment type")
+        self.assertContains(
+            checklist, "Set the interest, tenure and valuation defaults"
+        )
+        self.assertNotContains(checklist, "Review repayment type")
         self.assertNotContains(checklist, workflow_url)
         self.assertNotContains(checklist, "Existing paper loans")
         with override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True):

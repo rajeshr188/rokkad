@@ -70,7 +70,7 @@ class CreatePawnDraftCommand:
     borrower_id: int
     license_id: int
     series_id: int
-    product_version_id: int
+    product_version_id: int | None
     principal_amount: Decimal
     monthly_interest_rate: Decimal
     loan_date: date
@@ -253,6 +253,7 @@ def _build_pawn_loan(command: CreatePawnDraftCommand, *, actor, submission_id=No
         command.loan_date,
         command.tenure_months,
         recorded_terms=command.use_recorded_terms,
+        current_settings=command.current_settings,
     )
     assert_series_can_issue(
         series, as_of_date=command.loan_date if command.use_recorded_terms else None
@@ -661,31 +662,45 @@ def _setup_for_workspace(*, workspace_id, license_id, series_id):
 
 
 def _active_product_version(
-    workspace_id, product_version_id, loan_date, tenure_months, *, recorded_terms=False
+    workspace_id,
+    product_version_id,
+    loan_date,
+    tenure_months,
+    *,
+    recorded_terms=False,
+    current_settings=False,
 ):
-    from .product_catalog import active_product_versions, product_allows_tenor
+    from .product_catalog import (
+        active_product_versions,
+        current_state_product_version,
+        product_allows_tenor,
+    )
 
-    try:
-        version = (
-            active_product_versions(workspace_id)
-            .select_related("product")
-            .get(pk=product_version_id)
-        )
-    except LoanProductVersion.DoesNotExist as exc:
-        raise PawnDraftError(
-            "Product version must be active in the current workspace."
-        ) from exc
     applicable_date = timezone.localdate() if recorded_terms else loan_date
+    if current_settings and product_version_id is None:
+        version = current_state_product_version(workspace_id, applicable_date)
+    else:
+        try:
+            version = (
+                active_product_versions(workspace_id)
+                .select_related("product")
+                .get(pk=product_version_id)
+            )
+        except LoanProductVersion.DoesNotExist as exc:
+            raise PawnDraftError(
+                "Product version must be active in the current workspace."
+            ) from exc
     if version.available_from and applicable_date < version.available_from:
         raise PawnDraftError("Product version is not yet available on the loan date.")
     if version.available_until and applicable_date > version.available_until:
         raise PawnDraftError("Product version is no longer available on the loan date.")
-    if recorded_terms:
+    if current_settings or recorded_terms:
         if (
             version.repayment_structure
             != LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value
         ):
-            raise PawnDraftError("Earlier entry supports flexible pawn loans.")
+            raise PawnDraftError("Current lending supports flexible pawn loans.")
+    if recorded_terms:
         if (
             loan_date.year * 12 + loan_date.month - 1 + tenure_months
         ) // 12 > date.max.year:
