@@ -7,6 +7,11 @@ tags: [status, release, housekeeping]
 
 # Status
 
+The [test consolidation gate](plans/consolidation-closure-20261221.md#test-consolidation-and-verification-cost)
+compares PR #79 at f8ffeb28 with 5,091 revised Django executions. Preserve
+prior failures and require a green exact head and review before integration.
+No production activation.
+
 The [active work index](plans/active.md) identifies the worktrees and the
 [consolidation roadmap](plans/pawn-product-simplification.md) tracks the
 remaining milestones. PR #76 merged at `d9916f39`. The follow-ups below are

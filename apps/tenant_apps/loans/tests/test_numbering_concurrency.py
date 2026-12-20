@@ -142,29 +142,12 @@ class NumberingConcurrencyTests(TransactionTestCase):
             )
             self.assertTrue(model._meta.get_field("loan_number").null)
 
-    def test_numeric_identity_upgrade_preserves_issued_tickets_and_existing_counter(
-        self,
-    ):
-        from django.db.migrations.executor import MigrationExecutor
-
-        from apps.tenancy.testing import historical_migration_database
-        from apps.tenant_apps.loans.services.number_allocation import (
-            allocate_pawn_loan_number,
-        )
-
-        with workspace_context(self.tenant.pk):
-            for loan in self.loans:
-                loan.loan_number = allocate_pawn_loan_number(
-                    series=self.series, actor=self.owner
-                ).value
-                loan.save(update_fields=["loan_number"])
-            sequences = list(m.LoanNumberSequence.objects.all())
-        before = [("loans", "0113_current_state_dated_release")]
-        after = [("loans", "0114_pawnloan_sequence_number")]
-        with historical_migration_database(self, before, [*self.loans, *sequences]) as (
-            target,
-            old_apps,
-        ):
+            # Carry the same issued rows through both upgrades, checking each boundary.
+            before = [("loans", "0113_current_state_dated_release")]
+            after = [("loans", "0114_pawnloan_sequence_number")]
+            executor = MigrationExecutor(target)
+            executor.migrate(before)
+            old_apps = executor.loader.project_state(before).apps
             alias = target.alias
             old_loans = old_apps.get_model("loans", "PawnLoan").objects.using(alias)
             original = list(old_loans.order_by("pk").values())

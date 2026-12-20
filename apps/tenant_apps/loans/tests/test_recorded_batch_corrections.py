@@ -583,7 +583,7 @@ class BatchCorrectionConcurrencyTests(receipt_tests.CorrectionConcurrencyTests):
         self.assertEqual(result.count("stale"), 1)
 
 
-class MixedOriginBatchCorrectionTests(batch_tests.ReleaseBatchTests):
+class MixedOriginBatchCorrectionTests(batch_tests.ReleaseBatchFixture):
     make_snapshot = fixtures.RecordedOriginationTests.make_snapshot
     prepare_history = history.RecordedHistoryTests.prepare_history
     admit = history.RecordedHistoryTests.admit

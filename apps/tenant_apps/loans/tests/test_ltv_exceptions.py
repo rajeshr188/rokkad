@@ -20,7 +20,7 @@ from apps.tenant_apps.loans.web.pawn_draft_actions import _update_command
 from . import test_origination_review as fixtures
 
 
-class LoanLtvExceptionTests(fixtures.OriginationReviewTests):
+class LoanLtvExceptionTests(fixtures.OriginationReviewFixture):
     def test_owner_exception_report_reads_genuine_frozen_approval(self):
         from django.utils import timezone
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report

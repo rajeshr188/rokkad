@@ -28,7 +28,7 @@ from apps.tenant_apps.party.models import PartyAddress
 from . import test_release_batches as fixtures
 
 
-class DirectoryActionTests(fixtures.ReleaseBatchTests):
+class DirectoryActionTests(fixtures.ReleaseBatchFixture):
     def test_default_list_is_active_and_skips_historical_admission_checks(self):
         draft = self.draft()
         url = reverse("loans:pawn_loan_list")
