@@ -8,6 +8,14 @@ related: [../adr/2026-11-21-current-state-lending-architecture.md, ../plans/curr
 
 # Simple business XLSX contract
 
+The appended Loans column `current_pawn_terms` identifies an agreement
+with saved calculation rules and no catalogue mapping. It requires the
+licence and series plus valid terms and blank product code/version.
+Do not remove the marker or substitute a default product. Older headers
+retain their previous mapping rules, including separate closed positions.
+The old event-based servicing bundle cannot encode this new cohort. Use
+Business Data for exchange and paired database/media backup for recovery.
+
 Business Data exports five ordinary worksheets. `Customers`, `Loans`,
 `Collateral`, `Payments` and `Rates` each have a header row and plain
 typed values. The Loans sheet uses a workbook key to link collateral and

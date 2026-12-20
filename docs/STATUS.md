@@ -20,7 +20,14 @@ Earlier release, recovery, and test evidence is preserved in the
 [status at the merged baseline](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md). This page keeps the
 follow-up evidence added since that revision.
 
-## Milestone 1 ? local candidate
+## Continuous consolidation
+
+PR #79 holds M1A, unmerged. Subsequent checkpoints stay local on the same
+branch. [Verification and checkpoints](plans/pawn-product-simplification.md)
+track the sequence. M1B adds migration 0135 for saved current terms.
+No production action. The earlier deployment discrepancy remains open.
+
+## Milestone 1A ? historical checkpoint
 
 The [approved scope assessment](plans/cloud-scope-assessment-20261221.md)
 records the 21 December baseline. The Form E checkout separately reports

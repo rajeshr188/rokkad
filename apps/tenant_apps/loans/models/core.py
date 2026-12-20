@@ -731,6 +731,7 @@ class PawnLoan(models.Model):
     product_version = models.ForeignKey(
         "loans.LoanProductVersion",
         null=True,
+        blank=True,
         on_delete=models.PROTECT,
         related_name="pawn_loans",
     )
@@ -859,7 +860,23 @@ class PawnLoan(models.Model):
                         monthly_interest_rate__isnull=False,
                         tenure_months__isnull=False,
                         loan_date__isnull=False,
-                        product_version__isnull=False,
+                    )
+                    & (
+                        Q(product_version__isnull=False)
+                        | Q(
+                            agreed_interest_terms__isnull=False,
+                            agreed_interest_terms__has_keys=[
+                                "interest_method",
+                                "minimum_first_month",
+                                "partial_month_method",
+                                "rounding_method",
+                                "currency_quantum",
+                                "advance_interest_periods",
+                            ],
+                            policy_snapshot__isnull=True,
+                            disbursal_snapshot__isnull=True,
+                            state__in=("DRAFT", "ACTIVE", "CLOSED", "CANCELLED"),
+                        )
                     )
                 ),
                 name="loans_pawn_position_or_complete",
@@ -943,8 +960,15 @@ class PawnLoan(models.Model):
                     "Accepted closed positions cannot acquire a new operational agreement."
                 )
         else:
+            if self.product_version_id is None and (
+                not self.agreed_interest_terms
+                or self.policy_snapshot_id
+                or self.disbursal_snapshot_id
+            ):
+                errors["product_version"] = (
+                    "A pawn loan without a version needs saved current terms."
+                )
             for key in (
-                "product_version_id",
                 "principal_amount",
                 "monthly_interest_rate",
                 "loan_date",
@@ -967,7 +991,6 @@ class PawnLoan(models.Model):
             )
             if (
                 original
-                and original["product_version_id"] is not None
                 and self.product_version_id != original["product_version_id"]
                 and not (
                     original["loan_number"] is None

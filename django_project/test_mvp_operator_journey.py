@@ -445,7 +445,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             self.assertFalse(PawnLoanEconomicPolicy.objects.exists())
             loan = PawnLoan.objects.get()
             self.assertEqual(loan.state, "ACTIVE")
-            self.assertEqual(loan.product_version, self.product)
+            self.assertIsNone(loan.product_version_id)
             self.assertEqual(loan.monthly_interest_rate, Decimal("2"))
             self.assertEqual(loan.advance_interest_deducted, Decimal("0"))
             self.assertEqual(loan.fees_deducted_at_payout, Decimal("0"))

@@ -13,6 +13,49 @@ holds the earlier acceptance evidence. The [current-state architecture](../adr/2
 and [lending defaults](../adr/2026-11-27-current-pawn-lending-defaults.md)
 remain the design contracts.
 
+## Continuous consolidation ? 21 December 2026
+
+Use work/pawn-product-independence, one checkout and one local commit per
+verified checkpoint. M1A is retained at 2bb3d570 on PR #79 against 9e4bcb1b.
+Its hosted run applies only to that revision. Keep the PR unmerged. Compare
+origin/main and the merge base at each significant boundary. Review changes
+to shared files before bringing main forward by normal merge. Keep recovery
+checkouts, unpublished work and local commits until a verified remote checkpoint.
+
+The [workflow](../../.github/workflows/workspace-checks.yml) selects suites
+with [ci_changes.py](../../scripts/ci_changes.py). Ready PR synchronizations
+start checks. This task branch alone has no push trigger. Main pushes run
+checks. Documentation-only and narrow UI selection already exist. Preserve
+the conservative fallback, final result job, permissions and concurrency.
+No workflow or protection changes. Run local focused and subsystem tests
+per commit. Add restricted role, migration, financial, portability, browser
+and concurrency tests early when those boundaries change. Batch pushes to
+this PR at integration gates. Require review and green exact-revision checks,
+a production-shaped isolated rehearsal, paired DB/media recovery and owner
+acceptance before final integration. Release publication and deployment
+remain separately authorized. A local commit is recoverable only locally.
+
+- M1B replaces ordinary version selection with saved terms. See the
+  [decision](../adr/2026-12-21-current-pawn-saved-terms.md).
+- M1C retirement inventory. Remove the unused automatic chooser and new
+  current Workspace catalogue seeding. Keep legacy product administration,
+  draft validation, scheduled obligations, older package readers, mappings
+  and version-backed reprints while those callers exist.
+- Follow handover stages S2 through S5 for M2 settings, M3 chronology
+  rehearsal, M4 financial and report parity, M5 exchange and operations.
+  Physical book checks, charging changes and live activation remain gated.
+
+### M1B local evidence
+
+Migration 0135 applied on disposable PostgreSQL 16 with no model drift.
+Overlapping runs passed 60 current-origin tests, 43 workbook tests and
+six operator/browser journeys. The strengthened saved-key check passed
+a fresh 49-test migration, agreement, renewal, exchange and operator batch.
+The issue probe found no product-version SQL. Legacy concurrency fixtures
+initially supplied the single-payment version for current issuance. The
+corrected callers pass no product, while legacy drafts still supply theirs.
+Broader concurrent regressions continue. No CI result for this checkpoint.
+
 ## Starting baseline
 
 On 29 November 2026 remote `main` resolved to `4e90e0f1`. The last
@@ -680,10 +723,8 @@ The shared draft economics resolver's callers identify these retirement gates:
 | Legacy draft review and legacy renewal | Dated settings, with a separate retained-evidence path for historical approval | Verify remaining draft and loan cohorts before retiring or replacing these entry points. |
 | Fresh valuation review | Dated settings at the review date | Compare the review and saved evidence under current settings before moving this caller. |
 
-Fees and product selection are separate dependencies. Current entry still
-resolves dated fees through the shared economics service and selects a
-product version from the catalogue. A calculation and rate migration alone
-does not prove either dependency can retire.
+Current entry still resolves dated fees. M1B removes ordinary version selection.
+Retained agreements keep their original references.
 
 Before a Workspace switches away from legacy origination, check for `DRAFT`
 and `APPROVED` loans separately. A draft containing recorded payout preparation

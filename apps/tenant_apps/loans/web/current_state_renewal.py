@@ -93,7 +93,6 @@ def current_state_renewal(request, loan):
                 {
                     "loan": loan.pk,
                     "revision": review.revision,
-                    "product_version": review.command.product_version_id,
                 },
                 salt="current-state-renewal",
             )
