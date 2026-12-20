@@ -29,6 +29,7 @@ M1C removes current catalogue seeding and automatic selection.
 M2 shares entry guidance for one form.
 M3 guards new chronological claims by licence.
 M4 routes standalone exposure and delinquency to accepted positions.
+M5 groups assessed exposure by licence and register.
 No production action. The earlier deployment discrepancy remains open.
 
 ## Milestone 1A - historical checkpoint

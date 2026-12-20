@@ -85,6 +85,22 @@ owner reports. No change to charging or payoff rules. F03's proposed
 original-principal convention remains illustrative. Production cohort
 parity and full fixture sign-off remain outstanding.
 
+### M5 local evidence
+
+82 monitoring and Business Data tests and 49 dashboard, overview and
+isolation tests passed locally. No product SQL for portfolio and summary.
+Unusable assessments stay out of totals. Removed the unused product filter
+and replaced the dashboard product breakdown with licence and register.
+Ruff and Black passed across the branch. No hosted rerun or live activity.
+
+These are scoped implementation checkpoints. Before a release candidate,
+verify all writers and imported aliases against the licence rule, compare
+frozen cohort money and documents, rehearse migration and paired media
+restore, and complete outstanding F01-F16 evidence including live-rate
+ranking, physical verification and owner-dependent legal decisions.
+Keep the new charging convention and operational deployment reconciliation
+separate. The last remote check found main unchanged at 9e4bcb1b.
+
 ### M1B local evidence
 
 Migration 0135 applied on disposable PostgreSQL 16 with no model drift.
@@ -94,7 +110,9 @@ a fresh 49-test migration, agreement, renewal, exchange and operator batch.
 The issue probe found no product-version SQL. Legacy concurrency fixtures
 initially supplied the single-payment version for current issuance. The
 corrected callers pass no product, while legacy drafts still supply theirs.
-Broader concurrent regressions continue. No CI result for this checkpoint.
+The earlier M1A hosted run 50677059570 failed in loan shards 2 and 3.
+Numbering, draft submission and monitoring fixtures passed local reruns.
+No hosted result for the subsequent local checkpoints.
 
 ## Starting baseline
 

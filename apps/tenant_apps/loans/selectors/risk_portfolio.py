@@ -179,7 +179,7 @@ class RiskPortfolioSummary:
     unknown_coverage_count: int
     totals_complete: bool
     by_severity: tuple[dict, ...]
-    by_product: tuple[dict, ...]
+    by_register: tuple[dict, ...]
     provisional_count: int = 0
     unavailable_count: int = 0
     assumed_capture_count: int = 0
@@ -202,16 +202,13 @@ def get_risk_portfolio(
     min_ltv=None,
     max_ltv=None,
     borrower_id=None,
-    product_version_id=None,
     as_of_date=None,
     attention=None,
 ):
     as_of_date = as_of_date or timezone.localdate()
     queryset = (
         _active_portfolio(as_of_date)
-        .select_related(
-            "borrower", "product_version__product", "risk_snapshot", "policy_snapshot"
-        )
+        .select_related("borrower", "risk_snapshot", "policy_snapshot")
         .prefetch_related("transaction_reviews", "loan_events")
     )
     filters = {}
@@ -231,8 +228,6 @@ def get_risk_portfolio(
         filters["risk_snapshot__ltv_ratio__lte"] = max_ltv
     if borrower_id:
         filters["borrower_id"] = borrower_id
-    if product_version_id:
-        filters["product_version_id"] = product_version_id
     if attention == "assessment":
         queryset = queryset.exclude(assessment_status="CURRENT")
     elif attention == "evidence":
@@ -375,9 +370,9 @@ def get_risk_portfolio_summary(*, as_of_date=None):
             .annotate(count=Count("pk"), exposure=Sum("risk_snapshot__exposure"))
             .order_by("severity")
         ),
-        by_product=tuple(
-            assessed.values("product_version_id", "product_version__product__name")
+        by_register=tuple(
+            assessed.values("license__license_number", "series_id", "series__code")
             .annotate(count=Count("pk"), exposure=Sum("risk_snapshot__exposure"))
-            .order_by("product_version_id")
+            .order_by("license__license_number", "series__code", "series_id")
         ),
     )
