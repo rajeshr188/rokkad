@@ -144,6 +144,18 @@ class ClosedSourceDetailTests(WorkspaceTestCase):
                 ).count(),
                 int(apply),
             )
+            from apps.tenant_apps.loans.selectors.release_inventory import (
+                loan_cohort_inventory,
+            )
+
+            census = loan_cohort_inventory()
+            audit = census["closed_principal_audit"]
+            self.assertEqual(audit["entries"], int(apply))
+            self.assertEqual(audit["affected_loans"], int(apply))
+            self.assertEqual(audit["workbook_digests"], int(apply))
+            self.assertEqual(audit["outside_closed_unknown"], 0)
+            self.assertNotIn("girvi_loan:10", str(census))
+            self.assertNotIn("a" * 64, str(census))
         response = self.detail(loan)
         self.assertContains(
             response, 'Original principal</dt><dd class="col-sm-8">₹26,000'
