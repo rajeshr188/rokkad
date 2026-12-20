@@ -1,5 +1,7 @@
 """Standard direct presentation, shared financial commands and legacy trial safety."""
 
+from unittest.mock import patch
+from apps.tenant_apps.loans.services import current_lending_settings
 from django.test import override_settings
 from django.urls import reverse
 
@@ -115,7 +117,13 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
                 facts = self._payload(self.license, self.series)
                 facts.update(action="entry_change", loan_date=day, tenure_months="")
                 facts.pop("collateral-0-photograph")
-                response = self.client.post(self.path, facts)
+                with patch.object(
+                    current_lending_settings,
+                    "resolve_entry_lending_context",
+                    wraps=current_lending_settings.resolve_entry_lending_context,
+                ) as resolve:
+                    response = self.client.post(self.path, facts)
+                self.assertEqual(resolve.call_count, 1)
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual(
                     response.context["form"]["tenure_months"].value(), expected
