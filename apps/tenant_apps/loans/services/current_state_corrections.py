@@ -188,17 +188,26 @@ def correct_current_state_position(
             workspace_id=loan.workspace_id, pk=borrower_id
         ).exists():
             raise CurrentStateCorrectionError("Choose a borrower in this workspace.")
-        if (
-            loan_number != loan.loan_number
-            and PawnLoan.objects.filter(
-                workspace_id=loan.workspace_id, loan_number=loan_number
+        if loan_number != loan.loan_number:
+            from .recorded_numbers import identity, licence_ticket_references
+            from apps.tenant_apps.loans.models import LoanLicense
+
+            LoanLicense.objects.select_for_update(no_key=True).get(
+                workspace_id=loan.workspace_id, pk=loan.license_id
             )
-            .exclude(pk=loan.pk)
-            .exists()
-        ):
-            raise ValidationError(
-                {"loan_number": "Another loan already uses this number."}
-            )
+            if (
+                identity(loan_number) != identity(loan.loan_number)
+                and identity(loan_number) in licence_ticket_references(loan.series)
+            ) or PawnLoan.objects.filter(
+                workspace_id=loan.workspace_id,
+                loan_number=loan_number,
+                sequence_number__isnull=True,
+            ).exclude(
+                pk=loan.pk
+            ).exists():
+                raise ValidationError(
+                    {"loan_number": "Another loan already uses this number."}
+                )
         loan.borrower_id = borrower_id
         loan.loan_number = loan_number
     rate = _decimal(monthly_interest_rate, "Monthly interest rate", Decimal("0.000001"))

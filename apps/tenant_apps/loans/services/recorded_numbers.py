@@ -37,6 +37,13 @@ def ticket_reference_index(workspace_id, series_id):
     return retained_ticket_references(workspace_id, [series_id])
 
 
+def licence_ticket_references(series):
+    registers = m.LoanSeries.objects.filter(
+        workspace_id=series.workspace_id, license_id=series.license_id
+    ).values_list("pk", flat=True)
+    return retained_ticket_references(series.workspace_id, registers)
+
+
 def retained_ticket_references(workspace_id, series_ids):
     """Canonical printed claims including closed loans and admitted aliases."""
     numbers = {

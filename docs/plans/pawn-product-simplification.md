@@ -13,7 +13,51 @@ holds the earlier acceptance evidence. The [current-state architecture](../adr/2
 and [lending defaults](../adr/2026-11-27-current-pawn-lending-defaults.md)
 remain the design contracts.
 
-## Continuous consolidation - 21 December 2026
+## Phase 1 product completion and pilot readiness
+
+The owner accepted M1A through M5 as implementation checkpoints. The
+[closure ledger](consolidation-closure-20261221.md) and
+[requirements map](cloud-scope-assessment-20261221.md) retain detailed evidence.
+Source integration requires exact-head checks, blocker review and no deploy
+trigger. Use integrated main as the next development baseline. Production
+rehearsal, publication, activation and deployment have separate gates.
+
+| Priority and requirements | Evidence | Exit condition |
+|---|---|---|
+| Integration, F01 A04-06 | 1bd2483b green but mixed counter and chronological issue reproduced a collision | Refuse the second claim, preserve counter and immutable history, verify both racing writers and portability |
+| Recovery, F06 A16-19 | Synthetic 0135 and paired restore only | Authorized representative snapshot, private media, locks, per-cohort reconciliations and forward restore |
+| F12 A26-31 | Measured variant only | Unknown evidence without valuation fabrication, effective and recorded dates, Jan 11 physical return and Jan 13 restatement |
+| W02 R04 F05 | Partial | Borrower grouping, duplicate review, statements, traceable corrections and corrected copies |
+| W04-07 F03 F13 | Existing charges retained | Confirm actual settlement, renewal and resumable bulk release without duplicate payments or handovers |
+| W08-10 F14-16 | Synthetic stock and ranking coverage | Physical stock, monitoring exceptions, device prints, labels, scanner and approved notice evidence |
+
+### Rehearsal and owner acceptance
+
+The [15 December publication](https://github.com/rajeshr188/rokkad/actions/runs/49513256305)
+identifies 9e4bcb1b. No GitHub deployment receipt was present. Verify the
+running image digest and revision independently. Inventory product-backed,
+current, imported opening, recorded, closed-only, checkpoint and historical
+schedule cohorts. Check actual principal correction audit references and
+before/after amounts. Never replay the local operations note.
+
+1. Obtain named source, private-media scope, isolated destination, retention
+   and access authorization. Disable external dispatch, workers and production
+   credentials. Verify snapshot hashes and matching recovery code before use.
+2. Record per-workspace counts and hashes before and after migration and
+   recovery. Compare saved terms, balances, receipts, reversals, documents,
+   media, custody, aliases and counters. Record elapsed and blocked time
+   separately, plus restricted-role denial. Stop on any unexplained delta.
+3. Inventory printed identities per licence and chronology per register.
+   Record conflicts, historical aliases, reservations, skipped slots, dates,
+   proposed first governed ticket and evidence owner. Keep unresolved books
+   closed to activation. Refresh the review after any intervening write.
+4. Obtain owner decisions on genuine measurement gaps, contractual changes,
+   zero top-up and actual settlement. Require approved statutory content and
+   physical results for original, corrected and cancelled documents.
+5. Require separate cutover and per-register activation authority. Retain
+   the historical readers listed in the closure ledger.
+
+## Continuous consolidation - engineering history
 
 The [test consolidation gate](consolidation-closure-20261221.md#test-consolidation-and-verification-cost)
 belongs to M1-M5 closure. Compare hosted costs at the same integration gate,
@@ -21,7 +65,7 @@ preserve the full suite and use targeted local checks between gates.
 
 Use work/pawn-product-independence, one checkout and one local commit per
 verified checkpoint. M1A is retained at 2bb3d570 on PR #79 against 9e4bcb1b.
-Its hosted run applies only to that revision. Keep the PR unmerged. Compare
+Its hosted run applies only to that revision. Compare
 origin/main and the merge base at each significant boundary. Review changes
 to shared files before bringing main forward by normal merge. Keep recovery
 checkouts, unpublished work and local commits until a verified remote checkpoint.
@@ -35,8 +79,7 @@ No workflow or protection changes. Run local focused and subsystem tests
 per commit. Add restricted role, migration, financial, portability, browser
 and concurrency tests early when those boundaries change. Batch pushes to
 this PR at integration gates. Require review and green exact-revision checks,
-a production-shaped isolated rehearsal, paired DB/media recovery and owner
-acceptance before final integration. Release publication and deployment
+then rehearse the representative database and private media before pilot approval. Release publication and deployment
 remain separately authorized. A local commit is recoverable only locally.
 
 - M1B replaces ordinary version selection with saved terms. See the

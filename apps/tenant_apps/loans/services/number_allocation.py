@@ -10,6 +10,7 @@ from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLo
 from apps.tenant_apps.loans.services.license_series import (
     assert_series_can_issue,
 )
+from .recorded_numbers import identity, licence_ticket_references
 
 
 class NumberAllocationError(ValueError):
@@ -53,8 +54,13 @@ def preview_number(
                 "No next sequential ticket. Enter an unused number and its issue date."
             )
         number = register.next_number()
+        reference = format_ticket_reference(number, sequence.prefix, sequence.width)
+        if identity(reference) in licence_ticket_references(series):
+            raise NumberAllocationError(
+                "This ticket is already recorded under this licence."
+            )
         return NumberAllocation(
-            format_ticket_reference(number, sequence.prefix, sequence.width),
+            reference,
             number,
             sequence.pk,
         )
@@ -109,7 +115,9 @@ def _get_sequence(
 ) -> LoanNumberSequence:
     sequences = LoanNumberSequence.objects
     if for_update:
-        sequences = sequences.select_for_update().select_related("series__license")
+        sequences = sequences.select_for_update(no_key=True).select_related(
+            "series__license"
+        )
     else:
         sequences = sequences.select_related("series")
     try:
@@ -125,13 +133,29 @@ def _build_allocation(
 ) -> NumberAllocation:
     if not sequence.is_active:
         raise NumberAllocationError("The number sequence is inactive.")
+    # The write query locks the joined licence before reading sibling claims.
+    # A legacy counter can overlap a numbered row outside its partial unique index.
+    claims = (
+        licence_ticket_references(sequence.series)
+        if sequence.document_kind == LoanDocumentKind.PAWN_LOAN.value
+        else set()
+    )
     counter = sequence.next_number
     while counter <= sequence.maximum_number:
         value = format_ticket_reference(counter, sequence.prefix, sequence.width)
+        if identity(value) in claims:
+            if not skip_occupied_pawn_numbers:
+                raise NumberAllocationError(
+                    "This ticket is already recorded under this licence."
+                )
+            counter += 1
+            continue
         if (
             not skip_occupied_pawn_numbers
             or not PawnLoan.objects.filter(
-                workspace_id=sequence.workspace_id, loan_number=value
+                workspace_id=sequence.workspace_id,
+                loan_number=value,
+                sequence_number__isnull=True,
             ).exists()
         ):
             return NumberAllocation(

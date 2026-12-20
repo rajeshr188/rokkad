@@ -393,6 +393,105 @@ class NumberingConcurrencyTests(TransactionTestCase):
             with self.assertRaisesMessage(TicketNumberError, "under this licence"):
                 chronological_ticket_proposal(registers[results.index(None)], number=20)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_legacy_approval_cannot_reissue_a_chronological_sibling_ticket(self):
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.number_allocation import (
+            NumberAllocationError,
+        )
+
+        with workspace_context(self.tenant.pk):
+            sibling = self.chronological_sibling()
+            issued = originate_current_state_loan(
+                replace(
+                    submissions.command(self),
+                    series_id=sibling.pk,
+                    product_version_id=None,
+                ),
+                actor=self.owner,
+            )
+            self.assertEqual(issued.loan_number, "PL-A-00001")
+            from apps.tenant_apps.loans.services.history_setup import (
+                HistorySetupError,
+                check_admission_tickets,
+            )
+
+            for source, local in (("pl-a-00001", "LOCAL"), ("OLD", "PL-A-00001")):
+                with transaction.atomic(), self.assertRaises(HistorySetupError):
+                    check_admission_tickets(self.series, source, local, for_update=True)
+            with self.assertRaises(NumberAllocationError):
+                pawn_lifecycle.approve_pawn_loan(self.loans[0].pk, actor=self.owner)
+            self.loans[0].refresh_from_db()
+            self.assertIsNone(self.loans[0].loan_number)
+            self.assertEqual(
+                m.LoanNumberSequence.objects.get(
+                    series=self.series, document_kind="PAWN_LOAN"
+                ).next_number,
+                1,
+            )
+
+    def chronological_sibling(self):
+        from apps.tenant_apps.loans.services.license_series import (
+            create_configured_series,
+        )
+
+        return create_configured_series(
+            license=self.license,
+            name="East",
+            code="EAST",
+            is_active=True,
+            pawn_loan_prefix="PL-A-",
+            release_prefix="E-",
+            number_width=5,
+            minimum_number=1,
+            maximum_number=10000,
+            actor=self.owner,
+        )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_legacy_approval_racing_chronological_issue_has_one_winner(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.number_allocation import (
+            NumberAllocationError,
+        )
+
+        with workspace_context(self.tenant.pk):
+            sibling = self.chronological_sibling()
+            command = replace(
+                submissions.command(self), series_id=sibling.pk, product_version_id=None
+            )
+
+        def legacy():
+            try:
+                return pawn_lifecycle.approve_pawn_loan(
+                    self.loans[0].pk, actor=self.owner
+                ).payload["loan_number"]
+            except NumberAllocationError:
+                return None
+
+        def current():
+            try:
+                return originate_current_state_loan(
+                    command, actor=self.owner
+                ).loan_number
+            except TicketNumberError:
+                return None
+
+        self.assertCountEqual(self.race([legacy, current]), ["PL-A-00001", None])
+        with workspace_context(self.tenant.pk):
+            self.assertEqual(
+                m.PawnLoan.objects.filter(loan_number="PL-A-00001").count(), 1
+            )
+
     def current_issue_calls(self, *, same_token=False):
         from apps.tenant_apps.loans.services.current_state_payout_review import (
             payout_review_token,
