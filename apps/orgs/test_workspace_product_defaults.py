@@ -1,4 +1,4 @@
-"""Workspace creation prepares one scoped flexible agreement, atomically and under RLS."""
+"""Only legacy Workspace creation prepares a repayment type, atomically and under RLS."""
 
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -52,8 +52,8 @@ class WorkspaceProductDefaultsTests(TestCase):
     @override_settings(
         CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
     )
-    def test_current_lending_starts_with_one_active_flexible_agreement(self):
-        self.check_workspace_defaults("ACTIVE")
+    def test_current_lending_starts_without_a_catalogue(self):
+        self.check_workspace_defaults(None)
 
     def check_workspace_defaults(self, status):
         product_ids = []
@@ -68,6 +68,10 @@ class WorkspaceProductDefaultsTests(TestCase):
             self.assertIsNone(current_workspace_id())
             self.assertFalse(LoanProduct.objects.exists())
             with workspace_context(workspace.pk):
+                if status is None:
+                    self.assertFalse(LoanProduct.objects.exists())
+                    self.assertFalse(LoanProductVersion.objects.exists())
+                    continue
                 self.assertEqual(LoanProduct.objects.count(), 1)
                 versions = list(LoanProductVersion.objects.all())
                 self.assertEqual(len(versions), 1)

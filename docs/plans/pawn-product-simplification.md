@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-29
+updated: 2026-12-21
 tags: [plans, loans, usability, simplification]
 ---
 
@@ -13,7 +13,7 @@ holds the earlier acceptance evidence. The [current-state architecture](../adr/2
 and [lending defaults](../adr/2026-11-27-current-pawn-lending-defaults.md)
 remain the design contracts.
 
-## Continuous consolidation ? 21 December 2026
+## Continuous consolidation - 21 December 2026
 
 Use work/pawn-product-independence, one checkout and one local commit per
 verified checkpoint. M1A is retained at 2bb3d570 on PR #79 against 9e4bcb1b.
@@ -44,6 +44,16 @@ remain separately authorized. A local commit is recoverable only locally.
 - Follow handover stages S2 through S5 for M2 settings, M3 chronology
   rehearsal, M4 financial and report parity, M5 exchange and operations.
   Physical book checks, charging changes and live activation remain gated.
+
+### M1C local evidence
+
+27 PostgreSQL checks passed including both setup modes, role isolation,
+catalogue administration, copying terms and desktop/mobile first-time issue.
+Both Workspace creation paths skip product writes for current lending.
+No existing rows are removed. A switch back to legacy entry on an empty
+catalogue requires legacy setup. Retain the seed command and admin routes
+for those workspaces. Keep mapping and schedule readers until an authorized
+cohort inventory and restore comparison show they are unused.
 
 ### M1B local evidence
 

@@ -78,8 +78,7 @@ still requires current authorization and a real payout; completed-payout entry
 records actual historical facts and never approves or pays again. The detailed
 entry choices and handoffs are in [Choose a loan workflow](loan-workflow-choice.md).
 
-For a new current-state Workspace, creation prepares and activates only the
-existing flexible bullet version in the same scoped transaction. The owner
+For a current-state Workspace, creation skips the loan catalogue. The owner
 sets licence, series, lending defaults, buying prices and print layouts.
 New Loan and current top-up renewal use saved interest terms, principal,
 tenure, item allocations and agreed rates without selecting a version.

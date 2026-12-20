@@ -291,12 +291,12 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         if not current_defaults:
             self._post(self._loan_url("loan_product_seed_defaults"))
         with workspace_context(self.workspace.pk):
-            self.product = LoanProductVersion.objects.get(product__code="GOLD-FLEXIBLE")
             self.series = LoanSeries.objects.get()
-        if current_defaults:
-            self.assertEqual(self.product.status, "ACTIVE")
-        else:
-            self._post(self._loan_url("loan_product_version_activate", self.product.pk))
+            if current_defaults:
+                self.assertFalse(LoanProductVersion.objects.exists())
+                return
+            self.product = LoanProductVersion.objects.get(product__code="GOLD-FLEXIBLE")
+        self._post(self._loan_url("loan_product_version_activate", self.product.pk))
 
     def _party(self):
         url = reverse(
