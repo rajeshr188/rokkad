@@ -139,6 +139,8 @@ def build_active_loan_analysis(loans, *, section, as_of_date, read_current=False
         "31-90 days past maturity",
         "91-180 days past maturity",
         "Over 180 days past maturity",
+        "Maturity unknown",
+        "No recorded amount due",
         "Balance unavailable",
     )
     for loan, balance in iter_recorded_portfolio_balances(
@@ -149,10 +151,14 @@ def build_active_loan_analysis(loans, *, section, as_of_date, read_current=False
         if section == "maturity":
             due_date = balance.maturity if balance else None
             days = max(0, (as_of_date - due_date).days) if due_date else None
-            key = (
-                5
-                if days is None
-                else (
+            if balance is None:
+                key = 7
+            elif balance.total == ZERO:
+                key = 6
+            elif days is None:
+                key = 5
+            else:
+                key = (
                     0
                     if days == 0
                     else (
@@ -161,7 +167,6 @@ def build_active_loan_analysis(loans, *, section, as_of_date, read_current=False
                         else 2 if days <= 90 else 3 if days <= 180 else 4
                     )
                 )
-            )
             label, filters = maturity_labels[key], {}
         elif section == "license_totals":
             key = loan.license_id

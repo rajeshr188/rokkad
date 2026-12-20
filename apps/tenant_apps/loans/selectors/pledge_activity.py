@@ -7,6 +7,7 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
     PawnLoanAuction,
     PawnLoanEvent,
     PawnLoanPayment,
@@ -189,6 +190,39 @@ def _current_activity(book, *, start, end, basis):
         )
 
     result = []
+    # Keep the recorded timestamp separate from the protected payout date.
+    origins = LoanChangeLog.objects.filter(
+        **scope,
+        event_kind="CURRENT_STATE_ORIGINATED",
+        metadata__payout__date__isnull=False,
+    ).select_related("loan", "actor")
+    if basis == "recorded":
+        origins = origins.filter(created_at__date__range=date_range)
+    else:
+        origins = origins.filter(
+            metadata__payout__date__range=(start.isoformat(), end.isoformat())
+        )
+    for origin in origins[:501]:
+        try:
+            business_date = date.fromisoformat(origin.metadata["payout"]["date"])
+        except TypeError, ValueError:
+            raise ValueError(
+                "Review the invalid payout date before printing activity."
+            ) from None
+        source = (
+            "Imported payout"
+            if origin.metadata.get("source") == "business-workbook"
+            else "Payout"
+        )
+        result.append(
+            row(
+                origin,
+                business_date,
+                origin.created_at,
+                origin.actor,
+                f"{source} evidence #{origin.pk}. Check the original ticket and any later corrections.",
+            )
+        )
     for payment in payments.filter(**{payment_date: date_range})[:501]:
         result.append(
             row(

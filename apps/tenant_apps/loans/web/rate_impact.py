@@ -27,6 +27,14 @@ class RateImpactForm(forms.Form):
         required=False,
         widget=forms.NumberInput(attrs={"class": "form-control", "step": "0.01"}),
     )
+    above = forms.DecimalField(
+        label="LTV above (%)",
+        min_value=0,
+        decimal_places=2,
+        max_digits=10,
+        required=False,
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "0.01"}),
+    )
     band = forms.ChoiceField(
         label="Show loans",
         required=False,
@@ -53,9 +61,16 @@ def live_rate_impact(request):
         }
         impact = get_live_rate_impact(trial_rates=trial_rates)
         band = form.cleaned_data["band"]
-        filtered = [row for row in impact.rows if not band or row.movement == band]
+        above = form.cleaned_data["above"]
+        filtered = [
+            row
+            for row in impact.rows
+            if (not band or row.movement == band)
+            and (above is None or row.trial_ltv * 100 > above)
+        ]
         context.update(
             impact=impact,
+            other_unavailable=impact.unavailable_count - impact.stale_count,
             trial_rates=trial_rates,
             active_count=len(impact.rows)
             + impact.appraisal_count

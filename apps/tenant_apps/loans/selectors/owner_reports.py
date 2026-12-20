@@ -5,13 +5,14 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
 from django.core.paginator import Paginator
-from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, TextField
+from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Sum, TextField
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
     PawnLoan,
+    PawnCollateralCustodyEvent,
     PawnLoanCurrentBalance,
     PawnLoanEvent,
     LoanChangeLog,
@@ -31,6 +32,7 @@ from .loan_cash import (
     LoanCash,
     current_auction_remittance_cash,
     current_auction_surplus_cash,
+    confirmed_payout_cash,
     current_payout_cash,
     current_renewal_cash,
     event_cash,
@@ -696,7 +698,148 @@ def get_current_counter_cash(*, loans, start, end):
     }
 
 
-def _monthly_balances(loans, windows):
+def _reconciled_current_principal(current, day):
+    """Use dated principal evidence only where it reconciles to the accepted row."""
+    origin = LoanChangeLog.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        loan_id=OuterRef("loan_id"),
+        event_kind="CURRENT_STATE_ORIGINATED",
+    )
+    corrections = LoanChangeLog.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        loan_id=OuterRef("loan_id"),
+        event_kind="CURRENT_STATE_CORRECTED",
+    ).order_by("-pk")
+    eligible = current.filter(
+        loan__state__in=("ACTIVE", "CLOSED"),
+        loan__origin_renewal__isnull=True,
+        loan__renewal_as_source__isnull=True,
+        loan__auctions__isnull=True,
+    ).exclude(Exists(origin.order_by("pk")[1:2]))
+    receipts = "loan__current_state_payments__principal_paid"
+    rows = eligible.annotate(
+        payout=Subquery(origin.values("metadata__payout")[:1]),
+        restated=Subquery(corrections.values("metadata__after__principal_amount")[:1]),
+        paid=Sum(receipts, default=ZERO),
+        prior=Sum(
+            receipts,
+            filter=Q(loan__current_state_payments__payment_date__lt=day),
+            default=ZERO,
+        ),
+        today=Sum(
+            receipts,
+            filter=Q(loan__current_state_payments__payment_date=day),
+            default=ZERO,
+        ),
+        invalid=Exists(
+            PawnLoanPayment.objects.filter(loan_id=OuterRef("loan_id")).exclude(
+                status=PawnLoanPayment.Status.RECORDED,
+                payment_date__gte=OuterRef("loan__loan_date"),
+                payment_date__lte=OuterRef("position_date"),
+            )
+        ),
+    ).values_list(
+        "loan_id",
+        "loan__loan_date",
+        "loan__principal_amount",
+        "principal_outstanding",
+        "payout",
+        "restated",
+        "paid",
+        "prior",
+        "today",
+        "invalid",
+    )
+    for (
+        pk,
+        issued,
+        principal,
+        outstanding,
+        payout,
+        restated,
+        paid,
+        prior,
+        today,
+        invalid,
+    ) in rows.iterator(chunk_size=BATCH_SIZE):
+        if (
+            invalid
+            or not issued
+            or principal is None
+            or principal - paid != outstanding
+        ):
+            continue
+        if not isinstance(payout, dict) or payout.get("date") != issued.isoformat():
+            continue
+        try:
+            confirmed_payout_cash(payout)
+            if Decimal(str(payout["principal"])) != principal and (
+                restated is None or Decimal(str(restated)) != principal
+            ):
+                continue
+        except ValueError, TypeError, InvalidOperation:
+            continue
+        # The corrected agreement restates original principal. Protected cash
+        # evidence remains independent and never supplies an inferred receipt.
+        opening = principal - prior if issued < day else ZERO
+        opened = principal if issued == day else ZERO
+        yield pk, issued, opening, opened, today
+
+
+def _period_yield(loans, start, end, interest):
+    """Daily closing principal, weighted by days held, for fully evidenced books."""
+    if interest is None:
+        return None, None
+    cohort = loans.exclude(state__in=("DRAFT", "CANCELLED")).filter(
+        Q(loan_date__lte=end) | Q(loan_date__isnull=True)
+    )
+    current = PawnLoanCurrentBalance.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+        loan_id__in=cohort.values("pk"),
+    )
+    periods = {}
+    weighted = ZERO
+    for pk, issued, opening, opened, settled in _reconciled_current_principal(
+        current, end
+    ):
+        first = max(start, issued)
+        periods[pk] = first
+        weighted += (opening + opened - settled) * ((end - first).days + 1)
+    if not periods or len(periods) != cohort.count():
+        return None, None
+    # Each recovered amount remained outstanding up to the previous close.
+    receipts = PawnLoanPayment.objects.filter(
+        workspace_id=current_tenant_workspace_id(),
+        loan_id__in=cohort.values("pk"),
+        payment_date__range=(start, end),
+        status=PawnLoanPayment.Status.RECORDED,
+    ).values_list("loan_id", "payment_date", "principal_paid", "interest_paid")
+    collected = ZERO
+    for pk, paid_on, principal, amount in receipts.iterator(chunk_size=BATCH_SIZE):
+        if pk not in periods:
+            return None, None
+        weighted += principal * (paid_on - periods[pk]).days
+        collected += amount
+    if collected != interest or weighted <= ZERO:
+        return None, None
+    average = weighted / ((end - start).days + 1)
+    return average, collected * 100 / average
+
+
+def _daily_current_principal(current, day, position):
+    covered = set()
+    totals = position["balances"]
+    for pk, _, opening, opened, today in _reconciled_current_principal(current, day):
+        totals["opening"] += opening
+        totals["opened"] += opened
+        totals["settled"] += today
+        totals["closing"] += opening + opened - today
+        covered.add(pk)
+    return covered
+
+
+def _monthly_balances(loans, windows, *, daily=False):
     positions = [
         dict(
             balances=dict.fromkeys(
@@ -717,12 +860,16 @@ def _monthly_balances(loans, windows):
         workspace_id=current_tenant_workspace_id(),
         source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
     )
-    current_rows = accepted.filter(loan_id__in=cohort.values("pk")).values_list(
-        "loan__loan_date", "position_date", "principal_outstanding"
+    current = accepted.filter(loan_id__in=cohort.values("pk"))
+    covered = _daily_current_principal(current, end, positions[0]) if daily else set()
+    current_rows = current.values_list(
+        "loan_id", "loan__loan_date", "position_date", "principal_outstanding"
     )
-    for original_date, position_date, principal in current_rows.iterator(
+    for pk, original_date, position_date, principal in current_rows.iterator(
         chunk_size=BATCH_SIZE
     ):
+        if pk in covered:
+            continue
         for position, (start, window_end) in zip(positions, windows):
             if original_date and original_date > window_end:
                 continue
@@ -738,7 +885,7 @@ def _monthly_balances(loans, windows):
                     position["balances"][key] += principal
             if missing_endpoint:
                 position["unavailable"] += 1
-            if position_date >= start:
+            if position_date >= start and not missing_endpoint:
                 # The latest observation supplies principal at the supported
                 # endpoint. It cannot account for every movement in the month.
                 position["current_movements_unavailable"] += 1
@@ -1068,6 +1215,62 @@ def _daybook(loans, start, end, page, export, *, daily=False):
             for field, label in PERIOD_RECONCILIATION
         ]
     )
+    if not daily:
+        average, period_yield = _period_yield(loans, start, end, complete("interest"))
+        reconciliation.extend(
+            [
+                (
+                    "Average daily closing principal (INR)",
+                    average,
+                    int(average is None),
+                ),
+                ("Period interest yield (%)", period_yield, int(period_yield is None)),
+            ]
+        )
+    if daily:
+        position = _monthly_balances(
+            loans.exclude(state__in=("DRAFT", "CANCELLED")), ((start, end),), daily=True
+        )[0]
+        balances = position["balances"]
+        gaps = position["unavailable"] + position["current_movements_unavailable"]
+        for key, label in (
+            ("opening", "Opening principal"),
+            ("opened", "Principal originated"),
+            ("settled", "Principal settled"),
+            ("adjusted", "Other principal movements"),
+            ("closing", "Closing principal"),
+        ):
+            missing_count = position["missing"].get(key, gaps)
+            reconciliation.append(
+                (label, None if missing_count else balances[key], missing_count)
+            )
+        received, paid = complete("received"), complete("paid")
+        net = received - paid if received is not None and paid is not None else None
+        reconciliation.append(
+            (
+                "Net recorded loan cash movement",
+                net,
+                missing["paid"] + missing["received"],
+            )
+        )
+        returned = (
+            PawnCollateralCustodyEvent.objects.filter(
+                workspace_id=current_tenant_workspace_id(),
+                collateral_item__loan_id__in=loans.values("pk"),
+                effective_date=end,
+                to_state="WITH_CUSTOMER",
+                release__isnull=False,
+                release__reversal__isnull=True,
+            )
+            .values("release_id")
+            .distinct()
+            .count()
+        )
+        reconciliation.append(("Physical handovers recorded", returned, 0))
+        if gaps:
+            warnings.append(
+                "Some principal histories cannot be reconciled. Missing amounts are unavailable. Recorded cash remains separate."
+            )
     other_subtotals = (
         [
             (f"Known {key.replace('_', ' ')} subtotal (INR)", totals[key], missing[key])
@@ -1103,7 +1306,7 @@ def _daybook(loans, start, end, page, export, *, daily=False):
             )
             + f"Knowledge date {timezone.localdate()}. Corrected historical facts restate their original date; superseded sources remain visible without duplicate cash. Upfront deductions are not cash inflows. Ordinary loans only; excludes Khata, business expenses and funding accounts. No opening/closing cash balance is asserted."
             + (
-                " Reconciliation uses known source amounts. Original principal is separate from cash paid, and renewal cash excludes carried principal and non-cash offsets."
+                " Reconciliation uses known source amounts. Original principal is separate from cash paid, and renewal cash excludes carried principal and non-cash offsets. Period yield divides collected interest by average daily closing principal over the inclusive dates. It is unannualized and requires reconciled current-state history and a positive denominator."
                 if not daily
                 else ""
             )

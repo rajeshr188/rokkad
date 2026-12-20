@@ -67,6 +67,13 @@ def build_pawn_loan_report_dataset(report, section):
 
 
 def build_party_statement_dataset(statement):
+    from django.utils import timezone
+
+    def register(loan):
+        licence = getattr(getattr(loan, "license", None), "license_number", "")
+        series = getattr(getattr(loan, "series", None), "code", "")
+        return f"Licence {licence} / {series}" if licence else ""
+
     rows = []
     for loan_row in statement.loans:
         balance = loan_row.balance
@@ -88,6 +95,7 @@ def build_party_statement_dataset(statement):
                 completeness.through_date if completeness else "",
             )
             + _quality_cells(loan_row)
+            + (register(loan_row.loan), "")
         )
     transaction_rows = getattr(statement, "transaction_rows", None)
     if transaction_rows is None:
@@ -145,6 +153,59 @@ def build_party_statement_dataset(statement):
                 "",
                 "",
                 *([""] * len(QUALITY_COLUMNS)),
+                register(event.loan),
+                "",
+            )
+        )
+    for payment in getattr(statement, "payments", ()):
+        rows.append(
+            (
+                "ALLOCATION" if payment.auction_allocation else "RECEIPT",
+                payment.loan.loan_number,
+                payment.payment_date,
+                (
+                    "Auction proceeds applied"
+                    if payment.auction_allocation
+                    else "Payment receipt"
+                ),
+                payment.principal_paid,
+                payment.interest_paid,
+                payment.fees_paid,
+                payment.total_paid,
+                payment.pk,
+                (
+                    f"VOID {timezone.localdate(payment.voided_at)}"
+                    if payment.voided_at
+                    else "RECORDED"
+                ),
+                "",
+                "",
+                "",
+                *([""] * len(QUALITY_COLUMNS)),
+                register(payment.loan),
+                timezone.localdate(payment.recorded_at),
+            )
+        )
+    for change in getattr(statement, "corrections", ()):
+        after = change.metadata.get("after", {})
+        rows.append(
+            (
+                "CORRECTION",
+                change.loan.loan_number,
+                after.get("loan_date", ""),
+                "Position corrected",
+                after.get("principal_amount", ""),
+                "",
+                "",
+                "",
+                change.pk,
+                "RESTATED",
+                "",
+                "",
+                "",
+                *([""] * len(QUALITY_COLUMNS)),
+                register(change.loan),
+                timezone.localdate(change.created_at),
             )
         )
     return PawnLoanReportDataset(
@@ -165,7 +226,8 @@ def build_party_statement_dataset(statement):
             "Transaction review",
             "Paper records through",
         )
-        + QUALITY_COLUMNS,
+        + QUALITY_COLUMNS
+        + ("Register", "Recorded date"),
         tuple(rows),
         notes="Recorded positions exclude collection interest awaiting recognition. Transaction review and Paper records through describe optional book assurance. Missing or aged assurance alone does not invalidate an accepted position; known unresolved activity remains provisional. Earlier unavailable receipts remain unavailable.",
     )
@@ -176,7 +238,9 @@ def render_report_dataset(dataset, export_format):
         stream = io.StringIO(newline="")
         writer = csv.writer(stream)
         writer.writerow(dataset.columns)
-        writer.writerows(dataset.rows)
+        writer.writerows(
+            tuple(_spreadsheet_text(value) for value in row) for row in dataset.rows
+        )
         return stream.getvalue().encode("utf-8-sig"), "text/csv"
     if export_format == "xlsx":
         workbook = Workbook(write_only=True)
@@ -451,12 +515,18 @@ def _license_expiry(report):
     )
 
 
+def _spreadsheet_text(value):
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 def _cell(value):
     if value is None:
         return ""
     if hasattr(value, "isoformat"):
         return value.isoformat()
-    return value
+    return _spreadsheet_text(value)
 
 
 __all__ = [
