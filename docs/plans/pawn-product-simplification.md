@@ -64,6 +64,18 @@ Review and write still resolve again. No settings are cached across forms.
 The corrected concurrency and migration batch also passed all 16 tests,
 covering the nine fixture failures from the earlier 118-test run.
 
+### M3 local evidence
+
+13 local checks passed for register bounds, dates, two competing sibling
+registers, independent licence issue and renewal, same-register concurrency
+and a synthetic forward cutoff. The first separate-licence fixture supplied
+the wrong licence for its archive check and was corrected. See the
+[decision](../adr/2026-11-27-pawn-series-chronology.md).
+No backfill or activation. Existing same-number evidence remains valid.
+Before rollout reconcile all books, unassigned aliases and import writers,
+measure preview on large books and rehearse recovery on an authorized copy.
+The database retains the old per-register constraints.
+
 ### M1B local evidence
 
 Migration 0135 applied on disposable PostgreSQL 16 with no model drift.

@@ -5094,7 +5094,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
-    def test_chronological_registers_can_issue_and_renew_the_same_printed_ticket(self):
+    def test_distinct_licences_can_issue_and_renew_the_same_printed_ticket(self):
         from dataclasses import replace
 
         import fitz
@@ -5114,9 +5114,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.start_active_trial()
         command = self.command()
         sources = []
-        for code in ("EAST", "WEST"):
+        from copy import copy
+        from apps.tenant_apps.loans import models as m
+
+        other = copy(self.loan.license)
+        other.pk = None
+        other.license_number = "SECOND"
+        other.save(force_insert=True)
+        for model in (m.PawnLoanEconomicPolicy, m.PawnMetalInterestRatePolicy):
+            for setting in model.objects.filter(license=self.loan.license):
+                setting.pk = None
+                setting.license = other
+                setting.save(force_insert=True)
+        for code, licence in (("EAST", self.loan.license), ("WEST", other)):
             series = create_configured_series(
-                license=self.loan.license,
+                license=licence,
                 name=f"{code.title()} register",
                 code=code,
                 is_active=True,
@@ -5129,7 +5141,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             sources.append(
                 originate_current_state_loan(
-                    replace(command, series_id=series.pk), actor=self.actor
+                    replace(
+                        command,
+                        license_id=licence.pk,
+                        series_id=series.pk,
+                        product_version_id=None,
+                    ),
+                    actor=self.actor,
                 )
             )
         east, west = sources
@@ -5153,7 +5171,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             TicketNumberError, "retained in historical evidence"
         ):
             originate_current_state_loan(
-                replace(command, series_id=west.series_id),
+                replace(command, license_id=west.license_id, series_id=west.series_id),
                 sequence_number=3,
                 actor=self.actor,
             )

@@ -18,7 +18,12 @@ from apps.tenant_apps.loans.domain.series_numbering import (
     format_ticket_reference,
     number_from_current_format,
 )
-from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
+from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanNumberSequence,
+    LoanSeries,
+    PawnLoan,
+)
 from apps.tenant_apps.loans.selectors.series_chronology import (
     read_ticket_register,
 )
@@ -26,6 +31,7 @@ from apps.tenant_apps.loans.services.action_access import require_setup_administ
 from apps.tenant_apps.loans.services.license_series import assert_series_can_issue
 from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
+    retained_ticket_references,
     ticket_reference_index,
 )
 
@@ -451,16 +457,16 @@ def chronological_ticket_identity(loan, *, number=None):
                 "Enter a ticket number only for a chronological register."
             )
         return None
+    # Serialize sibling registers before reading any claims. NO KEY permits
+    # concurrent FK checks on loans already prepared in this transaction.
+    LoanLicense.objects.select_for_update(no_key=True).get(
+        workspace_id=loan.workspace_id, pk=loan.series.license_id
+    )
     assert_series_can_issue(loan.series, as_of_date=loan.loan_date)
     number, _ = chronological_ticket_proposal(
         loan.series, day=loan.loan_date, number=number, sequence=sequence
     )
-    reference = format_ticket_reference(number, sequence.prefix, sequence.width)
-    if identity(reference) in ticket_reference_index(loan.workspace_id, loan.series_id):
-        raise TicketNumberError(
-            "This ticket is already recorded in the register or retained in historical evidence."
-        )
-    return number, reference
+    return number, format_ticket_reference(number, sequence.prefix, sequence.width)
 
 
 def chronological_ticket_proposal(series, *, day=None, number=None, sequence=None):
@@ -482,4 +488,18 @@ def chronological_ticket_proposal(series, *, day=None, number=None, sequence=Non
     bounds = (
         register.date_bounds(number) if day is None else register.validate(number, day)
     )
+    if sequence is None:
+        sequence = LoanNumberSequence.objects.get(
+            workspace_id=series.workspace_id, series=series, document_kind="PAWN_LOAN"
+        )
+    reference = format_ticket_reference(number, sequence.prefix, sequence.width)
+    registers = LoanSeries.objects.filter(
+        workspace_id=series.workspace_id, license_id=series.license_id
+    ).values_list("pk", flat=True)
+    if identity(reference) in retained_ticket_references(
+        series.workspace_id, registers
+    ):
+        raise TicketNumberError(
+            "This ticket is already recorded under this licence or retained in historical evidence."
+        )
     return number, bounds
