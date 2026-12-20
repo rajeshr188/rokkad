@@ -55,6 +55,7 @@ def active_product_versions(workspace_id, *, on=None):
 def current_state_product_version(workspace_id, loan_date):
     candidates = list(
         active_product_versions(workspace_id, on=loan_date)
+        .select_related("product")
         .filter(
             repayment_structure=LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value
         )

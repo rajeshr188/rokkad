@@ -64,15 +64,12 @@ def _setup_requirement_steps(
             product_ready, product_description = False, str(exc)
         else:
             product_ready = True
-            product_description = _(
-                "New Loan and Renewal select flexible partial payment automatically."
-            )
     else:
         product_ready = active_product_versions(workspace.pk, on=today).exists()
         product_description = _(
             "Review and enable the flexible bullet repayment type. Principal part-payments are allowed before final closure. Existing other products remain available. Check the allowed tenure and availability dates."
         )
-    return [
+    steps = [
         {
             "key": "license",
             "title": _("License"),
@@ -117,6 +114,10 @@ def _setup_requirement_steps(
             ),
             "action_url": url("pawn_economics_setup"),
         },
+    ]
+    if current and product_ready:
+        return steps
+    steps.append(
         {
             "key": "product",
             "title": _("Repayment type"),
@@ -124,8 +125,9 @@ def _setup_requirement_steps(
             "description": product_description,
             "action_label": _("Review repayment type"),
             "action_url": url("loan_product_list"),
-        },
-    ]
+        }
+    )
+    return steps
 
 
 def get_pawn_setup_requirements(workspace):

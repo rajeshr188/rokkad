@@ -27,7 +27,6 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.services.product_catalog import (
     active_product_versions,
-    current_state_product_version,
 )
 from apps.tenant_apps.loans.web.lending_rule_fields import lending_rule_field
 from apps.tenant_apps.party.models import Party
@@ -141,7 +140,6 @@ class PawnDraftForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.automatic_product = automatic_product
         self.recorded_terms = False
-        self.product_workspace = workspace
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
         )
@@ -159,11 +157,12 @@ class PawnDraftForm(forms.Form):
 
             self.fields["series"].queryset = running_series(workspace)
             self.fields["series"].help_text += " Only running series are listed."
-        self.fields["product_version"].queryset = (
-            active_product_versions(workspace.pk)
-            .select_related("product")
-            .order_by("product__name", "version")
-        )
+        if not automatic_product:
+            self.fields["product_version"].queryset = (
+                active_product_versions(workspace.pk)
+                .select_related("product")
+                .order_by("product__name", "version")
+            )
         if instance is not None:
             self.initial.update(
                 {
@@ -231,18 +230,6 @@ class PawnDraftForm(forms.Form):
 
     def clean(self):
         values = super().clean()
-        if self.automatic_product and values.get("loan_date"):
-            try:
-                values["product_version"] = current_state_product_version(
-                    self.product_workspace.pk,
-                    (
-                        timezone.localdate()
-                        if self.recorded_terms
-                        else values["loan_date"]
-                    ),
-                )
-            except ValueError as exc:
-                self.add_error(None, str(exc))
         if values.get("ltv_override_ratio") is not None and not values.get(
             "ltv_override_reason"
         ):

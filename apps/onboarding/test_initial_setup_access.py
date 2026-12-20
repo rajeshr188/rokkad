@@ -96,7 +96,7 @@ class InitialBusinessSetupAccessTests(TestCase):
         )
         lending = self.client.get(setup, {"step": "lending"})
         self.assertEqual(lending.context["journey"]["step"], "terms")
-        self.assertContains(lending, "Enable flexible bullet lending")
+        self.assertNotContains(lending, "Enable flexible bullet lending")
         self.assertContains(lending, "Set lending defaults")
         self.assertNotContains(lending, "Approve first, record payment separately")
         terms = self.client.get(setup, {"step": "terms"})

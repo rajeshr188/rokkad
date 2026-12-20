@@ -1124,7 +1124,9 @@ def _create_command(workspace_id, form, formset):
         borrower_id=data["borrower"].pk,
         license_id=data["series"].license_id,
         series_id=data["series"].pk,
-        product_version_id=data["product_version"].pk,
+        product_version_id=(
+            None if form.automatic_product else data["product_version"].pk
+        ),
         principal_amount=Decimal("0.01"),
         monthly_interest_rate=Decimal("0"),
         loan_date=data["loan_date"],

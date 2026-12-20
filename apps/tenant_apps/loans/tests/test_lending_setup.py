@@ -297,8 +297,9 @@ class LendingSetupTests(WorkspaceTestCase):
         self.assertTrue(all(not row["dated_fallback_fields"] for row in before))
         self.assertTrue(all(not row["local_values"] for row in before[1:]))
 
-        save_scope(self.license.pk)
-        save_scope(self.license.pk, self.series.pk)
+        parent = save_scope(self.license.pk)
+        register = save_scope(self.license.pk, self.series.pk)
+        self.assertEqual(register.parent_values, parent.values)
         with self.assertNumQueries(2):
             resolve_current_lending_defaults(
                 workspace_id=self.tenant.pk,

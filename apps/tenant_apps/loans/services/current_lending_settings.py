@@ -114,6 +114,7 @@ class CurrentLendingDefaults:
     legacy_policy: PawnLoanEconomicPolicy | None
     legacy_rates: dict
     has_settings: bool
+    parent_values: dict
 
     def require_policy(self):
         if any(name not in self.values for name in POLICY_FIELDS):
@@ -216,6 +217,8 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
             for metal, rate in rates_by_scope.get(scope, {}).items():
                 local_values[RATE_FIELDS[metal]] = rate.monthly_interest_rate
                 legacy_rates[metal] = rate
+        if scope == scopes[-1]:
+            parent_values = values.copy()
         values.update(local_values)
         sources.update(dict.fromkeys(local_values, source))
         reviewed_scopes.append((scope, _encode(local_values)))
@@ -239,6 +242,7 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
         legacy_policy,
         legacy_rates,
         bool(settings),
+        parent_values,
     )
 
 
