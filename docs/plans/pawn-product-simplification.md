@@ -15,6 +15,10 @@ remain the design contracts.
 
 ## Continuous consolidation - 21 December 2026
 
+The [test consolidation gate](consolidation-closure-20261221.md#test-consolidation-and-verification-cost)
+belongs to M1-M5 closure. Compare hosted costs at the same integration gate,
+preserve the full suite and use targeted local checks between gates.
+
 Use work/pawn-product-independence, one checkout and one local commit per
 verified checkpoint. M1A is retained at 2bb3d570 on PR #79 against 9e4bcb1b.
 Its hosted run applies only to that revision. Keep the PR unmerged. Compare

@@ -23,8 +23,8 @@ from apps.tenant_apps.loans.services.history_contract import HistoryError, encod
 from apps.tenant_apps.loans.services.closed_position_contract import (
     encode as encode_closed,
 )
-from apps.tenant_apps.loans.tests.test_opening_restore import OpeningRestoreTests
-from apps.tenant_apps.loans.tests.test_servicing_bundle import ServicingBundleTests
+from apps.tenant_apps.loans.tests.test_opening_restore import OpeningRestoreFixture
+from apps.tenant_apps.loans.tests import test_servicing_bundle as bundles
 from apps.tenant_apps.data_portability import loan_restore
 from apps.tenant_apps.data_portability.models import LoanRestoreBatch
 from apps.tenant_apps.data_portability.tests.test_loan_history import (
@@ -38,8 +38,8 @@ from apps.tenant_apps.data_portability.tests.test_loan_archive import (
 from apps.tenant_apps.loans.services.history_contract import digest, dump
 
 
-class LoanFileRestoreTests(OpeningRestoreTests):
-    bundle_source = ServicingBundleTests.bundle_source
+class LoanFileRestoreTests(OpeningRestoreFixture):
+    bundle_source = bundles.ServicingBundleTests.bundle_source
 
     def setUp(self):
         super().setUp()

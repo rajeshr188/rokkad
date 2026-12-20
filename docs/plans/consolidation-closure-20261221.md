@@ -177,3 +177,88 @@ Do not infer hosted acceptance from these local results.
    its writer, recovery and historical readers have no remaining dependency.
    The production revision and principal-correction note remain a separate
    unverified operations task. No accounting or new approval stage.
+
+## Test consolidation and verification cost
+
+The [pre-change workflow](https://github.com/rajeshr188/rokkad/actions/runs/50686074198)
+at f8ffeb28 passed. Its 5,402 Django executions took 24m22s wall time
+including setup and separate workflow checks, with 106.50 summed runner
+minutes. The three loan jobs spent 176.334, 131.890 and 154.657 seconds
+in database setup. Provisioning plus schema checks took 138 s in foundation.
+The subsequent foundation test step took 142 s for 9.964 s of cases.
+The pinned dependency install and verification steps took 137 runner seconds
+over eight jobs. Retain caching. Use the [revised weights](../../scripts/fixtures/loan_ci_timings.json)
+from all 3,420 individual timings excluding removed cases for allocation.
+The verified plan has 984, 1,116 and 1,120 tests across 382 classes.
+Keep the earlier failed runs above.
+Compare the same workspace workflow, matrix, Python and PostgreSQL versions
+and browser selection. Use the first job start to last finish for elapsed
+time and sum job durations for runner time. Neither measures billed cost.
+Use the final Django summary per database job, separate from helper commands,
+JavaScript tests, builds and checks. Compare the integrated gate as a whole.
+Class timings are scheduling estimates, not release thresholds.
+
+| Django executions | Before | Revised discovery |
+|---|---:|---:|
+| Foundation / boundary / billing / rates | 88 / 501 / 352 / 44 | 88 / 501 / 352 / 44 |
+| Business Data | 997 | 886 |
+| Loans | 3,420 | 3,220 |
+| Total | 5,402 | 5,091 |
+| SimpleTestCase / TestCase / transaction | 905 / 3,959 / 538 | 905 / 3,649 / 537 |
+| Repeated IDs across jobs | 72 | 16 |
+
+Reproduce with Django DiscoverRunner using the exact workflow labels and
+top-level directories, counting case.id() and the defining function's module
+and qualified name. Compare discovery to the complete loan package with
+[the existing shard planner](../../scripts/ci_loan_tests.py) and --plan-only.
+Its reload check still requires an exact multiset match. For module and
+class profiles group the --durations=0 lines by dotted name. Use --timing
+for setup and teardown separately. Older non-loan jobs lack that breakdown.
+Never substitute test step minus case runtime for measured database setup.
+
+- RETAIN the deterministic current_state_interest and series_chronology
+  suites for F01 and saved calculation examples. Keep current_state_payments,
+  release_batches, agreement_corrections, history_evidence_guards,
+  numbering_concurrency, rls and access for posting, real handover,
+  immutable evidence, races, stale confirmations and restricted roles.
+  Keep the 16 boundary repeats for independent authorization, RLS and
+  reassessment checks. Historical opening, auction, schedule, recovery
+  and file compatibility still have supported readers.
+- CONSOLIDATE 199 inherited loan runs. Restore, recorded and approved
+  bundles and continuation account for 91, checkpoint auction and its
+  bundle for 30, origination review for 42 and release batches for 36.
+  Each parent still runs. Child cases inherit only necessary fixture setup.
+- MIGRATE name reviews to the common portability fixture and file recovery
+  to the opening fixture. This removes 31 and 24 inherited runs respectively.
+  Extend the [discovery guard](../../apps/tenant_apps/data_portability/tests/test_fixture_discovery.py).
+- RETIRE 56 repeated imported cases in the file suite. The canonical
+  opening and servicing tests run in Loans. No historical assertion or
+  supported workflow was retired.
+- SIMPLIFY two populated number upgrades into one continuous 0093, 0094,
+  0113, 0114 and 0117 rehearsal. Preserve the independent 0135 agreement
+  rehearsal. The only distinct method removed carries its numeric identity
+  assertions into the first. An AST comparison of test methods against
+  f8ffeb28 found only this pair and the extended discovery guard changed.
+  Black reformatted five previously unformatted files, increasing lines.
+- DEFER physical devices and authorized representative data restores to
+  release review. Keep all existing automated gate jobs. Remaining inherited
+  methods include direct-entry settings variants. Method identity alone
+  does not establish equivalent coverage.
+
+[Workspace checks](../../.github/workflows/workspace-checks.yml) still
+migrate an empty foundation database, validate drift and deny owner startup.
+Clone that fresh schema inside the same isolated PostgreSQL service. Fail
+if the target exists. Django checks migrations on the clone. Other jobs
+continue independent fresh database creation. Retain pip caching, three
+complete-class shards and the final required result. Use focused Django
+labels locally with disposable --keepdb and reserve the complete matrix
+for integration or cross-boundary changes. Do not share databases across
+runners or cache a migrated schema between commits.
+
+Local PostgreSQL 16 passed both number cases in 265.622 s and the combined
+case in 195.490 s. The restore and name pair ran 130 cases in 497.974 s
+then 19 in 30.142 s. These labels dropped repeated work executed elsewhere.
+Background loads differed. Neither comparison estimates hosted savings.
+The clone passed 88 tests with 1.886 s database setup. Checkpoint and
+auction coverage plus discovery passed 36. Four local Chromium journeys
+took 139.601 s. The hosted browser selector remains independent.
