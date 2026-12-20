@@ -74,7 +74,7 @@ class LoanSeriesChoiceField(forms.ModelChoiceField):
         from .selectors.series import series_new_loan_status
 
         status = series_new_loan_status(obj)
-        return label if status["running"] else f"{label} â€” {status['label']}"
+        return label if status["running"] else f"{label} — {status['label']}"
 
 
 class PawnDraftForm(forms.Form):
@@ -538,8 +538,8 @@ class PawnDraftSplitForm(forms.Form):
 
         def item_label(item):
             return (
-                f"{item.description} â€” {item.metal.title()}, {item.net_weight:g} g; "
-                f"principal â‚¹{item.allocated_principal:,.2f}"
+                f"{item.description} — {item.metal.title()}, {item.net_weight:g} g; "
+                f"principal ₹{item.allocated_principal:,.2f}"
             )
 
         self.fields["collateral_items"].label_from_instance = item_label

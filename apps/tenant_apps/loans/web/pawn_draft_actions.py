@@ -201,7 +201,7 @@ def pawn_draft_amounts(request):
         for bound, prefix in [
             (form, ""),
             *(
-                (row, f"Item {i + 1} Â· ")
+                (row, f"Item {i + 1} · ")
                 for i, row in enumerate(formset.forms)
                 if not row.cleaned_data.get("DELETE")
             ),

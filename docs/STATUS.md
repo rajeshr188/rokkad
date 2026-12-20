@@ -30,6 +30,10 @@ M2 shares entry guidance for one form.
 M3 guards new chronological claims by licence.
 M4 routes standalone exposure and delinquency to accepted positions.
 M5 groups assessed exposure by licence and register.
+The bd61ac22 hosted run exposed a stale preview mock and misencoded
+draft labels. Both were corrected.
+The corrected preview and 15 related checks passed locally. Verify the
+next PR head before integration. No deployment or activation.
 The [closure assessment](plans/consolidation-closure-20261221.md) records the
 integration gate, measured impact and remaining product gaps.
 Closure checks now detect conflicting historical licence tickets, reconcile
