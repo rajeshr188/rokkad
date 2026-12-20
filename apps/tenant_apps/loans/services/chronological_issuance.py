@@ -32,7 +32,7 @@ from apps.tenant_apps.loans.services.action_access import require_setup_administ
 from apps.tenant_apps.loans.services.license_series import assert_series_can_issue
 from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
-    retained_ticket_references,
+    licence_ticket_references,
     ticket_reference_index,
 )
 
@@ -511,12 +511,7 @@ def assert_ticket_reference_available(series, number, *, sequence=None):
             workspace_id=series.workspace_id, series=series, document_kind="PAWN_LOAN"
         )
     reference = format_ticket_reference(number, sequence.prefix, sequence.width)
-    registers = LoanSeries.objects.filter(
-        workspace_id=series.workspace_id, license_id=series.license_id
-    ).values_list("pk", flat=True)
-    if identity(reference) in retained_ticket_references(
-        series.workspace_id, registers
-    ):
+    if identity(reference) in licence_ticket_references(series):
         raise TicketNumberError(
             "This ticket is already recorded under this licence or retained in historical evidence."
         )

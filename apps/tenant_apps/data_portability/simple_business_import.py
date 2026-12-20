@@ -63,6 +63,7 @@ from apps.tenant_apps.loans.services.pledge_book_snapshot import FORM_E_REVIEW_S
 from apps.tenant_apps.loans.services.current_state_payoff import store_interest_position
 from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
+    licence_ticket_references,
     ticket_reference_index,
 )
 from apps.tenant_apps.loans.selectors.series_chronology import (
@@ -1306,6 +1307,13 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
         raise SimpleBusinessImportError(
             "Historical import requires a verified live starting number and date for this series."
         )
+    # Admission adds to an existing book. A full restore separately preserves
+    # authentic duplicate references for reconciliation.
+    if lock:
+        LoanLicense.objects.select_for_update(no_key=True).get(
+            pk=series.license_id, workspace_id=config.workspace_id
+        )
+    retained = licence_ticket_references(series)
     occupied = (
         set()
         if chronological
@@ -1332,7 +1340,7 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
                 )
             elif ticket in sequence.skipped_earlier_numbers:
                 errors.append(f"Loan {number} was marked as skipped.")
-        if number in occupied:
+        if number in occupied or identity(number) in retained:
             errors.append(f"Loan {number} is already recorded.")
         for field in (
             "principal_outstanding",

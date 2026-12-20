@@ -7,10 +7,18 @@ tags: [status, release, housekeeping]
 
 # Status
 
-The [test consolidation gate](plans/consolidation-closure-20261221.md#test-consolidation-and-verification-cost)
-compares PR #79 at f8ffeb28 with 5,091 revised Django executions. Preserve
-prior failures and require a green exact head and review before integration.
-No production activation.
+The owner closed the consolidation implementation checkpoints. The
+[Phase 1 roadmap](plans/pawn-product-simplification.md#phase-1-product-completion-and-pilot-readiness)
+now tracks integration, rehearsal and pilot acceptance. PR #79 reached
+[green CI at 1bd2483b](https://github.com/rajeshr188/rokkad/actions/runs/50689079796)
+with 5,091 Django executions. Review reproduced a legacy approval issuing
+a chronological sibling's printed ticket. The fix shares licence claims
+with the counter, corrections and historical admission. Require a fresh
+exact-head check. Final isolated PostgreSQL reruns passed 18 numbering and
+correction, 53 workbook and setup, and 35 history and opening tests. Earlier
+local runs exposed a missing borrower assignment, a source alias compatibility
+regression and shared fixture contamination. The affected groups were rerun
+separately after correction. No deployment, live correction or activation.
 
 The [active work index](plans/active.md) identifies the worktrees and the
 [consolidation roadmap](plans/pawn-product-simplification.md) tracks the
@@ -27,9 +35,7 @@ follow-up evidence added since that revision.
 
 ## Continuous consolidation
 
-PR #79 holds M1A, unmerged. Subsequent checkpoints stay local on the same
-branch. [Verification and checkpoints](plans/pawn-product-simplification.md)
-track the sequence. M1B adds migration 0135 for saved current terms.
+PR #79 includes M1A through M5 and test consolidation. M1B adds migration 0135 for saved current terms.
 M1C removes current catalogue seeding and automatic selection.
 M2 shares entry guidance for one form.
 M3 guards new chronological claims by licence.

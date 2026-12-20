@@ -2548,8 +2548,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "collateral-1-allocated_principal": "200",
             "collateral-1-monthly_interest_rate": "2",
         }
-        duplicate = client.post(url, data)
-        self.assertContains(duplicate, "Another loan already uses this number.")
+        for number in (self.loan.loan_number, self.loan.loan_number.swapcase()):
+            duplicate = client.post(url, dict(data, loan_number=number))
+            self.assertContains(duplicate, "Another loan already uses this number.")
         self.assertContains(duplicate, "Corrected chain")
         loan.refresh_from_db()
         item.refresh_from_db()
