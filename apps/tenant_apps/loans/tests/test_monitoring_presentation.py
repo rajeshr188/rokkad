@@ -226,6 +226,29 @@ class MonitoringPresentationTests(WorkspaceTestCase):
         self.assertGreater(len(individual_reads), 6)
         self.assertEqual(individual.object_list[0].evidence_quality, quality)
 
+    def test_assessed_exposure_groups_by_register_without_a_catalogue_read(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.amend(valuation_basis="CALCULATED_METAL_VALUE")
+        snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        with CaptureQueriesContext(connection) as queries:
+            summary = get_risk_portfolio_summary(as_of_date=self.today)
+            get_risk_portfolio(as_of_date=self.today)
+        self.assertFalse(any("loans_loanproduct" in q["sql"] for q in queries))
+        self.assertEqual(
+            summary.by_register,
+            (
+                {
+                    "license__license_number": self.loan.license.license_number,
+                    "series_id": self.loan.series_id,
+                    "series__code": self.loan.series.code,
+                    "count": 1,
+                    "exposure": snapshot.exposure,
+                },
+            ),
+        )
+
     def test_dashboard_and_portfolio_exclude_the_same_unusable_saved_amounts(self):
         self.amend(valuation_basis="CALCULATED_METAL_VALUE")
         snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
@@ -246,6 +269,7 @@ class MonitoringPresentationTests(WorkspaceTestCase):
                     portfolio.unknown_coverage_count,
                 )
                 self.assertIsNone(portfolio.total_exposure)
+                self.assertEqual(portfolio.by_register, ())
                 self.assertEqual(quality["calculation"]["status"], "UNAVAILABLE")
                 self.assertEqual(quality["risk"]["label"], "Risk unavailable")
 

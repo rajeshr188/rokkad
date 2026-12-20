@@ -49,10 +49,10 @@
 {% if risk_page.has_next %}<a href="?{{ dashboard_query }}&amp;work={{ risk_work }}&amp;page={{ risk_page.next_page_number }}">Next</a>{% endif %}
 </div>
 </section>
-<section class="card mb-4" aria-labelledby="risk-product-title"><div class="card-body">
-<h2 class="h5" id="risk-product-title">Assessed exposure by product</h2>
-<p class="small text-muted">Ordinary loans with usable current financial assessments only. Product totals describe the assessed subset, not full portfolio concentration when coverage is incomplete. Khata remains separate.</p>
-<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Product</th><th>Assessed loans</th><th>Economic exposure (INR)</th></tr></thead><tbody>
-{% for product in risk_summary.by_product %}<tr><td>{{ product.product_version__product__name|default:'Unspecified' }}</td><td>{{ product.count|intcomma }}</td><td>{{ product.exposure|floatformat:2|intcomma }}</td></tr>{% empty %}<tr><td colspan="3" class="text-muted">No usable current product assessments.</td></tr>{% endfor %}
+<section class="card mb-4" aria-labelledby="risk-register-title"><div class="card-body">
+<h2 class="h5" id="risk-register-title">Assessed exposure by register</h2>
+<p class="small text-muted">Totals include ordinary loans with usable current financial assessments. Missing assessments can leave a register partly or entirely unrepresented. Khata remains separate.</p>
+<div class="table-responsive"><table class="table mb-0"><thead><tr><th>Licence</th><th>Register</th><th>Assessed loans</th><th>Economic exposure (INR)</th></tr></thead><tbody>
+{% for row in risk_summary.by_register %}<tr><td>{{ row.license__license_number|default:'Unspecified' }}</td><td>{{ row.series__code|default:'Unspecified' }}</td><td>{{ row.count|intcomma }}</td><td>{{ row.exposure|floatformat:2|intcomma }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted">No usable current assessments.</td></tr>{% endfor %}
 </tbody></table></div>
 </div></section>
