@@ -26,6 +26,15 @@ class PawnLoanDelinquency:
 def get_pawn_loan_delinquency(
     loan_id: int, *, as_of_date: date, financial_inputs: PawnLoanObligationInputs | None = None,
 ):
+    if financial_inputs is None:
+        from .current_position import CurrentLoanPositionError, get_accepted_position
+
+        try:
+            current = get_accepted_position(loan_id, as_of_date=as_of_date)
+        except CurrentLoanPositionError as exc:
+            raise PawnLoanDelinquencyError(str(exc)) from exc
+        if current is not None:
+            return current.delinquency
     try:
         inputs = financial_inputs if financial_inputs is not None else get_pawn_loan_obligation_inputs(loan_id, as_of_date=as_of_date)
         inputs.require(loan_id, as_of_date)

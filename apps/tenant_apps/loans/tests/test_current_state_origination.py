@@ -835,6 +835,40 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             loan.collateral_items.get().allocated_principal, loan.principal_amount
         )
 
+    def test_product_free_partial_payment_has_one_recorded_position(self):
+        from dataclasses import replace
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from apps.tenant_apps.loans.selectors.current_position import (
+            get_current_loan_position,
+        )
+        from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
+        from apps.tenant_apps.loans.selectors.delinquency import (
+            get_pawn_loan_delinquency,
+        )
+
+        loan = originate_current_state_loan(
+            replace(self.command(), product_version_id=None), actor=self.actor
+        )
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=1,
+        )
+        with CaptureQueriesContext(connection) as queries:
+            position = get_current_loan_position(loan.pk, as_of_date=self.today)
+            self.assertEqual(position.principal_outstanding, Decimal("400"))
+            for reader, expected in (
+                (get_pawn_loan_exposure, position.exposure),
+                (get_pawn_loan_delinquency, position.delinquency),
+            ):
+                self.assertEqual(reader(loan.pk, as_of_date=self.today), expected)
+                with self.assertRaisesMessage(ValueError, "before their position date"):
+                    reader(loan.pk, as_of_date=self.today - timedelta(days=1))
+        self.assertFalse(any("loans_loanproduct" in q["sql"] for q in queries))
+
     def test_current_issue_cannot_lose_saved_rules_or_acquire_a_version(self):
         from dataclasses import replace
         from django.core.exceptions import ValidationError

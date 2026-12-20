@@ -125,6 +125,27 @@ def get_current_state_position_overrides(
     return CurrentStatePositionOverrides(positions, errors)
 
 
+def get_accepted_position(loan_id, *, as_of_date):
+    """Return None only when no current balance governs this loan."""
+    workspace_id = current_tenant_workspace_id()
+    if workspace_id is None or type(as_of_date) is not date:
+        raise CurrentLoanPositionError(
+            "Current position requires an active Workspace and reporting date."
+        )
+    balance = (
+        PawnLoanCurrentBalance.objects.select_related("loan")
+        .filter(
+            loan_id=loan_id,
+            workspace_id=workspace_id,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+        )
+        .first()
+    )
+    if balance is not None:
+        return position_from_accepted_balance(balance, as_of_date=as_of_date)
+    return None
+
+
 def get_current_loan_position(
     loan_id: int,
     *,
@@ -139,19 +160,10 @@ def get_current_loan_position(
         raise CurrentLoanPositionError(
             "Current position requires an active Workspace and reporting date."
         )
-    current = None
     if all(value is None for value in (financial_inputs, exposure, delinquency)):
-        current = (
-            PawnLoanCurrentBalance.objects.select_related("loan")
-            .filter(
-                loan_id=loan_id,
-                workspace_id=workspace_id,
-                source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-            )
-            .first()
-        )
-    if current is not None:
-        return position_from_accepted_balance(current, as_of_date=as_of_date)
+        current = get_accepted_position(loan_id, as_of_date=as_of_date)
+        if current is not None:
+            return current
     try:
         inputs = financial_inputs or get_pawn_loan_financial_inputs(
             loan_id, as_of_date=as_of_date
