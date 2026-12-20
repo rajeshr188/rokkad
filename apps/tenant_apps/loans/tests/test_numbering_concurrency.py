@@ -319,6 +319,56 @@ class NumberingConcurrencyTests(TransactionTestCase):
             sequence.refresh_from_db()
             self.assertEqual(sequence.next_number, original_counter)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_sibling_registers_cannot_race_for_same_licence_ticket(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            chronological_ticket_proposal,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.license_series import (
+            create_configured_series,
+        )
+
+        with workspace_context(self.tenant.pk):
+            registers = [
+                create_configured_series(
+                    license=self.license,
+                    name=code,
+                    code=code,
+                    is_active=True,
+                    pawn_loan_prefix="A",
+                    release_prefix=code + "-",
+                    number_width=4,
+                    minimum_number=20,
+                    maximum_number=100,
+                    actor=self.owner,
+                )
+                for code in ("EAST", "WEST")
+            ]
+            command = replace(submissions.command(self), product_version_id=None)
+
+        def claim(series):
+            try:
+                return originate_current_state_loan(
+                    replace(command, series_id=series.pk), actor=self.owner
+                ).loan_number
+            except TicketNumberError as exc:
+                self.assertIn("under this licence", str(exc))
+                return None
+
+        results = self.race([lambda s=s: claim(s) for s in registers])
+        self.assertCountEqual(results, ["A0020", None])
+        with workspace_context(self.tenant.pk):
+            self.assertEqual(m.PawnLoan.objects.filter(series__in=registers).count(), 1)
+            with self.assertRaisesMessage(TicketNumberError, "under this licence"):
+                chronological_ticket_proposal(registers[results.index(None)], number=20)
+
     def current_issue_calls(self, *, same_token=False):
         from apps.tenant_apps.loans.services.current_state_payout_review import (
             payout_review_token,

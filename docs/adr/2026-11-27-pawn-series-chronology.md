@@ -91,6 +91,19 @@ and both edges of the used range. Migration `0116` lets a converted register
 retain its old counter and cutoff as historical settings even when its new
 maximum is lower, provided all issued numeric tickets fit.
 
+### December 2026 consolidation decision
+
+The handover F01 supersedes the earlier cross-register permission below
+for new chronological tickets. Preview and final issue compare the canonical
+printed reference across every register under the licence. The writer locks
+the licence before the check, including for renewal. A different licence can
+reuse the reference. Preserve the register on every historical ticket and
+retain ambiguous archive blocks. Resolve overlapping ranges with distinct
+prefixes or disjoint ranges before rollout. Never silently skip or rewrite a
+claimed number. Rehearse imports and reconcile paper aliases before activation.
+
+### Earlier storage and compatibility rules
+
 Migration `0117` enforces printed ticket uniqueness within each series. Books
 with distinct licence/series identities can issue the same printed ticket.
 Records without numeric identities keep their compatibility uniqueness check
