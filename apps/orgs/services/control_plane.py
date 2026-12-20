@@ -23,23 +23,17 @@ def _control_plane_transaction():
 
 
 def _prepare_workspace_loan_products(*, workspace, actor, request):
-    """Prepare the default flexible agreement inside the creating transaction and explicit RLS scope."""
+    """Only legacy entry needs a prepared repayment type."""
+    from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+
+    if current_state_lending_enabled(workspace):
+        return
+
     from apps.tenancy.context import workspace_context
-    from apps.tenant_apps.loans.current_state_rollout import (
-        current_state_lending_enabled,
-    )
-    from apps.tenant_apps.loans.services.product_catalog import (
-        activate_product_version,
-        seed_default_loan_products,
-    )
+    from apps.tenant_apps.loans.services.product_catalog import seed_default_loan_products
 
     with workspace_context(workspace.pk):
-        (version,) = seed_default_loan_products(
-            actor=actor, request=request, primary_only=True
-        )
-        # Only this newly created Workspace has no prior agreement decisions.
-        if current_state_lending_enabled(workspace):
-            activate_product_version(version.pk, actor=actor, request=request)
+        seed_default_loan_products(actor=actor, request=request, primary_only=True)
 
 
 def assert_verified_invitation_identity(*, invitation, user):

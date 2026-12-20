@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-12
+updated: 2026-12-21
 tags: [status, release, housekeeping]
 ---
 
@@ -25,9 +25,10 @@ follow-up evidence added since that revision.
 PR #79 holds M1A, unmerged. Subsequent checkpoints stay local on the same
 branch. [Verification and checkpoints](plans/pawn-product-simplification.md)
 track the sequence. M1B adds migration 0135 for saved current terms.
+M1C removes current catalogue seeding and automatic selection.
 No production action. The earlier deployment discrepancy remains open.
 
-## Milestone 1A ? historical checkpoint
+## Milestone 1A - historical checkpoint
 
 The [approved scope assessment](plans/cloud-scope-assessment-20261221.md)
 records the 21 December baseline. The Form E checkout separately reports

@@ -5599,9 +5599,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             create_pawn_loan_economic_policy,
             create_pawn_metal_interest_rate_policy,
         )
-        from apps.tenant_apps.loans.services.product_catalog import (
-            current_state_product_version,
-        )
 
         self.start_active_trial()
         create_pawn_loan_economic_policy(
@@ -5644,9 +5641,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
 
         def issue():
-            product = current_state_product_version(self.tenant.pk, self.today)
             return originate_current_state_loan(
-                replace(self.command(), product_version_id=product.pk), actor=self.actor
+                replace(self.command(), product_version_id=None), actor=self.actor
             )
 
         def agreement(loan):
