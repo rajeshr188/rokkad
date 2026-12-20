@@ -74,7 +74,7 @@ class LoanSeriesChoiceField(forms.ModelChoiceField):
         from .selectors.series import series_new_loan_status
 
         status = series_new_loan_status(obj)
-        return label if status["running"] else f"{label} — {status['label']}"
+        return label if status["running"] else f"{label} â€” {status['label']}"
 
 
 class PawnDraftForm(forms.Form):
@@ -134,11 +134,11 @@ class PawnDraftForm(forms.Form):
         instance=None,
         can_override_ltv=False,
         confirm_ltv=False,
-        automatic_product=False,
+        current_entry=False,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
-        self.automatic_product = automatic_product
+        self.current_entry = current_entry
         self.recorded_terms = False
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
@@ -157,7 +157,7 @@ class PawnDraftForm(forms.Form):
 
             self.fields["series"].queryset = running_series(workspace)
             self.fields["series"].help_text += " Only running series are listed."
-        if not automatic_product:
+        if not current_entry:
             self.fields["product_version"].queryset = (
                 active_product_versions(workspace.pk)
                 .select_related("product")
@@ -179,7 +179,7 @@ class PawnDraftForm(forms.Form):
             self.fields["product_version"].disabled = instance.loan_number is not None
         elif not self.is_bound:
             self._select_single_options()
-        if automatic_product:
+        if current_entry:
             del self.fields["product_version"]
             if (
                 self.fields["series"]
@@ -299,7 +299,7 @@ class PawnDraftForm(forms.Form):
                 series_field.help_text = _(
                     "Selected automatically; check it matches the loan date."
                 )
-        if not self.automatic_product and "product_version" not in self.initial:
+        if not self.current_entry and "product_version" not in self.initial:
             candidates = list(
                 self.fields["product_version"]
                 .queryset.filter(
@@ -316,23 +316,40 @@ class PawnDraftForm(forms.Form):
                     "The only product available for this date is selected. Review its terms and tenure."
                 )
         if selected_series is not None and "tenure_months" not in self.initial:
-            from .services.current_lending_settings import (
-                resolve_entry_lending_terms,
-            )
-            from .services.economic_policies import PawnEconomicPolicyError
+            tenure = self.entry_tenure(selected_series, loan_date)
+            if tenure:
+                self.initial["tenure_months"] = tenure
 
-            try:
-                terms = resolve_entry_lending_terms(
-                    workspace_id=selected_series.workspace_id,
-                    license_id=selected_series.license_id,
-                    series_id=selected_series.pk,
-                    as_of_date=loan_date,
-                    current_settings=self.automatic_product,
-                )
-            except PawnEconomicPolicyError:
-                return
-            if terms["default_tenure_months"]:
-                self.initial["tenure_months"] = terms["default_tenure_months"]
+    def entry_lending_context(self, series, day):
+        """Share guidance only within this form. Review and issue validate afresh."""
+        from .services.current_lending_settings import resolve_entry_lending_context
+
+        key = (
+            series.workspace_id,
+            series.license_id,
+            series.pk,
+            day,
+            self.current_entry,
+        )
+        if getattr(self, "_guidance_key", None) != key:
+            self._guidance = resolve_entry_lending_context(
+                workspace_id=series.workspace_id,
+                license_id=series.license_id,
+                series_id=series.pk,
+                as_of_date=day,
+                current_settings=self.current_entry,
+            )
+            self._guidance_key = key
+        return self._guidance
+
+    def entry_tenure(self, series, day):
+        from .services.economic_policies import PawnEconomicPolicyError
+
+        try:
+            terms, _ = self.entry_lending_context(series, day)
+        except PawnEconomicPolicyError:
+            return None
+        return terms["default_tenure_months"]
 
 
 class PawnCollateralDraftForm(forms.ModelForm):
@@ -521,8 +538,8 @@ class PawnDraftSplitForm(forms.Form):
 
         def item_label(item):
             return (
-                f"{item.description} — {item.metal.title()}, {item.net_weight:g} g; "
-                f"principal ₹{item.allocated_principal:,.2f}"
+                f"{item.description} â€” {item.metal.title()}, {item.net_weight:g} g; "
+                f"principal â‚¹{item.allocated_principal:,.2f}"
             )
 
         self.fields["collateral_items"].label_from_instance = item_label

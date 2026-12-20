@@ -26,6 +26,7 @@ PR #79 holds M1A, unmerged. Subsequent checkpoints stay local on the same
 branch. [Verification and checkpoints](plans/pawn-product-simplification.md)
 track the sequence. M1B adds migration 0135 for saved current terms.
 M1C removes current catalogue seeding and automatic selection.
+M2 shares entry guidance for one form.
 No production action. The earlier deployment discrepancy remains open.
 
 ## Milestone 1A - historical checkpoint

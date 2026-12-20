@@ -201,7 +201,7 @@ def pawn_draft_amounts(request):
         for bound, prefix in [
             (form, ""),
             *(
-                (row, f"Item {i + 1} · ")
+                (row, f"Item {i + 1} Â· ")
                 for i, row in enumerate(formset.forms)
                 if not row.cleaned_data.get("DELETE")
             ),
@@ -326,7 +326,7 @@ def pawn_loan_create(request):
         workspace=request.loans_workspace,
         initial=initial,
         confirm_ltv=current_state,
-        automatic_product=current_state,
+        current_entry=current_state,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
     if (
@@ -341,28 +341,10 @@ def pawn_loan_create(request):
             pass
         else:
             if series:
-                from apps.tenant_apps.loans.services.current_lending_settings import (
-                    resolve_entry_lending_terms,
-                )
-                from apps.tenant_apps.loans.services.economic_policies import (
-                    PawnEconomicPolicyError,
-                )
-
-                try:
-                    terms = resolve_entry_lending_terms(
-                        workspace_id=request.loans_workspace.pk,
-                        license_id=series.license_id,
-                        series_id=series.pk,
-                        as_of_date=loan_date,
-                        current_settings=current_state,
-                    )
-                except PawnEconomicPolicyError:
-                    pass
-                else:
-                    tenure = terms["default_tenure_months"]
-                    if tenure:
-                        form.data = form.data.copy()
-                        form.data["tenure_months"] = str(tenure)
+                tenure = form.entry_tenure(series, loan_date)
+                if tenure:
+                    form.data = form.data.copy()
+                    form.data["tenure_months"] = str(tenure)
     from .direct_entry_layout import direct_entry_layout_context
 
     layout_context = direct_entry_layout_context(request, form)
@@ -1124,9 +1106,7 @@ def _create_command(workspace_id, form, formset):
         borrower_id=data["borrower"].pk,
         license_id=data["series"].license_id,
         series_id=data["series"].pk,
-        product_version_id=(
-            None if form.automatic_product else data["product_version"].pk
-        ),
+        product_version_id=(None if form.current_entry else data["product_version"].pk),
         principal_amount=Decimal("0.01"),
         monthly_interest_rate=Decimal("0"),
         loan_date=data["loan_date"],

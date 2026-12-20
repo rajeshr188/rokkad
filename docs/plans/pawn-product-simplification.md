@@ -55,6 +55,15 @@ catalogue requires legacy setup. Retain the seed command and admin routes
 for those workspaces. Keep mapping and schedule readers until an authorized
 cohort inventory and restore comparison show they are unused.
 
+### M2 local evidence
+
+62 tests passed including four Chromium journeys, entry layout, routine
+entry and guidance. One settings resolution supplies both tenure and rate
+guidance on entry change for current, earlier-date and legacy modes.
+Review and write still resolve again. No settings are cached across forms.
+The corrected concurrency and migration batch also passed all 16 tests,
+covering the nine fixture failures from the earlier 118-test run.
+
 ### M1B local evidence
 
 Migration 0135 applied on disposable PostgreSQL 16 with no model drift.
