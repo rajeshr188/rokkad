@@ -8,14 +8,16 @@ from apps.tenant_apps.loans.domain import (
 from .obligation_state import ObligationAmount
 from .financial_inputs import (
     PawnLoanFinancialReadError as PawnLoanExposureError,
-    PawnLoanFinancialInputs, get_pawn_loan_financial_inputs,
+    PawnLoanFinancialInputs,
+    get_pawn_loan_financial_inputs,
 )
 
 
 def require_consistent_exposure(exposure):
     if exposure.integrity_findings:
         raise PawnLoanExposureError(
-            "Financial evidence is inconsistent: " + " ".join(exposure.integrity_findings)
+            "Financial evidence is inconsistent: "
+            + " ".join(exposure.integrity_findings)
         )
 
 
@@ -48,7 +50,12 @@ class PawnLoanExposure:
     servicing_profile: str = ""
 
 
-def get_pawn_loan_exposure(loan_id: int, *, as_of_date: date, financial_inputs: PawnLoanFinancialInputs | None = None) -> PawnLoanExposure:
+def get_pawn_loan_exposure(
+    loan_id: int,
+    *,
+    as_of_date: date,
+    financial_inputs: PawnLoanFinancialInputs | None = None,
+) -> PawnLoanExposure:
     if financial_inputs is None:
         from .current_position import CurrentLoanPositionError, get_accepted_position
 
@@ -58,7 +65,11 @@ def get_pawn_loan_exposure(loan_id: int, *, as_of_date: date, financial_inputs: 
             raise PawnLoanExposureError(str(exc)) from exc
         if current is not None:
             return current.exposure
-    inputs = financial_inputs if financial_inputs is not None else get_pawn_loan_financial_inputs(loan_id, as_of_date=as_of_date)
+    inputs = (
+        financial_inputs
+        if financial_inputs is not None
+        else get_pawn_loan_financial_inputs(loan_id, as_of_date=as_of_date)
+    )
     inputs.require(loan_id, as_of_date)
     loan, position = inputs.loan, inputs.position
     balance = position.recorded_balance
@@ -68,26 +79,45 @@ def get_pawn_loan_exposure(loan_id: int, *, as_of_date: date, financial_inputs: 
     if inputs.is_closed_position:
         zero = Decimal("0")
         component = ExposureComponent(principal=zero, interest=zero, fees=zero)
-        return PawnLoanExposure(loan_id=loan.pk, as_of_date=as_of_date, original_principal=inputs.original_principal,
-            principal_repaid=zero, principal_outstanding=zero, recorded_interest=zero, projected_interest=zero,
-            fees_and_penalties=zero, due_now=component, overdue=component, recorded_total_due=zero,
-            total_economic_exposure=zero, cash_receivable_basis=zero, maturity_payoff=zero, ltv_exposure_basis=zero,
-            projection_periods=(), provenance=("accepted:loan-closed-position/1", "earlier-history:UNAVAILABLE"),
-            integrity_findings=(), ltv_basis_label="Closed zero-debt position",
-            principal_history_basis="VERIFIED_TERMINAL_POSITION", financial_history_from=position.contract.financial_history_from,
-            servicing_profile=position.contract.profile)
+        return PawnLoanExposure(
+            loan_id=loan.pk,
+            as_of_date=as_of_date,
+            original_principal=inputs.original_principal,
+            principal_repaid=zero,
+            principal_outstanding=zero,
+            recorded_interest=zero,
+            projected_interest=zero,
+            fees_and_penalties=zero,
+            due_now=component,
+            overdue=component,
+            recorded_total_due=zero,
+            total_economic_exposure=zero,
+            cash_receivable_basis=zero,
+            maturity_payoff=zero,
+            ltv_exposure_basis=zero,
+            projection_periods=(),
+            provenance=(
+                "accepted:loan-closed-position/1",
+                "earlier-history:UNAVAILABLE",
+            ),
+            integrity_findings=(),
+            ltv_basis_label="Closed zero-debt position",
+            principal_history_basis="VERIFIED_TERMINAL_POSITION",
+            financial_history_from=position.contract.financial_history_from,
+            servicing_profile=position.contract.profile,
+        )
     active_schedule, obligation_state = inputs.schedule, inputs.obligation_state
     due_now = obligation_state.due_now
     overdue = obligation_state.overdue
     scheduled_remaining = obligation_state.remaining
     findings = list(obligation_state.integrity_findings)
     if active_schedule is None and (
-        balance.total_due != 0 or loan.state == "ACTIVE" and not balance.financially_settled
+        balance.total_due != 0
+        or loan.state == "ACTIVE"
+        and not balance.financially_settled
     ):
         findings.append("An unsettled loan has no active repayment schedule.")
-    cash_receivable_basis = (
-        balance.principal_outstanding + balance.fees_outstanding
-    )
+    cash_receivable_basis = balance.principal_outstanding + balance.fees_outstanding
     recorded_total = balance.total_due
     total_economic = recorded_total + projected_interest
     maturity_payoff = scheduled_remaining.total + balance.fees_outstanding
@@ -97,11 +127,18 @@ def get_pawn_loan_exposure(loan_id: int, *, as_of_date: date, financial_inputs: 
         LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value,
     }
     ltv_basis = maturity_payoff if is_bullet else total_economic
-    if any(amount < 0 for amount in (
-        balance.principal_outstanding, balance.interest_outstanding,
-        balance.fees_outstanding, projected_interest, recorded_total,
-        total_economic, maturity_payoff,
-    )):
+    if any(
+        amount < 0
+        for amount in (
+            balance.principal_outstanding,
+            balance.interest_outstanding,
+            balance.fees_outstanding,
+            projected_interest,
+            recorded_total,
+            total_economic,
+            maturity_payoff,
+        )
+    ):
         findings.append("Outstanding or projected debt contains a negative amount.")
     if scheduled_remaining.principal != balance.principal_outstanding:
         findings.append(
