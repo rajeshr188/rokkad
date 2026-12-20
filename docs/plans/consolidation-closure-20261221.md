@@ -80,6 +80,27 @@ versioned evidence. No production copy was used. The earlier
 on 2bb3d570 remains failed. Require new exact-head Actions and review.
 Do not infer hosted acceptance from these local results.
 
+## Integration run history
+
+- The clean bd61ac22 rerun passed 203 local tests in 1,238 seconds,
+  including PostgreSQL, migration, isolation, document and browser journeys.
+  A separate synthetic pg_dump and pg_restore into an empty database
+  matched all 109 Loans tables (34 rows, 21 nonempty) and one 12-byte
+  mock collateral file against the restored hash. Both version-backed
+  and product-free loans were present. The latter retained 400 principal.
+  This checks mechanics only. Representative scale, private media and
+  production configuration remain separate release gates.
+- [First consolidated run](https://github.com/rajeshr188/rokkad/actions/runs/50682955290)
+  at bd61ac22 failed in loan suites 2 and 3. Suite 2 caught corrupted
+  punctuation and currency text in draft labels. The four affected lines
+  were restored to their baseline characters. Suite 3 lacked the
+  licence-wide claim check. The revised test asserts the requested claim,
+  simulates a conflict and verifies no fallback to the older counter.
+  All 16 focused checks passed locally including sibling concurrency,
+  independent licences and the operator preview. No financial rules changed.
+  The 105-test draft, entry and preview batch passed both fixes locally.
+  Require a new green hosted result on the corrected commit.
+
 ## Fixture boundaries and residual product gaps
 
 - F01 verified June date bounds and staged gap, independent licence reuse,

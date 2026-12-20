@@ -5,7 +5,10 @@ from unittest.mock import patch
 from django import forms
 from django.test import SimpleTestCase
 
-from apps.tenant_apps.loans.domain.series_numbering import TicketRegister
+from apps.tenant_apps.loans.domain.series_numbering import (
+    TicketNumberError,
+    TicketRegister,
+)
 from apps.tenant_apps.loans.web.pawn_draft_actions import _pawn_number_preview_context
 
 
@@ -42,8 +45,11 @@ class SelectedNumberPreviewTests(SimpleTestCase):
     @patch(
         "apps.tenant_apps.loans.services.chronological_issuance.read_ticket_register"
     )
-    def test_selected_chronological_register_reads_only_its_ticket_inventory(
-        self, read_register, preview
+    @patch(
+        "apps.tenant_apps.loans.services.chronological_issuance.assert_ticket_reference_available"
+    )
+    def test_selected_register_checks_its_chronology_and_licence_wide_claim(
+        self, check_claim, read_register, preview
     ):
         today = date(2026, 11, 27)
         read_register.return_value = TicketRegister(
@@ -54,6 +60,7 @@ class SelectedNumberPreviewTests(SimpleTestCase):
         form.fields["loan_date"] = forms.DateField()
         selected = form.fields["series"].queryset[0]
         selected.workspace_id = 4
+        selected.license_id = 9
         selected.pawn_ticket_sequence = SimpleNamespace(
             chronological=True, prefix="A-", width=5
         )
@@ -68,3 +75,15 @@ class SelectedNumberPreviewTests(SimpleTestCase):
         read_register.assert_called_once_with(
             workspace_id=4, series_id=1, sequence=selected.pawn_ticket_sequence
         )
+        check_claim.assert_called_once_with(
+            selected, 2, sequence=selected.pawn_ticket_sequence
+        )
+        check_claim.side_effect = TicketNumberError(
+            "Already claimed under this licence."
+        )
+        blocked = _pawn_number_preview_context(form, current_state=True)
+        self.assertEqual(
+            blocked["chronological_preview"],
+            {"error": "Already claimed under this licence."},
+        )
+        preview.assert_not_called()
