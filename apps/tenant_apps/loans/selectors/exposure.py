@@ -49,6 +49,15 @@ class PawnLoanExposure:
 
 
 def get_pawn_loan_exposure(loan_id: int, *, as_of_date: date, financial_inputs: PawnLoanFinancialInputs | None = None) -> PawnLoanExposure:
+    if financial_inputs is None:
+        from .current_position import CurrentLoanPositionError, get_accepted_position
+
+        try:
+            current = get_accepted_position(loan_id, as_of_date=as_of_date)
+        except CurrentLoanPositionError as exc:
+            raise PawnLoanExposureError(str(exc)) from exc
+        if current is not None:
+            return current.exposure
     inputs = financial_inputs if financial_inputs is not None else get_pawn_loan_financial_inputs(loan_id, as_of_date=as_of_date)
     inputs.require(loan_id, as_of_date)
     loan, position = inputs.loan, inputs.position

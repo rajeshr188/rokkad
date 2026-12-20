@@ -76,6 +76,15 @@ Before rollout reconcile all books, unassigned aliases and import writers,
 measure preview on large books and rehearse recovery on an authorized copy.
 The database retains the old per-register constraints.
 
+### M4 local evidence
+
+69 PostgreSQL and deterministic checks passed including standalone versus
+consolidated position after a 100 principal receipt on 500, no product SQL,
+pre-balance dates unavailable, legacy projections, interest, payments and
+owner reports. No change to charging or payoff rules. F03's proposed
+original-principal convention remains illustrative. Production cohort
+parity and full fixture sign-off remain outstanding.
+
 ### M1B local evidence
 
 Migration 0135 applied on disposable PostgreSQL 16 with no model drift.
