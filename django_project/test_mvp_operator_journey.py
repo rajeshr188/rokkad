@@ -187,8 +187,12 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         )
         self.assertContains(setup, checklist_url)
         setup = self._get(checklist_url)
-        for name in ("license_list", "pawn_economics_setup", "loan_product_list"):
+        for name in ("license_list", "pawn_economics_setup"):
             self.assertContains(setup, self._loan_url(name))
+        if current_defaults:
+            self.assertNotContains(setup, self._loan_url("loan_product_list"))
+        else:
+            self.assertContains(setup, self._loan_url("loan_product_list"))
         self._get(self._loan_url("license_list"))
         self._post(
             self._loan_url("license_create"),
@@ -284,11 +288,15 @@ class MVPOperatorJourneyTests(TransactionTestCase):
                 economic_review_token=review.context["configuration_review_token"],
             )
             self._post(url, configuration)
-        self._post(self._loan_url("loan_product_seed_defaults"))
+        if not current_defaults:
+            self._post(self._loan_url("loan_product_seed_defaults"))
         with workspace_context(self.workspace.pk):
             self.product = LoanProductVersion.objects.get(product__code="GOLD-FLEXIBLE")
             self.series = LoanSeries.objects.get()
-        self._post(self._loan_url("loan_product_version_activate", self.product.pk))
+        if current_defaults:
+            self.assertEqual(self.product.status, "ACTIVE")
+        else:
+            self._post(self._loan_url("loan_product_version_activate", self.product.pk))
 
     def _party(self):
         url = reverse(
