@@ -85,6 +85,13 @@ owner reports. No change to charging or payoff rules. F03's proposed
 original-principal convention remains illustrative. Production cohort
 parity and full fixture sign-off remain outstanding.
 
+### Integration gate
+
+The [closure assessment](consolidation-closure-20261221.md) supersedes
+the checkpoint-only evidence below. Batch one update to PR #79. Review
+the actual candidate SHA, outstanding acceptance gaps and remote checks.
+No merge, deployment or production activation is authorized by this gate.
+
 ### M5 local evidence
 
 82 monitoring and Business Data tests and 49 dashboard, overview and
