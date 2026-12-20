@@ -499,6 +499,8 @@ class MonitoringOperationsTests(TransactionTestCase):
             self.assertEqual(self.loan.risk_events.count(), before_events)
 
     def test_obsolete_failure_preserves_a_newer_current_loan_assessment(self):
+        from dataclasses import replace
+
         from apps.tenant_apps.loans.services.current_state_origination import (
             originate_current_state_loan,
         )
@@ -509,7 +511,10 @@ class MonitoringOperationsTests(TransactionTestCase):
         with workspace_context(self.tenant.pk):
             self.restrict()
             loan = originate_current_state_loan(
-                CurrentStateOriginationTests.command(self), actor=self.actor
+                replace(
+                    CurrentStateOriginationTests.command(self), product_version_id=None
+                ),
+                actor=self.actor,
             )
             risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
 

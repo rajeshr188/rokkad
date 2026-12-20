@@ -10,6 +10,9 @@ from . import test_delegated_loan_preparation as delegated
 from . import test_exchange_snapshot as exchange
 from . import test_legacy_opening as legacy
 from . import test_loan_history as history
+from . import test_loan_history_v4 as recorded
+from . import test_loan_restore as restore
+from . import test_name_reviews as names
 
 
 class FixtureDiscoveryTests(SimpleTestCase):
@@ -17,6 +20,7 @@ class FixtureDiscoveryTests(SimpleTestCase):
         loader = unittest.TestLoader()
         for fixture in (
             history.LoanHistoryFixture,
+            recorded.RecordedSourceHistoryFixture,
             legacy.LegacyOpeningFixture,
             concurrency.PortabilityConcurrencyFixture,
         ):
@@ -27,6 +31,8 @@ class FixtureDiscoveryTests(SimpleTestCase):
             delegated.DelegatedLegacyTests,
             package.BusinessPackageCommandTests,
             exchange.ExchangeSnapshotTests,
+            restore.LoanFileRestoreTests,
+            names.NameReviewTests,
         ):
             with self.subTest(child=child.__name__):
                 own = {

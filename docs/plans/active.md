@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-12
+updated: 2026-12-21
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -10,28 +10,14 @@ tags: [plans, housekeeping, release, simplification]
 The owner accepted the deployed MVP after reviewing JCL on 28 November 2026.
 The [unified Rokkad Cloud MVP roadmap](../rokkad-mvp-unified-goal.md) records
 the verified Phase 10 cleanup. The [pawn product simplification roadmap](pawn-product-simplification.md)
-tracks the next goal, from statutory completeness and corrections through
-architectural consolidation and integrated review. [Status](../STATUS.md)
+tracks Phase 1 product completion and pilot readiness. [Status](../STATUS.md)
 records source, release and recovery evidence.
 
-Open `.worktrees/consolidation-balance-transition` within the primary
-`rokkad` folder for consolidation. `git branch --show-current` should report
-`work/rokkad-consolidation-review`. Its base is `d9916f39`, the merge of PR #76.
-On 12 December, GitHub `main` matched that base and local `main` was
-fast-forwarded to it without switching checkouts. The original local commit
-history is retained on `work/retire-collateral-intake`. Browser and database
-evidence applies to the recorded revision. See the
-[current implementation map](../architecture/current-implementation.md)
-for the last verified production and local candidate comparison.
-
-| Ref or checkout | Current purpose |
-| --- | --- |
-| `.worktrees/consolidation-balance-transition` on `work/rokkad-consolidation-review` | Public review branch for post-merge consolidation and legacy dependency review. |
-| Primary checkout on `work/nanode-disk-efficient-operations` at `2bce2fe2` | Separate checkout with an uncommitted `templates/loans/setup/license_form.html` edit. Preserve that edit. |
-| `.worktrees/production-backup-retention` at `d74932c0` | Separate local backup and release archive retention changes. |
-| `.worktrees/owner-license-edit-20261203` at `5db8a45b` | Separate, locally committed owner licence edit. |
-| `.worktrees/release-recovery-20261113` on `work/release-recovery-compatibility-20261113` | Clean, compatible recovery checkout at `7f0721aa`. Open it for recovery work. |
-| `work/nanode-cutover-rehearsal-20261202` | Retained cutover evidence and the separate, undeployed licence continuation migration. |
+The active integration checkout is `.worktrees/m1` on
+`work/pawn-product-independence` for PR #79. The Phase 1 roadmap supersedes
+the earlier consolidation sequence. Preserve the dirty primary checkout,
+the Form E operations note in `.worktrees/consolidation-balance-transition`
+and the compatible recovery checkout at `7f0721aa`.
 
 The preceding MVP sequence is preserved at `1d3275fb` and in the
 [17 November context archive](../archive/context/2026-11-17/INDEX.md).

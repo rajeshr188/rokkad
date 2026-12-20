@@ -1,11 +1,24 @@
 ---
 status: active
 owner: project
-updated: 2026-12-12
+updated: 2026-12-21
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+The owner closed the consolidation implementation checkpoints. The
+[Phase 1 roadmap](plans/pawn-product-simplification.md#phase-1-product-completion-and-pilot-readiness)
+now tracks integration, rehearsal and pilot acceptance. PR #79 reached
+[green CI at 1bd2483b](https://github.com/rajeshr188/rokkad/actions/runs/50689079796)
+with 5,091 Django executions. Review reproduced a legacy approval issuing
+a chronological sibling's printed ticket. The fix shares licence claims
+with the counter, corrections and historical admission. Require a fresh
+exact-head check. Final isolated PostgreSQL reruns passed 18 numbering and
+correction, 53 workbook and setup, and 35 history and opening tests. Earlier
+local runs exposed a missing borrower assignment, a source alias compatibility
+regression and shared fixture contamination. The affected groups were rerun
+separately after correction. No deployment, live correction or activation.
 
 The [active work index](plans/active.md) identifies the worktrees and the
 [consolidation roadmap](plans/pawn-product-simplification.md) tracks the
@@ -19,6 +32,53 @@ the original admission and zero balance. Production application is pending.
 Earlier release, recovery, and test evidence is preserved in the
 [status at the merged baseline](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md). This page keeps the
 follow-up evidence added since that revision.
+
+## Continuous consolidation
+
+PR #79 includes M1A through M5 and test consolidation. M1B adds migration 0135 for saved current terms.
+M1C removes current catalogue seeding and automatic selection.
+M2 shares entry guidance for one form.
+M3 guards new chronological claims by licence.
+M4 routes standalone exposure and delinquency to accepted positions.
+M5 groups assessed exposure by licence and register.
+The bd61ac22 hosted run exposed a stale preview mock and misencoded
+draft labels. Both were corrected.
+The corrected preview and 15 related checks passed locally. Verify the
+next PR head before integration. No deployment or activation.
+The [closure assessment](plans/consolidation-closure-20261221.md) records the
+integration gate, measured impact and remaining product gaps.
+Closure checks now detect conflicting historical licence tickets, reconcile
+accepted balances during native recovery, reject duplicate physical checks
+and rank live LTV across comparable loans before pagination. The exact
+unknown-net-weight import is blocked by required evidence. No production
+action. The earlier deployment discrepancy remains open.
+
+## Milestone 1A - historical checkpoint
+
+The [approved scope assessment](plans/cloud-scope-assessment-20261221.md)
+records the 21 December baseline. The Form E checkout separately reports
+a 15 December release and historical principal corrections. That uncommitted
+note is unverified. Reconcile release and audit evidence independently before
+drawing conclusions or repeating any operation.
+
+[New Workspace setup](flows/loan-journey.md) now handles the existing
+flexible version automatically when current lending is enabled. Ordinary
+entry no longer selects a version in the form. Issue still requires the
+protected compatibility reference. Settings reuse inherited values from
+the same resolution. No schema, contractual calculation, numbering or
+production changes.
+
+Local verification on the milestone working tree based on 9e4bcb1b used
+disposable PostgreSQL 16 and test settings. Overlapping batches passed
+239 (payments, Business Data, reporting, documents, directory, setup,
+concurrency and isolation), 56 (settings, roles, catalogue, onboarding
+and interest), 49 (including four Chromium setup and counter journeys)
+and two (nonflexible rejection and Chromium earlier entry). Current-state
+origination passed 58 of 59 initially. The remaining test expected removed
+setup text and passed separately after the assertion was updated. An earlier
+177-test run overlapped edits and is excluded. Its 11 failures passed on
+unchanged main-equivalent source. Model drift and formatting checks passed.
+Hosted CI, restored cohort rehearsal and release verification remain open.
 
 ## Consolidation follow-up
 

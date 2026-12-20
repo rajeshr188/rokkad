@@ -20,11 +20,11 @@ from apps.tenant_apps.loans.services.paper_closures import (
     set_paper_transition,
 )
 from apps.tenant_apps.loans.services.pawn_reversal import reverse_pawn_loan_event
-from apps.tenant_apps.loans.tests.test_release_batches import ReleaseBatchTests
+from apps.tenant_apps.loans.tests.test_release_batches import ReleaseBatchFixture
 from apps.tenant_apps.loans.tests.test_opening_release import OpeningReleaseFixture
 
 
-class PaperClosureTests(ReleaseBatchTests):
+class PaperClosureTests(ReleaseBatchFixture):
     def test_fifty_real_loans_preview_and_complete(self):
         from apps.tenant_apps.loans.models import PawnLoan
         from apps.tenant_apps.loans.services import (

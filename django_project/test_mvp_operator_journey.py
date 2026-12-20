@@ -187,8 +187,12 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         )
         self.assertContains(setup, checklist_url)
         setup = self._get(checklist_url)
-        for name in ("license_list", "pawn_economics_setup", "loan_product_list"):
+        for name in ("license_list", "pawn_economics_setup"):
             self.assertContains(setup, self._loan_url(name))
+        if current_defaults:
+            self.assertNotContains(setup, self._loan_url("loan_product_list"))
+        else:
+            self.assertContains(setup, self._loan_url("loan_product_list"))
         self._get(self._loan_url("license_list"))
         self._post(
             self._loan_url("license_create"),
@@ -284,10 +288,14 @@ class MVPOperatorJourneyTests(TransactionTestCase):
                 economic_review_token=review.context["configuration_review_token"],
             )
             self._post(url, configuration)
-        self._post(self._loan_url("loan_product_seed_defaults"))
+        if not current_defaults:
+            self._post(self._loan_url("loan_product_seed_defaults"))
         with workspace_context(self.workspace.pk):
-            self.product = LoanProductVersion.objects.get(product__code="GOLD-FLEXIBLE")
             self.series = LoanSeries.objects.get()
+            if current_defaults:
+                self.assertFalse(LoanProductVersion.objects.exists())
+                return
+            self.product = LoanProductVersion.objects.get(product__code="GOLD-FLEXIBLE")
         self._post(self._loan_url("loan_product_version_activate", self.product.pk))
 
     def _party(self):
@@ -437,7 +445,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             self.assertFalse(PawnLoanEconomicPolicy.objects.exists())
             loan = PawnLoan.objects.get()
             self.assertEqual(loan.state, "ACTIVE")
-            self.assertEqual(loan.product_version, self.product)
+            self.assertIsNone(loan.product_version_id)
             self.assertEqual(loan.monthly_interest_rate, Decimal("2"))
             self.assertEqual(loan.advance_interest_deducted, Decimal("0"))
             self.assertEqual(loan.fees_deducted_at_payout, Decimal("0"))

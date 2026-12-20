@@ -945,6 +945,64 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         self.assertContains(response, "Initial placement")
         self.assertContains(response, "BR-H / V-H / C-H / B-H")
 
+    def test_f14_duplicate_scan_missing_and_unexpected_keep_original_custody(self):
+        from copy import copy
+
+        branch = self._location("BRANCH", "BR-F14", None)
+        vault = self._location("VAULT", "V-F14", branch)
+        cabinet = self._location("CABINET", "C-F14", vault)
+        box = self._location("BOX", "B-F14", cabinet)
+        items = [self.item]
+        for number in range(2, 5):
+            loan = copy(self.loan)
+            loan.pk = None
+            loan.loan_number = f"PL-M-{number}"
+            loan.save(force_insert=True)
+            item = copy(self.item)
+            item.pk = None
+            item.public_id = uuid.uuid4()
+            item.loan = loan
+            item.save(force_insert=True)
+            items.append(item)
+        for item in items[:3]:
+            place_or_transfer_collateral(
+                item.pk, destination_id=box.pk, reason="", actor=self.owner
+            )
+
+        def custody():
+            return list(
+                PawnCollateralItem.objects.order_by("pk").values_list(
+                    "pk", "custody_state", "current_storage_location_id"
+                )
+            )
+
+        before = custody()
+        session = start_physical_verification(
+            scope_location_id=vault.pk, actor=self.owner
+        )
+
+        def observe(index, result="FOUND"):
+            record_physical_verification_observation(
+                session.pk,
+                collateral_item_id=items[index].pk,
+                classification=result,
+                observed_location_id=box.pk if result == "UNEXPECTED" else None,
+                actor=self.owner,
+            )
+
+        observe(0)
+        with self.assertRaisesMessage(PawnPhysicalVerificationError, "already checked"):
+            observe(0)
+        observe(2)
+        observe(3, "UNEXPECTED")
+        observe(1, "MISSING")
+        complete_physical_verification(session.pk, actor=self.owner)
+        self.assertCountEqual(
+            session.observations.values_list("classification", flat=True),
+            ["FOUND", "FOUND", "MISSING", "UNEXPECTED"],
+        )
+        self.assertEqual(custody(), before)
+
     def test_verification_freezes_scope_blocks_operations_and_requires_loss_compensation(
         self,
     ):

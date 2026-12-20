@@ -3,7 +3,6 @@ import uuid
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 from apps.orgs.models import Membership, Role
 from apps.tenancy.testing import WorkspaceTestCase
 
@@ -15,10 +14,6 @@ from apps.tenant_apps.loans.services import (
     create_product_version_draft,
     retire_product_version,
     seed_default_loan_products,
-)
-from apps.tenant_apps.loans.services.product_catalog import (
-    LoanProductCatalogError,
-    current_state_product_version,
 )
 
 
@@ -51,51 +46,6 @@ class LoanProductCatalogTests(WorkspaceTestCase):
         Membership.objects.get_or_create(
             user=self.actor, company=self.tenant, defaults={"role": role}
         )
-
-    def test_current_state_requires_flexible_partial_payment(self):
-        bullet, _, flexible, _ = seed_default_loan_products(actor=self.actor)
-        activate_product_version(bullet.pk, actor=self.actor)
-        with self.assertRaises(LoanProductCatalogError):
-            current_state_product_version(self.tenant.pk, timezone.localdate())
-        activate_product_version(flexible.pk, actor=self.actor)
-        self.assertEqual(
-            current_state_product_version(self.tenant.pk, timezone.localdate()).pk,
-            flexible.pk,
-        )
-
-    def test_current_state_prefers_primary_and_rejects_ambiguous_fallbacks(self):
-        _, _, primary, _ = seed_default_loan_products(actor=self.actor)
-        today = timezone.localdate()
-
-        def activate_alternative(code):
-            product = LoanProduct.objects.create(
-                workspace=self.tenant, code=code, name=code
-            )
-            version = LoanProductVersion.objects.create(
-                workspace=self.tenant,
-                product=product,
-                version=1,
-                repayment_structure=primary.repayment_structure,
-                payment_frequency=primary.payment_frequency,
-                maximum_tenor_months=primary.maximum_tenor_months,
-                extra_payment_rule=primary.extra_payment_rule,
-                calculation_contract_version=primary.calculation_contract_version,
-            )
-            return activate_product_version(version.pk, actor=self.actor)
-
-        first = activate_alternative("FLEXIBLE-A")
-        with self.assertNumQueries(1):
-            self.assertEqual(
-                current_state_product_version(self.tenant.pk, today).pk, first.pk
-            )
-        activate_alternative("FLEXIBLE-B")
-        with self.assertNumQueries(1), self.assertRaises(LoanProductCatalogError):
-            current_state_product_version(self.tenant.pk, today)
-        activate_product_version(primary.pk, actor=self.actor)
-        with self.assertNumQueries(1):
-            self.assertEqual(
-                current_state_product_version(self.tenant.pk, today).pk, primary.pk
-            )
 
     def test_seed_creates_four_draft_versions_idempotently(self):
         first = seed_default_loan_products(actor=self.actor)

@@ -143,14 +143,6 @@ def _current_lending_setup(request):
                 return setup_saved_redirect(request, step="terms") or redirect(
                     request.get_full_path()
                 )
-        parent = (
-            resolve_current_lending_defaults(
-                workspace_id=workspace.pk,
-                license_id=license.pk if series else None,
-            )
-            if license
-            else None
-        )
         context = {
             "effective_rules": _effective_rule_summary(workspace, scope_form, defaults),
             "defaults_scope": (
@@ -164,10 +156,10 @@ def _current_lending_setup(request):
                 form.setting_rows(form.additional_settings, defaults)
             ),
             "parent_interest_method": (
-                parent.values.get("interest_method", "") if parent else ""
+                defaults.parent_values.get("interest_method", "")
             ),
             "parent_partial_month_method": (
-                parent.values.get("partial_month_method", "") if parent else ""
+                defaults.parent_values.get("partial_month_method", "")
             ),
         }
     return render(

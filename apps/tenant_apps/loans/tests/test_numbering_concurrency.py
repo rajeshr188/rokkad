@@ -1,6 +1,7 @@
 """Concurrent ticket issue and counter writes use real PostgreSQL transactions."""
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date
 from threading import Barrier
 from unittest.mock import patch
@@ -141,29 +142,12 @@ class NumberingConcurrencyTests(TransactionTestCase):
             )
             self.assertTrue(model._meta.get_field("loan_number").null)
 
-    def test_numeric_identity_upgrade_preserves_issued_tickets_and_existing_counter(
-        self,
-    ):
-        from django.db.migrations.executor import MigrationExecutor
-
-        from apps.tenancy.testing import historical_migration_database
-        from apps.tenant_apps.loans.services.number_allocation import (
-            allocate_pawn_loan_number,
-        )
-
-        with workspace_context(self.tenant.pk):
-            for loan in self.loans:
-                loan.loan_number = allocate_pawn_loan_number(
-                    series=self.series, actor=self.owner
-                ).value
-                loan.save(update_fields=["loan_number"])
-            sequences = list(m.LoanNumberSequence.objects.all())
-        before = [("loans", "0113_current_state_dated_release")]
-        after = [("loans", "0114_pawnloan_sequence_number")]
-        with historical_migration_database(self, before, [*self.loans, *sequences]) as (
-            target,
-            old_apps,
-        ):
+            # Carry the same issued rows through both upgrades, checking each boundary.
+            before = [("loans", "0113_current_state_dated_release")]
+            after = [("loans", "0114_pawnloan_sequence_number")]
+            executor = MigrationExecutor(target)
+            executor.migrate(before)
+            old_apps = executor.loader.project_state(before).apps
             alias = target.alias
             old_loans = old_apps.get_model("loans", "PawnLoan").objects.using(alias)
             original = list(old_loans.order_by("pk").values())
@@ -211,6 +195,47 @@ class NumberingConcurrencyTests(TransactionTestCase):
             new_apps = executor.loader.project_state(scoped).apps
             new_loans = new_apps.get_model("loans", "PawnLoan").objects.using(alias)
             self.assertEqual(list(new_loans.order_by("pk").values()), mapped)
+
+    def test_saved_terms_upgrade_keeps_versioned_agreements_and_ticket_facts(self):
+        from django.db.migrations.executor import MigrationExecutor
+        from apps.tenancy.testing import historical_migration_database
+
+        with workspace_context(self.tenant.pk):
+            pawn_lifecycle.approve_pawn_loan(self.loans[0].pk, actor=self.owner)
+            sources = [
+                *self.loans,
+                *m.LoanNumberSequence.objects.all(),
+                *m.PawnCollateralItem.objects.all(),
+            ]
+        before = [("loans", "0134_forward_ticket_cutoff")]
+        after = [("loans", "0135_current_pawn_saved_terms")]
+        with historical_migration_database(self, before, sources) as (target, old_apps):
+
+            def snapshot(apps):
+                return {
+                    name: list(
+                        apps.get_model("loans", name)
+                        .objects.using(target.alias)
+                        .order_by("pk")
+                        .values()
+                    )
+                    for name in (
+                        "PawnLoan",
+                        "PawnCollateralItem",
+                        "LoanProductVersion",
+                        "LoanNumberSequence",
+                    )
+                }
+
+            original = snapshot(old_apps)
+            self.assertTrue(original["PawnLoan"][0]["loan_number"])
+            self.assertTrue(original["PawnLoan"][0]["product_version_id"])
+            self.assertTrue(original["PawnCollateralItem"])
+            executor = MigrationExecutor(target)
+            executor.migrate(after)
+            self.assertEqual(
+                snapshot(executor.loader.project_state(after).apps), original
+            )
 
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
 
@@ -318,6 +343,155 @@ class NumberingConcurrencyTests(TransactionTestCase):
             sequence.refresh_from_db()
             self.assertEqual(sequence.next_number, original_counter)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_sibling_registers_cannot_race_for_same_licence_ticket(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            chronological_ticket_proposal,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.license_series import (
+            create_configured_series,
+        )
+
+        with workspace_context(self.tenant.pk):
+            registers = [
+                create_configured_series(
+                    license=self.license,
+                    name=code,
+                    code=code,
+                    is_active=True,
+                    pawn_loan_prefix="A",
+                    release_prefix=code + "-",
+                    number_width=4,
+                    minimum_number=20,
+                    maximum_number=100,
+                    actor=self.owner,
+                )
+                for code in ("EAST", "WEST")
+            ]
+            command = replace(submissions.command(self), product_version_id=None)
+
+        def claim(series):
+            try:
+                return originate_current_state_loan(
+                    replace(command, series_id=series.pk), actor=self.owner
+                ).loan_number
+            except TicketNumberError as exc:
+                self.assertIn("under this licence", str(exc))
+                return None
+
+        results = self.race([lambda s=s: claim(s) for s in registers])
+        self.assertCountEqual(results, ["A0020", None])
+        with workspace_context(self.tenant.pk):
+            self.assertEqual(m.PawnLoan.objects.filter(series__in=registers).count(), 1)
+            with self.assertRaisesMessage(TicketNumberError, "under this licence"):
+                chronological_ticket_proposal(registers[results.index(None)], number=20)
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_legacy_approval_cannot_reissue_a_chronological_sibling_ticket(self):
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.number_allocation import (
+            NumberAllocationError,
+        )
+
+        with workspace_context(self.tenant.pk):
+            sibling = self.chronological_sibling()
+            issued = originate_current_state_loan(
+                replace(
+                    submissions.command(self),
+                    series_id=sibling.pk,
+                    product_version_id=None,
+                ),
+                actor=self.owner,
+            )
+            self.assertEqual(issued.loan_number, "PL-A-00001")
+            from apps.tenant_apps.loans.services.history_setup import (
+                HistorySetupError,
+                check_admission_tickets,
+            )
+
+            for source, local in (("pl-a-00001", "LOCAL"), ("OLD", "PL-A-00001")):
+                with transaction.atomic(), self.assertRaises(HistorySetupError):
+                    check_admission_tickets(self.series, source, local, for_update=True)
+            with self.assertRaises(NumberAllocationError):
+                pawn_lifecycle.approve_pawn_loan(self.loans[0].pk, actor=self.owner)
+            self.loans[0].refresh_from_db()
+            self.assertIsNone(self.loans[0].loan_number)
+            self.assertEqual(
+                m.LoanNumberSequence.objects.get(
+                    series=self.series, document_kind="PAWN_LOAN"
+                ).next_number,
+                1,
+            )
+
+    def chronological_sibling(self):
+        from apps.tenant_apps.loans.services.license_series import (
+            create_configured_series,
+        )
+
+        return create_configured_series(
+            license=self.license,
+            name="East",
+            code="EAST",
+            is_active=True,
+            pawn_loan_prefix="PL-A-",
+            release_prefix="E-",
+            number_width=5,
+            minimum_number=1,
+            maximum_number=10000,
+            actor=self.owner,
+        )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_legacy_approval_racing_chronological_issue_has_one_winner(self):
+        from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.number_allocation import (
+            NumberAllocationError,
+        )
+
+        with workspace_context(self.tenant.pk):
+            sibling = self.chronological_sibling()
+            command = replace(
+                submissions.command(self), series_id=sibling.pk, product_version_id=None
+            )
+
+        def legacy():
+            try:
+                return pawn_lifecycle.approve_pawn_loan(
+                    self.loans[0].pk, actor=self.owner
+                ).payload["loan_number"]
+            except NumberAllocationError:
+                return None
+
+        def current():
+            try:
+                return originate_current_state_loan(
+                    command, actor=self.owner
+                ).loan_number
+            except TicketNumberError:
+                return None
+
+        self.assertCountEqual(self.race([legacy, current]), ["PL-A-00001", None])
+        with workspace_context(self.tenant.pk):
+            self.assertEqual(
+                m.PawnLoan.objects.filter(loan_number="PL-A-00001").count(), 1
+            )
+
     def current_issue_calls(self, *, same_token=False):
         from apps.tenant_apps.loans.services.current_state_payout_review import (
             payout_review_token,
@@ -338,7 +512,7 @@ class NumberingConcurrencyTests(TransactionTestCase):
             ]
         if same_token:
             tokens *= 2
-        command = submissions.command(self)
+        command = replace(submissions.command(self), product_version_id=None)
         with workspace_context(self.tenant.pk):
             quote = resolve_pawn_draft_economics(
                 workspace_id=command.workspace_id,

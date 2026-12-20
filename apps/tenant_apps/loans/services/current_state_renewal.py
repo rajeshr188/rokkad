@@ -27,10 +27,10 @@ from .pawn_drafts import (
     CollateralDraftInput,
     CreatePawnDraftCommand,
     prepare_pawn_loan_for_issue,
+    validate_pawn_tenure,
 )
 from .pawn_economics import resolve_pawn_draft_economics
 from .physical_verification import assert_physical_verification_clear
-from .product_catalog import current_state_product_version, product_allows_tenor
 from .storage_operations import carry_storage_to_renewal_successor
 
 
@@ -63,9 +63,7 @@ class RenewalReview:
         return max(-self.net_payout, Decimal("0"))
 
 
-def _review(
-    loan, balance, items, *, top_up, series_id, tenure_months, reviewed_product_id=None
-):
+def _review(loan, balance, items, *, top_up, series_id, tenure_months):
     today = timezone.localdate()
     if (
         loan.state != "ACTIVE"
@@ -104,11 +102,7 @@ def _review(
     if series is None:
         raise ValueError("Choose a numbering series in this workspace.")
     assert_series_can_issue(series)
-    product = current_state_product_version(loan.workspace_id, today)
-    if reviewed_product_id is not None and product.pk != reviewed_product_id:
-        raise ValueError("Review this loan before confirming renewal.")
-    if not product_allows_tenor(product, tenure_months):
-        raise ValueError("Loan tenor is outside the selected product version limits.")
+    validate_pawn_tenure(today, tenure_months)
     principal = balance.principal_outstanding + top_up
     weights = [item.allocated_principal or Decimal("0") for item in items]
     if any(weight <= 0 for weight in weights):
@@ -153,7 +147,7 @@ def _review(
         borrower_id=loan.borrower_id,
         license_id=series.license_id,
         series_id=series.pk,
-        product_version_id=product.pk,
+        product_version_id=None,
         principal_amount=principal,
         monthly_interest_rate=amounts.effective_monthly_rate,
         loan_date=today,
@@ -217,7 +211,7 @@ def renew_current_state_loan(
     expected_revision,
     top_up,
     series_id,
-    product_version_id,
+    product_version_id=None,
     tenure_months,
 ):
     loan = PawnLoan.objects.select_related("workspace").get(pk=loan_id)
@@ -238,7 +232,7 @@ def renew_current_state_loan(
         ):
             raise ValueError("This loan has already been renewed.")
         return existing
-    if product_version_id is None:
+    if product_version_id is not None:
         raise ValueError("Review this loan before confirming renewal.")
     balance = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
     items = tuple(loan.collateral_items.select_for_update().order_by("pk"))
@@ -249,7 +243,6 @@ def renew_current_state_loan(
         top_up=top_up,
         series_id=series_id,
         tenure_months=tenure_months,
-        reviewed_product_id=product_version_id,
     )
     if review.revision != expected_revision:
         raise ValueError("The renewal changed. Review the updated settlement.")

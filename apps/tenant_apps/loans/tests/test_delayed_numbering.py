@@ -20,7 +20,7 @@ from apps.tenant_apps.loans.services.documents import PawnLoanDocumentService
 from . import test_origination_review as fixtures, test_draft_submissions as submissions
 
 
-class DelayedNumberingTests(fixtures.OriginationReviewTests):
+class DelayedNumberingTests(fixtures.OriginationReviewFixture):
     def test_product_can_change_before_issue_and_is_locked_after_reopening(self):
         loan = self.draft()
         product = m.LoanProductVersion.objects.get(pk=self.product_version.pk)

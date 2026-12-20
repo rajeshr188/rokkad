@@ -445,7 +445,7 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
         )
 
         self._numbering_fixture()
-        values = command(self)
+        values = replace(command(self), product_version_id=None)
         with workspace_context(self.tenant.pk):
             sequence = enable_chronological_tickets(
                 self.series, minimum=1, actor=self.owner
@@ -500,9 +500,9 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
 
         self._numbering_fixture()
         with workspace_context(self.tenant.pk):
-            values = command(self)
+            values = replace(command(self), product_version_id=None)
             loan = originate_current_state_loan(values, actor=self.owner)
-            draft = create_pawn_draft(values, actor=self.owner)
+            draft = create_pawn_draft(command(self), actor=self.owner)
             review = review_chronological_backfill(self.series, minimum=1)
             self.assertEqual([row["loan_id"] for row in review["tickets"]], [loan.pk])
 

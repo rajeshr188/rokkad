@@ -16,6 +16,8 @@ Accepted and historical architecture decisions live here.
 
 ## Current ADRs
 
+- [Current pawn saved terms](2026-12-21-current-pawn-saved-terms.md)
+
 - [Current-state lending architecture](2026-11-21-current-state-lending-architecture.md):
   accepted records drive ordinary Pawn; retain explicit payments/custody, simple
   corrections, lightweight audit, monitoring and XLSX exchange.

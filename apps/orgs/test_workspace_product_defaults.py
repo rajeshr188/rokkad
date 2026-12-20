@@ -1,4 +1,4 @@
-"""Workspace creation prepares only draft products, atomically and under RLS."""
+"""Only legacy Workspace creation prepares a repayment type, atomically and under RLS."""
 
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -6,7 +6,7 @@ import uuid
 
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
 
 from apps.orgs.audit import AuditLog
 from apps.orgs.models import Company, Domain, Membership, Role
@@ -45,7 +45,17 @@ class WorkspaceProductDefaultsTests(TestCase):
         result = creator(form=form, user=self.owner, request=self.request)
         return result[0] if isinstance(result, tuple) else result
 
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=False)
     def test_both_creation_paths_prepare_isolated_drafts_and_clear_context(self):
+        self.check_workspace_defaults("DRAFT")
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_current_lending_starts_without_a_catalogue(self):
+        self.check_workspace_defaults(None)
+
+    def check_workspace_defaults(self, status):
         product_ids = []
         for creator, name in (
             (control_plane.create_workspace_from_form, "Products ordinary"),
@@ -58,10 +68,17 @@ class WorkspaceProductDefaultsTests(TestCase):
             self.assertIsNone(current_workspace_id())
             self.assertFalse(LoanProduct.objects.exists())
             with workspace_context(workspace.pk):
+                if status is None:
+                    self.assertFalse(LoanProduct.objects.exists())
+                    self.assertFalse(LoanProductVersion.objects.exists())
+                    continue
                 self.assertEqual(LoanProduct.objects.count(), 1)
                 versions = list(LoanProductVersion.objects.all())
                 self.assertEqual(len(versions), 1)
-                self.assertEqual({v.status for v in versions}, {"DRAFT"})
+                self.assertEqual(versions[0].status, status)
+                self.assertEqual(
+                    versions[0].repayment_structure, "FLEXIBLE_PARTIAL_PAYMENT"
+                )
                 self.assertEqual({v.workspace_id for v in versions}, {workspace.pk})
                 self.assertEqual({v.created_by_id for v in versions}, {self.owner.pk})
                 self.assertFalse(

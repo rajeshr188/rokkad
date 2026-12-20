@@ -7,11 +7,7 @@ from django.utils import timezone
 from apps.tenant_apps.loans.domain import LoanDocumentKind, ValuationMethod
 from apps.tenant_apps.loans.services.number_allocation import EarlierTicketGapsOnlyError
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
-from apps.tenant_apps.loans.services.product_catalog import (
-    LoanProductCatalogError,
-    active_product_versions,
-    current_state_product_version,
-)
+from apps.tenant_apps.loans.services.product_catalog import active_product_versions
 from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_loan_fee_policies,
 )
@@ -57,22 +53,7 @@ def _setup_requirement_steps(
     )
     if first_series:
         series_url = url("series_create", license_pk=license_choices[0].pk)
-    if current:
-        try:
-            current_state_product_version(workspace.pk, today)
-        except LoanProductCatalogError as exc:
-            product_ready, product_description = False, str(exc)
-        else:
-            product_ready = True
-            product_description = _(
-                "New Loan and Renewal select flexible partial payment automatically."
-            )
-    else:
-        product_ready = active_product_versions(workspace.pk, on=today).exists()
-        product_description = _(
-            "Review and enable the flexible bullet repayment type. Principal part-payments are allowed before final closure. Existing other products remain available. Check the allowed tenure and availability dates."
-        )
-    return [
+    steps = [
         {
             "key": "license",
             "title": _("License"),
@@ -117,15 +98,22 @@ def _setup_requirement_steps(
             ),
             "action_url": url("pawn_economics_setup"),
         },
+    ]
+    if current:
+        return steps
+    steps.append(
         {
             "key": "product",
             "title": _("Repayment type"),
-            "complete": product_ready,
-            "description": product_description,
+            "complete": active_product_versions(workspace.pk, on=today).exists(),
+            "description": _(
+                "Review the repayment type, allowed tenure and availability dates for legacy loans."
+            ),
             "action_label": _("Review repayment type"),
             "action_url": url("loan_product_list"),
-        },
-    ]
+        }
+    )
+    return steps
 
 
 def get_pawn_setup_requirements(workspace):

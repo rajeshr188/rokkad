@@ -39,7 +39,7 @@ from apps.tenant_apps.loans.services.pawn_release import preview_pawn_loan_full_
 from apps.tenant_apps.loans.tests import test_release_batches as batch_fixtures
 
 
-class ClosingWorkflowTests(batch_fixtures.ReleaseBatchTests):
+class ClosingWorkflowTests(batch_fixtures.ReleaseBatchFixture):
     def url(self, loan=None):
         return reverse(
             "workspace_loans:pawn_loan_close",

@@ -595,15 +595,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         source.refresh_from_db()
         self.assertEqual(source.state, "ACTIVE")
         self.assertEqual(source.current_balance.total_due, 515)
-        with patch(
-            "apps.tenant_apps.loans.services.current_state_renewal.current_state_product_version"
-        ) as current_product:
-            current_product.return_value.pk = source.product_version_id + 1
-            self.assertContains(
-                client.post(url, data | confirmation),
-                "Review this loan before confirming renewal.",
-            )
-        self.assertFalse(PawnLoanRenewal.objects.exists())
+        retire_product_version(source.product_version_id, actor=self.actor)
         response = client.post(url, data | confirmation)
         self.assertEqual(response.status_code, 302)
         renewal = PawnLoanRenewal.objects.get(source_loan=source)
@@ -648,7 +640,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             successor.collateral_items.get(renewed_from=item).custody_state, "IN_VAULT"
         )
         self.assertRedirects(client.post(url, data | confirmation), response.url)
-        retire_product_version(successor.product_version_id, actor=self.actor)
+        self.assertIsNone(successor.product_version_id)
         self.assertRedirects(client.post(url, data | confirmation), response.url)
         self.assertEqual(PawnLoanRenewal.objects.filter(source_loan=source).count(), 1)
         memo = client.get(
@@ -759,6 +751,51 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertContains(export, label)
 
+    def test_f13_unverified_zero_top_up_refinancing_stays_blocked(self):
+        from dataclasses import replace
+        from apps.tenant_apps.loans.services.current_state_renewal import (
+            preview_current_state_renewal,
+        )
+
+        self.start_active_trial()
+        command = self.command()
+        item = replace(
+            command.collateral[0],
+            allocated_principal=Decimal("40000"),
+            latest_appraised_value=Decimal("80000"),
+        )
+        loan = originate_current_state_loan(
+            replace(
+                command,
+                product_version_id=None,
+                principal_amount=Decimal("40000"),
+                collateral=(item,),
+            ),
+            actor=self.actor,
+            initial_interest=1000,
+        )
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            interest_paid=1000,
+            expected_revision=1,
+            recognize_interest=False,
+        )
+        loan.refresh_from_db()
+        with self.assertRaisesMessage(ValueError, "positive top-up"):
+            preview_current_state_renewal(
+                loan,
+                actor=self.actor,
+                top_up=Decimal("0"),
+                series_id=loan.series_id,
+                tenure_months=6,
+            )
+        self.assertEqual(loan.current_balance.principal_outstanding, 40000)
+        self.assertEqual(loan.current_balance.interest_outstanding, 0)
+        self.assertFalse(PawnLoanRenewal.objects.filter(source_loan=loan).exists())
+        self.assertEqual(loan.collateral_items.get().custody_state, "IN_VAULT")
+
     def test_owner_cash_report_records_net_renewal_collection(self):
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
         from apps.tenant_apps.loans.services.current_state_renewal import (
@@ -821,6 +858,174 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     allocated_principal=Decimal("500"),
                 ),
             ),
+        )
+
+    def test_f06_native_recovery_reconciles_product_free_partial_receipt(self):
+        from dataclasses import replace
+        from .test_pawn_recovery import PawnRecoveryTests
+
+        loan = originate_current_state_loan(
+            replace(self.command(), product_version_id=None), actor=self.actor
+        )
+        payment = record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=1,
+        )
+        original = PawnRecoveryTests.export(self)
+        row = next(row for row in original["reconciliation"] if row["id"] == loan.pk)
+        self.assertEqual(Decimal(row["principal"]), 400)
+        PawnRecoveryTests.empty(self)
+        self.assertFalse(PawnRecoveryTests.restore(self)["committed"])
+        self.assertTrue(PawnRecoveryTests.restore(self, commit=True)["committed"])
+        loan.refresh_from_db()
+        self.assertIsNone(loan.product_version_id)
+        self.assertEqual(loan.current_balance.principal_outstanding, 400)
+        payment.refresh_from_db()
+        self.assertEqual(payment.principal_paid, 100)
+        restored = PawnRecoveryTests.export(self)
+        for key in ("tables", "reconciliation", "files"):
+            self.assertEqual(original[key], restored[key])
+
+    def test_f02_product_free_item_terms_survive_default_changes(self):
+        from dataclasses import replace
+        from apps.tenant_apps.loans.models import PawnLendingSettings
+
+        settings = PawnLendingSettings.objects.create(
+            workspace=self.tenant,
+            license=self.loan.license,
+            series=self.loan.series,
+            overrides={
+                "gold_monthly_interest_rate": "0.75",
+                "silver_monthly_interest_rate": "1",
+            },
+            updated_by=self.actor,
+        )
+        command = self.command()
+        gold = replace(
+            command.collateral[0],
+            allocated_principal=Decimal("40000"),
+            latest_appraised_value=Decimal("60000"),
+        )
+        silver = replace(
+            gold,
+            metal="SILVER",
+            description="Silver chain",
+            allocated_principal=Decimal("10000"),
+            latest_appraised_value=Decimal("20000"),
+        )
+        loan = originate_current_state_loan(
+            replace(
+                command,
+                product_version_id=None,
+                collateral=(gold, silver),
+                principal_amount=Decimal("50000"),
+            ),
+            actor=self.actor,
+        )
+        settings.overrides = {
+            "gold_monthly_interest_rate": "2",
+            "silver_monthly_interest_rate": "3",
+        }
+        settings.save()
+        loan.refresh_from_db()
+        self.assertEqual(loan.principal_amount, Decimal("50000"))
+        amounts = {
+            item.metal: item.allocated_principal * item.monthly_interest_rate / 100
+            for item in loan.collateral_items.all()
+        }
+        self.assertEqual(amounts, {"GOLD": Decimal("300"), "SILVER": Decimal("100")})
+        self.assertEqual(sum(amounts.values()), Decimal("400"))
+
+    def test_current_issue_saves_terms_without_a_catalogue_lookup(self):
+        from dataclasses import replace
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from apps.tenant_apps.loans.models import LoanProductVersion
+
+        command = replace(self.command(), product_version_id=None)
+        with CaptureQueriesContext(connection) as queries:
+            loan = originate_current_state_loan(command, actor=self.actor)
+        self.assertFalse(
+            any(LoanProductVersion._meta.db_table in q["sql"] for q in queries)
+        )
+        loan.refresh_from_db()
+        self.assertIsNone(loan.product_version_id)
+        self.assertEqual(loan.tenure_months, command.tenure_months)
+        self.assertTrue(loan.agreed_interest_terms)
+        self.assertEqual(
+            loan.collateral_items.get().allocated_principal, loan.principal_amount
+        )
+
+    def test_product_free_partial_payment_has_one_recorded_position(self):
+        from dataclasses import replace
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from apps.tenant_apps.loans.selectors.current_position import (
+            get_current_loan_position,
+        )
+        from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
+        from apps.tenant_apps.loans.selectors.delinquency import (
+            get_pawn_loan_delinquency,
+        )
+
+        loan = originate_current_state_loan(
+            replace(self.command(), product_version_id=None), actor=self.actor
+        )
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=1,
+        )
+        with CaptureQueriesContext(connection) as queries:
+            position = get_current_loan_position(loan.pk, as_of_date=self.today)
+            self.assertEqual(position.principal_outstanding, Decimal("400"))
+            for reader, expected in (
+                (get_pawn_loan_exposure, position.exposure),
+                (get_pawn_loan_delinquency, position.delinquency),
+            ):
+                self.assertEqual(reader(loan.pk, as_of_date=self.today), expected)
+                with self.assertRaisesMessage(ValueError, "before their position date"):
+                    reader(loan.pk, as_of_date=self.today - timedelta(days=1))
+        self.assertFalse(any("loans_loanproduct" in q["sql"] for q in queries))
+
+    def test_current_issue_cannot_lose_saved_rules_or_acquire_a_version(self):
+        from dataclasses import replace
+        from django.core.exceptions import ValidationError
+        from django.db import IntegrityError, transaction
+
+        loan = originate_current_state_loan(
+            replace(self.command(), product_version_id=None), actor=self.actor
+        )
+        for missing in (None, {}):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                PawnLoan.objects.filter(pk=loan.pk).update(
+                    agreed_interest_terms=missing
+                )
+        loan.product_version_id = self.loan.product_version_id
+        with self.assertRaisesMessage(ValidationError, "immutable"):
+            loan.save()
+
+    def test_current_issue_rejects_an_explicit_nonflexible_version(self):
+        from dataclasses import replace
+
+        from apps.tenant_apps.loans.services.pawn_drafts import PawnDraftError
+        from apps.tenant_apps.loans.services.product_catalog import (
+            activate_product_version,
+            seed_default_loan_products,
+        )
+
+        bullet = seed_default_loan_products(actor=self.actor)[0]
+        activate_product_version(bullet.pk, actor=self.actor)
+        command = replace(self.command(), product_version_id=bullet.pk)
+        with self.assertRaisesMessage(PawnDraftError, "flexible pawn loans"):
+            originate_current_state_loan(command, actor=self.actor)
+        self.assertFalse(
+            PawnLoan.objects.filter(borrower_id=command.borrower_id).exists()
         )
 
     def test_numbering_preflight_counts_existing_tickets_and_reports_reversed_dates(
@@ -2343,8 +2548,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "collateral-1-allocated_principal": "200",
             "collateral-1-monthly_interest_rate": "2",
         }
-        duplicate = client.post(url, data)
-        self.assertContains(duplicate, "Another loan already uses this number.")
+        for number in (self.loan.loan_number, self.loan.loan_number.swapcase()):
+            duplicate = client.post(url, dict(data, loan_number=number))
+            self.assertContains(duplicate, "Another loan already uses this number.")
         self.assertContains(duplicate, "Corrected chain")
         loan.refresh_from_db()
         item.refresh_from_db()
@@ -2590,7 +2796,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(setup, "What applies by register today")
         self.assertContains(setup, "Next ticket preview")
         self.assertContains(setup, "Staff appraisal required.")
-        self.assertContains(setup, "select flexible partial payment automatically")
+        self.assertNotContains(setup, "Review repayment type")
         directory = client.get(
             reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
         )
@@ -2671,8 +2877,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reverse("workspace_slug_settings_setup", args=[self.tenant.slug]),
             {"step": "lending"},
         )
-        self.assertContains(checklist, "Enable flexible bullet lending")
-        self.assertContains(checklist, "Review repayment type")
+        self.assertContains(
+            checklist, "Set the interest, tenure and valuation defaults"
+        )
+        self.assertNotContains(checklist, "Review repayment type")
         self.assertNotContains(checklist, workflow_url)
         self.assertNotContains(checklist, "Existing paper loans")
         with override_settings(SIMPLE_BUSINESS_EXCHANGE_ENABLED=True):
@@ -3467,6 +3675,162 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
         self.assertIsNone(expired.collateral_value)
         self.assertIn("STALE_RATE", expired.source_provenance["coverage"]["blockers"])
+
+    def test_f04_daily_principal_cash_and_paid_packet_reconcile(self):
+        from dataclasses import replace
+        from apps.tenant_apps.loans.selectors.owner_reports import (
+            get_current_counter_cash,
+        )
+        from .test_statutory_notices import on_day
+
+        def issue(amount, day, interest=0):
+            command = self.command()
+            item = replace(
+                command.collateral[0],
+                allocated_principal=Decimal(amount),
+                latest_appraised_value=Decimal(amount) * 2,
+            )
+            return originate_current_state_loan(
+                replace(
+                    command,
+                    loan_date=day,
+                    principal_amount=Decimal(amount),
+                    product_version_id=None,
+                    collateral=(item,),
+                ),
+                actor=self.actor,
+                initial_interest=interest,
+            )
+
+        held = issue(20000, self.today, 1200)
+        other = issue(60000, self.today)
+        day = self.today + timedelta(days=1)
+        with on_day(day):
+            new = issue(30000, day)
+            record_current_state_payment(
+                held.pk,
+                actor=self.actor,
+                payment_date=day,
+                principal_paid=20000,
+                interest_paid=1200,
+                expected_revision=1,
+                recognize_interest=False,
+            )
+            loans = PawnLoan.objects.filter(pk__in=[held.pk, other.pk, new.pk])
+            cash = get_current_counter_cash(loans=loans, start=day, end=day)
+            self.assertEqual(cash["new_loan_cash"], 30000)
+            receipts = cash["receipts"]
+            self.assertEqual(
+                (receipts["principal"], receipts["interest"]), (20000, 1200)
+            )
+            self.assertEqual(
+                receipts["principal"] + receipts["interest"] - cash["new_loan_cash"],
+                -8800,
+            )
+            self.assertEqual(
+                sum(loan.current_balance.principal_outstanding for loan in loans), 90000
+            )
+            self.assertEqual(held.collateral_items.get().custody_state, "IN_VAULT")
+
+    def test_f15_highest_ltv_can_be_last_of_5000_before_pagination(self):
+        from dataclasses import replace
+        from uuid import uuid4
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from apps.tenant_apps.loans.selectors.rate_impact import get_live_rate_impact
+
+        source = originate_current_state_loan(
+            replace(self.command(), product_version_id=None), actor=self.actor
+        )
+        item = source.collateral_items.get()
+        balance = source.current_balance
+
+        def clone(row, **changes):
+            return type(row)(
+                **(
+                    dict(
+                        (field.attname, getattr(row, field.attname))
+                        for field in row._meta.concrete_fields
+                        if not field.primary_key
+                    )
+                    | changes
+                )
+            )
+
+        loans = PawnLoan.objects.bulk_create(
+            [clone(source, loan_number=f"F15-{number}") for number in range(1, 5000)],
+            batch_size=250,
+        )
+        PawnCollateralItem.objects.bulk_create(
+            [clone(item, loan_id=loan.pk, public_id=uuid4()) for loan in loans],
+            batch_size=250,
+        )
+        PawnLoanCurrentBalance.objects.bulk_create(
+            [clone(balance, loan_id=loan.pk) for loan in loans], batch_size=250
+        )
+        PawnCollateralItem.objects.filter(loan=loans[-1]).update(
+            net_weight=Decimal("0.2")
+        )
+        with CaptureQueriesContext(connection) as queries:
+            report = get_live_rate_impact(trial_rates={})
+        self.assertEqual(len(report.rows), 5000)
+        self.assertEqual(report.rows[0].loan_id, loans[-1].pk)
+        self.assertLess(len(queries), 25)
+
+    def test_f15_live_rate_impact_weights_known_values_and_keeps_missing_separate(self):
+        from dataclasses import replace
+        from apps.tenant_apps.loans.selectors.rate_impact import get_live_rate_impact
+        from apps.tenant_apps.rates.models import Rate
+
+        from django.utils import timezone
+
+        for metal in ("SILVER", "BRONZE"):
+            native.create_pawn_metal_interest_rate_policy(
+                workspace=self.tenant,
+                license=self.loan.license,
+                metal=metal,
+                monthly_interest_rate=Decimal("1"),
+                effective_from=self.today,
+                actor=self.actor,
+            )
+        Rate.objects.create(
+            rate_source=self.source,
+            metal="Silver",
+            buying_rate=100,
+            selling_rate=110,
+            effective_at=timezone.now(),
+        )
+        command = self.command()
+        for principal, weight, metal in (
+            (40000, 20, "GOLD"),
+            (30000, 400, "SILVER"),
+            (20000, 10, "BRONZE"),
+        ):
+            item = replace(
+                command.collateral[0],
+                metal=metal,
+                allocated_principal=Decimal(principal),
+                latest_appraised_value=Decimal("80000"),
+                gross_weight=Decimal(weight),
+                net_weight=Decimal(weight),
+            )
+            originate_current_state_loan(
+                replace(
+                    command,
+                    product_version_id=None,
+                    principal_amount=Decimal(principal),
+                    collateral=(item,),
+                ),
+                actor=self.actor,
+            )
+        report = get_live_rate_impact(
+            trial_rates={"GOLD": Decimal("2400"), "SILVER": Decimal("80")}
+        )
+        self.assertEqual([row.exposure for row in report.rows], [30000, 40000])
+        self.assertEqual(report.current_ltv, Decimal("0.70"))
+        self.assertEqual(report.trial_ltv, Decimal("0.875"))
+        self.assertEqual(report.unavailable_count, 1)
+        self.assertEqual(report.excluded_principal, 20000)
 
     def test_live_rate_impact_compares_before_snapshot_and_excludes_unusable_loans(
         self,
@@ -5045,7 +5409,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
-    def test_chronological_registers_can_issue_and_renew_the_same_printed_ticket(self):
+    def test_distinct_licences_can_issue_and_renew_the_same_printed_ticket(self):
         from dataclasses import replace
 
         import fitz
@@ -5065,9 +5429,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.start_active_trial()
         command = self.command()
         sources = []
-        for code in ("EAST", "WEST"):
+        from copy import copy
+        from apps.tenant_apps.loans import models as m
+
+        other = copy(self.loan.license)
+        other.pk = None
+        other.license_number = "SECOND"
+        other.save(force_insert=True)
+        for model in (m.PawnLoanEconomicPolicy, m.PawnMetalInterestRatePolicy):
+            for setting in model.objects.filter(license=self.loan.license):
+                setting.pk = None
+                setting.license = other
+                setting.save(force_insert=True)
+        for code, licence in (("EAST", self.loan.license), ("WEST", other)):
             series = create_configured_series(
-                license=self.loan.license,
+                license=licence,
                 name=f"{code.title()} register",
                 code=code,
                 is_active=True,
@@ -5080,7 +5456,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             sources.append(
                 originate_current_state_loan(
-                    replace(command, series_id=series.pk), actor=self.actor
+                    replace(
+                        command,
+                        license_id=licence.pk,
+                        series_id=series.pk,
+                        product_version_id=None,
+                    ),
+                    actor=self.actor,
                 )
             )
         east, west = sources
@@ -5104,7 +5486,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             TicketNumberError, "retained in historical evidence"
         ):
             originate_current_state_loan(
-                replace(command, series_id=west.series_id),
+                replace(command, license_id=west.license_id, series_id=west.series_id),
                 sequence_number=3,
                 actor=self.actor,
             )
@@ -5550,9 +5932,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             create_pawn_loan_economic_policy,
             create_pawn_metal_interest_rate_policy,
         )
-        from apps.tenant_apps.loans.services.product_catalog import (
-            current_state_product_version,
-        )
 
         self.start_active_trial()
         create_pawn_loan_economic_policy(
@@ -5595,9 +5974,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
 
         def issue():
-            product = current_state_product_version(self.tenant.pk, self.today)
             return originate_current_state_loan(
-                replace(self.command(), product_version_id=product.pk), actor=self.actor
+                replace(self.command(), product_version_id=None), actor=self.actor
             )
 
         def agreement(loan):
