@@ -1,6 +1,7 @@
 """Concurrent ticket issue and counter writes use real PostgreSQL transactions."""
 
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import date
 from threading import Barrier
 from unittest.mock import patch
@@ -338,7 +339,7 @@ class NumberingConcurrencyTests(TransactionTestCase):
             ]
         if same_token:
             tokens *= 2
-        command = submissions.command(self)
+        command = replace(submissions.command(self), product_version_id=None)
         with workspace_context(self.tenant.pk):
             quote = resolve_pawn_draft_economics(
                 workspace_id=command.workspace_id,

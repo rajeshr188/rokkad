@@ -165,6 +165,7 @@ SHEETS = {
         *LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
         LOAN_OWNERSHIP_HANDOVER_COLUMN,
         *LOAN_CONFIRMED_PAYOUT_COLUMNS,
+        "current_pawn_terms",
     ),
     "Collateral": (
         "collateral_id",
@@ -533,10 +534,10 @@ def _loan_rows(workspace_id, as_of_date, balances):
             "borrower",
             "license",
             "series",
-            "product_version__product",
             "policy_snapshot",
             "disbursal_snapshot__loan_event__reversed_by_event",
         )
+        .prefetch_related("product_version__product")
         .annotate(
             workbook_payout=Subquery(payout_evidence.values("metadata__payout")[:1]),
             workbook_release=Subquery(release_rows.values("workbook_release")[:1]),
@@ -628,6 +629,11 @@ def _loan_rows(workspace_id, as_of_date, balances):
             *(assignment.get(field) for field in ASSIGNMENT_HANDOVER_FIELDS),
             ownership,
             *_confirmed_payout_cells(loan),
+            (
+                True
+                if not loan.product_version_id and not loan.is_imported_closed_position
+                else None
+            ),
         )
 
 

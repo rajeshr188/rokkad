@@ -595,15 +595,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         source.refresh_from_db()
         self.assertEqual(source.state, "ACTIVE")
         self.assertEqual(source.current_balance.total_due, 515)
-        with patch(
-            "apps.tenant_apps.loans.services.current_state_renewal.current_state_product_version"
-        ) as current_product:
-            current_product.return_value.pk = source.product_version_id + 1
-            self.assertContains(
-                client.post(url, data | confirmation),
-                "Review this loan before confirming renewal.",
-            )
-        self.assertFalse(PawnLoanRenewal.objects.exists())
+        retire_product_version(source.product_version_id, actor=self.actor)
         response = client.post(url, data | confirmation)
         self.assertEqual(response.status_code, 302)
         renewal = PawnLoanRenewal.objects.get(source_loan=source)
@@ -648,7 +640,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             successor.collateral_items.get(renewed_from=item).custody_state, "IN_VAULT"
         )
         self.assertRedirects(client.post(url, data | confirmation), response.url)
-        retire_product_version(successor.product_version_id, actor=self.actor)
+        self.assertIsNone(successor.product_version_id)
         self.assertRedirects(client.post(url, data | confirmation), response.url)
         self.assertEqual(PawnLoanRenewal.objects.filter(source_loan=source).count(), 1)
         memo = client.get(
@@ -823,7 +815,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             ),
         )
 
-    def test_current_issue_resolves_flexible_terms_once_without_a_product_input(self):
+    def test_current_issue_saves_terms_without_a_catalogue_lookup(self):
         from dataclasses import replace
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
@@ -832,20 +824,33 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         command = replace(self.command(), product_version_id=None)
         with CaptureQueriesContext(connection) as queries:
             loan = originate_current_state_loan(command, actor=self.actor)
-        reads = [
-            q["sql"]
-            for q in queries
-            if 'FROM "' + LoanProductVersion._meta.db_table + '"' in q["sql"]
-            and "ORDER BY" in q["sql"]
-        ]
-        self.assertEqual(len(reads), 1)
+        self.assertFalse(
+            any(LoanProductVersion._meta.db_table in q["sql"] for q in queries)
+        )
         loan.refresh_from_db()
-        self.assertEqual(loan.product_version_id, self.loan.product_version_id)
+        self.assertIsNone(loan.product_version_id)
         self.assertEqual(loan.tenure_months, command.tenure_months)
         self.assertTrue(loan.agreed_interest_terms)
         self.assertEqual(
             loan.collateral_items.get().allocated_principal, loan.principal_amount
         )
+
+    def test_current_issue_cannot_lose_saved_rules_or_acquire_a_version(self):
+        from dataclasses import replace
+        from django.core.exceptions import ValidationError
+        from django.db import IntegrityError, transaction
+
+        loan = originate_current_state_loan(
+            replace(self.command(), product_version_id=None), actor=self.actor
+        )
+        for missing in (None, {}):
+            with self.assertRaises(IntegrityError), transaction.atomic():
+                PawnLoan.objects.filter(pk=loan.pk).update(
+                    agreed_interest_terms=missing
+                )
+        loan.product_version_id = self.loan.product_version_id
+        with self.assertRaisesMessage(ValidationError, "immutable"):
+            loan.save()
 
     def test_current_issue_rejects_an_explicit_nonflexible_version(self):
         from dataclasses import replace

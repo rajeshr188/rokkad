@@ -81,11 +81,10 @@ entry choices and handoffs are in [Choose a loan workflow](loan-workflow-choice.
 For a new current-state Workspace, creation prepares and activates only the
 existing flexible bullet version in the same scoped transaction. The owner
 sets licence, series, lending defaults, buying prices and print layouts.
-New Loan accepts no product choice. It resolves the applicable flexible
-version at issue and preserves agreed loan and item terms. The stored
-version still supplies compatibility information such as tenor limits and
-grace days. Existing Workspaces with missing or ambiguous configuration
-retain the repair step. Legacy creation still prepares a draft for review.
+New Loan and current top-up renewal use saved interest terms, principal,
+tenure, item allocations and agreed rates without selecting a version.
+Retained agreements keep their existing links. Legacy creation still prepares
+a draft for review.
 Changing the rollout switch does not rewrite existing versions or agreements.
 
 Party owns borrower identity. Multiple contacts, addresses and photos have

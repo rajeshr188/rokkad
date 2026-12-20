@@ -766,6 +766,50 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(row["allocated_principal"], 300)
         self.assertEqual(row["monthly_interest_rate"], 3)
 
+    def test_current_pawn_restore_without_product_preserves_agreed_rates(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        columns = SHEETS["Loans"]
+        facts = {
+            "license_number": self.license.license_number,
+            "series_code": self.series.code,
+            "current_pawn_terms": True,
+            "interest_method": "SIMPLE",
+            "minimum_first_month": False,
+            "partial_month_method": "SLAB",
+            "partial_month_cutoff_days": 12,
+            "partial_month_lower_fraction": "0.5",
+            "capitalization_interval_periods": None,
+            "rounding_method": "PER_ACCRUAL_PERIOD",
+            "currency_quantum": "0.01",
+            "advance_interest_periods": 0,
+        }
+        for key, value in facts.items():
+            sheet.cell(row=2, column=columns.index(key) + 1).value = value
+        content = BytesIO()
+        workbook.save(content)
+        apply_simple_business_data(
+            content.getvalue(),
+            config=SimpleBusinessImportConfig(workspace_id=self.tenant.pk),
+            actor=self.actor,
+        )
+        loan = PawnLoan.objects.get()
+        self.assertIsNone(loan.product_version_id)
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        row = exported.rows["Loans"][0]
+        self.assertEqual({key: row[key] for key in facts}, facts)
+        self.assertIsNone(row["product_code"])
+        self.assertIsNone(row["product_version"])
+        sheet.cell(row=2, column=columns.index("product_version") + 1).value = 1
+        invalid = BytesIO()
+        workbook.save(invalid)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "no product mapping"):
+            preview_simple_business_data(invalid.getvalue())
+
     def test_workbook_validates_and_restores_agreed_interest_rules(self):
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
@@ -825,8 +869,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
 
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
+        sheet.delete_cols(len(SHEETS["Loans"]))
         sheet.delete_cols(
-            len(SHEETS["Loans"]) - len(LOAN_CONFIRMED_PAYOUT_COLUMNS) + 1,
+            sheet.max_column - len(LOAN_CONFIRMED_PAYOUT_COLUMNS) + 1,
             len(LOAN_CONFIRMED_PAYOUT_COLUMNS),
         )
         preceding_workbook = BytesIO()
