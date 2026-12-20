@@ -59,7 +59,8 @@ def live_rate_impact(request):
             trial_rates=trial_rates,
             active_count=len(impact.rows)
             + impact.appraisal_count
-            + impact.unavailable_count,
+            + impact.unavailable_count
+            + impact.settled_count,
             higher_count=sum(row.movement == "higher" for row in impact.rows),
             lower_count=sum(row.movement == "lower" for row in impact.rows),
             page=Paginator(filtered, 25).get_page(request.GET.get("page")),

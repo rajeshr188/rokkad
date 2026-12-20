@@ -46,7 +46,14 @@
       <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Unavailable for comparison</dt><dd class="h5 mb-0">{{ impact.unavailable_count }}</dd></div></div>
       <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Higher / lower LTV band</dt><dd class="h5 mb-0">{{ higher_count }} / {{ lower_count }}</dd></div></div>
     </dl>
+    {% if impact.rows %}
+      <p>Portfolio LTV across all comparable balances including recorded interest and fees
+        <strong>{{ impact.current_ltv|ratio_percent:2 }}%</strong>{% if trial_rates %} at latest prices and <strong>{{ impact.trial_ltv|ratio_percent:2 }}%</strong> at trial prices{% endif %}.
+        Loans are ranked by highest {% if trial_rates %}trial{% else %}current{% endif %} LTV first.</p>
+    {% endif %}
+    {% if impact.settled_count %}<p>Excluded {{ impact.settled_count }} settled loan{{ impact.settled_count|pluralize }} from lending exposure. Check custody separately.</p>{% endif %}
     {% if impact.unavailable_count or impact.appraisal_count %}
+      <p>Known principal excluded from comparison {{ impact.excluded_principal|indian_money }}. Principal unavailable for {{ impact.unknown_principal_count }} loan{{ impact.unknown_principal_count|pluralize }}.</p>
       <p class="small text-body-secondary">Comparison requires an accepted current balance, eligible collateral and usable buying prices. Appraisal and lower-of valuations are counted separately.</p>
     {% endif %}
 

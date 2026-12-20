@@ -70,6 +70,23 @@ class RateImpact:
     rows: list[RateImpactRow]
     appraisal_count: int
     unavailable_count: int
+    excluded_principal: Decimal
+    unknown_principal_count: int
+    settled_count: int
+
+    @property
+    def current_ltv(self):
+        return calculate_ltv_ratio(
+            sum(row.exposure for row in self.rows),
+            sum(row.current_value for row in self.rows),
+        )
+
+    @property
+    def trial_ltv(self):
+        return calculate_ltv_ratio(
+            sum(row.exposure for row in self.rows),
+            sum(row.trial_value for row in self.rows),
+        )
 
 
 def get_live_rate_impact(*, trial_rates):
@@ -132,9 +149,18 @@ def get_live_rate_impact(*, trial_rates):
         return policy, usable_rates
 
     rows = []
-    appraisal_count = unavailable_count = 0
+    appraisal_count = unavailable_count = settled_count = unknown_principal_count = 0
+    excluded_principal = Decimal("0")
     for loan in loans:
         balance = PawnLoanCurrentBalance.accepted_for(loan)
+        known = balance is not None and balance.position_date <= today
+        if known and balance.total_due == 0:
+            settled_count += 1
+            continue
+        if known:
+            excluded_principal += balance.principal_outstanding
+        else:
+            unknown_principal_count += 1
         policy, rates = scope(loan.license_id)
         saved = loan.policy_snapshot
         saved_method = saved.valuation_method if saved else ""
@@ -149,9 +175,8 @@ def get_live_rate_impact(*, trial_rates):
             appraisal_count += 1
             continue
         if (
-            balance is None
+            not known
             or not loan.loan_date
-            or balance.position_date > today
             or not policy
             or method != ValuationMethod.CALCULATED_METAL_VALUE
             or not loan.impact_items
@@ -181,6 +206,7 @@ def get_live_rate_impact(*, trial_rates):
         if current_ltv is None or trial_ltv is None:
             unavailable_count += 1
             continue
+        excluded_principal -= balance.principal_outstanding
         rows.append(
             RateImpactRow(
                 loan.pk,
@@ -194,5 +220,14 @@ def get_live_rate_impact(*, trial_rates):
                 BANDS.index(monitoring_ltv_flag(trial_ltv, policy)),
             )
         )
-    rows.sort(key=lambda row: (row.movement != "higher", -row.trial_ltv, row.loan_id))
-    return RateImpact(quotes, now, rows, appraisal_count, unavailable_count)
+    rows.sort(key=lambda row: (-row.trial_ltv, row.loan_id))
+    return RateImpact(
+        quotes,
+        now,
+        rows,
+        appraisal_count,
+        unavailable_count,
+        excluded_principal,
+        unknown_principal_count,
+        settled_count,
+    )

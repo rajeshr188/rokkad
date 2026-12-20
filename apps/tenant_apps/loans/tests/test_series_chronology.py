@@ -44,6 +44,23 @@ class TicketRegisterTests(SimpleTestCase):
             records, **(dict(minimum=5, maximum=12, today=self.today) | overrides)
         )
 
+    def test_f01_daily_issue_and_historical_gap_have_distinct_bounds(self):
+        first, middle, last, later = (date(2026, 6, d) for d in range(1, 5))
+        daily = self.register(
+            [(20, first), (21, last)], minimum=20, maximum=100, today=later
+        )
+        self.assertEqual(daily.next_number(), 22)
+        with self.assertRaises(TicketNumberError):
+            daily.validate(22, middle)
+        daily.validate(22, last)
+        history = self.register(
+            [(1, first), (3, last)], minimum=1, maximum=100, today=later
+        )
+        self.assertEqual(history.next_number(), 4)
+        history.validate(2, middle)
+        with self.assertRaises(TicketNumberError):
+            history.validate(2, later)
+
     def test_empty_register_and_manual_jump_use_saved_identities(self):
         empty = self.register()
         self.assertEqual(empty.next_number(), 5)

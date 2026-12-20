@@ -23,6 +23,27 @@ class CurrentStateInterestTests(SimpleTestCase):
         "minimum_first_month": False,
     }
 
+    def test_f03_preserves_existing_reducing_principal_contract(self):
+        issued = date(2026, 1, 10)
+        tranche = InterestTranche(
+            Decimal("50000"), Decimal("1"), Decimal("50000"), Decimal("0")
+        )
+        amount, position = project_simple_interest(
+            loan_date=issued,
+            payoff_date=date(2026, 2, 10),
+            terms=self.terms,
+            position=SimpleInterestPosition(None, (tranche,)),
+        )
+        self.assertEqual(amount, Decimal("500"))
+        reduced = replace(position.tranches[0], principal=Decimal("40000"))
+        amount, _ = project_simple_interest(
+            loan_date=issued,
+            payoff_date=date(2026, 4, 10),
+            terms=self.terms,
+            position=replace(position, tranches=(reduced,)),
+        )
+        self.assertEqual(amount, Decimal("800"))
+
     def opening(self, *, advance=False):
         gold = InterestTranche(
             Decimal("300"),
