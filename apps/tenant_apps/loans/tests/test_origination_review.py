@@ -32,7 +32,7 @@ from . import test_pawn_recovery as backups
         },
     },
 )
-class OriginationReviewTests(WorkspaceTestCase):
+class OriginationReviewFixture(WorkspaceTestCase):
     setup_tenant = classmethod(fixtures.PawnDraftUiTests.setup_tenant.__func__)
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
     _payload = fixtures.PawnDraftUiTests._payload
@@ -100,6 +100,8 @@ class OriginationReviewTests(WorkspaceTestCase):
             ),
         )
 
+
+class OriginationReviewTests(OriginationReviewFixture):
     def test_review_uses_one_set_of_resolved_fee_inputs(self):
         from apps.tenant_apps.loans.services import economic_policies, pawn_economics
         from apps.tenant_apps.loans.services.origination_summary import review_summary

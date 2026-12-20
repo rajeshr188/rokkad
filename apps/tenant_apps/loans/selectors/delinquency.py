@@ -6,7 +6,9 @@ from apps.tenant_apps.loans.domain.delinquency import (
     calculate_delinquency,
 )
 from .financial_inputs import (
-    PawnLoanObligationInputs, PawnLoanFinancialReadError, get_pawn_loan_obligation_inputs,
+    PawnLoanObligationInputs,
+    PawnLoanFinancialReadError,
+    get_pawn_loan_obligation_inputs,
 )
 
 
@@ -24,10 +26,26 @@ class PawnLoanDelinquency:
 
 
 def get_pawn_loan_delinquency(
-    loan_id: int, *, as_of_date: date, financial_inputs: PawnLoanObligationInputs | None = None,
+    loan_id: int,
+    *,
+    as_of_date: date,
+    financial_inputs: PawnLoanObligationInputs | None = None,
 ):
+    if financial_inputs is None:
+        from .current_position import CurrentLoanPositionError, get_accepted_position
+
+        try:
+            current = get_accepted_position(loan_id, as_of_date=as_of_date)
+        except CurrentLoanPositionError as exc:
+            raise PawnLoanDelinquencyError(str(exc)) from exc
+        if current is not None:
+            return current.delinquency
     try:
-        inputs = financial_inputs if financial_inputs is not None else get_pawn_loan_obligation_inputs(loan_id, as_of_date=as_of_date)
+        inputs = (
+            financial_inputs
+            if financial_inputs is not None
+            else get_pawn_loan_obligation_inputs(loan_id, as_of_date=as_of_date)
+        )
         inputs.require(loan_id, as_of_date)
     except PawnLoanFinancialReadError as exc:
         raise PawnLoanDelinquencyError(str(exc)) from exc
@@ -35,12 +53,17 @@ def get_pawn_loan_delinquency(
     grace_days = inputs.operational_grace_days
     obligation_state = inputs.obligation_state
     if schedule is None and (
-        balance.total_due != 0 or loan.state == "ACTIVE" and not balance.financially_settled
+        balance.total_due != 0
+        or loan.state == "ACTIVE"
+        and not balance.financially_settled
     ):
-        raise PawnLoanDelinquencyError("An unsettled loan has no active repayment schedule.")
+        raise PawnLoanDelinquencyError(
+            "An unsettled loan has no active repayment schedule."
+        )
     if obligation_state.integrity_findings:
         raise PawnLoanDelinquencyError(
-            "Delinquency evidence is inconsistent: " + " ".join(obligation_state.integrity_findings)
+            "Delinquency evidence is inconsistent: "
+            + " ".join(obligation_state.integrity_findings)
         )
     rows = tuple(
         UnpaidObligation(

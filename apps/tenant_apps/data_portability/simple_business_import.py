@@ -63,6 +63,7 @@ from apps.tenant_apps.loans.services.pledge_book_snapshot import FORM_E_REVIEW_S
 from apps.tenant_apps.loans.services.current_state_payoff import store_interest_position
 from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
+    licence_ticket_references,
     ticket_reference_index,
 )
 from apps.tenant_apps.loans.selectors.series_chronology import (
@@ -156,7 +157,10 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_confirmed_payout = headers[: -len(LOAN_CONFIRMED_PAYOUT_COLUMNS)]
+        before_current_terms = headers[:-1]
+        before_confirmed_payout = before_current_terms[
+            : -len(LOAN_CONFIRMED_PAYOUT_COLUMNS)
+        ]
         before_ownership = before_confirmed_payout[:-1]
         before_assignment = before_ownership[: -len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)]
         before_representative = before_assignment[
@@ -175,6 +179,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_current_terms,
             before_confirmed_payout,
             before_ownership,
             before_assignment,
@@ -250,6 +255,21 @@ def _sheet_rows(sheet, headers):
         record[headers[0]] = identifier
         if sheet.title == "Loans":
             terms = _worksheet_interest_terms(record)
+            if "current_pawn_terms" in record:
+                record["current_pawn_terms"] = _boolean(
+                    record["current_pawn_terms"] or "", "Current pawn terms"
+                )
+            if record.get("current_pawn_terms"):
+                if (
+                    not terms
+                    or not record.get("license_number")
+                    or not record.get("series_code")
+                    or record.get("product_code") not in (None, "")
+                    or record.get("product_version") not in (None, "")
+                ):
+                    raise SimpleBusinessImportError(
+                        f"Loans row {row_number} needs a register, saved pawn terms and no product mapping."
+                    )
             deductions = _worksheet_payout(record, terms)
             _worksheet_confirmed_payout(record)
             if (
@@ -1062,7 +1082,7 @@ def _require_empty_workspace(workspace_id):
         )
 
 
-def _configured_objects(config):
+def _configured_objects(config, rows=()):
     try:
         license_ = LoanLicense.objects.get(
             pk=config.license_id, workspace_id=config.workspace_id
@@ -1070,9 +1090,11 @@ def _configured_objects(config):
         series = LoanSeries.objects.get(
             pk=config.series_id, workspace_id=config.workspace_id, license=license_
         )
-        product = LoanProductVersion.objects.select_related("product").get(
-            pk=config.product_version_id, product__workspace_id=config.workspace_id
-        )
+        product = None
+        if not rows or not all(row.get("current_pawn_terms") for row in rows):
+            product = LoanProductVersion.objects.select_related("product").get(
+                pk=config.product_version_id, product__workspace_id=config.workspace_id
+            )
     except (
         LoanLicense.DoesNotExist,
         LoanSeries.DoesNotExist,
@@ -1089,14 +1111,19 @@ def _restore_destinations(rows, config):
     cache = {}
     fallback = None
     for row in rows:
+        current = row.get("current_pawn_terms")
         key = tuple(row.get(name) for name in LOAN_DESTINATION_COLUMNS)
         if not any(value not in (None, "") for value in key):
             if fallback is None:
                 fallback = _configured_objects(config)
             destinations[row["loan_id"]] = fallback
             continue
+        license_number, series_code, product_code, version = key
+        closed = _boolean(
+            row.get("imported_closed_position") or "", "Imported closed position"
+        )
+        key = (key, closed, current)
         if key not in cache:
-            license_number, series_code, product_code, version = key
             try:
                 series = LoanSeries.objects.select_related("license").get(
                     workspace_id=config.workspace_id,
@@ -1105,10 +1132,7 @@ def _restore_destinations(rows, config):
                     code=series_code,
                 )
                 product = None
-                if not _boolean(
-                    row.get("imported_closed_position") or "",
-                    "Imported closed position",
-                ):
+                if not closed and not current:
                     product = LoanProductVersion.objects.get(
                         workspace_id=config.workspace_id,
                         product__workspace_id=config.workspace_id,
@@ -1283,6 +1307,13 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
         raise SimpleBusinessImportError(
             "Historical import requires a verified live starting number and date for this series."
         )
+    # Admission adds to an existing book. A full restore separately preserves
+    # authentic duplicate references for reconciliation.
+    if lock:
+        LoanLicense.objects.select_for_update(no_key=True).get(
+            pk=series.license_id, workspace_id=config.workspace_id
+        )
+    retained = licence_ticket_references(series)
     occupied = (
         set()
         if chronological
@@ -1309,7 +1340,7 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
                 )
             elif ticket in sequence.skipped_earlier_numbers:
                 errors.append(f"Loan {number} was marked as skipped.")
-        if number in occupied:
+        if number in occupied or identity(number) in retained:
             errors.append(f"Loan {number} is already recorded.")
         for field in (
             "principal_outstanding",
@@ -1529,7 +1560,9 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
         license=license_,
         series=series,
         borrower=borrower,
-        product_version=None if closed_position else product,
+        product_version=(
+            None if closed_position or row.get("current_pawn_terms") else product
+        ),
         is_imported_closed_position=closed_position,
         loan_number=_loan_number(row, historical=config.historical),
         state=state,
@@ -1872,7 +1905,7 @@ def preview_historical_business_data(content, *, config, actor):
         raise SimpleBusinessImportError(
             "Import completed auctions only into an empty prepared Workspace."
         )
-    license_, series, product = _configured_objects(config)
+    license_, series, product = _configured_objects(config, preview.rows["Loans"])
     require_workspace_action(license_.workspace, actor, "data.import")
     errors = _historical_boundary_errors(preview, config, series)
     seen_codes = set()
@@ -1953,7 +1986,7 @@ def apply_simple_business_data(content, *, config, actor):
     Company.objects.select_for_update().get(pk=config.workspace_id)
     loan_rows = preview.rows["Loans"]
     if config.historical:
-        license_, series, product = _configured_objects(config)
+        license_, series, product = _configured_objects(config, loan_rows)
         LoanSeries.objects.select_for_update().get(
             pk=series.pk, workspace_id=config.workspace_id
         )

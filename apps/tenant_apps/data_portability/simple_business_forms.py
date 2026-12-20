@@ -22,7 +22,9 @@ class SimpleBusinessImportForm(forms.Form):
     )
     series = forms.ModelChoiceField(queryset=LoanSeries.objects.none(), required=False)
     product_version = forms.ModelChoiceField(
-        queryset=LoanProductVersion.objects.none(), label="Loan product", required=False
+        queryset=LoanProductVersion.objects.none(),
+        label="Legacy loan product (only for older mappings)",
+        required=False,
     )
     confirmed_empty = forms.BooleanField(
         required=False,
@@ -64,7 +66,7 @@ class SimpleBusinessImportForm(forms.Form):
                 "confirmed_empty", "Confirm the Workspace is empty to restore."
             )
         if data.get("import_mode") == "historical":
-            for field in ("license", "series", "product_version"):
+            for field in ("license", "series"):
                 if not data.get(field) and field not in self.errors:
                     self.add_error(field, "Select a destination for historical entry.")
         license_ = data.get("license")

@@ -169,6 +169,7 @@ def _write(*, workspace_id, actor, document, restoration=None):
             )
         return existing, deepcopy(existing.references["summary"])
     setup = preview_history_setup(
+        for_update=True,
         workspace_id=workspace_id,
         actor=actor,
         revision_id=mapping["licence_revision_id"],

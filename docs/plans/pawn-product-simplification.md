@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-29
+updated: 2026-12-21
 tags: [plans, loans, usability, simplification]
 ---
 
@@ -12,6 +12,161 @@ an owner can set up and run with minimal training. The [completed MVP roadmap](.
 holds the earlier acceptance evidence. The [current-state architecture](../adr/2026-11-21-current-state-lending-architecture.md)
 and [lending defaults](../adr/2026-11-27-current-pawn-lending-defaults.md)
 remain the design contracts.
+
+## Phase 1 product completion and pilot readiness
+
+The owner accepted M1A through M5 as implementation checkpoints. The
+[closure ledger](consolidation-closure-20261221.md) and
+[requirements map](cloud-scope-assessment-20261221.md) retain detailed evidence.
+Source integration requires exact-head checks, blocker review and no deploy
+trigger. Use integrated main as the next development baseline. Production
+rehearsal, publication, activation and deployment have separate gates.
+
+| Priority and requirements | Evidence | Exit condition |
+|---|---|---|
+| Integration, F01 A04-06 | 1bd2483b green but mixed counter and chronological issue reproduced a collision | Refuse the second claim, preserve counter and immutable history, verify both racing writers and portability |
+| Recovery, F06 A16-19 | Synthetic 0135 and paired restore only | Authorized representative snapshot, private media, locks, per-cohort reconciliations and forward restore |
+| F12 A26-31 | Measured variant only | Unknown evidence without valuation fabrication, effective and recorded dates, Jan 11 physical return and Jan 13 restatement |
+| W02 R04 F05 | Partial | Borrower grouping, duplicate review, statements, traceable corrections and corrected copies |
+| W04-07 F03 F13 | Existing charges retained | Confirm actual settlement, renewal and resumable bulk release without duplicate payments or handovers |
+| W08-10 F14-16 | Synthetic stock and ranking coverage | Physical stock, monitoring exceptions, device prints, labels, scanner and approved notice evidence |
+
+### Rehearsal and owner acceptance
+
+The [15 December publication](https://github.com/rajeshr188/rokkad/actions/runs/49513256305)
+identifies 9e4bcb1b. No GitHub deployment receipt was present. Verify the
+running image digest and revision independently. Inventory product-backed,
+current, imported opening, recorded, closed-only, checkpoint and historical
+schedule cohorts. Check actual principal correction audit references and
+before/after amounts. Never replay the local operations note.
+
+1. Obtain named source, private-media scope, isolated destination, retention
+   and access authorization. Disable external dispatch, workers and production
+   credentials. Verify snapshot hashes and matching recovery code before use.
+2. Record per-workspace counts and hashes before and after migration and
+   recovery. Compare saved terms, balances, receipts, reversals, documents,
+   media, custody, aliases and counters. Record elapsed and blocked time
+   separately, plus restricted-role denial. Stop on any unexplained delta.
+3. Inventory printed identities per licence and chronology per register.
+   Record conflicts, historical aliases, reservations, skipped slots, dates,
+   proposed first governed ticket and evidence owner. Keep unresolved books
+   closed to activation. Refresh the review after any intervening write.
+4. Obtain owner decisions on genuine measurement gaps, contractual changes,
+   zero top-up and actual settlement. Require approved statutory content and
+   physical results for original, corrected and cancelled documents.
+5. Require separate cutover and per-register activation authority. Retain
+   the historical readers listed in the closure ledger.
+
+## Continuous consolidation - engineering history
+
+The [test consolidation gate](consolidation-closure-20261221.md#test-consolidation-and-verification-cost)
+belongs to M1-M5 closure. Compare hosted costs at the same integration gate,
+preserve the full suite and use targeted local checks between gates.
+
+Use work/pawn-product-independence, one checkout and one local commit per
+verified checkpoint. M1A is retained at 2bb3d570 on PR #79 against 9e4bcb1b.
+Its hosted run applies only to that revision. Compare
+origin/main and the merge base at each significant boundary. Review changes
+to shared files before bringing main forward by normal merge. Keep recovery
+checkouts, unpublished work and local commits until a verified remote checkpoint.
+
+The [workflow](../../.github/workflows/workspace-checks.yml) selects suites
+with [ci_changes.py](../../scripts/ci_changes.py). Ready PR synchronizations
+start checks. This task branch alone has no push trigger. Main pushes run
+checks. Documentation-only and narrow UI selection already exist. Preserve
+the conservative fallback, final result job, permissions and concurrency.
+No workflow or protection changes. Run local focused and subsystem tests
+per commit. Add restricted role, migration, financial, portability, browser
+and concurrency tests early when those boundaries change. Batch pushes to
+this PR at integration gates. Require review and green exact-revision checks,
+then rehearse the representative database and private media before pilot approval. Release publication and deployment
+remain separately authorized. A local commit is recoverable only locally.
+
+- M1B replaces ordinary version selection with saved terms. See the
+  [decision](../adr/2026-12-21-current-pawn-saved-terms.md).
+- M1C retirement inventory. Remove the unused automatic chooser and new
+  current Workspace catalogue seeding. Keep legacy product administration,
+  draft validation, scheduled obligations, older package readers, mappings
+  and version-backed reprints while those callers exist.
+- Follow handover stages S2 through S5 for M2 settings, M3 chronology
+  rehearsal, M4 financial and report parity, M5 exchange and operations.
+  Physical book checks, charging changes and live activation remain gated.
+
+### M1C local evidence
+
+27 PostgreSQL checks passed including both setup modes, role isolation,
+catalogue administration, copying terms and desktop/mobile first-time issue.
+Both Workspace creation paths skip product writes for current lending.
+No existing rows are removed. A switch back to legacy entry on an empty
+catalogue requires legacy setup. Retain the seed command and admin routes
+for those workspaces. Keep mapping and schedule readers until an authorized
+cohort inventory and restore comparison show they are unused.
+
+### M2 local evidence
+
+62 tests passed including four Chromium journeys, entry layout, routine
+entry and guidance. One settings resolution supplies both tenure and rate
+guidance on entry change for current, earlier-date and legacy modes.
+Review and write still resolve again. No settings are cached across forms.
+The corrected concurrency and migration batch also passed all 16 tests,
+covering the nine fixture failures from the earlier 118-test run.
+
+### M3 local evidence
+
+13 local checks passed for register bounds, dates, two competing sibling
+registers, independent licence issue and renewal, same-register concurrency
+and a synthetic forward cutoff. The first separate-licence fixture supplied
+the wrong licence for its archive check and was corrected. See the
+[decision](../adr/2026-11-27-pawn-series-chronology.md).
+No backfill or activation. Existing same-number evidence remains valid.
+Before rollout reconcile all books, unassigned aliases and import writers,
+measure preview on large books and rehearse recovery on an authorized copy.
+The database retains the old per-register constraints.
+
+### M4 local evidence
+
+69 PostgreSQL and deterministic checks passed including standalone versus
+consolidated position after a 100 principal receipt on 500, no product SQL,
+pre-balance dates unavailable, legacy projections, interest, payments and
+owner reports. No change to charging or payoff rules. F03's proposed
+original-principal convention remains illustrative. Production cohort
+parity and full fixture sign-off remain outstanding.
+
+### Integration gate
+
+The [closure assessment](consolidation-closure-20261221.md) supersedes
+the checkpoint-only evidence below. Batch one update to PR #79. Review
+the actual candidate SHA, outstanding acceptance gaps and remote checks.
+No merge, deployment or production activation is authorized by this gate.
+
+### M5 local evidence
+
+82 monitoring and Business Data tests and 49 dashboard, overview and
+isolation tests passed locally. No product SQL for portfolio and summary.
+Unusable assessments stay out of totals. Removed the unused product filter
+and replaced the dashboard product breakdown with licence and register.
+Ruff and Black passed across the branch. No hosted rerun or live activity.
+
+These are scoped implementation checkpoints. Before a release candidate,
+verify all writers and imported aliases against the licence rule, compare
+frozen cohort money and documents, rehearse migration and paired media
+restore, and complete outstanding F01-F16 evidence including live-rate
+ranking, physical verification and owner-dependent legal decisions.
+Keep the new charging convention and operational deployment reconciliation
+separate. The last remote check found main unchanged at 9e4bcb1b.
+
+### M1B local evidence
+
+Migration 0135 applied on disposable PostgreSQL 16 with no model drift.
+Overlapping runs passed 60 current-origin tests, 43 workbook tests and
+six operator/browser journeys. The strengthened saved-key check passed
+a fresh 49-test migration, agreement, renewal, exchange and operator batch.
+The issue probe found no product-version SQL. Legacy concurrency fixtures
+initially supplied the single-payment version for current issuance. The
+corrected callers pass no product, while legacy drafts still supply theirs.
+The earlier M1A hosted run 50677059570 failed in loan shards 2 and 3.
+Numbering, draft submission and monitoring fixtures passed local reruns.
+No hosted result for the subsequent local checkpoints.
 
 ## Starting baseline
 
@@ -680,10 +835,8 @@ The shared draft economics resolver's callers identify these retirement gates:
 | Legacy draft review and legacy renewal | Dated settings, with a separate retained-evidence path for historical approval | Verify remaining draft and loan cohorts before retiring or replacing these entry points. |
 | Fresh valuation review | Dated settings at the review date | Compare the review and saved evidence under current settings before moving this caller. |
 
-Fees and product selection are separate dependencies. Current entry still
-resolves dated fees through the shared economics service and selects a
-product version from the catalogue. A calculation and rate migration alone
-does not prove either dependency can retire.
+Current entry still resolves dated fees. M1B removes ordinary version selection.
+Retained agreements keep their original references.
 
 Before a Workspace switches away from legacy origination, check for `DRAFT`
 and `APPROVED` loans separately. A draft containing recorded payout preparation

@@ -33,24 +33,36 @@ def _retained_import_numbers(imports, *, include_position=False):
 
 
 def ticket_reference_index(workspace_id, series_id):
-    """Known register references and unassigned archive references."""
+    """One register during reconciliation, including unassigned evidence."""
+    return retained_ticket_references(workspace_id, [series_id])
+
+
+def licence_ticket_references(series):
+    registers = m.LoanSeries.objects.filter(
+        workspace_id=series.workspace_id, license_id=series.license_id
+    ).values_list("pk", flat=True)
+    return retained_ticket_references(series.workspace_id, registers)
+
+
+def retained_ticket_references(workspace_id, series_ids):
+    """Canonical printed claims including closed loans and admitted aliases."""
     numbers = {
         identity(number)
         for number in m.PawnLoan.objects.filter(
-            workspace_id=workspace_id, series_id=series_id
+            workspace_id=workspace_id, series_id__in=series_ids
         )
         .exclude(loan_number__isnull=True)
         .values_list("loan_number", flat=True)
     }
     for reference in m.HistoricalLoanEvidence.objects.filter(
         Q(financial_admission__isnull=True)
-        | Q(financial_admission__loan__series_id=series_id),
+        | Q(financial_admission__loan__series_id__in=series_ids),
         workspace_id=workspace_id,
     ).values_list("search_loan_number", flat=True):
         if reference is not None:
             numbers.add(identity(reference))
     imports = m.HistoricalLoanImport.objects.filter(
-        workspace_id=workspace_id, loan__series_id=series_id
+        workspace_id=workspace_id, loan__series_id__in=series_ids
     )
     numbers.update(_retained_import_numbers(imports))
     return numbers

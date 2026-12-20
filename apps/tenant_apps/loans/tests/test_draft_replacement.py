@@ -14,7 +14,7 @@ from apps.tenant_apps.loans.services.number_allocation import allocate_pawn_loan
 from . import test_origination_review as fixtures
 
 
-class DraftReplacementTests(fixtures.OriginationReviewTests):
+class DraftReplacementTests(fixtures.OriginationReviewFixture):
     def test_replacement_can_be_reviewed_paid_and_closed_without_posting_original(self):
         loan, _, values = self.replacement()
         _, token = preview_draft_replacement(loan.pk, actor=self.owner, values=values)

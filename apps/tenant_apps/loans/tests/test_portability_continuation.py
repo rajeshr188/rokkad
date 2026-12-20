@@ -12,7 +12,7 @@ from apps.tenant_apps.loans.services.servicing_bundle import export_servicing_bu
 from apps.tenant_apps.loans.services.servicing_bundle_contract import read_bundle
 
 
-class PortabilityContinuationTests(fixture.ApprovedBundleTests):
+class PortabilityContinuationTests(fixture.ApprovedBundleFixture):
     def test_fresh_graph_package_requires_local_licence_review_then_creates_next_direct_loan(
         self,
     ):

@@ -70,7 +70,7 @@ class CreatePawnDraftCommand:
     borrower_id: int
     license_id: int
     series_id: int
-    product_version_id: int
+    product_version_id: int | None
     principal_amount: Decimal
     monthly_interest_rate: Decimal
     loan_date: date
@@ -209,6 +209,8 @@ def create_pawn_draft(
 def _create_pawn_draft(
     command: CreatePawnDraftCommand, *, actor, submission_id=None
 ) -> PawnLoan:
+    if command.product_version_id is None:
+        raise PawnDraftError("Legacy drafts require a product version.")
     loan, collateral = _build_pawn_loan(
         command, actor=actor, submission_id=submission_id
     )
@@ -247,13 +249,18 @@ def _build_pawn_loan(command: CreatePawnDraftCommand, *, actor, submission_id=No
         license_id=command.license_id,
         series_id=command.series_id,
     )
-    product_version = _active_product_version(
-        workspace_id,
-        command.product_version_id,
-        command.loan_date,
-        command.tenure_months,
-        recorded_terms=command.use_recorded_terms,
-    )
+    product_version = None
+    if command.product_version_id is not None or not command.current_settings:
+        product_version = _active_product_version(
+            workspace_id,
+            command.product_version_id,
+            command.loan_date,
+            command.tenure_months,
+            recorded_terms=command.use_recorded_terms,
+            current_settings=command.current_settings,
+        )
+    else:
+        validate_pawn_tenure(command.loan_date, command.tenure_months)
     assert_series_can_issue(
         series, as_of_date=command.loan_date if command.use_recorded_terms else None
     )
@@ -660,11 +667,27 @@ def _setup_for_workspace(*, workspace_id, license_id, series_id):
     return license, series
 
 
+def validate_pawn_tenure(loan_date, months):
+    if (
+        type(months) is not int
+        or months < 1
+        or (loan_date.year * 12 + loan_date.month - 1 + months) // 12 > date.max.year
+    ):
+        raise PawnDraftError("Enter an agreed tenure with a valid maturity date.")
+
+
 def _active_product_version(
-    workspace_id, product_version_id, loan_date, tenure_months, *, recorded_terms=False
+    workspace_id,
+    product_version_id,
+    loan_date,
+    tenure_months,
+    *,
+    recorded_terms=False,
+    current_settings=False,
 ):
     from .product_catalog import active_product_versions, product_allows_tenor
 
+    applicable_date = timezone.localdate() if recorded_terms else loan_date
     try:
         version = (
             active_product_versions(workspace_id)
@@ -675,21 +698,18 @@ def _active_product_version(
         raise PawnDraftError(
             "Product version must be active in the current workspace."
         ) from exc
-    applicable_date = timezone.localdate() if recorded_terms else loan_date
     if version.available_from and applicable_date < version.available_from:
         raise PawnDraftError("Product version is not yet available on the loan date.")
     if version.available_until and applicable_date > version.available_until:
         raise PawnDraftError("Product version is no longer available on the loan date.")
-    if recorded_terms:
+    if current_settings or recorded_terms:
         if (
             version.repayment_structure
             != LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value
         ):
-            raise PawnDraftError("Earlier entry supports flexible pawn loans.")
-        if (
-            loan_date.year * 12 + loan_date.month - 1 + tenure_months
-        ) // 12 > date.max.year:
-            raise PawnDraftError("Enter an agreed tenure with a valid maturity date.")
+            raise PawnDraftError("Current lending supports flexible pawn loans.")
+    if recorded_terms:
+        validate_pawn_tenure(loan_date, tenure_months)
     elif not product_allows_tenor(version, tenure_months):
         raise PawnDraftError(
             "Loan tenor is outside the selected product version limits."

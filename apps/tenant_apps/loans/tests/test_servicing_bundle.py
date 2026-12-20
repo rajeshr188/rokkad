@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from apps.tenant_apps.data_portability.models import SourceIdentity
 from apps.tenant_apps.loans import models as m
-from apps.tenant_apps.loans.tests.test_opening_restore import OpeningRestoreTests
+from apps.tenant_apps.loans.tests.test_opening_restore import OpeningRestoreFixture
 from apps.tenant_apps.loans.services.servicing_bundle import (
     export_servicing_bundle,
     restore_servicing_bundle,
@@ -11,7 +11,9 @@ from apps.tenant_apps.loans.services.servicing_bundle import (
 from apps.tenant_apps.loans.services.servicing_bundle_contract import read_bundle
 from apps.tenant_apps.data_portability.tests import test_loan_history_v4 as recorded
 from apps.tenant_apps.loans.services.license_series import create_license
-from apps.tenant_apps.loans.tests.test_opening_auctions import CheckpointAuctionTests
+from apps.tenant_apps.loans.tests.test_opening_checkpoint import (
+    OpeningCheckpointFixture,
+)
 from apps.tenant_apps.loans.tests.test_recorded_auctions import on
 from apps.tenant_apps.data_portability.tests import test_loan_history as approved
 from django.core.files.base import ContentFile
@@ -112,7 +114,7 @@ def roundtrip(case, content):
     return result
 
 
-class ServicingBundleTests(OpeningRestoreTests):
+class ServicingBundleTests(OpeningRestoreFixture):
     def test_bundle_command_preview_and_confirmed_commit(self):
         from django.core.management import call_command, CommandError
         from tempfile import TemporaryDirectory
@@ -397,7 +399,7 @@ class ServicingBundleTests(OpeningRestoreTests):
                 )
 
 
-class RecordedBundleTests(recorded.RecordedSourceHistoryTests):
+class RecordedBundleTests(recorded.RecordedSourceHistoryFixture):
     def test_bundle_mixed_completed_batch_preserves_unknown_cash_and_original_number(
         self,
     ):
@@ -1030,7 +1032,7 @@ class RecordedBundleTests(recorded.RecordedSourceHistoryTests):
             roundtrip(self, content)
 
 
-class AuctionBundleTests(CheckpointAuctionTests):
+class AuctionBundleTests(OpeningCheckpointFixture):
     def bundle_auction(self, reverse=False):
         from apps.tenant_apps.loans.services import pawn_auctions as auctions
         from apps.tenant_apps.loans.services.transaction_reviews import _store
@@ -1100,28 +1102,13 @@ class AuctionBundleTests(CheckpointAuctionTests):
         },
     }
 )
-class ApprovedBundleTests(approved.LoanHistoryTests):
+class ApprovedBundleFixture(approved.LoanHistoryFixture):
     @classmethod
     def setUpTestData(cls):
         from .recovery_fixtures import lock_recovery_fixture_tables
 
         lock_recovery_fixture_tables()
         super().setUpTestData()
-
-    def test_bundle_native_payout_photo_and_later_receipt(self):
-        self.native_bundle()
-
-    def test_bundle_mistaken_closure_correction_roundtrip(self):
-        self.native_bundle(mistaken=True)
-
-    def test_bundle_mistaken_closure_with_later_handover_roundtrip(self):
-        self.native_bundle(mistaken="handover")
-
-    def test_bundle_native_linked_current_renewal(self):
-        self.native_bundle(renew=True)
-
-    def test_bundle_native_linked_current_renewal_reversal(self):
-        self.native_bundle(renew=True, reverse=True)
 
     def native_bundle(self, *, renew=False, reverse=False, mistaken=False):
         from decimal import Decimal
@@ -1422,6 +1409,23 @@ class ApprovedBundleTests(approved.LoanHistoryTests):
             after = recovery._read(recovered_archive, sha(recovered_archive))[0]
             for key in ("tables", "files", "reconciliation", "schema", "guards_sha256"):
                 self.assertEqual(original[key], after[key], key)
+
+
+class ApprovedBundleTests(ApprovedBundleFixture):
+    def test_bundle_native_payout_photo_and_later_receipt(self):
+        self.native_bundle()
+
+    def test_bundle_mistaken_closure_correction_roundtrip(self):
+        self.native_bundle(mistaken=True)
+
+    def test_bundle_mistaken_closure_with_later_handover_roundtrip(self):
+        self.native_bundle(mistaken="handover")
+
+    def test_bundle_native_linked_current_renewal(self):
+        self.native_bundle(renew=True)
+
+    def test_bundle_native_linked_current_renewal_reversal(self):
+        self.native_bundle(renew=True, reverse=True)
 
     def test_bundle_retained_source_packet_exact_workspace_recovery(self):
         from apps.tenant_apps.loans.services import pawn_recovery as recovery

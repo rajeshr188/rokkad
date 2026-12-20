@@ -18,14 +18,21 @@ from apps.tenant_apps.loans.domain.series_numbering import (
     format_ticket_reference,
     number_from_current_format,
 )
-from apps.tenant_apps.loans.models import LoanNumberSequence, LoanSeries, PawnLoan
+from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanNumberSequence,
+    LoanSeries,
+    PawnLoan,
+)
 from apps.tenant_apps.loans.selectors.series_chronology import (
+    duplicate_licence_tickets,
     read_ticket_register,
 )
 from apps.tenant_apps.loans.services.action_access import require_setup_administration
 from apps.tenant_apps.loans.services.license_series import assert_series_can_issue
 from apps.tenant_apps.loans.services.recorded_numbers import (
     identity,
+    licence_ticket_references,
     ticket_reference_index,
 )
 
@@ -255,6 +262,16 @@ def review_forward_ticket_cutoff(
     return review
 
 
+def _require_reconciled_licence(series):
+    LoanLicense.objects.select_for_update(no_key=True).get(
+        workspace_id=series.workspace_id, pk=series.license_id
+    )
+    if duplicate_licence_tickets(series.workspace_id, license_id=series.license_id):
+        raise TicketNumberError(
+            "Reconcile duplicate printed tickets under this licence before conversion."
+        )
+
+
 def _prepare_register_conversion(series, actor):
     require_setup_administration(series.workspace_id, actor)
     Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
@@ -263,6 +280,7 @@ def _prepare_register_conversion(series, actor):
             "Enable current-state lending before switching this register."
         )
     sequence = _locked_sequence(series)
+    _require_reconciled_licence(series)
     if sequence is None:
         raise TicketNumberError("Configure an active pawn ticket sequence first.")
     series.refresh_from_db(fields=("is_active",))
@@ -389,6 +407,7 @@ def enable_chronological_tickets(
         )
     Company.objects.select_for_update(no_key=True).get(pk=series.workspace_id)
     sequence = _locked_sequence(series)
+    _require_reconciled_licence(series)
     if sequence is None or not sequence.is_active:
         raise TicketNumberError("Configure an active pawn ticket sequence first.")
     if type(minimum) is not int or not 1 <= minimum <= sequence.maximum_number:
@@ -451,16 +470,16 @@ def chronological_ticket_identity(loan, *, number=None):
                 "Enter a ticket number only for a chronological register."
             )
         return None
+    # Serialize sibling registers before reading any claims. NO KEY permits
+    # concurrent FK checks on loans already prepared in this transaction.
+    LoanLicense.objects.select_for_update(no_key=True).get(
+        workspace_id=loan.workspace_id, pk=loan.series.license_id
+    )
     assert_series_can_issue(loan.series, as_of_date=loan.loan_date)
     number, _ = chronological_ticket_proposal(
         loan.series, day=loan.loan_date, number=number, sequence=sequence
     )
-    reference = format_ticket_reference(number, sequence.prefix, sequence.width)
-    if identity(reference) in ticket_reference_index(loan.workspace_id, loan.series_id):
-        raise TicketNumberError(
-            "This ticket is already recorded in the register or retained in historical evidence."
-        )
-    return number, reference
+    return number, format_ticket_reference(number, sequence.prefix, sequence.width)
 
 
 def chronological_ticket_proposal(series, *, day=None, number=None, sequence=None):
@@ -482,4 +501,17 @@ def chronological_ticket_proposal(series, *, day=None, number=None, sequence=Non
     bounds = (
         register.date_bounds(number) if day is None else register.validate(number, day)
     )
+    assert_ticket_reference_available(series, number, sequence=sequence)
     return number, bounds
+
+
+def assert_ticket_reference_available(series, number, *, sequence=None):
+    if sequence is None:
+        sequence = LoanNumberSequence.objects.get(
+            workspace_id=series.workspace_id, series=series, document_kind="PAWN_LOAN"
+        )
+    reference = format_ticket_reference(number, sequence.prefix, sequence.width)
+    if identity(reference) in licence_ticket_references(series):
+        raise TicketNumberError(
+            "This ticket is already recorded under this licence or retained in historical evidence."
+        )

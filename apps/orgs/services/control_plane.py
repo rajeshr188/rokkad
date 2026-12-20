@@ -23,7 +23,14 @@ def _control_plane_transaction():
 
 
 def _prepare_workspace_loan_products(*, workspace, actor, request):
-    """Prepare draft choices inside the creating transaction and explicit RLS scope."""
+    """Only legacy entry needs a prepared repayment type."""
+    from apps.tenant_apps.loans.current_state_rollout import (
+        current_state_lending_enabled,
+    )
+
+    if current_state_lending_enabled(workspace):
+        return
+
     from apps.tenancy.context import workspace_context
     from apps.tenant_apps.loans.services.product_catalog import (
         seed_default_loan_products,

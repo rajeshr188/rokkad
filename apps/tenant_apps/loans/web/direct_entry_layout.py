@@ -3,10 +3,6 @@
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 
-from apps.tenant_apps.loans.services.current_lending_settings import (
-    resolve_entry_lending_context,
-)
-
 
 def direct_entry_layout_context(request, form):
     if not request.loan_entry_presentation.get("direct_new_entry"):
@@ -28,7 +24,7 @@ def direct_entry_layout_context(request, form):
         return result
     if form.recorded_terms:
         return result
-    if not form.automatic_product:
+    if not form.current_entry:
         products = list(
             form.fields["product_version"]
             .queryset.filter(
@@ -42,15 +38,8 @@ def direct_entry_layout_context(request, form):
             result.update(
                 direct_product_compact=True, direct_selected_product=products[0]
             )
-    scope = dict(
-        workspace_id=request.loans_workspace.pk,
-        license_id=series.license_id,
-        series_id=series.pk,
-    )
     try:
-        terms, monthly_rate = resolve_entry_lending_context(
-            **scope, as_of_date=day, current_settings=form.automatic_product
-        )
+        terms, monthly_rate = form.entry_lending_context(series, day)
     except ValueError:
         return result
     tenure = terms["default_tenure_months"]

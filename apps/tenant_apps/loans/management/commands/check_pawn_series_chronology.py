@@ -9,6 +9,10 @@ from django.db import connection, transaction
 
 from apps.tenant_apps.loans.domain.series_numbering import TicketNumberError
 from apps.tenant_apps.loans.management.workspace import command_workspace
+from apps.tenant_apps.loans.models import LoanSeries
+from apps.tenant_apps.loans.services.chronological_issuance import (
+    assert_ticket_reference_available,
+)
 from apps.tenant_apps.loans.selectors.series_chronology import (
     inventory_series_chronology,
     read_ticket_register,
@@ -69,6 +73,10 @@ class Command(BaseCommand):
                             bounds = register.date_bounds(number)
                             if day is not None:
                                 register.validate(number, day)
+                            series = LoanSeries.objects.get(
+                                pk=series_id, workspace_id=workspace.pk
+                            )
+                            assert_ticket_reference_available(series, number)
                             report.update(
                                 number=number,
                                 earliest_issue_date=bounds.earliest,

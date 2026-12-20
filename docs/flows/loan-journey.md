@@ -78,12 +78,13 @@ still requires current authorization and a real payout; completed-payout entry
 records actual historical facts and never approves or pays again. The detailed
 entry choices and handoffs are in [Choose a loan workflow](loan-workflow-choice.md).
 
-Setup connects current licences, loan/release numbering series, active product
-versions, economics, metal interest policies, reference buying prices and print
-layouts. Starter products are seeded automatically as drafts for review:
-`GOLD-BULLET`, `GOLD-INTEREST-BULLET`, `GOLD-FLEXIBLE`, and
-`GOLD-INSTALLMENT-EMI`. Products answer when money is due; policies calculate the
-terms. Reference metal prices are maintained business quotes, not a live market feed.
+For a current-state Workspace, creation skips the loan catalogue. The owner
+sets licence, series, lending defaults, buying prices and print layouts.
+New Loan and current top-up renewal use saved interest terms, principal,
+tenure, item allocations and agreed rates without selecting a version.
+Retained agreements keep their existing links. Legacy creation still prepares
+a draft for review.
+Changing the rollout switch does not rewrite existing versions or agreements.
 
 Party owns borrower identity. Multiple contacts, addresses and photos have
 defaults for everyday identification. Borrower search and loan history reduce

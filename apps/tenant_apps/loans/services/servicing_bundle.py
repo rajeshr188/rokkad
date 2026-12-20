@@ -478,6 +478,10 @@ def export_servicing_bundle(
         party, _ = PartyIdentity.objects.get_or_create(
             workspace_id=workspace_id, party=loan.borrower
         )
+        require(
+            loan.product_version_id is not None,
+            "This legacy servicing bundle requires a product-backed agreement. Use Business Data for current pawn loans.",
+        )
         product = loan.product_version
         setup[str(loan.pk)] = dict(
             borrower=dict(

@@ -14,6 +14,7 @@ This is the live index of architecture decisions in docs/decisions.
 
 | Date | ADR File | Status | Owners | Affected Apps | Supersedes | Notes |
 |---|---|---|---|---|---|---|
+| 2026-12-21 | [Current pawn saved terms](2026-12-21-current-pawn-saved-terms.md) | Accepted | Project | Loans, Business Data | ? | Product-free current issue and renewal |
 | 2026-05-01 | PLATFORM_ADMIN_OVERRIDE_POLICY.md | Accepted | Platform Architecture, Security, Tenant Framework | orgs, auth, tenant middleware | - | Platform override policy is superuser-only.
 | 2026-05-01 | SIDEBAR_NAVIGATION_SOURCE_OF_TRUTH.md | Accepted | UI Architecture, Tenant Framework | templates, navigation, workspace UI | - | Template sidebar is active source of truth.
 | 2026-05-03 | 2026-05-03_GIRVI_BUSINESSDOC_DECOUPLING.md | Accepted | Girvi Team, DEA Team, Platform Architecture | girvi, dea | - | Synchronous facade chosen over event-driven for financial posting. Facade implemented in dea/facade.py.

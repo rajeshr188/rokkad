@@ -43,7 +43,7 @@ from apps.tenant_apps.loans.tests import test_pawn_draft_ui as draft_tests
         },
     },
 )
-class ReleaseBatchTests(WorkspaceTestCase):
+class ReleaseBatchFixture(WorkspaceTestCase):
     _configured_setup = draft_tests.PawnDraftUiTests._configured_setup
     _payload = draft_tests.PawnDraftUiTests._payload
 
@@ -125,6 +125,8 @@ class ReleaseBatchTests(WorkspaceTestCase):
             ],
         )
 
+
+class ReleaseBatchTests(ReleaseBatchFixture):
     def test_complete_and_retry_keep_individual_receipts_collectors_and_exact_total(
         self,
     ):
