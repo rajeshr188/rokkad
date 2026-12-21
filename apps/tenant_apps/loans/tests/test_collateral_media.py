@@ -989,7 +989,9 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         from unittest.mock import patch
 
         before = custody()
-        with patch("apps.tenant_apps.loans.services.physical_verification._COUNT_BATCH_SIZE", 2):
+        with patch(
+            "apps.tenant_apps.loans.services.physical_verification._COUNT_BATCH_SIZE", 2
+        ):
             session = start_physical_verification(
                 scope_location_id=vault.pk, actor=self.owner
             )
@@ -1142,20 +1144,26 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         place_or_transfer_collateral(
             self.item.pk, destination_id=old.pk, reason="", actor=self.owner
         )
-        session = start_physical_verification(scope_location_id=vault.pk, actor=self.owner)
+        session = start_physical_verification(
+            scope_location_id=vault.pk, actor=self.owner
+        )
         place_or_transfer_collateral(
             self.item.pk, destination_id=new.pk, reason="Transfer", actor=self.owner
         )
-        page = self.client.get(reverse(
-            "workspace_loans:pawn_physical_verification_detail",
-            kwargs={"workspace_slug": self.tenant.slug, "pk": session.pk},
-        ))
+        page = self.client.get(
+            reverse(
+                "workspace_loans:pawn_physical_verification_detail",
+                kwargs={"workspace_slug": self.tenant.slug, "pk": session.pk},
+            )
+        )
         self.assertContains(page, "Custody changed")
         self.assertNotContains(page, "Record found here")
         with self.assertRaisesMessage(PawnPhysicalVerificationError, "Custody changed"):
             record_physical_verification_observation(
-                session.pk, collateral_item_id=self.item.pk,
-                classification="FOUND", actor=self.owner,
+                session.pk,
+                collateral_item_id=self.item.pk,
+                classification="FOUND",
+                actor=self.owner,
             )
         self.assertFalse(session.observations.exists())
         self.assertEqual(session.expectations.get().expected_location_id, old.pk)
@@ -1328,9 +1336,13 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         pending = self.client.get(detail_url)
         self.assertContains(pending, "Frozen items")
         self.assertNotContains(pending, '<option value="%s">PL-M-1 / #' % self.item.pk)
-        by_ticket = self.client.get(detail_url, {"ticket": self.loan.loan_number.lower()})
+        by_ticket = self.client.get(
+            detail_url, {"ticket": self.loan.loan_number.lower()}
+        )
         self.assertContains(by_ticket, f"{self.loan.loan_number} / #{self.item.pk}")
-        self.assertContains(self.client.get(detail_url, {"ticket": "unknown"}), "No matching item")
+        self.assertContains(
+            self.client.get(detail_url, {"ticket": "unknown"}), "No matching item"
+        )
         self.assertFalse(session.observations.exists())
         self.assertContains(pending, "Observe 1 pending item first.")
         self.assertContains(pending, "Record found here")

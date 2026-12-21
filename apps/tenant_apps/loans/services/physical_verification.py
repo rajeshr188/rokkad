@@ -24,7 +24,6 @@ from apps.tenant_apps.loans.services.storage_operations import (
     remove_collateral_from_storage,
 )
 
-
 _COUNT_BATCH_SIZE = 250
 
 
@@ -86,8 +85,11 @@ def start_physical_verification(*, scope_location_id, actor):
         )
         .order_by("pk")
         .values(
-            "pk", "current_storage_location_id", "custody_state",
-            "loan__loan_number", "description",
+            "pk",
+            "current_storage_location_id",
+            "custody_state",
+            "loan__loan_number",
+            "description",
         )
         .iterator(chunk_size=_COUNT_BATCH_SIZE)
     )
@@ -344,12 +346,15 @@ def _correct_location(observation, *, actor):
     if observation.expectation_id and (
         item.current_storage_location_id != observation.expectation.expected_location_id
     ):
-        raise PawnPhysicalVerificationError("Storage changed since the count. Review custody.")
+        raise PawnPhysicalVerificationError(
+            "Storage changed since the count. Review custody."
+        )
     destination = PawnStorageLocation.objects.select_for_update().get(
         pk=observation.observed_location_id, workspace_id=observation.workspace_id
     )
     if not destination.is_active or destination.level not in (
-        PawnStorageLocation.Level.BOX, PawnStorageLocation.Level.SLOT
+        PawnStorageLocation.Level.BOX,
+        PawnStorageLocation.Level.SLOT,
     ):
         raise PawnPhysicalVerificationError("Choose an active box or slot.")
     if destination.capacity is not None:

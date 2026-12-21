@@ -15,14 +15,18 @@ class PawnPhysicalVerificationSession(models.Model):
 
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     workspace = models.ForeignKey(
-        "orgs.Company", on_delete=models.PROTECT, related_name="pawn_verification_sessions"
+        "orgs.Company",
+        on_delete=models.PROTECT,
+        related_name="pawn_verification_sessions",
     )
     scope_location = models.ForeignKey(
         "loans.PawnStorageLocation",
         on_delete=models.PROTECT,
         related_name="verification_sessions",
     )
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
+    status = models.CharField(
+        max_length=12, choices=Status.choices, default=Status.OPEN
+    )
     started_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
@@ -55,7 +59,9 @@ class PawnPhysicalVerificationSession(models.Model):
                 and original.started_at == self.started_at
             )
             if not allowed:
-                raise ValidationError("Verification sessions are immutable except for completion.")
+                raise ValidationError(
+                    "Verification sessions are immutable except for completion."
+                )
         return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
@@ -96,7 +102,8 @@ class PawnPhysicalVerificationExpectation(WorkspaceOwnedModel):
     def custody_changed(self):
         return (
             self.collateral_item.custody_state != self.custody_state_snapshot
-            or self.collateral_item.current_storage_location_id != self.expected_location_id
+            or self.collateral_item.current_storage_location_id
+            != self.expected_location_id
         )
 
     def save(self, *args, **kwargs):

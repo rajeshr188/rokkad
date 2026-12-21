@@ -269,8 +269,12 @@ def _sheet_rows(sheet, headers):
             if unknown_on is not None and (
                 not record.get("current_pawn_terms")
                 or terms is not None
-                or _boolean(record.get("imported_closed_position") or "", "Closed position")
-                or not _date(record["loan_date"], "Loan date") < unknown_on <= timezone.localdate()
+                or _boolean(
+                    record.get("imported_closed_position") or "", "Closed position"
+                )
+                or not _date(record["loan_date"], "Loan date")
+                < unknown_on
+                <= timezone.localdate()
             ):
                 raise SimpleBusinessImportError(
                     f"Loans row {row_number}: unavailable rules require an earlier pawn agreement without saved calculation rules."
@@ -1616,7 +1620,9 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
         ),
         agreed_interest_terms=terms,
         unknown_rules_recorded_on=_date(
-            row.get("unknown_rules_recorded_on"), "Unknown rules recording date", required=False
+            row.get("unknown_rules_recorded_on"),
+            "Unknown rules recording date",
+            required=False,
         ),
         **_worksheet_payout(row, terms),
         created_by=actor,

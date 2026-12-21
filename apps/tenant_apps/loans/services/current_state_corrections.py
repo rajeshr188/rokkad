@@ -45,7 +45,9 @@ def _decimal(value, label, quantum):
 def _reason(value):
     result = str(value or "").strip()
     if len(result) > 500:
-        raise CurrentStateCorrectionError("Use at most 500 characters for the edit note.")
+        raise CurrentStateCorrectionError(
+            "Use at most 500 characters for the edit note."
+        )
     return result
 
 

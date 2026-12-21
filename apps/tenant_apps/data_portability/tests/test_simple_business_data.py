@@ -832,7 +832,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         with self.assertRaisesMessage(SimpleBusinessImportError, "saved pawn terms"):
             preview_simple_business_data(content())
         set_value("unknown_rules_recorded_on", self.today)
-        with self.assertRaisesMessage(SimpleBusinessImportError, "earlier pawn agreement"):
+        with self.assertRaisesMessage(
+            SimpleBusinessImportError, "earlier pawn agreement"
+        ):
             preview_simple_business_data(content())
         set_value("loan_date", self.today - timedelta(days=1))
         apply_simple_business_data(
@@ -845,7 +847,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertIsNone(loan.agreed_interest_terms)
         self.assertEqual(loan.unknown_rules_recorded_on, self.today)
         exported = preview_simple_business_data(
-            export_simple_business_data(workspace_id=self.tenant.pk, as_of_date=self.today)
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
         )
         row = exported.rows["Loans"][0]
         self.assertIsNone(row["interest_method"])
