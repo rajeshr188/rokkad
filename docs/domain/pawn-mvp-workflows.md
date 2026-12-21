@@ -16,7 +16,7 @@ or its acceptance is incomplete.
 | New and historical loan · counter staff | Select licence/register and actual number/date. Capture issuer, borrower, item allocations and terms, actual payout and held collateral. Save atomically; print the applicable ticket. Historical entry uses actual terms and cash on its business date. | **Partial.** On a chronological register, enter the earlier ticket and issue date in New Loan. Record original terms and the dated balance for servicing. Enter actual cash paid and both deductions when the original record confirms those amounts. The cash daybook uses the issue date. Blank cash stays unconfirmed. Older numbering paths still use their cutoff rules and workbook evidence. Test concurrent issue, retry and partial migration. |
 | Settings and calculations · owner plus counter staff | Settings suggest rates, tenure and valuation. Agreed item allocations and terms govern calculations. Appraisal-only needs no buying price. Store exceptions and keep monitoring settings separate. | **Partial.** Defaults inherit field by field. New Loan and renewal save the agreed calculation rules and item rates. Phase 3 requires payoff calculation from those facts and the accepted position. |
 | Collateral custody · authorized staff | Record actual location and custody changes; identify who handled what and when. Keep physical custody distinct from balance. | **Partial.** Current-state closure and renewal update custody. Verify paid but held, item list and weight parity, subsequent release and restricted access. |
-| Payment and correction · counter staff / authorized owner | Record actual payer, date and allocation once. Payment reduces accepted balance and needs a customer receipt. Correction supplies actor, reason, time and before/after values. | **Partial.** Payments includes retained per-payment receipts and visibly voided copies. Payoff estimates use known opening facts and confirmed item balances. Verify physical signing and delivery, remaining historical cases and older-receipt corrections. |
+| Payment and correction · counter staff / authorized owner | Record actual payer, date and allocation once. Payment reduces accepted balance and needs a customer receipt. Routine edits save once with an optional note. Capture actor, time and before/after values automatically. Preserve issued evidence and actual payments. A void, disputed handover or loss still requires its own verified facts. | **Partial.** Payments includes retained per-payment receipts and visibly voided copies. Payoff estimates use known opening facts and confirmed item balances. Verify physical signing and delivery, remaining historical cases and older-receipt corrections. |
 | Release · authorized staff | Confirm claimant, settlement, receipt and actual custody handover. Retain original ticket number. Separate actual business date from data-entry time. | **Partial.** Single release and dated bulk review share the current-state readiness checks. Staff can confirm payment and handover for all selected loans together. A shared payer name or payment reference is optional for multiple loans. The saved batch links to each release memo and each matched current-state payment receipt. Bulk review links to interest confirmation for the selected date. Unresolved physical verification and later custody changes prevent release. Recipient exceptions and the prescribed redemption receipt remain review items. |
 | Renewal/top-up · authorized staff | Review old debt, successor terms and actual cash. Link both tickets and transfer retained collateral with its location. | **Partial.** Retained-pledge top-up is implemented with retry tests. Review renewal cash and advance deductions against the verified payout requirements. Test conflicting balance/custody and successor issuance at a full series. |
 | Overdue and reminders · counter staff / owner | Work Loan Health for maturity, valuation and follow-up. An ordinary print reminder never approves a sale or proves formal service. | **Partial.** Current risk and print flows exist. Rehearse changed rates, a paid account after selection, and the handoff to statutory operations. |
@@ -347,3 +347,16 @@ the available registers agree. An owner can resolve disagreement from
 Lending rules while still reviewing rates and terms for the selected date.
 The current-state New Loan screen starts with ordinary issuance and has a
 separate path for an earlier agreement.
+
+## Phase 1 counter acceptance
+
+Reconcile physical items against expected custody. Include paid pledges
+until actual handover. Identify items without a location separately.
+A count cannot create a release, payment or assumption about missing facts.
+Review unexpected, misplaced or missing items individually and keep
+unresolved custody conflicts visible and blocking.
+
+Support the 1 GB, one CPU, 25 GB pilot host with bounded lists, local
+database access and verified backup and recovery. Keep operational
+evidence private. Preserve distinct security, custody, historical and
+financial tests when consolidating repeated setup or execution.

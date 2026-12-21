@@ -2700,6 +2700,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(entry, "Edit Loan")
         self.assertContains(entry, "Save Changes")
         self.assertContains(entry, "Suggested principal outstanding")
+        self.assertContains(entry, "Edit note (optional)")
         suggested = client.get(
             url, {"rate_for": "GOLD", "loan_date": self.today.isoformat()}
         )
@@ -2722,7 +2723,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "fees_outstanding": "0",
             "position_date": self.today.isoformat(),
             "expected_revision": loan.current_balance.revision,
-            "reason": "Correct the recorded agreement",
             "collateral-TOTAL_FORMS": "2",
             "collateral-INITIAL_FORMS": "2",
             "collateral-0-item_id": item.pk,
@@ -2777,6 +2777,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         response = client.post(contextual_edit, data)
         self.assertEqual(response.status_code, 302)
         self.assertEqual(parse_qs(urlsplit(response.url).query)["return_to"], [origin])
+        edit = loan.change_log.get(event_kind="CURRENT_STATE_CORRECTED")
+        self.assertEqual(edit.actor, self.actor)
+        self.assertEqual(edit.reason, "")
+        self.assertEqual(edit.metadata["before"]["loan_number"], original_number)
+        self.assertEqual(edit.metadata["after"]["loan_number"], data["loan_number"])
+        self.assertEqual(edit.metadata["after"]["collateral"][0]["description"], "Corrected chain")
         detail = client.get(response.url)
         self.assertContains(detail, "Back to register review")
         loan.refresh_from_db()

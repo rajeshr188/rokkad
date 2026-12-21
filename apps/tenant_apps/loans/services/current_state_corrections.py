@@ -43,11 +43,9 @@ def _decimal(value, label, quantum):
 
 
 def _reason(value):
-    result = str(value).strip()
-    if not result or len(result) > 500:
-        raise CurrentStateCorrectionError(
-            "Correction requires a reason up to 500 characters."
-        )
+    result = str(value or "").strip()
+    if len(result) > 500:
+        raise CurrentStateCorrectionError("Use at most 500 characters for the edit note.")
     return result
 
 
@@ -92,7 +90,7 @@ def correct_current_state_position(
     loan_id: int,
     *,
     actor,
-    reason,
+    reason="",
     expected_revision: int,
     loan_date: date,
     principal_amount,
@@ -477,7 +475,7 @@ def correct_current_state_collateral(
     item_id: int,
     *,
     actor,
-    reason,
+    reason="",
     expected_revision: int,
     description,
     quantity: int,
