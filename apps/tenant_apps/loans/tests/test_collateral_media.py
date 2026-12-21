@@ -986,10 +986,14 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
                 )
             )
 
+        from unittest.mock import patch
+
         before = custody()
-        session = start_physical_verification(
-            scope_location_id=vault.pk, actor=self.owner
-        )
+        with patch("apps.tenant_apps.loans.services.physical_verification._COUNT_BATCH_SIZE", 2):
+            session = start_physical_verification(
+                scope_location_id=vault.pk, actor=self.owner
+            )
+        self.assertEqual(session.expectations.count(), 3)
 
         def observe(index, result="FOUND"):
             record_physical_verification_observation(
@@ -1128,6 +1132,33 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             PawnPhysicalVerificationObservation.objects.filter(
                 pk=observation.pk
             ).update(notes="changed")
+
+    def test_moved_item_cannot_default_to_the_frozen_box(self):
+        branch = self._location("BRANCH", "BR-MOVE", None)
+        vault = self._location("VAULT", "V-MOVE", branch)
+        cabinet = self._location("CABINET", "C-MOVE", vault)
+        old = self._location("BOX", "B-OLD", cabinet)
+        new = self._location("BOX", "B-NEW", cabinet)
+        place_or_transfer_collateral(
+            self.item.pk, destination_id=old.pk, reason="", actor=self.owner
+        )
+        session = start_physical_verification(scope_location_id=vault.pk, actor=self.owner)
+        place_or_transfer_collateral(
+            self.item.pk, destination_id=new.pk, reason="Transfer", actor=self.owner
+        )
+        page = self.client.get(reverse(
+            "workspace_loans:pawn_physical_verification_detail",
+            kwargs={"workspace_slug": self.tenant.slug, "pk": session.pk},
+        ))
+        self.assertContains(page, "Custody changed")
+        self.assertNotContains(page, "Record found here")
+        with self.assertRaisesMessage(PawnPhysicalVerificationError, "Custody changed"):
+            record_physical_verification_observation(
+                session.pk, collateral_item_id=self.item.pk,
+                classification="FOUND", actor=self.owner,
+            )
+        self.assertFalse(session.observations.exists())
+        self.assertEqual(session.expectations.get().expected_location_id, old.pk)
 
     def test_misplaced_resolution_corrects_location_and_qr_selects_session_item(self):
         branch = self._location("BRANCH", "BR-V2", None)
@@ -1303,6 +1334,7 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         self.assertFalse(session.observations.exists())
         self.assertContains(pending, "Observe 1 pending item first.")
         self.assertContains(pending, "Record found here")
+        self.assertNotContains(pending, "classification=FOUND&location=")
         self.assertContains(pending, "Complete and freeze", html=False)
         self.assertContains(pending, "disabled")
 

@@ -354,7 +354,9 @@ Reconcile physical items against expected custody. Include paid pledges
 until actual handover. Identify items without a location separately.
 A count cannot create a release, payment or assumption about missing facts.
 Review unexpected, misplaced or missing items individually and keep
-unresolved custody conflicts visible and blocking.
+unresolved custody conflicts visible and blocking. Keep the original count
+snapshot when custody changes. Flag the movement and require an explicit
+location for a found item in that case.
 
 Support the 1 GB, one CPU, 25 GB pilot host with bounded lists, local
 database access and verified backup and recovery. Keep operational

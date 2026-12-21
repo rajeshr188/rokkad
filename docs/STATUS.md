@@ -41,6 +41,9 @@ The 102-test lending, interest, payment and numbering group passed. Reusing
 the base collateral fixture once per class retained all 26 tests (10.182s
 before, 7.769s after on the same local keepdb, 7.394s reversed). Mutable
 loan and item instances reload per test. No hosted timing claim.
+Vault counts read five evidence fields in batches of 250 in one transaction.
+Changed custody no longer defaults to the frozen box. The combined custody,
+restricted-role RLS and paid pickup group passed 33 tests on local PostgreSQL.
 
 ### Integration history
 
