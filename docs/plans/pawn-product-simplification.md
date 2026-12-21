@@ -7,6 +7,21 @@ tags: [plans, loans, usability, simplification]
 
 # Pawn product simplification
 
+## Phase 1 business ownership
+
+[DP1 and DP2](../adr/2026-12-21-business-data-ownership.md) share a single
+integration gate. The workbook covers A04?A06 entry and ordinary exports.
+The owner copy covers business setup, saved agreements, retained exceptions,
+private evidence, vault and register continuity. Keep infrastructure recovery
+separate. Defer adapters and retirement of active legacy consumers.
+
+| Acceptance | Local evidence |
+| --- | --- |
+| Flexible Excel entry, review and repeat protection | [Workbook tests](../../apps/tenant_apps/data_portability/tests/test_simple_business_data.py) |
+| Same-owner Cloud transfer and isolation | [Owner copy tests](../../apps/tenant_apps/data_portability/tests/test_owner_copy.py) exercise HTTP, restricted worker, expired trial, duplicate and changed destination, tampering, late failure and cleanup. |
+| Financial and physical continuity | Same suite checks product-free partial payment, resumed servicing, correction, void, historical opening debt, missing archive facts, release, renewal, vault observations, saved ticket PDFs and reviewed reservations. |
+| Release limits | No claim of live dataset, browser/device, every legacy profile or 1 GiB host performance. Production deployment needs separate approval. |
+
 This is the active roadmap for turning the accepted pawn MVP into a product
 an owner can set up and run with minimal training. The [completed MVP roadmap](../rokkad-mvp-unified-goal.md)
 holds the earlier acceptance evidence. The [current-state architecture](../adr/2026-11-21-current-state-lending-architecture.md)

@@ -8,9 +8,13 @@ related: [../adr/2026-11-21-current-state-lending-architecture.md, ../plans/curr
 
 # Simple business XLSX contract
 
+Use [Business Data](../adr/2026-12-21-business-data-ownership.md) for an
+encrypted owner copy or a full restore. This workbook is the readable
+subset and the entry format for earlier records.
+
 The Loans column `current_pawn_terms` identifies an agreement without
-a catalogue mapping. It requires a licence, series and blank product code
-and version. Supply the complete calculation rules unless the earlier
+a catalogue mapping. Identify the licence and series together on the row
+or select the destination on the form. Leave product code and version blank. Supply the complete calculation rules unless the earlier
 agreement was admitted with the rules unavailable. In that case preserve
 `unknown_rules_recorded_on` and leave every calculation field empty.
 This is the date the absence was recorded, after the original issue date
@@ -95,15 +99,18 @@ begins with a formula character. Dates and amounts remain typed values. Focused 
 five-sheet contract, the absence of formulas, current-balance precedence without
 mutation and formula-injection handling.
 
-A strict read-only preview parser now accepts this exact contract. It rejects
-unexpected or hidden sheets, changed headers, formulas, duplicate identifiers,
-missing customer/loan references, oversize packages, macros, external links,
-connections and embedded files. Export-to-preview round-trip and adverse workbook
-tests pass. The preview returns plain rows and counts only.
+Use recognized named columns in any order. Omit unused sheets and optional
+columns. Column names can use spaces for underscores and mixed case.
+Short local keys are accepted for items and payments. Omit unreferenced item,
+payment or rate ID columns to use row keys. Preserve loan and customer keys.
+Auction evidence sheets travel together. Unknown columns and sheets, hidden
+sheets, formulas, duplicate IDs, dangling references, oversized packages and
+embedded content are rejected. The preview runs the full atomic import then
+rolls it back. Confirmation uses the retained upload and checks it again.
 
-**Restore** applies the workbook in one transaction to a prepared Workspace
+**Excel import** applies the workbook in one transaction to a prepared Workspace
 with no customers, loans or rates. It maps loans to compatible existing
-licences, series and products, advances supported document sequences and
+licences, series and any required historical product mappings, advances supported document sequences and
 creates the accepted operational rows. Invalid rows roll back the import
 and sequence changes. Export carries each rate's terminal current row.
 

@@ -48,6 +48,8 @@ class SimpleBusinessImportForm(forms.Form):
             .select_related("product")
             .order_by("product__code", "version")
         )
+        if not self.is_bound or self.data.get("action") == "preview":
+            self.fields.pop("confirmed_empty")
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "form-check-input"

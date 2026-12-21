@@ -5,15 +5,19 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
+from django.core.files.storage import default_storage
 from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
+from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
 
 from .access import require_access
+from .copy_file import CopyError, copy_path, prepare
 from .models import SimpleBusinessWorkbookJob
+from .owner_copy import run_copy
 from .simple_business_data import SimpleBusinessExportError, export_simple_business_data
 from .simple_business_import import (
     MAX_FILE_BYTES,
@@ -23,6 +27,8 @@ from .simple_business_import import (
     preview_business_import,
 )
 
+Op = SimpleBusinessWorkbookJob.Operation
+COPY_OPERATIONS = {Op.COPY, Op.CHECK, Op.RESTORE}
 JOB_LIFETIME = timedelta(hours=24)
 
 
@@ -31,8 +37,18 @@ def require_workbook_access(
 ):
     if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED or not actor.is_active:
         raise PermissionDenied("Workbook exchange is unavailable.")
-    exporting = operation == SimpleBusinessWorkbookJob.Operation.EXPORT
+    exporting = operation in (Op.EXPORT, Op.COPY)
     workspace = require_access(workspace_id, actor, "export" if exporting else "commit")
+    if operation in COPY_OPERATIONS:
+        access = resolve_workspace_access(actor=actor, workspace=workspace)
+        if workspace.owner_id != actor.pk or not access.membership:
+            raise PermissionDenied("A complete copy requires the workspace owner.")
+        for code in (
+            "data.view",
+            "data.export" if exporting else "data.import",
+            "workspace.settings.manage",
+        ):
+            access.require(code)
     if auction_evidence:
         resolve_workspace_access(actor=actor, workspace=workspace).require(
             "workspace.settings.manage"
@@ -54,7 +70,7 @@ def queue_workbook(
     workspace = require_workbook_access(
         workspace_id, actor, operation, form_e_review=form_e_review
     )
-    if operation not in SimpleBusinessWorkbookJob.Operation.values:
+    if operation not in (Op.IMPORT, Op.EXPORT, Op.PREVIEW):
         raise ValueError("Select a supported workbook operation.")
     if operation != SimpleBusinessWorkbookJob.Operation.EXPORT:
         if config is None or config.workspace_id != workspace_id:
@@ -87,7 +103,71 @@ def queue_workbook(
         raise
 
 
-def _execute(job):
+@transaction.atomic
+def confirm_preview(workspace_id, actor, job_id, operation):
+    if operation not in (Op.IMPORT, Op.RESTORE):
+        raise CopyError("Choose a reviewed import.")
+    require_workbook_access(workspace_id, actor, operation)
+    previous = Op.CHECK if operation == Op.RESTORE else Op.PREVIEW
+    job = (
+        SimpleBusinessWorkbookJob.objects.select_for_update()
+        .defer("workbook")
+        .filter(
+            workspace_id=workspace_id,
+            requested_by=actor,
+            public_id=job_id,
+            operation=previous,
+            status="READY",
+            expires_at__gt=timezone.now(),
+        )
+        .first()
+    )
+    if not job:
+        raise CopyError("Preview these records again before applying.")
+    job.operation = operation
+    job.status = job.Status.QUEUED
+    job.expires_at = timezone.now() + JOB_LIFETIME
+    job.save(update_fields=("operation", "status", "expires_at"))
+    return job
+
+
+@transaction.atomic
+def queue_copy(*, workspace_id, actor, operation, password, upload=None, job_id=None):
+    if operation not in COPY_OPERATIONS:
+        raise CopyError("Choose a valid business copy action.")
+    workspace = require_workbook_access(workspace_id, actor, operation)
+    Company.all_objects.select_for_update().get(pk=workspace_id)
+    jobs = SimpleBusinessWorkbookJob.objects.filter(workspace=workspace)
+    if jobs.filter(status="QUEUED").exists():
+        raise CopyError("Another Business Data request is processing.")
+    if operation == Op.RESTORE:
+        return confirm_preview(workspace_id, actor, job_id, operation)
+    if (
+        jobs.filter(
+            operation__in=(Op.COPY, Op.CHECK),
+            status="READY",
+            expires_at__gt=timezone.now(),
+        ).count()
+        >= 2
+    ):
+        raise CopyError(
+            "Two copies are already available. Wait for them to expire before requesting another."
+        )
+    job = SimpleBusinessWorkbookJob(
+        workspace=workspace, requested_by=actor, operation=operation
+    )
+    prepare(job, password, upload)
+    job.expires_at = timezone.now() + JOB_LIFETIME
+    try:
+        job.save()
+    except Exception:
+        if operation == Op.CHECK:
+            default_storage.delete(copy_path(job))
+        raise
+    return job
+
+
+def _execute(job, saved):
     auction_evidence = job.parameters.get("auction_evidence", False)
     form_e_review = job.parameters.get("form_e_review", False)
     workspace = require_workbook_access(
@@ -97,6 +177,9 @@ def _execute(job):
         auction_evidence=auction_evidence,
         form_e_review=form_e_review,
     )
+    if job.operation in COPY_OPERATIONS:
+        counts = run_copy(job, workspace, saved)
+        return (job.workbook if job.operation == Op.CHECK else b"", counts)
     if job.operation == job.Operation.EXPORT:
         review = (workspace, job.requested_by) if form_e_review else None
         return (
@@ -116,7 +199,7 @@ def _execute(job):
         else apply_simple_business_data
     )
     return (
-        b"",
+        job.workbook if job.operation == Op.PREVIEW else b"",
         handler(bytes(job.workbook), config=config, actor=job.requested_by).counts,
     )
 
@@ -134,6 +217,36 @@ def _require_runtime_role():
 
 def process_workbook_pass(*, workspace_id):
     _require_runtime_role()
+    # An export must see one snapshot. Writers must see fresh committed facts
+    # after acquiring register and workspace locks, including concurrent issues.
+    with workspace_context(workspace_id):
+        candidate = (
+            SimpleBusinessWorkbookJob.objects.filter(
+                workspace_id=workspace_id,
+                status="QUEUED",
+                expires_at__gt=timezone.now(),
+            )
+            .values_list("pk", "operation")
+            .first()
+        )
+    saved = []
+    try:
+        with transaction.atomic():
+            if (
+                candidate
+                and candidate[1] in (Op.COPY, Op.EXPORT)
+                and not connection.savepoint_ids
+            ):
+                with connection.cursor() as cursor:
+                    cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            return _process(workspace_id, saved, candidate)
+    except Exception:
+        for storage, name in saved:
+            storage.delete(name)
+        raise
+
+
+def _process(workspace_id, saved, candidate):
     with workspace_context(workspace_id):
         now = timezone.now()
         expired = list(
@@ -141,14 +254,19 @@ def process_workbook_pass(*, workspace_id):
                 workspace_id=workspace_id, expires_at__lte=now
             )
             .select_for_update(skip_locked=True)
-            .values_list("pk", flat=True)[:20]
+            .only("pk", "operation", "public_id", "workspace_id")[:20]
         )
-        SimpleBusinessWorkbookJob.objects.filter(pk__in=expired).delete()
-        if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED:
+        for old in expired:
+            if old.operation in COPY_OPERATIONS:
+                default_storage.delete(copy_path(old))
+            old.delete()
+        if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED or not candidate:
             return False
         job = (
             SimpleBusinessWorkbookJob.objects.filter(
                 workspace_id=workspace_id,
+                pk=candidate[0],
+                operation=candidate[1],
                 status=SimpleBusinessWorkbookJob.Status.QUEUED,
                 expires_at__gt=now,
             )
@@ -161,26 +279,51 @@ def process_workbook_pass(*, workspace_id):
             return False
         try:
             with transaction.atomic():
-                workbook, counts = _execute(job)
+                workbook, counts = _execute(job, saved)
                 connection.check_constraints()
         except (
             PermissionDenied,
             SimpleBusinessImportError,
             SimpleBusinessExportError,
+            CopyError,
         ) as exc:
             job.status = job.Status.FAILED
             job.message = str(exc)
             job.workbook = b""
-        except DatabaseError:
+        except Exception as exc:
+            if job.operation not in COPY_OPERATIONS and not isinstance(
+                exc, DatabaseError
+            ):
+                raise
             job.status = job.Status.FAILED
-            job.message = "The workbook could not be saved. No changes were applied."
+            job.message = (
+                "Could not verify the copy. Check your password, files and source version. No changes were applied."
+                if job.operation in COPY_OPERATIONS
+                else "The workbook could not be saved. No changes were applied."
+            )
             job.workbook = b""
         else:
             job.status = job.Status.READY
             job.workbook = workbook
             job.counts = counts
+        if job.operation in COPY_OPERATIONS:
+            if job.status == job.Status.FAILED or job.operation == Op.CHECK:
+                while saved:
+                    storage, name = saved.pop()
+                    storage.delete(name)
+            if job.status == job.Status.FAILED or job.operation == Op.RESTORE:
+                transaction.on_commit(
+                    lambda: default_storage.delete(copy_path(job)), robust=True
+                )
         job.expires_at = timezone.now() + JOB_LIFETIME
         job.save(
-            update_fields=("status", "workbook", "counts", "message", "expires_at")
+            update_fields=(
+                "parameters",
+                "status",
+                "workbook",
+                "counts",
+                "message",
+                "expires_at",
+            )
         )
         return True

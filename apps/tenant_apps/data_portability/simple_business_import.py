@@ -144,6 +144,7 @@ def _preflight(content):
 def _sheet_rows(sheet, headers):
     # Match by name, including older, shorter exports. Do not silently drop
     # unknown columns, extra data, or partially supplied auction evidence.
+    sheet.reset_dimensions()
     actual = tuple(
         str(c.value or "").strip().lower().replace(" ", "_") for c in sheet[1]
     )
@@ -220,7 +221,7 @@ def _sheet_rows(sheet, headers):
                 "current_pawn_terms",
                 *LOAN_CONFIRMED_PAYOUT_COLUMNS,
             ):
-                if name not in supplied:
+                if name not in actual:
                     record.pop(name, None)
             terms = _worksheet_interest_terms(record)
             if "current_pawn_terms" in record:
@@ -248,8 +249,8 @@ def _sheet_rows(sheet, headers):
             if record.get("current_pawn_terms"):
                 if (
                     (not terms and unknown_on is None)
-                    or not record.get("license_number")
-                    or not record.get("series_code")
+                    or bool(record.get("license_number"))
+                    != bool(record.get("series_code"))
                     or record.get("product_code") not in (None, "")
                     or record.get("product_version") not in (None, "")
                 ):
@@ -1102,14 +1103,14 @@ def _configured_objects(config, rows=()):
 def _restore_destinations(rows, config):
     destinations = {}
     cache = {}
-    fallback = None
+    fallback = {}
     for row in rows:
         current = row.get("current_pawn_terms")
         key = tuple(row.get(name) for name in LOAN_DESTINATION_COLUMNS)
         if not any(value not in (None, "") for value in key):
-            if fallback is None:
-                fallback = _configured_objects(config, [row])
-            destinations[row["loan_id"]] = fallback
+            if current not in fallback:
+                fallback[current] = _configured_objects(config, [row])
+            destinations[row["loan_id"]] = fallback[current]
             continue
         license_number, series_code, product_code, version = key
         closed = _boolean(
@@ -1273,7 +1274,7 @@ def _chronological_workbook_numbers(rows, series, sequence):
         raise SimpleBusinessImportError(f"Register {series.code}: {exc}") from exc
 
 
-def _historical_boundary_errors(preview, config, series, *, lock=False):
+def _historical_boundary_errors(preview, config, series):
     if preview.rows["Rates"]:
         raise SimpleBusinessImportError(
             "Leave Rates empty when importing historical loans."
@@ -1281,12 +1282,8 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     sequences = LoanNumberSequence.objects.filter(
         workspace_id=config.workspace_id, series=series, document_kind="PAWN_LOAN"
     )
-    if lock:
-        sequences = sequences.select_for_update()
-    sequence = sequences.first()
+    sequence = sequences.select_for_update().first()
     chronological = sequence is not None and sequence.chronological
-    if chronological and not lock:
-        _chronological_workbook_numbers(preview.rows["Loans"], series, sequence)
     if not chronological and (
         sequence is None
         or sequence.starting_number is None
@@ -1297,24 +1294,10 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
         )
     # Admission adds to an existing book. A full restore separately preserves
     # authentic duplicate references for reconciliation.
-    if lock:
-        LoanLicense.objects.select_for_update(no_key=True).get(
-            pk=series.license_id, workspace_id=config.workspace_id
-        )
-    retained = licence_ticket_references(series)
-    occupied = (
-        set()
-        if chronological
-        else set(
-            PawnLoan.objects.filter(
-                workspace_id=config.workspace_id,
-                loan_number__in=[
-                    _text(row["loan_number"], "Loan number")
-                    for row in preview.rows["Loans"]
-                ],
-            ).values_list("loan_number", flat=True)
-        )
+    LoanLicense.objects.select_for_update(no_key=True).get(
+        pk=series.license_id, workspace_id=config.workspace_id
     )
+    retained = licence_ticket_references(series)
     errors = []
     for row in preview.rows["Loans"]:
         number = _text(row["loan_number"], "Loan number", required=True)
@@ -1328,8 +1311,9 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
                 )
             elif ticket in sequence.skipped_earlier_numbers:
                 errors.append(f"Loan {number} was marked as skipped.")
-        if number in occupied or identity(number) in retained:
+        if identity(number) in retained:
             errors.append(f"Loan {number} is already recorded.")
+        retained.add(identity(number))
         for field in (
             "principal_outstanding",
             "interest_outstanding",
@@ -1939,7 +1923,7 @@ def apply_simple_business_data(content, *, config, actor):
         LoanSeries.objects.select_for_update().get(
             pk=series.pk, workspace_id=config.workspace_id
         )
-        errors = _historical_boundary_errors(preview, config, series, lock=True)
+        errors = _historical_boundary_errors(preview, config, series)
         codes = set()
         for row in preview.rows["Customers"]:
             try:
