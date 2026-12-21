@@ -24,6 +24,18 @@ Representative migration and independent recovery passed on the isolated
 host. The temporary environment was removed. Keep detailed evidence private.
 The public-safe roadmap tracks remaining pilot acceptance. No live cutover.
 
+### Phase 1 cutover hold
+
+At `7a500aaf`, 34 synthetic HTTP, custody, pickup and restricted-role tests
+passed. Four of five authenticated Chromium cases passed. The desktop
+historical entry and selected release case failed on Save Loan before the
+ticket link appeared. The response reported missing saved terms for a
+versionless agreement and required fields for a removed second item.
+The subsequent release was never exercised. Keep integration and promotion
+on hold until the historical entry path and error rendering are verified
+and the full five-case group passes. No candidate publication, migration,
+fresh cutover checkpoint or activation occurred.
+
 ### Pilot follow-up
 
 Pilot commit `44a75825` passed the 60-test combined F12/F13 and reporting
