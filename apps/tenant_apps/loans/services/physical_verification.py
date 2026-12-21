@@ -319,10 +319,22 @@ def resolve_physical_verification_discrepancy(
 
 
 def _correct_location(observation, *, actor):
-    item = observation.collateral_item
-    destination = PawnStorageLocation.objects.select_for_update().get(
-        pk=observation.observed_location_id
+    item = PawnCollateralItem.objects.select_for_update().get(
+        pk=observation.collateral_item_id, workspace_id=observation.workspace_id
     )
+    if item.custody_state != CollateralCustodyState.IN_VAULT.value:
+        raise PawnPhysicalVerificationError("Only held collateral can change location.")
+    if observation.expectation_id and (
+        item.current_storage_location_id != observation.expectation.expected_location_id
+    ):
+        raise PawnPhysicalVerificationError("Storage changed since the count. Review custody.")
+    destination = PawnStorageLocation.objects.select_for_update().get(
+        pk=observation.observed_location_id, workspace_id=observation.workspace_id
+    )
+    if not destination.is_active or destination.level not in (
+        PawnStorageLocation.Level.BOX, PawnStorageLocation.Level.SLOT
+    ):
+        raise PawnPhysicalVerificationError("Choose an active box or slot.")
     if destination.capacity is not None:
         occupied = destination.current_collateral_items.exclude(pk=item.pk).count()
         if occupied >= destination.capacity:

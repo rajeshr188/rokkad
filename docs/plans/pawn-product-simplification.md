@@ -90,7 +90,7 @@ This does not authorize a deployment or numbering cutover.
 | Requirement | Implementation and evidence | Remaining gate |
 |---|---|---|
 | Routine corrections | Single save, optional edit note, actor and before/after history. Keep stale and conflicting edits atomic. | Check ticket reprints and supported counter paths. |
-| Vault reconciliation | Compare observed items with frozen locations, including paid items still held. Surface unplaced items separately. | Exercise discrepancies, resolution and actual scanning. |
+| Vault reconciliation | Verified paid and held versus returned in F13. Paged physical counts, ticket lookup, unplaced stock and discrepancy review passed the collateral suite. | Verify actual label and scanner hardware. |
 | Small-host operation | One CPU, 1 GB memory and 25 GB disk with representative data. | Measure service, backup and recovery headroom without public endpoints. |
 | Regression cost | Keep one execution per distinct scenario in a given environment. | Preserve privileged and restricted role checks, concurrency, failure and restore tests. |
 

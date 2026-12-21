@@ -2,6 +2,42 @@
 {% block title %}Physical verification{% endblock %}
 {% block workspace_content %}
 <div class="mb-4"><a class="small text-decoration-none" href="{% url 'workspace_slug_settings_numbering' request.workspace.slug %}">&larr; Loans setup</a><h1 class="h3 mt-2">Physical verification</h1><p class="text-muted">Freeze a vault or location subtree, then account for every expected collateral item.</p></div>
+<section class="card mb-4" id="stock">
+  <div class="card-body">
+    <h2 class="h5">Vault stock</h2>
+    <p>Count every item still held, including paid pledges awaiting physical return.
+      Items without a recorded location are outside location counts. Confirm placement first.</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <a class="btn btn-outline-primary" href="?stock=all#stock">All held ({{ stock_totals.held }})</a>
+      <a class="btn btn-outline-primary" href="?stock=paid#stock">Paid and held ({{ stock_totals.paid }})</a>
+      <a class="btn btn-outline-primary" href="?stock=unplaced#stock">No location ({{ stock_totals.unplaced }})</a>
+    </div>
+    <p class="small text-muted">Paid and held uses confirmed zero current balances. Check the loan before any handover.</p>
+    <form method="get" class="d-flex gap-2 mb-3" action="#stock">
+      <input name="stock" type="hidden" value="{{ request.GET.stock }}">
+      <input name="ticket" aria-label="Exact ticket" placeholder="Exact ticket" class="form-control" value="{{ ticket }}">
+      <button class="btn btn-primary">Find</button>
+    </form>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Ticket</th><th>Item</th><th>Location</th><th>Check</th></tr></thead>
+        <tbody>
+        {% for item in stock_page %}
+          <tr>
+            <td>{{ item.loan.loan_number }}{% if item.paid_held %}<div class="badge text-bg-info">Paid and held</div>{% endif %}</td>
+            <td>#{{ item.pk }} &middot; {{ item.description }}</td>
+            <td>{{ item.current_storage_location.code|default:"No location" }}</td>
+            <td><a href="{% url 'workspace_loans:pawn_collateral_storage_transfer' request.workspace.slug item.loan_id item.pk %}">{% if item.current_storage_location_id %}Review location{% else %}Record placement{% endif %}</a></td>
+          </tr>
+        {% empty %}<tr><td colspan="4">No held items match.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if stock_page.has_previous %}<a href="{% querystring stock_page=stock_page.previous_page_number %}#stock">Previous items</a>{% endif %}
+    {{ stock_page.number }} / {{ stock_page.paginator.num_pages }}
+    {% if stock_page.has_next %}<a href="{% querystring stock_page=stock_page.next_page_number %}#stock">Next items</a>{% endif %}
+  </div>
+</section>
 <div class="card mb-4"><div class="card-body"><h2 class="h5">Start session</h2><form method="post" action="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}<div class="form-text">{{ field.help_text }}</div>{{ field.errors }}</div>{% endfor %}<button class="btn btn-primary">Freeze scope and start</button></form></div></div>
 <div class="card mb-3"><div class="card-body">
   <form method="get" action="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}" class="row g-3 align-items-end">

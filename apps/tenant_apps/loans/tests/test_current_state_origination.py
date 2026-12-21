@@ -360,6 +360,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             expected_revision=held.current_balance.revision,
             recognize_interest=False,
         )
+        vault = reverse(
+            "workspace_loans:pawn_physical_verification_list", args=[self.tenant.slug]
+        )
+        stock = client.get(vault, {"stock": "paid"})
+        self.assertContains(stock, "Paid and held")
+        self.assertEqual(
+            {item.loan_id for item in stock.context["stock_page"]}, {held.pk}
+        )
+        unplaced = client.get(vault, {"ticket": held.loan_number, "stock": "unplaced"})
+        self.assertContains(unplaced, "Record placement")
+        self.assertNotContains(unplaced, released.loan_number)
         client.logout()
         client.force_login(self.actor)
         for _ in range(2):

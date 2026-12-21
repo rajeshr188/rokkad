@@ -86,11 +86,22 @@ class PawnPhysicalVerificationObservationForm(forms.Form):
         required=False, max_length=500, widget=forms.Textarea(attrs={"rows": 2})
     )
 
-    def __init__(self, *args, workspace, **kwargs):
+    def __init__(self, *args, workspace, ticket="", **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["collateral_item"].queryset = PawnCollateralItem.objects.filter(
-            loan__workspace=workspace
-        ).select_related("loan").order_by("loan__loan_number", "pk")
+        items = PawnCollateralItem.objects.filter(loan__workspace=workspace).select_related("loan")
+        selected = self.data.get("collateral_item") if self.is_bound else self.initial.get("collateral_item")
+        if selected:
+            value = str(selected)
+            items = items.filter(pk=int(value)) if value.isascii() and value.isdigit() and len(value) <= 18 else items.none()
+        elif ticket:
+            items = items.filter(loan__loan_number__iexact=ticket)
+        else:
+            items = items.none()
+        field = self.fields["collateral_item"]
+        field.queryset = items.order_by("pk")
+        field.label_from_instance = lambda item: (
+            f"{item.loan.loan_number} / #{item.pk} - {item.description}"
+        )
         self.fields["observed_location"].queryset = PawnStorageLocation.objects.filter(
             workspace=workspace, is_active=True,
             level__in=(PawnStorageLocation.Level.BOX, PawnStorageLocation.Level.SLOT),
