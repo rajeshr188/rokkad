@@ -127,7 +127,8 @@ PDF smoke check. Sustained load on a smaller server remains a pilot task.
 The [production pilot](../STATUS.md#phase-1-production-pilot) runs the verified
 `b86a49aa` image. Main checks, the exact-image synthetic counter check,
 paired checkpoint verification and migration reconciliation passed.
-Keep register activation separate. Physical devices, the actual vault count,
+[Eligible registers were activated separately](../STATUS.md#forward-only-ticket-activation).
+Physical devices, the actual vault count,
 historical exceptions and any capacity change remain pilot work.
 
 | Requirement | Implementation and evidence | Remaining gate |
