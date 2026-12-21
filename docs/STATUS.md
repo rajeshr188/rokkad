@@ -60,6 +60,15 @@ failed Black on 13 files. Formatting preserved all 13 syntax trees.
 The local Ruff and Black check against main passed for the corrected
 tree with an isolated cache. Require a green hosted result on the new head.
 
+[Hosted Loans 1/3](https://github.com/rajeshr188/rokkad/actions/runs/50764481430/job/156652202574)
+at `0c2071c8` failed one of 984 tests. The 22-column A4 party statement
+split the BEHIND review status across lines. The PDF now repeats register
+and ticket identity in a separate position review table. Events appear
+once. CSV, XLSX and financial calculations are unchanged. The local
+transaction review and export run passed 94 tests. Six focused checks
+passed again after restricting padding changes to statements and adding
+PDF identity, amount and event assertions. Hosted acceptance remains pending.
+
 ### Pilot follow-up
 
 Pilot commit `44a75825` passed the 60-test combined F12/F13 and reporting

@@ -284,35 +284,65 @@ def render_report_dataset(dataset, export_format):
         if len(dataset.columns) >= 10:
             cell_style.fontSize = 7
             cell_style.leading = 9
-        data = [
-            [Paragraph(escape(str(value)), cell_style) for value in dataset.columns]
-        ]
-        data.extend(
-            [Paragraph(escape(str(_cell(value))), cell_style) for value in row]
-            for row in dataset.rows
-        )
-        table = Table(
-            data,
-            repeatRows=1,
-            hAlign="LEFT",
-            colWidths=[document.width / len(dataset.columns)] * len(dataset.columns),
-        )
-        table.setStyle(
-            TableStyle(
-                [
-                    ("GRID", (0, 0), (-1, -1), 0.35, colors.grey),
-                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("FONTSIZE", (0, 0), (-1, -1), 7),
-                ]
-            )
-        )
         story = [Paragraph(escape(dataset.title), styles["Title"])]
         if dataset.notes:
             story.extend(
                 [Paragraph(escape(dataset.notes), styles["BodyText"]), Spacer(1, 8)]
             )
-        story.extend([Spacer(1, 8), table])
+
+        # On A4 the full statement splits even short review codes across lines.
+        # Only position rows have assurance fields. Repeat the register and
+        # ticket so a position stays identifiable across licences and pages.
+        sections = [(dataset.columns, dataset.rows)]
+        if dataset.key == "party_statement":
+            review = dataset.columns.index("Transaction review")
+            register = dataset.columns.index("Register")
+            sections = [
+                (
+                    dataset.columns[:review] + dataset.columns[register:],
+                    [row[:review] + row[register:] for row in dataset.rows],
+                ),
+            ]
+            positions = [
+                row[:3] + row[register : register + 1] + row[review:register]
+                for row in dataset.rows
+                if row[0] == "LOAN POSITION"
+            ]
+            if positions:
+                sections.append(
+                    (
+                        dataset.columns[:3]
+                        + dataset.columns[register : register + 1]
+                        + dataset.columns[review:register],
+                        positions,
+                    )
+                )
+        padding = 2 if dataset.key == "party_statement" else 6
+        for columns, rows in sections:
+            data = [[Paragraph(escape(str(value)), cell_style) for value in columns]]
+            data.extend(
+                [Paragraph(escape(str(_cell(value))), cell_style) for value in row]
+                for row in rows
+            )
+            table = Table(
+                data,
+                repeatRows=1,
+                hAlign="LEFT",
+                colWidths=[document.width / len(columns)] * len(columns),
+            )
+            table.setStyle(
+                TableStyle(
+                    [
+                        ("LEFTPADDING", (0, 0), (-1, -1), padding),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), padding),
+                        ("GRID", (0, 0), (-1, -1), 0.35, colors.grey),
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("FONTSIZE", (0, 0), (-1, -1), 7),
+                    ]
+                )
+            )
+            story.extend([Spacer(1, 8), table])
         document.build(story)
         return output.getvalue(), "application/pdf"
     raise PawnLoanReportExportError("Report export format must be csv, xlsx, or pdf.")
