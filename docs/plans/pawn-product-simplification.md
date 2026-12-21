@@ -28,6 +28,14 @@ in the closure ledger. Publication and register activation remain separate.
 
 ### Pilot acceptance matrix
 
+**Cutover blocked at `7a500aaf`.** The F12 workbook evidence below covers
+import and dated reporting. Direct historical entry failed in
+[`test_historical_entry_and_selected_release_on_desktop`](../../django_project/browser_acceptance.py#L624).
+Reproduce the add/remove item and earlier-date sequence. Verify the
+original agreed rules, separate accepted balance, payout, ticket PDF and
+selected release without fabricating terms or weakening model validation.
+Repeat the desktop and mobile group before the hosted integration gate.
+
 | Requirement | Verified evidence | Remaining gate |
 |---|---|---|
 | F01 A04-06 | Mixed legacy and chronological writers serialize licence-wide claims. Sibling race, retained cutoff, cross-licence reuse and date correction passed. | Reconcile each real register, including reservations and aliases. |
