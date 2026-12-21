@@ -218,10 +218,27 @@ def _fresh(workspace, actor):
 
 def _rows(archive, model, counts):
     name = model.__name__
+    # Earlier signed v6 files predate packet counts. Preserve the
+    # original article evidence and leave its packet status unknown.
+    additions = {
+        "PawnCollateralItem": {"packet_number": "1"},
+        "PawnPhysicalVerificationSession": {
+            "scope_license_id": None,
+            "scope_series_id": None,
+        },
+        "PawnPhysicalVerificationExpectation": {
+            "packet_number": None,
+            "paid_held": None,
+        },
+        "PawnPhysicalVerificationObservation": {"sealed_packet": None},
+    }.get(name)
     if name in counts:
         with archive.open(name + ".jsonl") as rows:
             for _ in range(counts[name]):
-                yield json.loads(rows.readline(MAX_ROW + 1))
+                row = json.loads(rows.readline(MAX_ROW + 1))
+                if additions and additions.keys().isdisjoint(row):
+                    row.update(additions)
+                yield row
             if rows.read(1):
                 raise CopyError("The copy has extra records.")
 
@@ -316,6 +333,9 @@ def _remap(obj, ids, public, balances, external, event_keys):
         ):
             if data.get(key):
                 data[key] = ids[table][int(data[key])]
+        if obj.event_kind == "PACKET_GROUPED":
+            for change in data["packets"]:
+                change[0] = public[change[0]]
         if data.get("collateral_id") in public:
             data["collateral_id"] = public[data["collateral_id"]]
         if "original_appraisals" in data:
@@ -570,7 +590,12 @@ def _reconcile(archive, workspace, counts, ids):
             loans.LoanDocumentIssue,
             loans.PawnLoanEvent,
             loans.LoanChangeLog,
+            loans.PawnPhysicalVerificationSession,
+            loans.PawnPhysicalVerificationExpectation,
+            loans.PawnPhysicalVerificationResolution,
             loans.PawnPhysicalVerificationObservation,
+            loans.PawnStorageLocation,
+            loans.PawnCollateralStorageMovement,
         ):
             continue
         # Generated local keys and embedded mappings change. Compare actual
@@ -612,6 +637,12 @@ def _reconcile(archive, workspace, counts, ids):
                     and field.related_model._meta.app_label != "accounts"
                 ):
                     expected = str(ids[field.related_model.__name__][int(expected)])
+                if (
+                    table is loans.PawnCollateralStorageMovement
+                    and key == "source_reference"
+                    and original["workflow_source"] == "RENEWAL"
+                ):
+                    expected = str(ids["PawnLoanRenewal"][int(expected)])
                 if actual[key] != expected:
                     raise CopyError(
                         f"Check {table.__name__} {field.name}. The restored value differs from the copy."

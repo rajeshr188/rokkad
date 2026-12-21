@@ -5,6 +5,8 @@ from decimal import Decimal
 from django import forms
 
 from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanSeries,
     PawnCollateralItem,
     PawnPhysicalVerificationObservation,
     PawnPhysicalVerificationResolution,
@@ -16,7 +18,11 @@ class PawnStorageLocationForm(forms.Form):
     parent = forms.ModelChoiceField(
         queryset=PawnStorageLocation.objects.none(), required=False
     )
-    level = forms.ChoiceField(choices=PawnStorageLocation.Level.choices)
+    level = forms.ChoiceField(
+        choices=PawnStorageLocation.Level.choices,
+        initial="BOX",
+        help_text="Choose Box for any standalone tray, locker or shelf. Leave parent blank.",
+    )
     code = forms.CharField(max_length=32)
     name = forms.CharField(max_length=100)
     capacity = forms.IntegerField(required=False, min_value=1)
@@ -67,13 +73,36 @@ class PawnStorageTransferForm(forms.Form):
 
 
 class PawnPhysicalVerificationStartForm(forms.Form):
+    license = forms.ModelChoiceField(
+        queryset=LoanLicense.objects.none(),
+        label="Licence",
+        required=False,
+        empty_label="All licences",
+    )
+    series = forms.ModelChoiceField(
+        queryset=LoanSeries.objects.none(),
+        label="Register",
+        required=False,
+        empty_label="All registers",
+    )
     scope_location = forms.ModelChoiceField(
+        required=False,
+        empty_label="All locations, including unassigned",
         queryset=PawnStorageLocation.objects.none(),
         help_text="The expected item list and locations are frozen when the session starts.",
     )
 
     def __init__(self, *args, workspace, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["license"].queryset = LoanLicense.objects.filter(
+            workspace=workspace
+        )
+        self.fields["series"].queryset = LoanSeries.objects.filter(
+            workspace=workspace
+        ).select_related("license")
+        self.fields["series"].label_from_instance = (
+            lambda obj: f"{obj.license.license_number} / {obj.code}"
+        )
         self.fields["scope_location"].queryset = PawnStorageLocation.objects.filter(
             workspace=workspace,
             is_active=True,
@@ -123,7 +152,7 @@ class PawnPhysicalVerificationObservationForm(forms.Form):
         field = self.fields["collateral_item"]
         field.queryset = items.order_by("pk")
         field.label_from_instance = lambda item: (
-            f"{item.loan.loan_number} / #{item.pk} - {item.description}"
+            f"{item.loan.license.license_number} / {item.loan.series.code} / {item.loan.loan_number} / #{item.pk} / packet {item.packet_number} - {item.description}"
         )
         self.fields["observed_location"].queryset = PawnStorageLocation.objects.filter(
             workspace=workspace,

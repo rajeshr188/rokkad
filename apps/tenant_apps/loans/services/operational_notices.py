@@ -42,12 +42,16 @@ def create_license_expiry_notice(
 ):
     workspace_id = _workspace_id()
     require_setup_administration(workspace_id, actor)
-    license = LoanLicense.objects.select_for_update().select_related("workspace__owner").get(
-        pk=license_id, workspace_id=workspace_id
+    license = (
+        LoanLicense.objects.select_for_update()
+        .select_related("workspace__owner")
+        .get(pk=license_id, workspace_id=workspace_id)
     )
     today = timezone.localdate()
     if license.is_legacy_reference:
-        raise LoanOperationalNoticeError("A legacy reference has no verified expiry date for an expiry notice.")
+        raise LoanOperationalNoticeError(
+            "A legacy reference has no verified expiry date for an expiry notice."
+        )
     days_remaining = (license.expires_on - today).days
     if days_remaining > 30:
         raise LoanOperationalNoticeError(
@@ -88,7 +92,9 @@ def create_verification_discrepancy_notice(
 ):
     workspace_id = _workspace_id()
     workspace = Company.objects.get(pk=workspace_id)
-    resolve_workspace_access(actor=actor, workspace=workspace).require(LOANS_OWNER_ACTION)
+    resolve_workspace_access(actor=actor, workspace=workspace).require(
+        LOANS_OWNER_ACTION
+    )
     observation = PawnPhysicalVerificationObservation.objects.select_for_update().get(
         pk=observation_id, session__workspace_id=workspace_id
     )
@@ -96,17 +102,23 @@ def create_verification_discrepancy_notice(
         raise LoanOperationalNoticeError(
             "Complete the verification session before sending a discrepancy alert."
         )
-    if observation.classification == PawnPhysicalVerificationObservation.Classification.FOUND:
-        raise LoanOperationalNoticeError("Found collateral does not require a discrepancy alert.")
+    if (
+        observation.classification
+        == PawnPhysicalVerificationObservation.Classification.FOUND
+    ):
+        raise LoanOperationalNoticeError(
+            "Found collateral does not require a discrepancy alert."
+        )
     payload = {
         "event_key": LoanOperationalNotice.Kind.VERIFICATION_DISCREPANCY,
         "verification": {
             "session_id": str(observation.session.public_id),
             "classification": observation.classification,
-            "scope": observation.session.scope_location.path_label,
+            "scope": observation.session.scope_label,
             "observed_location": (
                 observation.observed_location.path_label
-                if observation.observed_location_id else ""
+                if observation.observed_location_id
+                else ""
             ),
             "notes": observation.notes,
         },
@@ -163,13 +175,22 @@ def dispatch_due_operational_notices(*, as_of=None, limit=100):
 
 
 def _create(
-    *, workspace, kind, request_key, scheduled_for, payload,
-    source_license=None, source_verification_observation=None,
-    actor, dispatch_due,
+    *,
+    workspace,
+    kind,
+    request_key,
+    scheduled_for,
+    payload,
+    source_license=None,
+    source_verification_observation=None,
+    actor,
+    dispatch_due,
 ):
     request_key = str(request_key or "").strip()
     if not request_key or len(request_key) > 120:
-        raise LoanOperationalNoticeError("A notice request key of at most 120 characters is required.")
+        raise LoanOperationalNoticeError(
+            "A notice request key of at most 120 characters is required."
+        )
     owner = workspace.owner
     recipient_email = (owner.email or "").strip()
     if not recipient_email:
@@ -221,7 +242,9 @@ def _create(
 def _workspace_id():
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
-        raise LoanOperationalNoticeError("Operational notices require an active tenant schema.")
+        raise LoanOperationalNoticeError(
+            "Operational notices require an active tenant schema."
+        )
     return workspace_id
 
 

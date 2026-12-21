@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.orgs.models import Company
 from apps.orgs.access import resolve_workspace_access
 from apps.tenant_apps.loans.access import LOANS_OWNER_ACTION
 from apps.tenant_apps.loans.domain import CollateralCustodyState
@@ -65,24 +66,40 @@ def assert_physical_verification_clear(item_ids, *, operation):
 
 
 @transaction.atomic
-def start_physical_verification(*, scope_location_id, actor):
+def start_physical_verification(
+    *, scope_location_id=None, actor, license_id=None, series_id=None
+):
+    from ..models import LoanLicense, LoanSeries
+    from ..selectors.physical_verification import vault_stock
+
     workspace_id = _workspace_id()
-    scope = PawnStorageLocation.objects.select_for_update().get(
-        pk=scope_location_id, workspace_id=workspace_id, is_active=True
-    )
-    _require_owner(scope.workspace, actor)
-    if scope.level == PawnStorageLocation.Level.BRANCH:
-        raise PawnPhysicalVerificationError(
-            "Physical verification must start at a Vault or selected descendant."
+    workspace = Company.objects.get(pk=workspace_id)
+    _require_owner(workspace, actor)
+    scope = None
+    if scope_location_id:
+        scope = PawnStorageLocation.objects.get(
+            pk=scope_location_id, workspace=workspace, is_active=True
         )
-    location_ids = _descendant_ids(scope)
+        if scope.level == PawnStorageLocation.Level.BRANCH:
+            raise PawnPhysicalVerificationError(
+                "Select a vault or a location within it."
+            )
+    if series_id:
+        series = LoanSeries.objects.get(pk=series_id, workspace=workspace)
+        if license_id and series.license_id != license_id:
+            raise PawnPhysicalVerificationError("Select a register under this licence.")
+        license_id = series.license_id
+    if license_id:
+        LoanLicense.objects.get(pk=license_id, workspace=workspace)
+    held = vault_stock(workspace, totals_required=False)[1]
+    if scope:
+        held = held.filter(current_storage_location_id__in=_descendant_ids(scope))
+    if license_id:
+        held = held.filter(loan__license_id=license_id)
+    if series_id:
+        held = held.filter(loan__series_id=series_id)
     items = (
-        PawnCollateralItem.objects.select_for_update()
-        .filter(
-            loan__workspace_id=workspace_id,
-            current_storage_location_id__in=location_ids,
-            custody_state=CollateralCustodyState.IN_VAULT.value,
-        )
+        held.select_for_update(of=("self",))
         .order_by("pk")
         .values(
             "pk",
@@ -90,12 +107,16 @@ def start_physical_verification(*, scope_location_id, actor):
             "custody_state",
             "loan__loan_number",
             "description",
+            "packet_number",
+            "paid_held",
         )
         .iterator(chunk_size=_COUNT_BATCH_SIZE)
     )
     session = PawnPhysicalVerificationSession.objects.create(
         workspace_id=workspace_id,
         scope_location=scope,
+        scope_license_id=license_id,
+        scope_series_id=series_id,
         started_by=actor,
     )
     # Keep the same transaction and row locks across the whole count.
@@ -110,6 +131,8 @@ def start_physical_verification(*, scope_location_id, actor):
                     custody_state_snapshot=item["custody_state"],
                     loan_number_snapshot=item["loan__loan_number"],
                     item_description_snapshot=item["description"],
+                    packet_number=item["packet_number"],
+                    paid_held=item["paid_held"],
                 )
                 for item in batch
             ]
@@ -129,11 +152,12 @@ def record_physical_verification_observation(
     classification,
     observed_location_id=None,
     notes="",
+    sealed_packet=None,
     actor,
 ):
     workspace_id = _workspace_id()
     session = (
-        PawnPhysicalVerificationSession.objects.select_for_update()
+        PawnPhysicalVerificationSession.objects.select_for_update(of=("self",))
         .select_related("workspace", "scope_location")
         .get(pk=session_id, workspace_id=workspace_id)
     )
@@ -168,7 +192,9 @@ def record_physical_verification_observation(
             raise PawnPhysicalVerificationError(
                 "Unexpected observations require an item outside the frozen scope and an observed location."
             )
-        if observed.pk not in _descendant_ids(session.scope_location):
+        if session.scope_location_id and observed.pk not in _descendant_ids(
+            session.scope_location
+        ):
             raise PawnPhysicalVerificationError(
                 "Unexpected collateral must be observed inside the frozen location scope."
             )
@@ -186,7 +212,7 @@ def record_physical_verification_observation(
                     "Custody changed since counting began. Select the actual observed location."
                 )
             observed = observed or expectation.expected_location
-            if observed.pk != expectation.expected_location_id:
+            if observed and observed.pk != expectation.expected_location_id:
                 raise PawnPhysicalVerificationError(
                     "Use Misplaced when the observed location differs."
                 )
@@ -210,6 +236,7 @@ def record_physical_verification_observation(
         expectation=expectation,
         collateral_item=item,
         classification=classification,
+        sealed_packet=sealed_packet,
         observed_location=observed,
         notes=str(notes or "").strip(),
         recorded_by=actor,
@@ -217,10 +244,70 @@ def record_physical_verification_observation(
 
 
 @transaction.atomic
+def observe_packet(
+    session_id, *, actor, item_id, classification, observed_location_id=None
+):
+    """One owner's sealed-packet observation, linked to each affected article."""
+    workspace_id = _workspace_id()
+    session = PawnPhysicalVerificationSession.objects.select_for_update(
+        of=("self",)
+    ).get(workspace_id=workspace_id, pk=session_id)
+    _require_owner(session.workspace, actor)
+    anchor = PawnCollateralItem.objects.get(pk=item_id, workspace_id=workspace_id)
+    members = list(
+        PawnCollateralItem.objects.select_for_update()
+        .filter(
+            workspace_id=workspace_id,
+            loan_id=anchor.loan_id,
+            packet_number=anchor.packet_number,
+            custody_state="IN_VAULT",
+        )
+        .order_by("pk")
+    )
+    frozen = list(
+        session.expectations.filter(
+            collateral_item__loan_id=anchor.loan_id,
+            packet_number=anchor.packet_number,
+        ).order_by("collateral_item_id")
+    )
+    if not members or anchor.pk not in {item.pk for item in members}:
+        raise PawnPhysicalVerificationError(
+            "Review current custody before counting this packet."
+        )
+    if session.observations.filter(collateral_item__in=members).exists():
+        raise PawnPhysicalVerificationError(
+            "Already checked in full or in part. Review observations."
+        )
+    if classification != "UNEXPECTED":
+        if (
+            [item.pk for item in members] != [row.collateral_item_id for row in frozen]
+            or any(
+                item.current_storage_location_id != row.expected_location_id
+                for item, row in zip(members, frozen)
+            )
+            or len({item.current_storage_location_id for item in members}) != 1
+        ):
+            raise PawnPhysicalVerificationError(
+                "Packet contents or location differ from the frozen scope. Check articles individually."
+            )
+    for item in members:
+        record_physical_verification_observation(
+            session.pk,
+            actor=actor,
+            collateral_item_id=item.pk,
+            classification=classification,
+            observed_location_id=observed_location_id,
+            sealed_packet=anchor.packet_number,
+            notes="Packet count only. Contents not inspected.",
+        )
+    return anchor
+
+
+@transaction.atomic
 def complete_physical_verification(session_id, *, actor):
     workspace_id = _workspace_id()
     session = (
-        PawnPhysicalVerificationSession.objects.select_for_update()
+        PawnPhysicalVerificationSession.objects.select_for_update(of=("self",))
         .select_related("workspace")
         .get(pk=session_id, workspace_id=workspace_id)
     )

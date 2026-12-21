@@ -1,4 +1,5 @@
 {% load loans_display %}
+<p>Packet {{ item.packet_number }} &middot; {{ item.current_storage_location.code|default:"No location" }}</p>
 <dl class="row">
   <dt class="col-sm-4">Item reference</dt><dd class="col-sm-8">CI-{{ item.public_id|cut:"-"|slice:":12"|upper }}</dd>
   <dt class="col-sm-4">Metal and quantity</dt><dd class="col-sm-8">{{ item.get_metal_display }} &middot; {{ item.quantity }}</dd>

@@ -23,7 +23,40 @@ class PawnPhysicalVerificationSession(models.Model):
         "loans.PawnStorageLocation",
         on_delete=models.PROTECT,
         related_name="verification_sessions",
+        null=True,
+        blank=True,
     )
+    scope_license = models.ForeignKey(
+        "loans.LoanLicense", on_delete=models.PROTECT, null=True, blank=True
+    )
+    scope_series = models.ForeignKey(
+        "loans.LoanSeries", on_delete=models.PROTECT, null=True, blank=True
+    )
+
+    @property
+    def scope_label(self):
+        return (
+            " / ".join(
+                filter(
+                    None,
+                    (
+                        (
+                            self.scope_license.license_number
+                            if self.scope_license_id
+                            else ""
+                        ),
+                        self.scope_series.code if self.scope_series_id else "",
+                        (
+                            self.scope_location.path_label
+                            if self.scope_location_id
+                            else ""
+                        ),
+                    ),
+                )
+            )
+            or "Whole workspace"
+        )
+
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.OPEN
     )
@@ -53,6 +86,8 @@ class PawnPhysicalVerificationSession(models.Model):
                 original.status == self.Status.OPEN
                 and self.status == self.Status.COMPLETED
                 and original.workspace_id == self.workspace_id
+                and original.scope_license_id == self.scope_license_id
+                and original.scope_series_id == self.scope_series_id
                 and original.scope_location_id == self.scope_location_id
                 and original.public_id == self.public_id
                 and original.started_by_id == self.started_by_id
@@ -83,7 +118,11 @@ class PawnPhysicalVerificationExpectation(WorkspaceOwnedModel):
         "loans.PawnStorageLocation",
         on_delete=models.PROTECT,
         related_name="verification_expectations",
+        null=True,
+        blank=True,
     )
+    packet_number = models.PositiveSmallIntegerField(null=True, blank=True)
+    paid_held = models.BooleanField(null=True, blank=True)
     custody_state_snapshot = models.CharField(max_length=32)
     loan_number_snapshot = models.CharField(max_length=96)
     item_description_snapshot = models.CharField(max_length=255)
@@ -102,6 +141,10 @@ class PawnPhysicalVerificationExpectation(WorkspaceOwnedModel):
     def custody_changed(self):
         return (
             self.collateral_item.custody_state != self.custody_state_snapshot
+            or (
+                self.packet_number is not None
+                and self.packet_number != self.collateral_item.packet_number
+            )
             or self.collateral_item.current_storage_location_id
             != self.expected_location_id
         )
@@ -139,6 +182,8 @@ class PawnPhysicalVerificationObservation(WorkspaceOwnedModel):
         on_delete=models.PROTECT,
         related_name="verification_observations",
     )
+    # Only a packet observation has this number. Article checks remain distinct.
+    sealed_packet = models.PositiveSmallIntegerField(null=True, blank=True)
     classification = models.CharField(max_length=12, choices=Classification.choices)
     observed_location = models.ForeignKey(
         "loans.PawnStorageLocation",

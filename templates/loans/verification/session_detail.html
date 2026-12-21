@@ -5,7 +5,7 @@
 <div class="d-flex justify-content-between align-items-start mb-4">
   <div>
     <a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">&larr; Verification sessions</a>
-    <h1 class="h3 mt-2 mb-1">{{ session.scope_location.path_label }}</h1>
+    <h1 class="h3 mt-2 mb-1">{{ session.scope_label }}</h1>
     <p class="text-muted mb-0">{{ session.get_status_display }} &middot; {{ session.public_id }}</p>
   </div>
   {% if session.status == 'OPEN' %}
@@ -17,6 +17,33 @@
   {% endif %}
 </div>
 
+{% if packet_counts.expected %}
+<section class="card card-body mb-3">
+  <h2 class="h5">Packet reconciliation</h2>
+  <div class="d-flex gap-3 flex-wrap">
+    <span>Expected <strong>{{ packet_counts.expected }}</strong></span>
+    <span>Verified {{ packet_counts.verified|default:0 }}</span>
+    <span>Pending {{ packet_counts.pending|default:0 }}</span>
+    <span>Missing {{ packet_counts.missing|default:0 }}</span>
+    <span>Misplaced {{ packet_counts.misplaced|default:0 }}</span>
+    <span>Unexpected {{ packet_counts.unexpected|default:0 }}</span>
+    <span>Paid and held at start {{ packet_counts.paid|default:0 }}</span>
+  </div>
+  {% if session.status == 'OPEN' %}
+  <p class="small mt-2">Count a sealed packet without certifying its contents. Found confirms the recorded location where assigned. For changes, use the individual checks below. Leave this page to pause and reopen this session to resume.</p>
+  <form method="post">{% csrf_token %}
+    <div class="row g-2">
+      <div class="col-md-4"><label for="scan">Ticket, barcode or label QR</label><input id="scan" name="scan" maxlength="500" class="form-control" required autocomplete="off" autofocus {% if choices %}value="{{ request.POST.scan }}"{% endif %}></div>
+      <div class="col-md-2"><label for="result">Result</label><select class="form-select" name="result" id="result">{% for value,label in form.fields.classification.choices %}<option value="{{ value }}" {% if request.POST.result == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="col-md-3"><label for="actual_location">Observed location</label><select id="actual_location" class="form-select" name="actual_location"><option value="">No override</option>{% for loc in locations %}<option value="{{ loc.pk }}" {% if request.POST.actual_location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc }}</option>{% endfor %}</select></div>
+      <div class="col-md-3 align-self-end"><button class="btn btn-primary">Record packet</button></div>
+    </div>
+    {% if choices|length > 1 %}{% for item in choices %}<button name="choose" value="{{ item.pk }}" class="btn btn-outline-primary mt-2">{{ item.loan.license.license_number }} / {{ item.loan.series.code }} / {{ item.loan.loan_number }} / Packet {{ item.packet_number }} / {{ item.current_storage_location.code|default:"No location" }}</button> {% endfor %}{% endif %}
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+<h2 class="h5">Article records</h2>
 <div class="row g-3 mb-4">
   <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Frozen items</div><div class="h4 mb-0">{{ detail.expected_count }}</div></div></div></div>
   <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Observed</div><div class="h4 mb-0">{{ detail.observed_expected_count }}</div></div></div></div>
@@ -42,7 +69,7 @@
       {% for expectation in detail.expectations %}
         <tr>
           <td>{{ expectation.loan_number_snapshot }} &middot; #{{ expectation.collateral_item_id }} &middot; {{ expectation.item_description_snapshot }}</td>
-          <td>{{ expectation.expected_location.path_label }}
+          <td>{{ expectation.expected_location.path_label|default:"No location" }}
             {% if not expectation.observation and expectation.custody_changed %}
               <div class="text-danger">Custody changed since counting began. Check movements before recording.
                 Now {{ expectation.collateral_item.get_custody_state_display }} &middot; {{ expectation.collateral_item.current_storage_location.code|default:"No location" }}
@@ -51,7 +78,7 @@
           </td>
           <td>
             {% if expectation.observation %}
-              {{ expectation.observation.get_classification_display }}
+              {{ expectation.observation.get_classification_display }}{% if expectation.observation.sealed_packet %} &middot; Packet {{ expectation.observation.sealed_packet }} only, contents unchecked{% endif %}
             {% else %}
               <span class="badge text-bg-warning">Pending</span>
             {% endif %}
@@ -79,7 +106,7 @@
 {% if session.status == 'OPEN' %}
 <div class="card mb-4" id="record-observation">
   <div class="card-body">
-    <h2 class="h5">Record observation</h2>
+    <h2 class="h5">Record observation</h2><p>Use this form to check individual articles or report unexpected stock.</p>
     <form method="get" action="#record-observation" class="d-flex gap-2 mb-2">
       <input class="form-control" name="ticket" placeholder="Exact ticket, including unexpected items" aria-label="Exact ticket" value="{{ request.GET.ticket }}" required>
       <button class="btn btn-outline-primary">Find items</button>
@@ -119,7 +146,7 @@
         <tr>
           <td>{{ observation.collateral_item.loan.loan_number }} &middot; {{ observation.collateral_item.description }}</td>
           <td>
-            {{ observation.get_classification_display }}
+            {{ observation.get_classification_display }}{% if observation.sealed_packet %} &middot; Packet {{ observation.sealed_packet }} only, contents unchecked{% endif %}
             {% if row.blocks_operations %}<div><span class="badge text-bg-danger">Blocks operations</span></div>{% endif %}
             {% if observation.notes %}<div class="small text-muted">{{ observation.notes }}</div>{% endif %}
           </td>
