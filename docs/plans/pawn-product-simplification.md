@@ -2229,7 +2229,7 @@ records measured changes and conditions for broader rollout.
 | Count | Workspace, licence, register or location. Frozen packet membership and paid status, sealed count versus article check, duplicate scan rejection, resumable sessions and retained discrepancy controls. Test with actual scanner before counter use. |
 | Copy | Cloud owner-copy test covers packet grouping, signed copy, completed count, renewal and restored original evidence. Older article-only sessions stay article-only. |
 | DP3 and DP4 | The [common facts reader](../implementation/phase1-business-facts.md) uses existing Cloud copies and completed legacy reviews. Removed direct Excel apply on upload and the test-only historical preview alias. Keep legacy intake for disabled workspaces, reviewed evidence readers, per-article actions and original storage hierarchies. Each has distinct consumers. |
-| Host | Reuse earlier small-host rehearsal and supplement with isolated synthetic workloads. Retain production capacity. |
+| Host | See the capped workload below and earlier small-host operating limits. Retain production capacity. |
 
 An assigned number groups held articles on one pledge. The initial group is
 1 for convenience. It does not certify that the packet was ever seen, or
@@ -2238,3 +2238,32 @@ packets before starting a count. A count freezes expected membership, not
 business activity. After a move or return, review the individual records.
 A completely unidentified object requires owner investigation. Never make
 up a ticket or attach it to an arbitrary pledge.
+
+### Capped workload, 22 December
+
+Fictional rows only. PostgreSQL 16 and the application shared a local
+Docker host on an internal network, with 0.4 CPU / 300 MiB and 0.6 CPU /
+724 MiB respectively, no swap. One job at a time. An existing Linux image
+plus the locked Excel dependency and tracked files exercised the worker and
+authenticated Django client under a restricted role. Fixture shape was
+29,953 loans (27,512 earlier closed positions), 5,919 customers, one
+register, 3,331 articles, no payments or rates and no media corpus.
+Timings include local processing, exclude internet and physical scanners.
+
+| Check | Observed |
+| --- | --- |
+| Counter repeat at a039e70d | Loan list 608 ms, detail 302 ms, stock 265 ms, freeze 615 ms, record 115 ms, resume 138 ms. Client process peak 181 MiB. |
+| Worker at 7199a641 | Excel 27.9 s, 2,032,927 bytes. Reader accepted all loans in 17.6 s. Combined Form E 67.1 s, 3,764,098 bytes. Highest of these process peaks 224 MiB. |
+| Encrypted business copy | Write 7.7 s, 1,492,796 bytes. Preview left zero loans. Confirmed restore produced 29,953 with matching principal, interest, 6,662 frozen rows and four sealed article observations across two sessions. |
+| Restore planning | Preview and apply took 398 + 381 s originally. With a039e70d's transaction-local planning change, 249 + 237 s, 188 MiB peak and original plan mode restored. Same archive and limits, separately restored and analyzed baseline without transient jobs. Single trials, cache and statistics can vary. Receipt and deferred checks still run. |
+| Independent recovery | Two-workspace database 98.9 MB. Custom dump 4.40 MB in 2.7 s. Fresh database restore 35.0 s, same aggregate checks. Three synthetic databases together used 550 MiB including cluster overhead. |
+| Deployment checks | Fresh migrations including loans 0138-0140 and portability 0036 passed. Updated source, migration check, Django check and static collection passed (three commands 20.9 s). Application files with static output 38 MiB. |
+
+Container peaks including cache were 476.3 MiB application and 300.9 MiB
+database. PostgreSQL reached its memory limit and reclaimed pages. No OOM
+kills. Stagger copies, backups and reports. Retain the single-worker trial
+guidance above. The trial did not reserve host OS memory, enforce a 25 GB
+disk quota, exercise a new release image or measure sustained concurrent
+counter traffic. Real media, retained images, WAL and backup scratch space
+must fit independently. The earlier isolated host trial covers private media
+and encrypted recovery. Neither result approves a production downgrade.
