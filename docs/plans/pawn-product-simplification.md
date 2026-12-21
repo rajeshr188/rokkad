@@ -125,6 +125,11 @@ and sustained peak load as a separate integration gate.
 
 ### Phase 1 completion
 
+The reviewed tree merged at `b86a49aa`. Main checks passed. Release
+acceptance is blocked by [archive structure verification](../STATUS.md#phase-1-integration-and-release-hold).
+Keep the current capacity and register settings. Exact-image authenticated
+workload and fresh paired recovery evidence are outstanding.
+
 | Requirement | Implementation and evidence | Remaining gate |
 |---|---|---|
 | Routine corrections | Single save, optional edit note, actor and before/after history. Keep stale and conflicting edits atomic. | Check ticket reprints and supported counter paths. |

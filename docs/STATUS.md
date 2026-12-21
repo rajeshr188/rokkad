@@ -7,6 +7,27 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Phase 1 integration and release hold
+
+[PR 80](https://github.com/rajeshr188/rokkad/pull/80) merged as
+`b86a49aa` with the same tree as `2a6b06be`.
+[Attempt one](https://github.com/rajeshr188/rokkad/actions/runs/50768579608/attempts/1)
+passed the PDF regression but PostgreSQL deadlocked with autovacuum
+during Khata recovery and corrected historical agreement exports.
+Both modules passed locally (14 tests).
+[Failed-job rerun](https://github.com/rajeshr188/rokkad/actions/runs/50768579608/attempts/2)
+passed unchanged. The [main run](https://github.com/rajeshr188/rokkad/actions/runs/50775895775)
+passed every selected job. The intermittent lock conflict remains recorded.
+
+**Do not promote this artifact.** The archive checksum matched, but
+`scripts/image_archive.py` rejected the additional OCI attestation manifest
+beside the linux/amd64 image. No load, live transfer, migration, deployment,
+fresh cutover checkpoint or register activation took place. Align CI packaging
+with `scripts/release_artifact.py` and run archive verification before upload.
+Retain provenance separately. Require the exact replacement image to pass
+identity checks, authenticated workload acceptance and deployment preflight
+before any write freeze, paired recovery checkpoint or cutover.
+
 The owner closed the consolidation implementation checkpoints. The
 [Phase 1 roadmap](plans/pawn-product-simplification.md#phase-1-product-completion-and-pilot-readiness)
 tracks the new development baseline. [PR #79](https://github.com/rajeshr188/rokkad/pull/79)
@@ -67,7 +88,7 @@ and ticket identity in a separate position review table. Events appear
 once. CSV, XLSX and financial calculations are unchanged. The local
 transaction review and export run passed 94 tests. Six focused checks
 passed again after restricting padding changes to statements and adding
-PDF identity, amount and event assertions. Hosted acceptance remains pending.
+PDF identity, amount and event assertions. See the hosted results above.
 
 ### Pilot follow-up
 
