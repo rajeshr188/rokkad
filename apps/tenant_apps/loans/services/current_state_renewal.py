@@ -92,8 +92,17 @@ def _review(loan, balance, items, *, top_up, series_id, tenure_months):
         (item.pk for item in items), operation="current-state renewal"
     )
     top_up = _money(top_up, "Top-up")
-    if top_up <= 0:
-        raise ValueError("Enter a positive top-up amount.")
+    if top_up == 0 and balance.interest_outstanding:
+        raise ValueError(
+            "Record outstanding interest separately before renewing without a top-up."
+        )
+    if any(
+        i.net_weight is None or i.purity_percentage is None or i.gross_weight is None
+        for i in items
+    ):
+        raise ValueError(
+            "Verify and record the collateral measurements before issuing a new agreement."
+        )
     series = (
         LoanSeries.objects.filter(pk=series_id, workspace_id=loan.workspace_id)
         .select_related("license")

@@ -1064,7 +1064,10 @@ def _uuid(value, label):
 def _save(instance, label, *, exclude=None):
     try:
         instance.full_clean(exclude=exclude)
-        instance.save()
+        if isinstance(instance, PawnCollateralItem):
+            instance.save(historical_admission=True)
+        else:
+            instance.save()
     except ValidationError as exc:
         raise SimpleBusinessImportError(f"{label} is invalid: {exc}") from exc
     return instance
@@ -1371,6 +1374,15 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     return errors
 
 
+def _missing_measurements(item):
+    # Only historical admission and Business Data recovery can omit these.
+    return {
+        field
+        for field in ("gross_weight", "net_weight", "purity_percentage")
+        if getattr(item, field) is None
+    }
+
+
 def _collateral_from_row(
     row, workspace_id, loan, monthly_interest_rate, *, historical=True
 ):
@@ -1392,17 +1404,19 @@ def _collateral_from_row(
             row["gross_weight_g"],
             f"Collateral {collateral_id} gross weight",
             minimum=Decimal("0.0001"),
-            required=historical,
+            required=False,
         ),
         net_weight=_decimal(
             row["net_weight_g"],
             f"Collateral {collateral_id} net weight",
             minimum=Decimal("0.0001"),
+            required=False,
         ),
         purity_percentage=_decimal(
             row["purity_percent"],
             f"Collateral {collateral_id} purity",
             minimum=Decimal("0.0001"),
+            required=False,
         ),
         latest_appraised_value=_decimal(
             row["appraised_value"],
@@ -1956,7 +1970,10 @@ def preview_historical_business_data(content, *, config, actor):
         for row in preview.rows[sheet]:
             try:
                 instance = build(row)
-                instance.full_clean(exclude={"loan"})
+                excluded = {"loan"}
+                if sheet == "Collateral":
+                    excluded.update(_missing_measurements(instance))
+                instance.full_clean(exclude=excluded)
             except (SimpleBusinessImportError, ValidationError) as exc:
                 errors.append(f"{sheet} {row[key]}: {exc}")
     if errors:
@@ -2146,8 +2163,7 @@ def apply_simple_business_data(content, *, config, actor):
             loan.monthly_interest_rate,
             historical=config.historical,
         )
-        missing_gross = {"gross_weight"} if item.gross_weight is None else None
-        _save(item, f"Collateral {collateral_id}", exclude=missing_gross)
+        _save(item, f"Collateral {collateral_id}", exclude=_missing_measurements(item))
         collateral[loan.pk].append((item, row))
         if preview.auctions:
             auction_items[collateral_id] = item

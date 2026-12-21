@@ -698,7 +698,7 @@ def get_current_counter_cash(*, loans, start, end):
     }
 
 
-def _reconciled_current_principal(current, day):
+def _reconciled_current_principal(current, day, *, include_refinancing=False):
     """Use dated principal evidence only where it reconciles to the accepted row."""
     origin = LoanChangeLog.objects.filter(
         workspace_id=current_tenant_workspace_id(),
@@ -712,10 +712,25 @@ def _reconciled_current_principal(current, day):
     ).order_by("-pk")
     eligible = current.filter(
         loan__state__in=("ACTIVE", "CLOSED"),
-        loan__origin_renewal__isnull=True,
-        loan__renewal_as_source__isnull=True,
         loan__auctions__isnull=True,
     ).exclude(Exists(origin.order_by("pk")[1:2]))
+    # Reconcile linked principal independently of the payment register.
+    links = {}
+    if include_refinancing:
+        ids = current.values("loan_id")
+        renewals = PawnLoanRenewal.objects.filter(
+            workspace_id=current_tenant_workspace_id(),
+            is_current_state=True,
+            top_up_amount=0,
+            principal_paid=0,
+            source_principal_amount=F("successor_principal_amount"),
+            source_loan__state="CLOSED",
+            successor_loan__loan_date=F("renewal_date"),
+            successor_loan__principal_amount=F("successor_principal_amount"),
+        ).filter(Q(source_loan_id__in=ids) | Q(successor_loan_id__in=ids))
+        for link in renewals.iterator(chunk_size=BATCH_SIZE):
+            if current_renewal_cash(link).paid is not None:
+                links[link.pk] = (link.renewal_date, link.source_principal_amount)
     receipts = "loan__current_state_payments__principal_paid"
     rows = eligible.annotate(
         payout=Subquery(origin.values("metadata__payout")[:1]),
@@ -749,6 +764,8 @@ def _reconciled_current_principal(current, day):
         "prior",
         "today",
         "invalid",
+        "loan__origin_renewal__pk",
+        "loan__renewal_as_source__pk",
     )
     for (
         pk,
@@ -761,24 +778,38 @@ def _reconciled_current_principal(current, day):
         prior,
         today,
         invalid,
+        incoming,
+        outgoing,
     ) in rows.iterator(chunk_size=BATCH_SIZE):
-        if (
-            invalid
-            or not issued
-            or principal is None
-            or principal - paid != outstanding
-        ):
+        if invalid or not issued or principal is None:
             continue
-        if not isinstance(payout, dict) or payout.get("date") != issued.isoformat():
-            continue
-        try:
-            confirmed_payout_cash(payout)
-            if Decimal(str(payout["principal"])) != principal and (
-                restated is None or Decimal(str(restated)) != principal
-            ):
+        if outgoing:
+            if outgoing not in links:
                 continue
-        except ValueError, TypeError, InvalidOperation:
+            date_settled, carried = links[outgoing]
+            if date_settled < issued or outstanding != ZERO:
+                continue
+            paid += carried
+            if date_settled < day:
+                prior += carried
+            elif date_settled == day:
+                today += carried
+        if principal - paid != outstanding:
             continue
+        if incoming:
+            if payout is not None or links.get(incoming) != (issued, principal):
+                continue
+        else:
+            if not isinstance(payout, dict) or payout.get("date") != issued.isoformat():
+                continue
+            try:
+                confirmed_payout_cash(payout)
+                if Decimal(str(payout["principal"])) != principal and (
+                    restated is None or Decimal(str(restated)) != principal
+                ):
+                    continue
+            except ValueError, TypeError, InvalidOperation:
+                continue
         # The corrected agreement restates original principal. Protected cash
         # evidence remains independent and never supplies an inferred receipt.
         opening = principal - prior if issued < day else ZERO
@@ -830,7 +861,9 @@ def _period_yield(loans, start, end, interest):
 def _daily_current_principal(current, day, position):
     covered = set()
     totals = position["balances"]
-    for pk, _, opening, opened, today in _reconciled_current_principal(current, day):
+    for pk, _, opening, opened, today in _reconciled_current_principal(
+        current, day, include_refinancing=True
+    ):
         totals["opening"] += opening
         totals["opened"] += opened
         totals["settled"] += today
@@ -1595,6 +1628,8 @@ def _principal_reports(loans, section, on, horizon, page, export):
         active_loans.iterator(chunk_size=BATCH_SIZE), as_of_date=on
     ):
         if section == "upcoming_maturities":
+            if balance is not None and balance.total == ZERO:
+                continue
             if balance is None or balance.maturity is None:
                 unavailable += 1
             elif on <= balance.maturity <= limit:

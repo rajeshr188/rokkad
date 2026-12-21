@@ -97,7 +97,7 @@
       <p class="small text-body-secondary">Current balances are calculated only for active loans on this page. Eligible unposted interest is included where supported; retained contracts may show recorded debt only. Unavailable amounts are not zero.</p>
       <p class="small text-body-secondary">Open loans first, then completed records, newest original loan dates first. Unknown dates appear last within each group.</p>
       {% if has_retained_source_rows %}<p class="small text-body-secondary">Source records awaiting admission retain their original claims and documents. Open them to review unresolved details.</p>{% endif %}
-      {% if historical_mapping_filter %}<p class="alert alert-info py-2">Customer selection, licence and series filters show loans with local mappings. To find unadmitted source records, clear these filters and search the original loan number or customer name.</p>{% endif %}
+      {% if historical_mapping_filter %}<p class="alert alert-info py-2">Customer selection, licence, series, exact ticket and metal filters show loans with local mappings. To find unadmitted source records, clear these filters and search the original loan number or customer name.</p>{% endif %}
 <p>Excel includes every matching page, separate loan-age and unpaid-interest months, principal, interest, fees, collateral and totals.</p></details>
   </section>
   {% endpartialdef results %}

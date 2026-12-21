@@ -14,6 +14,8 @@ FILTERS = {
     "records",
     "license",
     "series",
+    "ticket",
+    "metal",
     "loan_date_from",
     "loan_date_to",
     "page",

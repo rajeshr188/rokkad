@@ -456,6 +456,16 @@ def _releases_renewals(report):
 
 
 def _recorded_renewal_cash(renewal):
+    if getattr(renewal, "is_current_state", False):
+        from apps.tenant_apps.loans.selectors.loan_cash import current_renewal_cash
+
+        money = current_renewal_cash(renewal)
+        if money.received is None or money.paid is None:
+            return "Renewal cash unavailable"
+        return (
+            f"Carried principal {renewal.source_principal_amount}, gross advance {renewal.successor_principal_amount}, "
+            f"received {money.received}, paid {money.paid}, collateral stayed held"
+        )
     cash = (getattr(renewal, "valuation_snapshot", None) or {}).get("cash_evidence")
     if not cash:
         return ""
