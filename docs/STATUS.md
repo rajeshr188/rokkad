@@ -27,6 +27,13 @@ independent database readback and resource limits. Follow the single PR
 gate for hosted results. Physical storage, scanner and document acceptance
 remain with the owner.
 
+[First integration run](https://github.com/rajeshr188/rokkad/actions/runs/50923867687)
+at 92a9fb00 failed boundary and all three loan jobs on a stale test import
+after storage permission consolidation. Portability, foundation, rates,
+billing and Python quality passed. The correction moves the cached access
+assertion to the shared owner permission test. Nine local access tests and
+discovery of 3,227 loan tests passed. Check the corrected PR head separately.
+
 ### Business Data candidate
 
 [DP1 and DP2](adr/2026-12-21-business-data-ownership.md) bring owner copies
