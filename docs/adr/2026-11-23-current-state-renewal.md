@@ -50,3 +50,14 @@ approval or disbursal events to satisfy the legacy schema.
   current-state renewal variants and reversal are outside the initial scope.
 
 Approval of the pilot is separate from implementation and rehearsal.
+
+## Extension approved 21 December 2026
+
+A zero top-up may refinance exactly the remaining principal. The existing
+current renewal link closes the source and opens a new numbered agreement.
+Record outstanding interest as a separate genuine receipt before review.
+Keep the existing successor economics and explicit confirmation for any
+real charges. Principal carried is never a payment or payout. Collateral
+stays held once. Require verification of local rules, borrower evidence
+and document suitability before live use. Existing positive top-ups and
+legacy renewals retain their previous behavior.

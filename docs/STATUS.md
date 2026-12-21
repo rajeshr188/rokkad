@@ -23,6 +23,18 @@ metrics. The broader pilot regression passed 223 tests locally at
 The deployed digest, actual cohort counts, principal corrections and
 representative recovery remain unverified. Keep cutover on hold.
 
+### Pilot follow-up
+
+Pilot commit `44a75825` passed the 60-test combined F12/F13 and reporting
+group and the populated upgrade check. Migration 0136 allows unavailable historical net weight and purity.
+Ordinary issue still requires both. Existing workbooks preserve blanks and
+native recovery retains custody, receipts and unknowns. The current renewal
+writer supports equal-principal refinancing after separate interest collection.
+The [pilot matrix](plans/pawn-product-simplification.md#pilot-acceptance-matrix)
+records results and the proposed rehearsal. The approved host returned a
+different SSH identity. Stop until verified. No production credentials,
+records, media or register settings changed.
+
 ### Integration history
 
 PR #79 reached
@@ -65,8 +77,7 @@ The [closure assessment](plans/consolidation-closure-20261221.md) records the
 integration gate, measured impact and remaining product gaps.
 Closure checks now detect conflicting historical licence tickets, reconcile
 accepted balances during native recovery, reject duplicate physical checks
-and rank live LTV across comparable loans before pagination. The exact
-unknown-net-weight import is blocked by required evidence. No production
+and rank live LTV across comparable loans before pagination. At the integrated baseline, unknown net weight was blocked before 0136. No production
 action. The earlier deployment discrepancy remains open.
 
 ## Milestone 1A - historical checkpoint
