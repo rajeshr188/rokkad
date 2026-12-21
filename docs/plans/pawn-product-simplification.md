@@ -119,22 +119,22 @@ The source trial used a temporary image build with copied wheels, isolated
 Unix database sockets and application settings for offline testing. HTTP
 probes covered login redirects only. Vault and payoff workloads called
 Django directly. The final source overlay included the vault changes at
-`f1bd0e84`. The runtime environment switch came later. Keep the release image,
-authenticated counter traffic, PDF and report generation, background jobs
-and sustained peak load as a separate integration gate.
+`f1bd0e84`. The runtime environment switch came later. The release image passed a separate synthetic authenticated payment and
+PDF smoke check. Sustained load on a smaller server remains a pilot task.
 
 ### Phase 1 completion
 
-The reviewed tree merged at `b86a49aa`. Main checks passed. Release
-acceptance is blocked by [archive structure verification](../STATUS.md#phase-1-integration-and-release-hold).
-Keep the current capacity and register settings. Exact-image authenticated
-workload and fresh paired recovery evidence are outstanding.
+The [production pilot](../STATUS.md#phase-1-production-pilot) runs the verified
+`b86a49aa` image. Main checks, the exact-image synthetic counter check,
+paired checkpoint verification and migration reconciliation passed.
+Keep register activation separate. Physical devices, the actual vault count,
+historical exceptions and any capacity change remain pilot work.
 
 | Requirement | Implementation and evidence | Remaining gate |
 |---|---|---|
 | Routine corrections | Single save, optional edit note, actor and before/after history. Keep stale and conflicting edits atomic. | Check ticket reprints and supported counter paths. |
 | Vault reconciliation | Verified paid and held versus returned in F13. Paged physical counts, ticket lookup, unplaced stock and discrepancy review passed. F14 spans multiple insert batches. Changed custody disables the original location shortcut. | Verify actual label and scanner hardware. |
-| Small-host operation | Isolated 1 CPU, 1 GB, 25 GB restore, migrations, media verification, encrypted database dump and restricted vault and payoff reads passed with swap disabled. | Validate the final image with authenticated writes, reports, documents and sustained load before cutover. |
+| Small-host operation | Isolated 1 CPU, 1 GB, 25 GB restore, migrations, media verification, encrypted database dump and restricted vault and payoff reads passed with swap disabled. | Keep existing production capacity. Verify sustained authenticated load before any later downgrade. |
 | Regression cost | One class fixture replaces 26 identical collateral setups. Normal and reversed runs passed. Separate moved-custody case added. | Preserve privileged and restricted role checks, concurrency, failure and restore tests. |
 
 ### Rehearsal and owner acceptance

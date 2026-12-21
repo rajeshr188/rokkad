@@ -7,7 +7,7 @@ tags: [status, release, housekeeping]
 
 # Status
 
-### Phase 1 integration and release hold
+### Phase 1 production pilot
 
 [PR 80](https://github.com/rajeshr188/rokkad/pull/80) merged as
 `b86a49aa` with the same tree as `2a6b06be`.
@@ -19,14 +19,31 @@ Both modules passed locally (14 tests).
 passed unchanged. The [main run](https://github.com/rajeshr188/rokkad/actions/runs/50775895775)
 passed every selected job. The intermittent lock conflict remains recorded.
 
-**Do not promote this artifact.** The archive checksum matched, but
-`scripts/image_archive.py` rejected the additional OCI attestation manifest
-beside the linux/amd64 image. No load, live transfer, migration, deployment,
-fresh cutover checkpoint or register activation took place. Align CI packaging
-with `scripts/release_artifact.py` and run archive verification before upload.
-Retain provenance separately. Require the exact replacement image to pass
-identity checks, authenticated workload acceptance and deployment preflight
-before any write freeze, paired recovery checkpoint or cutover.
+The original CI archive retained an OCI attestation alongside the runnable
+image. The release verifier rejected that layout. For this release the
+operator preserved the original archive and packaged only its existing
+linux/amd64 manifest, config and ordered layers. Both local and production
+verification passed without a rebuild or any change to the verifier.
+Future releases should export the runnable platform separately from provenance.
+
+The exact image passed a synthetic authenticated payment, ticket preview
+and statement PDF check. Production moved to `b86a49aa` after readback of
+a fresh encrypted database and private-media pair. Migrations 0135 through
+0137 completed. Before and after comparisons matched the business tables,
+issued identities, sequences, custody, saved terms, documents and isolation
+policies. Restricted payoff and workspace checks passed. All three readers
+use the release image. External verified HTTPS returned 200. No register
+activation, charging change or capacity reduction. Keep private evidence
+and recovery receipts outside Git.
+
+The encrypted release image passed remote readback, decryption and
+exact-image loading. The recovery record retained the existing database
+restore, owner key custody and retention evidence. Only the verified runtime
+ID changed. The normal post-release backup succeeded and backup health
+returned OK. All scheduled timers resumed. No replacement reader restarted
+or reported a memory kill during initial monitoring.
+
+### Earlier consolidation history
 
 The owner closed the consolidation implementation checkpoints. The
 [Phase 1 roadmap](plans/pawn-product-simplification.md#phase-1-product-completion-and-pilot-readiness)
