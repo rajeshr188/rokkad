@@ -9,12 +9,28 @@ tags: [status, release, housekeeping]
 
 The owner closed the consolidation implementation checkpoints. The
 [Phase 1 roadmap](plans/pawn-product-simplification.md#phase-1-product-completion-and-pilot-readiness)
-now tracks integration, rehearsal and pilot acceptance. PR #79 reached
+tracks the new development baseline. [PR #79](https://github.com/rajeshr188/rokkad/pull/79)
+merged as `5bff2af5` with a tree identical to `750de36d`.
+[PR checks](https://github.com/rajeshr188/rokkad/actions/runs/50693893113)
+and [main checks](https://github.com/rajeshr188/rokkad/actions/runs/50696029936)
+passed with 5,093 Django executions each. Publication requires
+manual dispatch. No release, private backup access or register activation.
+
+Pilot checkpoints `04b72fe2` and `80461dda` add read-only inventory,
+dated reconciliation, borrower statements, pickup progress and portfolio
+metrics. The broader pilot regression passed 223 tests locally at
+`80461dda`. See the roadmap for synthetic results and outstanding gates.
+The deployed digest, actual cohort counts, principal corrections and
+representative recovery remain unverified. Keep cutover on hold.
+
+### Integration history
+
+PR #79 reached
 [green CI at 1bd2483b](https://github.com/rajeshr188/rokkad/actions/runs/50689079796)
 with 5,091 Django executions. Review reproduced a legacy approval issuing
 a chronological sibling's printed ticket. The fix shares licence claims
-with the counter, corrections and historical admission. Require a fresh
-exact-head check. Final isolated PostgreSQL reruns passed 18 numbering and
+with the counter, corrections and historical admission. The revised head passed.
+Final isolated PostgreSQL reruns passed 18 numbering and
 correction, 53 workbook and setup, and 35 history and opening tests. Earlier
 local runs exposed a missing borrower assignment, a source alias compatibility
 regression and shared fixture contamination. The affected groups were rerun
@@ -27,7 +43,7 @@ local unless the entry explicitly identifies a production check.
 
 Historical closed-loan principal corrections are being prepared from the
 owner-confirmed legacy workbook issue amounts. The scoped correction preserves
-the original admission and zero balance. Production application is pending.
+the original admission and zero balance. Production application status is unverified.
 
 Earlier release, recovery, and test evidence is preserved in the
 [status at the merged baseline](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md). This page keeps the
@@ -43,8 +59,8 @@ M4 routes standalone exposure and delinquency to accepted positions.
 M5 groups assessed exposure by licence and register.
 The bd61ac22 hosted run exposed a stale preview mock and misencoded
 draft labels. Both were corrected.
-The corrected preview and 15 related checks passed locally. Verify the
-next PR head before integration. No deployment or activation.
+The corrected preview and 15 related checks passed locally before the
+final integration run. No deployment or activation.
 The [closure assessment](plans/consolidation-closure-20261221.md) records the
 integration gate, measured impact and remaining product gaps.
 Closure checks now detect conflicting historical licence tickets, reconcile

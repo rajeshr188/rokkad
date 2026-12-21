@@ -18,42 +18,98 @@ remain the design contracts.
 The owner accepted M1A through M5 as implementation checkpoints. The
 [closure ledger](consolidation-closure-20261221.md) and
 [requirements map](cloud-scope-assessment-20261221.md) retain detailed evidence.
-Source integration requires exact-head checks, blocker review and no deploy
-trigger. Use integrated main as the next development baseline. Production
-rehearsal, publication, activation and deployment have separate gates.
+[PR #79](https://github.com/rajeshr188/rokkad/pull/79) merged into main at
+`5bff2af5`, with the same tree as [green 750de36d](https://github.com/rajeshr188/rokkad/actions/runs/50693893113).
+[Automatic main checks](https://github.com/rajeshr188/rokkad/actions/runs/50696029936)
+passed at 5bff2af5 in 22m29s with 5,093 Django executions. This evidence
+covers the integrated baseline only.
+The corrected revision supersedes 1bd2483b. Earlier hosted failures remain
+in the closure ledger. Publication and register activation remain separate.
 
-| Priority and requirements | Evidence | Exit condition |
+### Pilot acceptance matrix
+
+| Requirement | Verified evidence | Remaining gate |
 |---|---|---|
-| Integration, F01 A04-06 | 1bd2483b green but mixed counter and chronological issue reproduced a collision | Refuse the second claim, preserve counter and immutable history, verify both racing writers and portability |
-| Recovery, F06 A16-19 | Synthetic 0135 and paired restore only | Authorized representative snapshot, private media, locks, per-cohort reconciliations and forward restore |
-| F12 A26-31 | Measured variant only | Unknown evidence without valuation fabrication, effective and recorded dates, Jan 11 physical return and Jan 13 restatement |
-| W02 R04 F05 | Partial | Borrower grouping, duplicate review, statements, traceable corrections and corrected copies |
-| W04-07 F03 F13 | Existing charges retained | Confirm actual settlement, renewal and resumable bulk release without duplicate payments or handovers |
-| W08-10 F14-16 | Synthetic stock and ranking coverage | Physical stock, monitoring exceptions, device prints, labels, scanner and approved notice evidence |
+| F01 A04-06 | Mixed legacy and chronological writers serialize licence-wide claims. Sibling race, retained cutoff, cross-licence reuse and date correction passed. | Reconcile each real register, including reservations and aliases. |
+| F06 A16-19 | Synthetic 0134 to 0135 and second restore below. Restricted access checked. | Representative data, media, recovery time and independent operating baseline. |
+| F04/F12 A26-31 | [Workbook fixture](../../apps/tenant_apps/data_portability/tests/test_simple_business_data.py) with measured net. Jan 10 opening 40,000 + issues 50,000 - collections of principal 5,000 = closing 85,000 (65,000/20,000). Interest received 500. Net money movement -44,500. Jan 11 one return, three held, 100 g silver. Jan 12 late entry, no payout that day. Jan 13 verified correction restates opening to 38,000 and closing to 83,000 with unchanged receipts. | Exact unknown net still rejected atomically. The measured variant uses 5 g instead of unknown only in a separate test input. Validate unknown admission, valuation, dated stock, maturity, filters and drill-through end to end. |
+| W02 R04 F05 | [Statement](../../apps/tenant_apps/loans/selectors/reports.py) identifies receipts, voids, auction allocations and corrections by licence and series. CSV, XLSX and PDF exercised. Same-name Parties remain separate. Correction tests preserve old PDF bytes. | Owner checks duplicate cases, actual payment allocations and corrected copies against originals. |
+| W04-07 F03 F13 | Existing charges retained. [Pickup review](../../apps/tenant_apps/loans/services/release_batches.py) resumes a bookmarked selection from recorded evidence after sign-in. One returned, one paid and held, one blocked. Refresh creates no money or handover. Supported top-up retry passed. | No automatic settlement on resume. Confirm lawful principal offset and actual money for the 40,000 renewal. Zero top-up remains blocked. |
+| W08 F14 A29/A34 | Duplicate observation, missing and unexpected packets checked. Known gross and net totals and unknown counts by metal. | Inspect discrepancies and test label media, reprint and scanner on site. |
+| R05 F15 A36-37 | Weighted 70% to 87.5% shock, 5,000-row ranking, stale/missing exclusions and strict threshold. Two same-name borrowers split 60,000/30,000. Separate band test uses supplied balances 2 and 35 days late, unknown date and zero due. [Period yield](../../apps/tenant_apps/loans/selectors/owner_reports.py) 1,000 on average daily closing principal 100,000 gives 1% for the period. Zero or insufficient evidence withholds the figure. | Yield is limited to reconcilable current histories. Check representative mixed histories and actual workload. No annualization or contractual change. |
+| W09-10 F16 A35/A38 | Synthetic permissions, notices, dispatch and document checks. | Confirm recipients, delivery evidence, exceptional outcomes and approved statutory wording with qualified reviewers. No live sends. |
+
+At `80461dda`, 223 local Django tests passed in 471.788 s on PostgreSQL
+with a retained test schema. This includes current-state origination,
+reporting, exports, business workbook exchange, inventory, access and RLS.
+The pilot branch has no hosted gate yet.
+
+Local PostgreSQL groups on the pilot work overlap. Inventory 14, release
+and corrections 107, history and renewals 85, stock and notices 78,
+reports 73, pledge activity and auction 69, portfolio and pickup 21,
+numbering 7. Four Chromium setup and counter journeys passed on desktop
+and mobile during development. These are synthetic checks. No physical
+printer, scanner, real delivery or user acceptance is implied.
+
+### Baseline and migration evidence
+
+The [15 December publication](https://github.com/rajeshr188/rokkad/actions/runs/49513256305)
+identifies 9e4bcb1b. GitHub listed no deployment receipts or repository
+hooks. Neither publication nor a local operations note identifies the
+running image. Obtain the host digest, build revision, migration ledger
+and active workspace flags under read-only authority. Match the correction
+audit profile, digest and before/after figures to the approved source.
+Do not replay corrections on the basis of missing evidence.
+
+On 21 December a local PostgreSQL 16.15 rehearsal captured the populated
+0134 database from [the migration test](../../apps/tenant_apps/loans/tests/test_numbering_concurrency.py).
+Restored into an empty database, migrated through 0135 under owner settings,
+dumped again and restored separately. All 109 Loans tables (11 rows, two
+loans) matched by sorted JSON row hashes and 109 sequence last values
+matched across all three states. The command took 12.95 s including Party
+dependencies. A separate connection sampled pg_locks for the PawnLoan
+AccessExclusiveLock 269 times, spanning about 853 ms with a sampled outer
+interval of 864 ms and no observed wait. No load or production estimate.
+The restored restricted role saw 0/2/0 rows without scope, in scope and
+outside scope using a transaction-only SELECT grant rolled back afterward.
+Four backup-pair verifier tests passed. No representative media was used.
 
 ### Rehearsal and owner acceptance
 
-The [15 December publication](https://github.com/rajeshr188/rokkad/actions/runs/49513256305)
-identifies 9e4bcb1b. No GitHub deployment receipt was present. Verify the
-running image digest and revision independently. Inventory product-backed,
-current, imported opening, recorded, closed-only, checkpoint and historical
-schedule cohorts. Check actual principal correction audit references and
-before/after amounts. Never replay the local operations note.
+Use isolated copies only. Keep identifiers and detailed reconciliation
+outside Git. The existing [retirement inventory](consolidation-closure-20261221.md#retirement-and-release-gates-in-priority-order)
+still applies to historical catalogues, dated policy and schedule evidence,
+migration mappings, legacy counters, reprints and recovery readers.
 
 1. Obtain named source, private-media scope, isolated destination, retention
    and access authorization. Disable external dispatch, workers and production
    credentials. Verify snapshot hashes and matching recovery code before use.
+   Verify each restored pair with `scripts/verify_pawn_recovery_pair.py`
+   against the separately retained receipt and restored file references.
 2. Record per-workspace counts and hashes before and after migration and
    recovery. Compare saved terms, balances, receipts, reversals, documents,
    media, custody, aliases and counters. Record elapsed and blocked time
    separately, plus restricted-role denial. Stop on any unexplained delta.
+   Run `check_loan_release_inventory --workspace-id ID --cohorts-only`
+   on a compatible copy and compare to contract, opening, checkpoint and
+   document inventories. Counts overlap. Preserve pre-upgrade rollback
+   media. After product-free writes use forward-compatible recovery.
 3. Inventory printed identities per licence and chronology per register.
    Record conflicts, historical aliases, reservations, skipped slots, dates,
    proposed first governed ticket and evidence owner. Keep unresolved books
    closed to activation. Refresh the review after any intervening write.
-4. Obtain owner decisions on genuine measurement gaps, contractual changes,
-   zero top-up and actual settlement. Require approved statutory content and
-   physical results for original, corrected and cancelled documents.
+   Use `check_pawn_series_chronology --workspace-id ID --by-series`.
+   The counter is a stored value, not a proposed ticket. Additional claims
+   exclude identical issued strings after normalization and can include
+   shared unassigned evidence. Never sum them as unique loans or infer
+   duplicate resolution. Review the source claims and paper books.
+4. Confirm which paper evidence permits missing net weight and whether
+   purity can independently be unknown. Never substitute gross, zero or
+   inferred purity. Confirm whether noncash renewal is lawful and document
+   actual interest, principal and custody. Keep agreed calculations. Review
+   partial-payment charging examples prospectively before any change.
+   Require approved statutory wording, actual labels and scanner results,
+   print originals and corrected copies and verify cancellation history.
 5. Require separate cutover and per-register activation authority. Retain
    the historical readers listed in the closure ledger.
 
