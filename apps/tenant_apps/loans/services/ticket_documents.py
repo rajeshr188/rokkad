@@ -186,11 +186,15 @@ def _prepare_ticket_display(
     weights = {}
     for item in items:
         metal = str(item["metal"]).title()
-        weights[metal] = weights.get(metal, Decimal("0")) + Decimal(
-            str(item["net_weight"])
+        total = weights.get(metal, Decimal("0"))
+        weights[metal] = (
+            None
+            if item["net_weight"] is None or total is None
+            else total + Decimal(str(item["net_weight"]))
         )
     weight_text = "\n".join(
-        f"{metal}: {weight:f} g" for metal, weight in sorted(weights.items())
+        f"{metal}: {weight:f} g" if weight is not None else f"{metal}: Unknown"
+        for metal, weight in sorted(weights.items())
     )
     appraisals = [item.get("latest_appraised_value") for item in items]
     appraisal = (

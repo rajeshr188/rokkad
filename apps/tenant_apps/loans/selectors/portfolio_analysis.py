@@ -139,6 +139,8 @@ def build_active_loan_analysis(loans, *, section, as_of_date, read_current=False
         "31-90 days past maturity",
         "91-180 days past maturity",
         "Over 180 days past maturity",
+        "Maturity unknown",
+        "No recorded amount due",
         "Balance unavailable",
     )
     for loan, balance in iter_recorded_portfolio_balances(
@@ -149,10 +151,14 @@ def build_active_loan_analysis(loans, *, section, as_of_date, read_current=False
         if section == "maturity":
             due_date = balance.maturity if balance else None
             days = max(0, (as_of_date - due_date).days) if due_date else None
-            key = (
-                5
-                if days is None
-                else (
+            if balance is None:
+                key = 7
+            elif balance.total == ZERO:
+                key = 6
+            elif days is None:
+                key = 5
+            else:
+                key = (
                     0
                     if days == 0
                     else (
@@ -161,7 +167,6 @@ def build_active_loan_analysis(loans, *, section, as_of_date, read_current=False
                         else 2 if days <= 90 else 3 if days <= 180 else 4
                     )
                 )
-            )
             label, filters = maturity_labels[key], {}
         elif section == "license_totals":
             key = loan.license_id
@@ -357,6 +362,7 @@ def build_collateral_analysis(items, *, as_of_date):
                     ZERO,
                     0,
                     0,
+                    0,
                 ],
                 "filters": {
                     "metal": item.metal,
@@ -370,26 +376,30 @@ def build_collateral_analysis(items, *, as_of_date):
             cells[5] += 1
         else:
             cells[2] += item.gross_weight
-        cells[3] += item.net_weight
+        if item.net_weight is None:
+            cells[7] += 1
+        else:
+            cells[3] += item.net_weight
         if item.report_appraisal is None:
             cells[6] += 1
         else:
             cells[4] += item.report_appraisal
     rows = [groups[key] for key in sorted(groups)]
     totals = ["Total"] + [
-        sum((row["cells"][i] for row in rows), ZERO) for i in range(1, 7)
+        sum((row["cells"][i] for row in rows), ZERO) for i in range(1, 8)
     ]
     return {
         "title": "Collateral by metal and custody",
-        "scope": f"Current holdings on active loans: in vault or with funding lender. Weights are grams. Values use the latest approved appraisal dated on or before {as_of_date}; these are recorded appraisal references, not current market values or eligible lending coverage. Missing gross weights and appraisals are excluded from their sums, never treated as known zero. This is not a historical stock snapshot.",
+        "scope": f"Current holdings on active loans: in vault or with funding lender. Weights are grams. Values use the latest approved appraisal dated on or before {as_of_date}; these are recorded appraisal references, not current market values or eligible lending coverage. Missing gross and net weights and appraisals are excluded from their sums, never treated as known zero. This is not a historical stock snapshot.",
         "columns": (
             "Metal / custody",
             "Items",
             "Known gross weight (g)",
-            "Net weight (g)",
+            "Known net weight (g)",
             "Known approved appraisal (INR)",
             "Missing gross weights",
             "Missing appraisals",
+            "Missing net weights",
         ),
         "rows": rows,
         "totals": totals,
@@ -397,5 +407,5 @@ def build_collateral_analysis(items, *, as_of_date):
             _chart("Net weight by metal and custody", rows, 3, "g"),
             _chart("Recorded approved appraisal by metal and custody", rows, 4, "INR"),
         ],
-        "incomplete_count": totals[5] + totals[6],
+        "incomplete_count": totals[5] + totals[6] + totals[7],
     }

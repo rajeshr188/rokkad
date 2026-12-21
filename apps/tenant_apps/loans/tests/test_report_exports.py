@@ -50,13 +50,19 @@ class PawnLoanReportExportTests(SimpleTestCase):
         event = SimpleNamespace(
             loan=loan,
             effective_date=date(2026, 8, 2),
-            payload={"values": {"principal": "200.00", "interest": "40.00", "fees": "10.00"}},
+            payload={
+                "values": {"principal": "200.00", "interest": "40.00", "fees": "10.00"}
+            },
             get_event_kind_display=lambda: "Repayment",
         )
         statement = SimpleNamespace(
             party=SimpleNamespace(display_name="Asha Devi"),
             as_of_date=date(2026, 8, 3),
-            loans=(SimpleNamespace(loan=loan, status="ACTIVE", balance=balance, balance_error=""),),
+            loans=(
+                SimpleNamespace(
+                    loan=loan, status="ACTIVE", balance=balance, balance_error=""
+                ),
+            ),
             transactions=(event,),
         )
 
@@ -68,6 +74,17 @@ class PawnLoanReportExportTests(SimpleTestCase):
         self.assertIn("Correction status", dataset.columns)
         self.assertEqual(dataset.rows[1][9], "CURRENT")
         self.assertEqual(dataset.rows[1][7], Decimal("250.00"))
+
+        import fitz
+
+        pdf, _ = render_report_dataset(dataset, "pdf")
+        with fitz.open(stream=pdf, filetype="pdf") as document:
+            text = " ".join(page.get_text() for page in document)
+        # Both positions and events appear in activity. Only positions
+        # repeat in the review section.
+        self.assertEqual(text.count(loan.loan_number), 3)
+        self.assertEqual(text.count("Repayment"), 1)
+        self.assertIn("850.00", text)
 
     def test_daily_export_retains_correction_evidence(self):
         event = SimpleNamespace(

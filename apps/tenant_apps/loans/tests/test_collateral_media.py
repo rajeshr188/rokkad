@@ -16,7 +16,7 @@ from django.db import DatabaseError, connection, transaction
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
-from apps.tenancy.testing import WorkspaceTestCase
+from apps.tenancy.testing import WorkspaceTestCase, start_workspace_trial
 
 from apps.orgs.models import Membership, Role
 from apps.tenant_apps.loans.models import (
@@ -94,17 +94,16 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         super().tearDownClass()
         shutil.rmtree(TEST_MEDIA_ROOT, ignore_errors=True)
 
-    def setUp(self):
-        super().setUp()
-        # The process-level lazy storage may have been initialized by the
-        # production manifest backend before this class override took effect.
-        staticfiles_storage._wrapped = StaticFilesStorage()
-        self.owner = self.tenant.owner
-        self.start_active_trial()
+    @classmethod
+    def setUpClass(cls):
+        # WorkspaceTestCase enters the workspace after Django's setUpTestData.
+        super().setUpClass()
+        owner = cls.tenant.owner
+        start_workspace_trial(cls.tenant)
         role, _ = Role.objects.get_or_create(name="Owner")
         Membership.objects.get_or_create(
-            user=self.owner,
-            company=self.tenant,
+            user=owner,
+            company=cls.tenant,
             defaults={"role": role},
         )
         from apps.tenant_apps.rates.models import Rate, RateSource
@@ -115,7 +114,7 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         )
         borrower = Party.objects.create(display_name="Media Borrower")
         license = LoanLicense.objects.create(
-            workspace=self.tenant,
+            workspace=cls.tenant,
             name="Media License",
             license_number="MEDIA-1",
             issuing_authority="Authority",
@@ -123,11 +122,11 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             expires_on=date(2027, 1, 1),
         )
         series = LoanSeries.objects.create(license=license, code="M", name="Media")
-        self.loan = PawnLoan.objects.create(
-            workspace=self.tenant,
+        loan = PawnLoan.objects.create(
+            workspace=cls.tenant,
             license=license,
             series=series,
-            product_version=ensure_test_product_version(self.tenant),
+            product_version=ensure_test_product_version(cls.tenant),
             borrower=borrower,
             loan_number="PL-M-1",
             principal_amount=Decimal("5000.00"),
@@ -135,14 +134,25 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             loan_date=timezone.localdate(),
             tenure_months=3,
         )
-        self.item = PawnCollateralItem.objects.create(
-            loan=self.loan,
+        item = PawnCollateralItem.objects.create(
+            loan=loan,
             description="Gold ring",
             metal="GOLD",
             gross_weight=Decimal("2.1000"),
             net_weight=Decimal("2.0000"),
             purity_percentage=Decimal("91.6000"),
         )
+        cls.loan_pk = loan.pk
+        cls.item_pk = item.pk
+
+    def setUp(self):
+        super().setUp()
+        # The process-level lazy storage may have been initialized by the
+        # production manifest backend before this class override took effect.
+        staticfiles_storage._wrapped = StaticFilesStorage()
+        self.owner = self.tenant.owner
+        self.loan = PawnLoan.objects.get(pk=self.loan_pk)
+        self.item = PawnCollateralItem.objects.get(pk=self.item_pk)
         self.client = self.make_workspace_client()
         self.client.force_login(self.owner)
 
@@ -976,10 +986,16 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
                 )
             )
 
+        from unittest.mock import patch
+
         before = custody()
-        session = start_physical_verification(
-            scope_location_id=vault.pk, actor=self.owner
-        )
+        with patch(
+            "apps.tenant_apps.loans.services.physical_verification._COUNT_BATCH_SIZE", 2
+        ):
+            session = start_physical_verification(
+                scope_location_id=vault.pk, actor=self.owner
+            )
+        self.assertEqual(session.expectations.count(), 3)
 
         def observe(index, result="FOUND"):
             record_physical_verification_observation(
@@ -1119,6 +1135,39 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
                 pk=observation.pk
             ).update(notes="changed")
 
+    def test_moved_item_cannot_default_to_the_frozen_box(self):
+        branch = self._location("BRANCH", "BR-MOVE", None)
+        vault = self._location("VAULT", "V-MOVE", branch)
+        cabinet = self._location("CABINET", "C-MOVE", vault)
+        old = self._location("BOX", "B-OLD", cabinet)
+        new = self._location("BOX", "B-NEW", cabinet)
+        place_or_transfer_collateral(
+            self.item.pk, destination_id=old.pk, reason="", actor=self.owner
+        )
+        session = start_physical_verification(
+            scope_location_id=vault.pk, actor=self.owner
+        )
+        place_or_transfer_collateral(
+            self.item.pk, destination_id=new.pk, reason="Transfer", actor=self.owner
+        )
+        page = self.client.get(
+            reverse(
+                "workspace_loans:pawn_physical_verification_detail",
+                kwargs={"workspace_slug": self.tenant.slug, "pk": session.pk},
+            )
+        )
+        self.assertContains(page, "Custody changed")
+        self.assertNotContains(page, "Record found here")
+        with self.assertRaisesMessage(PawnPhysicalVerificationError, "Custody changed"):
+            record_physical_verification_observation(
+                session.pk,
+                collateral_item_id=self.item.pk,
+                classification="FOUND",
+                actor=self.owner,
+            )
+        self.assertFalse(session.observations.exists())
+        self.assertEqual(session.expectations.get().expected_location_id, old.pk)
+
     def test_misplaced_resolution_corrects_location_and_qr_selects_session_item(self):
         branch = self._location("BRANCH", "BR-V2", None)
         vault = self._location("VAULT", "V-V2", branch)
@@ -1245,6 +1294,11 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         )
         self.assertRedirects(resolved, detail_url, fetch_redirect_response=False)
         observation.refresh_from_db()
+        filtered = self.client.get(detail_url, {"pending": "1", "issues": "1"})
+        self.assertEqual(filtered.context["detail"].expected_count, 1)
+        self.assertEqual(filtered.context["detail"].pending_count, 0)
+        self.assertEqual(filtered.context["detail"].unresolved_count, 0)
+        self.assertContains(filtered, "Discrepancies (1)")
         self.assertEqual(observation.classification, "MISSING")
         self.assertEqual(observation.resolution.outcome, "LOST_COMPENSATED")
         self.item.refresh_from_db()
@@ -1281,8 +1335,18 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
 
         pending = self.client.get(detail_url)
         self.assertContains(pending, "Frozen items")
+        self.assertNotContains(pending, '<option value="%s">PL-M-1 / #' % self.item.pk)
+        by_ticket = self.client.get(
+            detail_url, {"ticket": self.loan.loan_number.lower()}
+        )
+        self.assertContains(by_ticket, f"{self.loan.loan_number} / #{self.item.pk}")
+        self.assertContains(
+            self.client.get(detail_url, {"ticket": "unknown"}), "No matching item"
+        )
+        self.assertFalse(session.observations.exists())
         self.assertContains(pending, "Observe 1 pending item first.")
         self.assertContains(pending, "Record found here")
+        self.assertNotContains(pending, "classification=FOUND&location=")
         self.assertContains(pending, "Complete and freeze", html=False)
         self.assertContains(pending, "disabled")
 

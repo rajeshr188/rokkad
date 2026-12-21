@@ -41,8 +41,8 @@ class CollateralValuationSnapshot:
     collateral_item_id: int
     description: str
     metal: str
-    net_weight: Decimal
-    purity_percentage: Decimal
+    net_weight: Decimal | None
+    purity_percentage: Decimal | None
     latest_appraised_value: Decimal | None
     rate_id: int | None
     rate_per_unit: Decimal | None
@@ -330,7 +330,11 @@ def _value_item(
                 purity="24k",
             )
         lookup = rate_cache[item.metal]
-        if lookup.status == RATE_FOUND:
+        if (
+            lookup.status == RATE_FOUND
+            and item.net_weight is not None
+            and item.purity_percentage is not None
+        ):
             rate = lookup.rate
             calculated = calculated_metal_value(
                 Decimal(str(rate.buying_rate)),
@@ -356,8 +360,14 @@ def _value_item(
         collateral_item_id=item.pk,
         description=item.description,
         metal=item.metal,
-        net_weight=Decimal(str(item.net_weight)),
-        purity_percentage=Decimal(str(item.purity_percentage)),
+        net_weight=(
+            Decimal(str(item.net_weight)) if item.net_weight is not None else None
+        ),
+        purity_percentage=(
+            Decimal(str(item.purity_percentage))
+            if item.purity_percentage is not None
+            else None
+        ),
         latest_appraised_value=appraisal,
         rate_id=getattr(rate, "pk", None),
         rate_per_unit=(Decimal(str(rate.buying_rate)) if rate else None),

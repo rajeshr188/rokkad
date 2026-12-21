@@ -12,7 +12,9 @@
   <p class="small text-body-secondary">Within the current filters, across all pages.</p>
   <dl class="d-flex flex-wrap gap-3 mb-0">
     {% for row in held_weights %}
-    <div><dt>{{ row.metal|title }}</dt><dd class="mb-0">{% if row.pure_grams != None %}{{ row.pure_grams|floatformat:"-4u" }} g{% else %}Unavailable{% endif %}{% if row.unknown_count %} · {{ row.unknown_count }} items without usable measurements{% endif %}</dd></div>
+    <div><dt>{{ row.metal|title }}</dt><dd class="mb-0"><span class="d-block small">Gross {% if row.gross_grams != None %}{{ row.gross_grams|floatformat:"-4u" }} g{% else %}unavailable{% endif %}{% if row.gross_unknown %} ({{ row.gross_unknown }} unknown){% endif %}</span>
+      <span class="d-block small">Net {% if row.net_grams != None %}{{ row.net_grams|floatformat:"-4u" }} g{% else %}unavailable{% endif %}{% if row.net_unknown %} ({{ row.net_unknown }} unknown){% endif %}</span>
+      Pure {% if row.pure_grams != None %}{{ row.pure_grams|floatformat:"-4u" }} g{% else %}Unavailable{% endif %}{% if row.unknown_count %} · {{ row.unknown_count }} items without usable measurements{% endif %}</dd></div>
     {% endfor %}
   </dl>
 </section>

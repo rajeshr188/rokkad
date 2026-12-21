@@ -2,10 +2,42 @@
 
 from dataclasses import dataclass
 
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
+
 from apps.tenant_apps.loans.integrations.notice_delivery import (
     get_pawn_notice_delivery_states,
 )
-from apps.tenant_apps.loans.models import LoanOperationalNotice
+from apps.tenant_apps.loans.models import LoanOperationalNotice, PawnCollateralItem
+
+
+def vault_stock(workspace, *, ticket="", group=""):
+    """Always use physical custody. A zero recorded balance does not release a packet."""
+    held = PawnCollateralItem.objects.filter(
+        workspace=workspace, custody_state="IN_VAULT"
+    )
+    paid = Q(
+        loan__current_balance__source="CURRENT_STATE",
+        loan__current_balance__principal_outstanding=0,
+        loan__current_balance__interest_outstanding=0,
+        loan__current_balance__fees_outstanding=0,
+        loan__current_balance__interest_review_required=False,
+    )
+    unplaced = Q(current_storage_location__isnull=True)
+    totals = held.aggregate(
+        held=Count("pk"),
+        unplaced=Count("pk", filter=unplaced),
+        paid=Count("pk", filter=paid),
+    )
+    if group == "unplaced":
+        held = held.filter(unplaced)
+    elif group == "paid":
+        held = held.filter(paid)
+    if ticket:
+        held = held.filter(loan__loan_number__iexact=ticket)
+    return totals, held.annotate(paid_held=paid).select_related(
+        "loan", "current_storage_location"
+    ).order_by("loan__loan_number", "pk")
 
 
 @dataclass(frozen=True)
@@ -27,7 +59,8 @@ class VerificationObservationRow:
 
 @dataclass(frozen=True)
 class PhysicalVerificationDetail:
-    expectations: tuple
+    expectations: object
+    observation_page: object
     observation_rows: tuple[VerificationObservationRow, ...]
     expected_count: int
     observed_expected_count: int
@@ -37,24 +70,44 @@ class PhysicalVerificationDetail:
     can_complete: bool
 
 
-def get_physical_verification_detail(session) -> PhysicalVerificationDetail:
-    expectations = tuple(
-        session.expectations.select_related(
-            "collateral_item__loan", "expected_location", "observation"
-        ).order_by("expected_location__code", "collateral_item_id")
+def get_physical_verification_detail(
+    session, *, page=1, results=1, pending=False, discrepancies=False
+) -> PhysicalVerificationDetail:
+    expected = session.expectations.all()
+    counts = expected.aggregate(total=Count("pk"), checked=Count("observation"))
+    if pending:
+        expected = expected.filter(observation__isnull=True)
+    expectations = Paginator(
+        expected.select_related(
+            "expected_location__parent__parent__parent__parent",
+            "observation",
+            "collateral_item__current_storage_location",
+        ).order_by("expected_location__code", "collateral_item_id"),
+        40,
+    ).get_page(page)
+    observations = session.observations.all()
+    issues = observations.exclude(classification="FOUND")
+    issue_counts = issues.aggregate(
+        total=Count("pk"),
+        blocked=Count(
+            "pk", filter=Q(resolution__isnull=True) | Q(resolution__outcome="DAMAGED")
+        ),
     )
-    observations = tuple(
-        session.observations.select_related(
+    if discrepancies:
+        observations = issues
+    observation_page = Paginator(
+        observations.select_related(
             "collateral_item__loan",
-            "observed_location",
-            "expectation__expected_location",
+            "observed_location__parent__parent__parent__parent",
+            "expectation__expected_location__parent__parent__parent__parent",
             "recorded_by",
             "resolution",
-        ).order_by("recorded_at", "pk")
-    )
+        ).order_by("-recorded_at", "-pk"),
+        40,
+    ).get_page(results)
     notices = tuple(
         LoanOperationalNotice.objects.filter(
-            source_verification_observation__session=session
+            source_verification_observation_id__in=[o.pk for o in observation_page]
         ).order_by("-created_at", "-pk")
     )
     states = get_pawn_notice_delivery_states(
@@ -81,15 +134,12 @@ def get_physical_verification_detail(session) -> PhysicalVerificationDetail:
         )
 
     observation_rows = []
-    discrepancy_count = unresolved_count = 0
-    for observation in observations:
+    for observation in observation_page:
         is_discrepancy = observation.classification != "FOUND"
         resolution = getattr(observation, "resolution", None)
         blocks_operations = is_discrepancy and (
             resolution is None or resolution.outcome == "DAMAGED"
         )
-        discrepancy_count += int(is_discrepancy)
-        unresolved_count += int(blocks_operations)
         observation_rows.append(
             VerificationObservationRow(
                 observation=observation,
@@ -98,19 +148,18 @@ def get_physical_verification_detail(session) -> PhysicalVerificationDetail:
             )
         )
 
-    expected_count = len(expectations)
-    observed_expected_count = sum(
-        1 for expectation in expectations if hasattr(expectation, "observation")
-    )
+    expected_count = counts["total"]
+    observed_expected_count = counts["checked"]
     pending_count = expected_count - observed_expected_count
     return PhysicalVerificationDetail(
         expectations=expectations,
+        observation_page=observation_page,
         observation_rows=tuple(observation_rows),
         expected_count=expected_count,
         observed_expected_count=observed_expected_count,
         pending_count=pending_count,
-        discrepancy_count=discrepancy_count,
-        unresolved_count=unresolved_count,
+        discrepancy_count=issue_counts["total"],
+        unresolved_count=issue_counts["blocked"],
         can_complete=session.status == "OPEN" and pending_count == 0,
     )
 

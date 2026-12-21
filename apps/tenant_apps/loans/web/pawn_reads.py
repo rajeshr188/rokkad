@@ -272,6 +272,8 @@ def pawn_loan_list(request):
             "records",
             "license",
             "series",
+            "ticket",
+            "metal",
             "loan_date_from",
             "loan_date_to",
         ):
@@ -286,7 +288,7 @@ def pawn_loan_list(request):
                 field = loan_filter.form.fields[key]
                 label = (
                     dict(field.choices).get(value, value)
-                    if key in {"records", "state", "performance"}
+                    if key in {"records", "state", "performance", "metal"}
                     else getattr(value, "display_name", None)
                     or getattr(value, "pawn_display_name", None)
                     or getattr(value, "license_number", None)
@@ -322,6 +324,8 @@ def pawn_loan_list(request):
                     for key in (
                         "license",
                         "series",
+                        "ticket",
+                        "metal",
                         "loan_date_from",
                         "loan_date_to",
                     )

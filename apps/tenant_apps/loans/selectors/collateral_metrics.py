@@ -84,6 +84,10 @@ def held_metal_weights(items):
         .order_by()
         .values("metal")
         .annotate(
+            gross_grams=Sum("gross_weight", filter=Q(gross_weight__gt=0)),
+            net_grams=Sum("net_weight", filter=Q(net_weight__gt=0)),
+            gross_unknown=Count("pk", filter=~Q(gross_weight__gt=0)),
+            net_unknown=Count("pk", filter=~Q(net_weight__gt=0)),
             pure_grams=Sum(PURE_GRAMS, filter=MEASURED_WEIGHT),
             item_count=Count("pk"),
             unknown_count=Count("pk", filter=~MEASURED_WEIGHT),

@@ -1,16 +1,22 @@
 ---
 status: implemented
 owner: project
-updated: 2026-11-29
+updated: 2026-12-21
 tags: [data-portability, xlsx, current-state]
 related: [../adr/2026-11-21-current-state-lending-architecture.md, ../plans/current-state-lending-transition-20261121.md]
 ---
 
 # Simple business XLSX contract
 
-The appended Loans column `current_pawn_terms` identifies an agreement
-with saved calculation rules and no catalogue mapping. It requires the
-licence and series plus valid terms and blank product code/version.
+The Loans column `current_pawn_terms` identifies an agreement without
+a catalogue mapping. It requires a licence, series and blank product code
+and version. Supply the complete calculation rules unless the earlier
+agreement was admitted with the rules unavailable. In that case preserve
+`unknown_rules_recorded_on` and leave every calculation field empty.
+This is the date the absence was recorded, after the original issue date
+and no later than today. It is independent of the current balance date.
+Never fill it from the export date. It cannot be combined with a product,
+a retained closed position or even a partial calculation rule set.
 Do not remove the marker or substitute a default product. Older headers
 retain their previous mapping rules, including separate closed positions.
 The old event-based servicing bundle cannot encode this new cohort. Use

@@ -43,10 +43,10 @@ def _decimal(value, label, quantum):
 
 
 def _reason(value):
-    result = str(value).strip()
-    if not result or len(result) > 500:
+    result = str(value or "").strip()
+    if len(result) > 500:
         raise CurrentStateCorrectionError(
-            "Correction requires a reason up to 500 characters."
+            "Use at most 500 characters for the edit note."
         )
     return result
 
@@ -92,7 +92,7 @@ def correct_current_state_position(
     loan_id: int,
     *,
     actor,
-    reason,
+    reason="",
     expected_revision: int,
     loan_date: date,
     principal_amount,
@@ -378,12 +378,12 @@ def _edit_items(loan, rows):
         before.append(_item_values(item))
         missing = [
             field
-            for field in ("quantity", "gross_weight", "net_weight")
+            for field in ("quantity", "gross_weight", "net_weight", "purity_percentage")
             if row[field] is None
         ]
         if any(getattr(item, field) is not None for field in missing):
             raise CurrentStateCorrectionError(
-                "Keep the recorded quantity and weights or enter corrected values."
+                "Keep the recorded quantity, weights and purity or enter corrected values."
             )
         old_rate = item.monthly_interest_rate
         old_metal = item.metal
@@ -457,9 +457,13 @@ def _item_values(item):
         "description": item.description,
         "quantity": item.quantity,
         "metal": item.metal,
-        "gross_weight": str(item.gross_weight),
-        "net_weight": str(item.net_weight),
-        "purity_percentage": str(item.purity_percentage),
+        "gross_weight": (
+            str(item.gross_weight) if item.gross_weight is not None else None
+        ),
+        "net_weight": str(item.net_weight) if item.net_weight is not None else None,
+        "purity_percentage": (
+            str(item.purity_percentage) if item.purity_percentage is not None else None
+        ),
         "appraised_value": (
             str(item.latest_appraised_value)
             if item.latest_appraised_value is not None
@@ -473,7 +477,7 @@ def correct_current_state_collateral(
     item_id: int,
     *,
     actor,
-    reason,
+    reason="",
     expected_revision: int,
     description,
     quantity: int,

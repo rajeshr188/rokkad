@@ -306,7 +306,11 @@ def _label_pdf(item, qr_target):
         identifier,
         item.description,
         f"Party: {item.loan.borrower.display_name}",
-        f"Weight: {item.net_weight} g",
+        (
+            f"Weight: {item.net_weight} g"
+            if item.net_weight is not None
+            else "Weight unknown"
+        ),
     )
     y = height - 17 * mm
     for value in rows:

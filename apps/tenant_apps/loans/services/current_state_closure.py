@@ -112,9 +112,13 @@ def _item_snapshot(item):
         "description": item.description,
         "quantity": item.quantity,
         "metal": item.metal,
-        "gross_weight": str(item.gross_weight),
-        "net_weight": str(item.net_weight),
-        "purity_percentage": str(item.purity_percentage),
+        "gross_weight": (
+            str(item.gross_weight) if item.gross_weight is not None else None
+        ),
+        "net_weight": str(item.net_weight) if item.net_weight is not None else None,
+        "purity_percentage": (
+            str(item.purity_percentage) if item.purity_percentage is not None else None
+        ),
         "appraised_value": (
             str(item.latest_appraised_value)
             if item.latest_appraised_value is not None

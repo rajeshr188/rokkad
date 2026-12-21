@@ -172,7 +172,9 @@ def loan_directory_references(*, workspace_id, loan_filter):
         loans = loans.none()
     # An archive has no trusted local Party/licence/series FK. These filters cannot
     # establish that mapping from a name or from source-local database IDs.
-    mapped_filters = any(fields.get(k) for k in ("borrower", "license", "series"))
+    mapped_filters = any(
+        fields.get(k) for k in ("borrower", "license", "series", "ticket", "metal")
+    )
     if (
         valid
         and mode != "ordinary"

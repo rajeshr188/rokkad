@@ -383,8 +383,12 @@ class PawnLoanDocumentProjectionBuilder:
                 str(item["item_id"]),
                 collateral_description(item),
                 item["metal"].title(),
-                item["net_weight"],
-                f"{item['purity_percentage']}%",
+                item["net_weight"] if item["net_weight"] is not None else "Unknown",
+                (
+                    f"{item['purity_percentage']}%"
+                    if item["purity_percentage"] is not None
+                    else "Unknown"
+                ),
                 (
                     cls._money(item["latest_appraised_value"])
                     if item["latest_appraised_value"] is not None
@@ -472,8 +476,12 @@ class PawnLoanDocumentProjectionBuilder:
                     {"description": item.description, "quantity": item.quantity}
                 ),
                 item.get_metal_display(),
-                item.net_weight,
-                f"{item.purity_percentage}%",
+                item.net_weight if item.net_weight is not None else "Unknown",
+                (
+                    f"{item.purity_percentage}%"
+                    if item.purity_percentage is not None
+                    else "Unknown"
+                ),
                 (
                     cls._money(item.latest_appraised_value)
                     if item.latest_appraised_value is not None

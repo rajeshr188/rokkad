@@ -28,7 +28,7 @@
         {% if request.GET %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:live_rate_impact' workspace.slug %}">Reset</a>{% endif %}
       </div>
     </div>
-    <p class="small text-body-secondary mt-3 mb-0">Leave a price blank to use the latest buying price. Trial prices apply only to this comparison.</p>
+    <p class="small text-body-secondary mt-3 mb-0">Leave a price blank to use the latest buying price. Trial prices apply only to this comparison. The LTV filter uses trial prices when entered and latest prices otherwise.</p>
   </form>
 
   {% if impact %}
@@ -53,6 +53,7 @@
     {% endif %}
     {% if impact.settled_count %}<p>Excluded {{ impact.settled_count }} settled loan{{ impact.settled_count|pluralize }} from lending exposure. Check custody separately.</p>{% endif %}
     {% if impact.unavailable_count or impact.appraisal_count %}
+      <p>Unavailable loans with stale prices: {{ impact.stale_count }}. Other unavailable loans: {{ other_unavailable }}.</p>
       <p>Known principal excluded from comparison {{ impact.excluded_principal|indian_money }}. Principal unavailable for {{ impact.unknown_principal_count }} loan{{ impact.unknown_principal_count|pluralize }}.</p>
       <p class="small text-body-secondary">Comparison requires an accepted current balance, eligible collateral and usable buying prices. Appraisal and lower-of valuations are counted separately.</p>
     {% endif %}

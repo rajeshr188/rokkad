@@ -9,12 +9,100 @@ tags: [status, release, housekeeping]
 
 The owner closed the consolidation implementation checkpoints. The
 [Phase 1 roadmap](plans/pawn-product-simplification.md#phase-1-product-completion-and-pilot-readiness)
-now tracks integration, rehearsal and pilot acceptance. PR #79 reached
+tracks the new development baseline. [PR #79](https://github.com/rajeshr188/rokkad/pull/79)
+merged as `5bff2af5` with a tree identical to `750de36d`.
+[PR checks](https://github.com/rajeshr188/rokkad/actions/runs/50693893113)
+and [main checks](https://github.com/rajeshr188/rokkad/actions/runs/50696029936)
+passed with 5,093 Django executions each. Publication requires
+manual dispatch. No release, private backup access or register activation.
+
+Pilot checkpoints `04b72fe2` and `80461dda` add read-only inventory,
+dated reconciliation, borrower statements, pickup progress and portfolio
+metrics. The broader pilot regression passed 223 tests locally at
+`80461dda`. See the roadmap for synthetic results and outstanding gates.
+Representative migration and independent recovery passed on the isolated
+host. The temporary environment was removed. Keep detailed evidence private.
+The public-safe roadmap tracks remaining pilot acceptance. No live cutover.
+
+### Phase 1 historical admission gate
+
+At `7a500aaf`, 34 synthetic HTTP, custody, pickup and restricted-role tests
+passed. Four of five authenticated Chromium cases passed. The desktop
+historical entry and selected release case failed on Save Loan before the
+ticket link appeared. The response reported missing saved terms for a
+versionless agreement and required fields for a removed second item.
+That failed run never reached release. The entry form allowed blank original
+rules, while the product-free database constraint required complete rules.
+The error summary separately listed fields on deleted collateral forms.
+
+Migration 0137 preserves unavailable rules on earlier agreements by recording
+the admission date. Existing records stay unchanged. The model and workbook
+reject ambiguous inputs. Deleted items are omitted from the error summary.
+The original recovery rehearsal covered 0135 and 0136 only. Require a
+verified 0137 upgrade and forward recovery check before promotion. Keep
+chronological activation separate.
+
+The corrected local run passed all five authenticated Chromium journeys
+and 161 PostgreSQL regressions covering financial behavior, custody,
+workbook compatibility and RLS on separate fresh databases. The isolated
+populated 0134 through 0137 test passed. A synthetic database and media
+round trip matched 109 Loans tables and the verified file inventory,
+including a partial receipt and an earlier agreement with unavailable
+rules. The first round trip left a temporary file open on Windows.
+Closing the fixture handle and repeating from fresh databases passed.
+Discarded shared-database runs used an obsolete trigger definition and
+overlapping resets. They are excluded from the acceptance results.
+Django reported no migration drift. These are local results only.
+
+[PR 80](https://github.com/rajeshr188/rokkad/pull/80) opened at
+`beb82b22`. The [first quality job](https://github.com/rajeshr188/rokkad/actions/runs/50763300954/job/156647752330)
+failed Black on 13 files. Formatting preserved all 13 syntax trees.
+The local Ruff and Black check against main passed for the corrected
+tree with an isolated cache. Require a green hosted result on the new head.
+
+[Hosted Loans 1/3](https://github.com/rajeshr188/rokkad/actions/runs/50764481430/job/156652202574)
+at `0c2071c8` failed one of 984 tests. The 22-column A4 party statement
+split the BEHIND review status across lines. The PDF now repeats register
+and ticket identity in a separate position review table. Events appear
+once. CSV, XLSX and financial calculations are unchanged. The local
+transaction review and export run passed 94 tests. Six focused checks
+passed again after restricting padding changes to statements and adding
+PDF identity, amount and event assertions. Hosted acceptance remains pending.
+
+### Pilot follow-up
+
+Pilot commit `44a75825` passed the 60-test combined F12/F13 and reporting
+group and the populated upgrade check. Migration 0136 allows unavailable historical net weight and purity.
+Ordinary issue still requires both. Existing workbooks preserve blanks and
+native recovery retains custody, receipts and unknowns. The current renewal
+writer supports equal-principal refinancing after separate interest collection.
+The [pilot matrix](plans/pawn-product-simplification.md#pilot-acceptance-matrix)
+records results. Routine current-state loan and collateral edits accept
+an optional note while preserving automatic history and issued copies.
+The verification screen separates held, unplaced and paid-but-held stock.
+Exact ticket lookup and paged counts replace the workspace item dropdown.
+Local PostgreSQL passed 26 collateral checks and the paid pickup scenario.
+The 102-test lending, interest, payment and numbering group passed. Reusing
+the base collateral fixture once per class retained all 26 tests (10.182s
+before, 7.769s after on the same local keepdb, 7.394s reversed). Mutable
+loan and item instances reload per test. No hosted timing claim.
+Vault counts read five evidence fields in batches of 250 in one transaction.
+Changed custody no longer defaults to the frozen box. The combined custody,
+restricted-role RLS and paid pickup group passed 33 tests on local PostgreSQL.
+
+The isolated small-host trial completed and its guest and temporary access
+were removed. See the [operating limits](plans/pawn-product-simplification.md#small-host-operating-limits)
+for the failed two-worker load case and the one-worker candidate. The image
+now accepts Gunicorn's standard worker count setting. No production change.
+
+### Integration history
+
+PR #79 reached
 [green CI at 1bd2483b](https://github.com/rajeshr188/rokkad/actions/runs/50689079796)
 with 5,091 Django executions. Review reproduced a legacy approval issuing
 a chronological sibling's printed ticket. The fix shares licence claims
-with the counter, corrections and historical admission. Require a fresh
-exact-head check. Final isolated PostgreSQL reruns passed 18 numbering and
+with the counter, corrections and historical admission. The revised head passed.
+Final isolated PostgreSQL reruns passed 18 numbering and
 correction, 53 workbook and setup, and 35 history and opening tests. Earlier
 local runs exposed a missing borrower assignment, a source alias compatibility
 regression and shared fixture contamination. The affected groups were rerun
@@ -27,7 +115,7 @@ local unless the entry explicitly identifies a production check.
 
 Historical closed-loan principal corrections are being prepared from the
 owner-confirmed legacy workbook issue amounts. The scoped correction preserves
-the original admission and zero balance. Production application is pending.
+the original admission and zero balance. Production application status is unverified.
 
 Earlier release, recovery, and test evidence is preserved in the
 [status at the merged baseline](https://github.com/rajeshr188/rokkad/blob/d9916f3902be4d279c909edf1ef076ec078c56d9/docs/STATUS.md). This page keeps the
@@ -43,14 +131,13 @@ M4 routes standalone exposure and delinquency to accepted positions.
 M5 groups assessed exposure by licence and register.
 The bd61ac22 hosted run exposed a stale preview mock and misencoded
 draft labels. Both were corrected.
-The corrected preview and 15 related checks passed locally. Verify the
-next PR head before integration. No deployment or activation.
+The corrected preview and 15 related checks passed locally before the
+final integration run. No deployment or activation.
 The [closure assessment](plans/consolidation-closure-20261221.md) records the
 integration gate, measured impact and remaining product gaps.
 Closure checks now detect conflicting historical licence tickets, reconcile
 accepted balances during native recovery, reject duplicate physical checks
-and rank live LTV across comparable loans before pagination. The exact
-unknown-net-weight import is blocked by required evidence. No production
+and rank live LTV across comparable loans before pagination. At the integrated baseline, unknown net weight was blocked before 0136. No production
 action. The earlier deployment discrepancy remains open.
 
 ## Milestone 1A - historical checkpoint
