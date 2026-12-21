@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-21
+updated: 2026-12-22
 tags: [status, release, housekeeping]
 ---
 
@@ -20,6 +20,12 @@ covers the Cloud and legacy extraction contract. The Excel, owner copy and
 legacy suites passed 84 tests including shared fictional facts and duplicate
 confirmation. The two runs overlap. Even an old direct upload now queues a
 preview. Only an authorized confirmation can apply that saved file.
+
+Nine owner-copy tests passed after a039e70d. The [capped workload](plans/pawn-product-simplification.md#capped-workload-22-december)
+covers authenticated counter and packet actions, Excel, owner restore,
+independent database readback and resource limits. Follow the single PR
+gate for hosted results. Physical storage, scanner and document acceptance
+remain with the owner.
 
 ### Business Data candidate
 
