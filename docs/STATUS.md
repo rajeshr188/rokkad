@@ -7,6 +7,19 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Forward-only ticket activation
+
+After deployment, the owner confirmed the business register boundaries
+and cross-register evidence. Eligible series now use forward-only issuance
+from 21 December 2026. A live issue advanced one counter during review.
+Its saved ticket and origination record were verified before refreshing
+that boundary. The existing service checked each review digest under
+lock. No historical identities or dates changed. Separate read-only
+checks confirmed the audit entries, next tickets and date bounds, rejection
+of skipped numbers and earlier dates, and licence-wide printed uniqueness.
+Existing locks and ceilings remain in effect. Keep register-specific
+evidence in the private audit records.
+
 ### Phase 1 production pilot
 
 [PR 80](https://github.com/rajeshr188/rokkad/pull/80) merged as
@@ -32,8 +45,8 @@ a fresh encrypted database and private-media pair. Migrations 0135 through
 0137 completed. Before and after comparisons matched the business tables,
 issued identities, sequences, custody, saved terms, documents and isolation
 policies. Restricted payoff and workspace checks passed. All three readers
-use the release image. External verified HTTPS returned 200. No register
-activation, charging change or capacity reduction. Keep private evidence
+use the release image. External verified HTTPS returned 200. The deployment itself did
+not activate registers, change charging or reduce capacity. Keep private evidence
 and recovery receipts outside Git.
 
 The encrypted release image passed remote readback, decryption and
