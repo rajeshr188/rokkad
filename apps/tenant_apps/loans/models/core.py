@@ -752,6 +752,8 @@ class PawnLoan(models.Model):
     )
     loan_date = models.DateField(default=timezone.localdate, db_index=True, null=True)
     tenure_months = models.PositiveIntegerField(default=3, null=True)
+    # Only for earlier agreements admitted without the original calculation rules.
+    unknown_rules_recorded_on = models.DateField(null=True, blank=True, editable=False)
     agreed_interest_terms = models.JSONField(null=True, blank=True, editable=False)
     advance_interest_deducted = models.DecimalField(
         max_digits=20, decimal_places=4, null=True, blank=True, editable=False
@@ -864,22 +866,37 @@ class PawnLoan(models.Model):
                     & (
                         Q(product_version__isnull=False)
                         | Q(
-                            agreed_interest_terms__isnull=False,
-                            agreed_interest_terms__has_keys=[
-                                "interest_method",
-                                "minimum_first_month",
-                                "partial_month_method",
-                                "rounding_method",
-                                "currency_quantum",
-                                "advance_interest_periods",
-                            ],
                             policy_snapshot__isnull=True,
                             disbursal_snapshot__isnull=True,
                             state__in=("DRAFT", "ACTIVE", "CLOSED", "CANCELLED"),
                         )
+                        & (
+                            Q(unknown_rules_recorded_on__isnull=False)
+                            | Q(
+                                agreed_interest_terms__isnull=False,
+                                agreed_interest_terms__has_keys=[
+                                    "interest_method",
+                                    "minimum_first_month",
+                                    "partial_month_method",
+                                    "rounding_method",
+                                    "currency_quantum",
+                                    "advance_interest_periods",
+                                ],
+                            )
+                        )
                     )
                 ),
                 name="loans_pawn_position_or_complete",
+            ),
+            models.CheckConstraint(
+                condition=Q(unknown_rules_recorded_on__isnull=True)
+                | Q(
+                    unknown_rules_recorded_on__gt=models.F("loan_date"),
+                    agreed_interest_terms__isnull=True,
+                    is_imported_closed_position=False,
+                    product_version__isnull=True,
+                ),
+                name="loans_earlier_unknown_rules_only",
             ),
         ]
         indexes = [
@@ -943,6 +960,16 @@ class PawnLoan(models.Model):
                 errors["product_version"] = (
                     "Product version must belong to the loan workspace."
                 )
+        if self.unknown_rules_recorded_on is not None and (
+            self.is_imported_closed_position
+            or self.product_version_id is not None
+            or self.agreed_interest_terms is not None
+            or not self.loan_date
+            or not self.loan_date < self.unknown_rules_recorded_on <= timezone.localdate()
+        ):
+            errors["unknown_rules_recorded_on"] = (
+                "Only an earlier agreement can record unavailable calculation rules."
+            )
         if self.is_imported_closed_position:
             if self.state != "CLOSED" or any(
                 getattr(self, key) is not None
@@ -961,7 +988,7 @@ class PawnLoan(models.Model):
                 )
         else:
             if self.product_version_id is None and (
-                not self.agreed_interest_terms
+                (not self.agreed_interest_terms and not self.unknown_rules_recorded_on)
                 or self.policy_snapshot_id
                 or self.disbursal_snapshot_id
             ):

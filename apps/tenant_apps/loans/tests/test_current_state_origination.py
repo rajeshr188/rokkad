@@ -1210,6 +1210,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 PawnLoan.objects.filter(pk=loan.pk).update(
                     agreed_interest_terms=missing
                 )
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            PawnLoan.objects.filter(pk=loan.pk).update(
+                agreed_interest_terms=None,
+                unknown_rules_recorded_on=loan.loan_date + timedelta(days=1),
+            )
         loan.product_version_id = self.loan.product_version_id
         with self.assertRaisesMessage(ValidationError, "immutable"):
             loan.save()
@@ -6013,6 +6018,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "fees_deducted_at_payout": "17.25",
             }
         )
+        rejected = client.post(
+            url, data | {
+                "collateral-TOTAL_FORMS": "3", "collateral-2-DELETE": "on",
+                "initial_fees": "",
+            }
+        )
+        self.assertContains(rejected, "Fees outstanding")
+        self.assertNotContains(rejected, 'href="#id_collateral-2-description"')
+        self.assertFalse(PawnLoan.objects.filter(series=series).exists())
         rechecked = client.post(url, data | {"action": "entry_change"})
         self.assertEqual(
             rechecked.context["completion_form"]["accepted_principal"].value(), "375"

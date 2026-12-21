@@ -241,6 +241,12 @@ class NumberingConcurrencyTests(TransactionTestCase):
             executor.migrate(nullable)
             upgraded = executor.loader.project_state(nullable).apps
             self.assertEqual(snapshot(upgraded), original)
+            latest = [("loans", "0137_earlier_unknown_rules")]
+            executor.migrate(latest)
+            current = snapshot(executor.loader.project_state(latest).apps)
+            for row in current["PawnLoan"]:
+                self.assertIsNone(row.pop("unknown_rules_recorded_on"))
+            self.assertEqual(current, original)
             item = upgraded.get_model("loans", "PawnCollateralItem")
             with target.cursor() as cursor:
                 cursor.execute(

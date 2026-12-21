@@ -24,17 +24,35 @@ Representative migration and independent recovery passed on the isolated
 host. The temporary environment was removed. Keep detailed evidence private.
 The public-safe roadmap tracks remaining pilot acceptance. No live cutover.
 
-### Phase 1 cutover hold
+### Phase 1 historical admission gate
 
 At `7a500aaf`, 34 synthetic HTTP, custody, pickup and restricted-role tests
 passed. Four of five authenticated Chromium cases passed. The desktop
 historical entry and selected release case failed on Save Loan before the
 ticket link appeared. The response reported missing saved terms for a
 versionless agreement and required fields for a removed second item.
-The subsequent release was never exercised. Keep integration and promotion
-on hold until the historical entry path and error rendering are verified
-and the full five-case group passes. No candidate publication, migration,
-fresh cutover checkpoint or activation occurred.
+That failed run never reached release. The entry form allowed blank original
+rules, while the product-free database constraint required complete rules.
+The error summary separately listed fields on deleted collateral forms.
+
+Migration 0137 preserves unavailable rules on earlier agreements by recording
+the admission date. Existing records stay unchanged. The model and workbook
+reject ambiguous inputs. Deleted items are omitted from the error summary.
+The original recovery rehearsal covered 0135 and 0136 only. Require a
+verified 0137 upgrade and forward recovery check before promotion. Keep
+chronological activation separate.
+
+The corrected local run passed all five authenticated Chromium journeys
+and 161 PostgreSQL regressions covering financial behavior, custody,
+workbook compatibility and RLS on separate fresh databases. The isolated
+populated 0134 through 0137 test passed. A synthetic database and media
+round trip matched 109 Loans tables and the verified file inventory,
+including a partial receipt and an earlier agreement with unavailable
+rules. The first round trip left a temporary file open on Windows.
+Closing the fixture handle and repeating from fresh databases passed.
+Discarded shared-database runs used an obsolete trigger definition and
+overlapping resets. They are excluded from the acceptance results.
+Django reported no migration drift. These are local results only.
 
 ### Pilot follow-up
 

@@ -813,6 +813,44 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         with self.assertRaisesMessage(SimpleBusinessImportError, "no product mapping"):
             preview_simple_business_data(invalid.getvalue())
 
+    def test_earlier_unknown_rules_restore_requires_explicit_evidence(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        columns = SHEETS["Loans"]
+
+        def content():
+            result = BytesIO()
+            workbook.save(result)
+            return result.getvalue()
+
+        def set_value(name, value):
+            sheet.cell(row=2, column=columns.index(name) + 1).value = value
+
+        set_value("license_number", self.license.license_number)
+        set_value("series_code", self.series.code)
+        set_value("current_pawn_terms", True)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "saved pawn terms"):
+            preview_simple_business_data(content())
+        set_value("unknown_rules_recorded_on", self.today)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "earlier pawn agreement"):
+            preview_simple_business_data(content())
+        set_value("loan_date", self.today - timedelta(days=1))
+        apply_simple_business_data(
+            content(),
+            config=SimpleBusinessImportConfig(workspace_id=self.tenant.pk),
+            actor=self.actor,
+        )
+        loan = PawnLoan.objects.get()
+        self.assertIsNone(loan.product_version_id)
+        self.assertIsNone(loan.agreed_interest_terms)
+        self.assertEqual(loan.unknown_rules_recorded_on, self.today)
+        exported = preview_simple_business_data(
+            export_simple_business_data(workspace_id=self.tenant.pk, as_of_date=self.today)
+        )
+        row = exported.rows["Loans"][0]
+        self.assertIsNone(row["interest_method"])
+        self.assertTrue(row["unknown_rules_recorded_on"])
+
     def test_workbook_validates_and_restores_agreed_interest_rules(self):
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
@@ -873,6 +911,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
         sheet.delete_cols(len(SHEETS["Loans"]))
+        previous = BytesIO()
+        workbook.save(previous)
+        row = preview_simple_business_data(previous.getvalue()).rows["Loans"][0]
+        self.assertIn("current_pawn_terms", row)
+        self.assertNotIn("unknown_rules_recorded_on", row)
+        sheet.delete_cols(sheet.max_column)
         sheet.delete_cols(
             sheet.max_column - len(LOAN_CONFIRMED_PAYOUT_COLUMNS) + 1,
             len(LOAN_CONFIRMED_PAYOUT_COLUMNS),
