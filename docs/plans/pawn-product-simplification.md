@@ -31,7 +31,7 @@ in the closure ledger. Publication and register activation remain separate.
 | Requirement | Verified evidence | Remaining gate |
 |---|---|---|
 | F01 A04-06 | Mixed legacy and chronological writers serialize licence-wide claims. Sibling race, retained cutoff, cross-licence reuse and date correction passed. | Reconcile each real register, including reservations and aliases. |
-| F06 A16-19 | Synthetic 0134 to 0135 and second restore below. Restricted access checked. | Representative data, media, recovery time and independent operating baseline. |
+| F06 A16-19 | Representative restore through 0136, restricted reads and second restore passed. | Closed. Refresh checkpoint before any authorized cutover. |
 | F04/F12 A26-31 | [Workbook fixture](../../apps/tenant_apps/data_portability/tests/test_simple_business_data.py) with 8 g known gold plus one item with unknown gross, net and purity. Jan 10 opening 40,000 + issues 50,000 - collections of principal 5,000 = closing 85,000 (65,000/20,000). Interest received 500. Net money movement -44,500. Jan 11 one return, three held, 100 g silver. Jan 12 late entry, no payout that day. Jan 13 verified correction restates opening to 38,000 and closing to 83,000 with unchanged receipts. | Two actual import passes, duplicate retry refusal, licence and date filters, metal and exact ticket search, pledge books, payment and handover with unknowns and native restore exercised. Maturity examples use supplied dates at the report boundary. The workbook cannot represent arbitrary due dates independently of whole-month tenure. |
 | W02 R04 F05 | [Statement](../../apps/tenant_apps/loans/selectors/reports.py) identifies receipts, voids, auction allocations and corrections by licence and series. CSV, XLSX and PDF exercised. Same-name Parties remain separate. Correction tests preserve old PDF bytes. | Owner checks duplicate cases, actual payment allocations and corrected copies against originals. |
 | W04-07 F03 F13 | Existing charges retained. [Pickup review](../../apps/tenant_apps/loans/services/release_batches.py) resumes a bookmarked selection from recorded evidence after sign-in. One returned, one paid and held, one blocked. Refresh creates no money or handover. Supported top-up retry passed. | No automatic settlement on resume. F13 signed form and recovery passed. Separate interest receipt 1,000, principal carried 40,000, successor 40,000, zero principal receipt, payout or handover. Check renewal rules and documents per licence before live use. |
@@ -75,60 +75,24 @@ numbering 7. Four Chromium setup and counter journeys passed on desktop
 and mobile during development. These are synthetic checks. No physical
 printer, scanner, real delivery or user acceptance is implied.
 
-### Baseline and migration evidence
+### Recovery acceptance
 
-The [15 December publication](https://github.com/rajeshr188/rokkad/actions/runs/49513256305)
-identifies 9e4bcb1b. GitHub listed no deployment receipts or repository
-hooks. Neither publication nor a local operations note identifies the
-running image. Obtain the host digest, build revision, migration ledger
-and active workspace flags under read-only authority. Match the correction
-audit profile, digest and before/after figures to the approved source.
-Do not replay corrections on the basis of missing evidence.
+Closed. On the authorized isolated copy, the pre-upgrade restore, owner-only
+0135 and 0136 migrations and fresh post-upgrade restore passed. All business
+rows and sequence positions, scoped reads, payment and custody inventories,
+active payoff outcomes including manual reviews, and private-media hashes
+matched. Retain migration, isolation, recovery-pair and historical agreement
+regressions. Operational receipts and register-level findings stay private.
+This does not authorize a deployment or numbering cutover.
 
-On 21 December a local PostgreSQL 16.15 rehearsal captured the populated
-0134 database from [the migration test](../../apps/tenant_apps/loans/tests/test_numbering_concurrency.py).
-Restored into an empty database, migrated through 0135 under owner settings,
-dumped again and restored separately. All 109 Loans tables (11 rows, two
-loans) matched by sorted JSON row hashes and 109 sequence last values
-matched across all three states. The command took 12.95 s including Party
-dependencies. A separate connection sampled pg_locks for the PawnLoan
-AccessExclusiveLock 269 times, spanning about 853 ms with a sampled outer
-interval of 864 ms and no observed wait. No load or production estimate.
-The restored restricted role saw 0/2/0 rows without scope, in scope and
-outside scope using a transaction-only SELECT grant rolled back afterward.
-Four backup-pair verifier tests passed. No representative media was used.
+### Phase 1 completion
 
-### Proposed isolated rehearsal awaiting authorization
-
-- Source host supplied by the owner is `rokkad.com`. SSH refused a changed
-  ED25519 identity. Verify the host key independently and identify the
-  authorized account before any inspection. No backup was read or selected.
-- Select one already completed encrypted database and matching private-media
-  checkpoint. Return its exact UTC ID, database and archive object versions,
-  digests, key custodian, source revision, receipt and included workspaces
-  for explicit approval. Reject an unmatched pair or additional unapproved
-  tenants. Do not substitute a new backup or a generic latest pointer.
-- Proposed destination is an offline, encrypted, single-use PostgreSQL 16
-  VM named `rokkad-p1-rehearsal-01`, outside synced storage. Use separate
-  empty databases `p1_baseline`, `p1_upgrade` and `p1_restore` and private
-  volumes under `/srv/p1-rehearsal`. The VM is not provisioned. Verify host
-  ownership, encryption and available space before approving the destination.
-- Include matched pledged-item photos, signed ticket and release PDFs,
-  supporting scans, correction evidence and retained document versions.
-  Quarantine unrelated objects. No credentials, live integrations or
-  production endpoints in the guest. Owner and one named operator only.
-  Use migration owner for offline schema work and the restricted role for
-  operational checks. Block outbound network and scheduled tasks.
-- Proposed retention is 48 hours from first decryption or earlier on
-  completion. Destroy temporary copies and the volume key, verify removal,
-  retain only redacted counts, digests, timings and defects. No source deletion.
-- Restore the source with its matching code first. Clone locally for upgrade
-  through 0136, sample exclusive locks and waiting sessions, then restore a
-  fresh post-upgrade pair into the third database. Compare all three
-  inventories. Do not reverse 0136 after admitting nulls. Check same-number
-  claims per licence, authenticated paper aliases, skipped and reserved
-  numbers per series and retained document hashes. Unknown conflicts block
-  that register. No activation or automated historical edits.
+| Requirement | Implementation and evidence | Remaining gate |
+|---|---|---|
+| Routine corrections | Single save, optional edit note, actor and before/after history. Keep stale and conflicting edits atomic. | Check ticket reprints and supported counter paths. |
+| Vault reconciliation | Compare observed items with frozen locations, including paid items still held. Surface unplaced items separately. | Exercise discrepancies, resolution and actual scanning. |
+| Small-host operation | One CPU, 1 GB memory and 25 GB disk with representative data. | Measure service, backup and recovery headroom without public endpoints. |
+| Regression cost | Keep one execution per distinct scenario in a given environment. | Preserve privileged and restricted role checks, concurrency, failure and restore tests. |
 
 ### Rehearsal and owner acceptance
 

@@ -20,8 +20,9 @@ Pilot checkpoints `04b72fe2` and `80461dda` add read-only inventory,
 dated reconciliation, borrower statements, pickup progress and portfolio
 metrics. The broader pilot regression passed 223 tests locally at
 `80461dda`. See the roadmap for synthetic results and outstanding gates.
-The deployed digest, actual cohort counts, principal corrections and
-representative recovery remain unverified. Keep cutover on hold.
+Representative migration and independent recovery passed on the isolated
+host. The temporary environment was removed. Keep detailed evidence private.
+The public-safe roadmap tracks remaining pilot acceptance. No live cutover.
 
 ### Pilot follow-up
 
@@ -31,9 +32,8 @@ Ordinary issue still requires both. Existing workbooks preserve blanks and
 native recovery retains custody, receipts and unknowns. The current renewal
 writer supports equal-principal refinancing after separate interest collection.
 The [pilot matrix](plans/pawn-product-simplification.md#pilot-acceptance-matrix)
-records results and the proposed rehearsal. The approved host returned a
-different SSH identity. Stop until verified. No production credentials,
-records, media or register settings changed.
+records results. Routine current-state loan and collateral edits accept
+an optional note while preserving automatic history and issued copies.
 
 ### Integration history
 
