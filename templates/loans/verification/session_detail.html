@@ -31,14 +31,17 @@
 {% endif %}
 
 <div class="card mb-4">
-  <div class="card-header"><strong>Frozen expectations</strong></div>
+  <div class="card-header"><strong>Frozen expectations</strong>
+    <a class="ms-3" href="?pending=1">Pending only</a>
+    <a class="ms-3" href="?">All expected</a>
+  </div>
   <div class="table-responsive">
     <table class="table align-middle mb-0">
       <thead><tr><th>Loan / item</th><th>Expected location</th><th>Observation</th><th></th></tr></thead>
       <tbody>
       {% for expectation in detail.expectations %}
         <tr>
-          <td>{{ expectation.loan_number_snapshot }} &middot; {{ expectation.item_description_snapshot }}</td>
+          <td>{{ expectation.loan_number_snapshot }} &middot; #{{ expectation.collateral_item_id }} &middot; {{ expectation.item_description_snapshot }}</td>
           <td>{{ expectation.expected_location.path_label }}</td>
           <td>
             {% if expectation.observation %}
@@ -54,16 +57,28 @@
             {% endif %}
           </td>
         </tr>
-      {% endfor %}
+      {% empty %}<tr><td colspan="4">No items left in this view.</td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
 </div>
 
+<nav class="mb-3">
+  {% if detail.expectations.has_previous %}<a href="{% querystring page=detail.expectations.previous_page_number %}">Previous items</a>{% endif %}
+  {{ detail.expectations.number }} / {{ detail.expectations.paginator.num_pages }}
+  {% if detail.expectations.has_next %}<a href="{% querystring page=detail.expectations.next_page_number %}">Next items</a>{% endif %}
+</nav>
 {% if session.status == 'OPEN' %}
 <div class="card mb-4" id="record-observation">
   <div class="card-body">
     <h2 class="h5">Record observation</h2>
+    <form method="get" action="#record-observation" class="d-flex gap-2 mb-2">
+      <input class="form-control" name="ticket" placeholder="Exact ticket, including unexpected items" aria-label="Exact ticket" value="{{ request.GET.ticket }}" required>
+      <button class="btn btn-outline-primary">Find items</button>
+    </form>
+    {% if request.GET.ticket and not form.fields.collateral_item.queryset %}
+      <p role="status">No matching item. Check the ticket and register before continuing.</p>
+    {% endif %}
     <p class="small text-muted">An item or location QR scan can preselect these fields. Submitting creates immutable evidence; it does not move collateral.</p>
     <form method="post" action="{% url 'workspace_loans:pawn_physical_verification_detail' request.workspace.slug session.pk %}">
       {% csrf_token %}
@@ -83,7 +98,10 @@
 {% endif %}
 
 <div class="card">
-  <div class="card-header"><strong>Observations, resolutions and alerts</strong></div>
+  <div class="card-header" id="observations"><strong>Observations, resolutions and alerts</strong>
+    <a class="ms-3" href="?issues=1#observations">Discrepancies ({{ detail.discrepancy_count }})</a>
+    <a class="ms-3" href="?#observations">All results</a>
+  </div>
   <div class="table-responsive">
     <table class="table align-middle mb-0">
       <thead><tr><th>Item</th><th>Result</th><th>Observed / expected</th><th>Resolution and alert evidence</th></tr></thead>
@@ -98,7 +116,7 @@
             {% if observation.notes %}<div class="small text-muted">{{ observation.notes }}</div>{% endif %}
           </td>
           <td>
-            <div>Observed: {{ observation.observed_location.path_label|default:'—' }}</div>
+            <div>Observed: {{ observation.observed_location.path_label|default:'â€”' }}</div>
             {% if observation.expectation_id %}<div class="small text-muted">Expected: {{ observation.expectation.expected_location.path_label }}</div>{% endif %}
           </td>
           <td>
@@ -141,4 +159,9 @@
     </table>
   </div>
 </div>
+<nav>
+  {% if detail.observation_page.has_previous %}<a href="{% querystring results=detail.observation_page.previous_page_number %}#observations">Previous observations</a>{% endif %}
+  {{ detail.observation_page.number }} / {{ detail.observation_page.paginator.num_pages }}
+  {% if detail.observation_page.has_next %}<a href="{% querystring results=detail.observation_page.next_page_number %}#observations">Next observations</a>{% endif %}
+</nav>
 {% endblock %}

@@ -34,6 +34,9 @@ writer supports equal-principal refinancing after separate interest collection.
 The [pilot matrix](plans/pawn-product-simplification.md#pilot-acceptance-matrix)
 records results. Routine current-state loan and collateral edits accept
 an optional note while preserving automatic history and issued copies.
+The verification screen separates held, unplaced and paid-but-held stock.
+Exact ticket lookup and paged counts replace the workspace item dropdown.
+Local PostgreSQL passed 26 collateral checks and the paid pickup scenario.
 
 ### Integration history
 

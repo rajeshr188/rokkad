@@ -34,7 +34,9 @@ from apps.tenant_apps.loans.models import (
     PawnPhysicalVerificationSession,
     PawnStorageLocation,
 )
-from apps.tenant_apps.loans.selectors import get_physical_verification_detail
+from apps.tenant_apps.loans.selectors.physical_verification import (
+    get_physical_verification_detail, vault_stock,
+)
 from apps.tenant_apps.loans.services import (
     PawnCollateralMediaError,
     PawnPhysicalVerificationError,
@@ -275,12 +277,19 @@ def pawn_physical_verification_list(request):
         workspace=request.loans_workspace,
     )
     page_obj = Paginator(session_filter.qs, 50).get_page(request.GET.get("page"))
+    ticket = request.GET.get("ticket", "").strip()
+    totals, stock = vault_stock(
+        request.loans_workspace, group=request.GET.get("stock"), ticket=ticket
+    )
     return render(
         request,
         "loans/verification/session_list.html",
         {
             "form": form,
             "session_filter": session_filter,
+            "stock_totals": totals,
+            "stock_page": Paginator(stock, 25).get_page(request.GET.get("stock_page")),
+            "ticket": ticket,
             "sessions": page_obj.object_list,
             "page_obj": page_obj,
         },
@@ -305,7 +314,8 @@ def pawn_physical_verification_detail(request, pk):
         ):
             initial["classification"] = request.GET["classification"]
     form = PawnPhysicalVerificationObservationForm(
-        request.POST or None, workspace=request.loans_workspace, initial=initial
+        request.POST or None, workspace=request.loans_workspace, initial=initial,
+        ticket=request.GET.get("ticket", "").strip(),
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -322,7 +332,11 @@ def pawn_physical_verification_detail(request, pk):
         else:
             messages.success(request, "Immutable verification observation recorded.")
             return redirect("workspace_loans:pawn_physical_verification_detail", workspace_slug=request.loans_workspace.slug, pk=session.pk)
-    detail = get_physical_verification_detail(session)
+    detail = get_physical_verification_detail(
+        session, page=request.GET.get("page"), results=request.GET.get("results"),
+        pending=request.GET.get("pending") == "1",
+        discrepancies=request.GET.get("issues") == "1",
+    )
     return render(
         request,
         "loans/verification/session_detail.html",
