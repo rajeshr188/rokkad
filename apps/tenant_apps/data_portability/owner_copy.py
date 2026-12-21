@@ -719,7 +719,17 @@ def run_copy(job, workspace, saved):
         if not preview and checksum != job.parameters["checksum"]:
             raise CopyError("The copy changed after preview.")
         with transaction.atomic():
+            # The destination is empty in planner statistics throughout restore.
+            # Avoid a workspace scan for each ID in deferred guards and receipts.
+            with connection.cursor() as cursor:
+                cursor.execute("SHOW plan_cache_mode")
+                previous_mode = cursor.fetchone()[0]
+                cursor.execute("SET LOCAL plan_cache_mode = force_generic_plan")
             counts = _restore(archive, workspace, job.requested_by, checksum, saved)
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT set_config('plan_cache_mode', %s, true)", [previous_mode]
+                )
             if preview:
                 job.parameters = {"checksum": checksum}
                 transaction.set_rollback(True)
