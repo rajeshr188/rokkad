@@ -2,7 +2,7 @@
 {% block title %}Business Data status{% endblock %}
 {% block workspace_content %}
 <div class="container py-3" style="max-width: 900px">
-  <h1 class="h3 mb-3">Business Data ? {{ job.get_operation_display }}</h1>
+  <h1 class="h3 mb-3">Business Data &middot; {{ job.get_operation_display }}</h1>
   {% if job.status == "QUEUED" %}
     <p role="status">Your request is queued or processing. You can leave this page and return later.</p>
     <a class="btn btn-outline-primary" href="{% url 'workspace_portability:simple_business_status' request.workspace.slug job.public_id %}">Refresh status</a>
@@ -13,7 +13,7 @@
     <p>Keep your copy and password safe. This download expires {{ job.expires_at }}.</p>
   {% elif job.operation == "CHECK" or job.operation == "RESTORE" %}
     {% if job.operation == "CHECK" %}<p>The copy was checked. Nothing has been saved. Review the counts for {{ request.workspace.name }}.</p>{% else %}<p>Business copy restored into {{ request.workspace.name }}.</p>{% endif %}
-    <ul>{% for name, count in job.counts.items %}<li>{{ name }} ? {{ count }}</li>{% endfor %}</ul>
+    <ul>{% for name, count in job.counts.items %}<li>{{ name }} &middot; {{ count }}</li>{% endfor %}</ul>
     {% if job.operation == "CHECK" %}
       <form method="post" action="{% url 'workspace_portability:restore_copy' request.workspace.slug %}">
         {% csrf_token %}

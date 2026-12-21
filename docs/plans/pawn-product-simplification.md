@@ -2228,7 +2228,7 @@ records measured changes and conditions for broader rollout.
 | Storage | Owner sidebar, standalone named boxes, retained hierarchy, signed stock selection, atomic placement and transfer, and numbered groups on a ticket. Existing location capacity counts articles. Recheck physical labels and actual locations with the owner. |
 | Count | Workspace, licence, register or location. Frozen packet membership and paid status, sealed count versus article check, duplicate scan rejection, resumable sessions and retained discrepancy controls. Test with actual scanner before counter use. |
 | Copy | Cloud owner-copy test covers packet grouping, signed copy, completed count, renewal and restored original evidence. Older article-only sessions stay article-only. |
-| DP3 and DP4 | Keep source evidence and change only verified superseded consumers. Do not turn legacy mappings into loan defaults. |
+| DP3 and DP4 | The [common facts reader](../implementation/phase1-business-facts.md) uses existing Cloud copies and completed legacy reviews. Removed direct Excel apply on upload and the test-only historical preview alias. Keep legacy intake for disabled workspaces, reviewed evidence readers, per-article actions and original storage hierarchies. Each has distinct consumers. |
 | Host | Reuse earlier small-host rehearsal and supplement with isolated synthetic workloads. Retain production capacity. |
 
 An assigned number groups held articles on one pledge. The initial group is

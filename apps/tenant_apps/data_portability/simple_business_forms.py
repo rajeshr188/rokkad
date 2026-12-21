@@ -26,10 +26,6 @@ class SimpleBusinessImportForm(forms.Form):
         label="Legacy loan product (only for older mappings)",
         required=False,
     )
-    confirmed_empty = forms.BooleanField(
-        required=False,
-        label=("For Excel import, I confirm this is an empty prepared Workspace."),
-    )
 
     def __init__(self, *args, workspace, **kwargs):
         super().__init__(*args, **kwargs)
@@ -48,8 +44,6 @@ class SimpleBusinessImportForm(forms.Form):
             .select_related("product")
             .order_by("product__code", "version")
         )
-        if not self.is_bound or self.data.get("action") == "preview":
-            self.fields.pop("confirmed_empty")
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "form-check-input"
@@ -63,14 +57,6 @@ class SimpleBusinessImportForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        if (
-            self.data.get("action") != "preview"
-            and data.get("import_mode") != "historical"
-            and not data.get("confirmed_empty")
-        ):
-            self.add_error(
-                "confirmed_empty", "Confirm the Workspace is empty to restore."
-            )
         if data.get("import_mode") == "historical":
             for field in ("license", "series"):
                 if not data.get(field) and field not in self.errors:
