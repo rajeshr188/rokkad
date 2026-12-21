@@ -187,6 +187,70 @@ class OwnerCopyTests(PortabilityFixture):
         with ZipFile(plain) as archive:
             self.assertIn("PawnLoan.jsonl", archive.namelist())
             self.assertEqual(archive.read("media/0.pdf"), b"synthetic file contents")
+        # Exchange the same fictional pledge through both source readers.
+        from pathlib import Path
+        from decimal import Decimal
+        from ..business_facts import exchange_rows, write_facts
+        from ..legacy_preview import build_preview, write_preview
+        from .test_legacy_dump import NAMESPACE, source, row
+
+        directory = Path(self.temp.name)
+        cloud = directory / "owner.zip"
+        cloud.write_bytes(plain.getvalue())
+        converted = {r["kind"]: r for r in exchange_rows(cloud, NAMESPACE)}
+        self.assertEqual(
+            converted["loan"]["facts"]["agreed_terms"], loan.agreed_interest_terms
+        )
+        self.assertEqual(Decimal(converted["balance"]["facts"]["principal_inr"]), 400)
+        self.assertEqual(converted["article"]["facts"]["custody"], "IN_VAULT")
+        self.assertIsNotNone(converted["payment"]["facts"]["allocations"])
+        data_old = source()
+        tables = data_old["tables"]
+        tables["girvi_loan"]["1"].update(
+            loan_amount="500",
+            loan_id=loan.loan_number,
+            loan_date=f"{self.today} 00:00:00+00",
+        )
+        tables["girvi_loanitem"]["1"].update(
+            itemdesc="Chain", loanamount="500", weight=None, purity=None
+        )
+        tables["girvi_loanpayment"]["1"] = row(
+            "girvi_loanpayment",
+            id="1",
+            loan_id="1",
+            payment_date=f"{self.today} 00:00:00+00",
+            principal_payment="100",
+            interest_payment="0",
+            payment_amount="100",
+            with_release="f",
+        )
+        summary, records = build_preview(
+            data_old, schema="tenant_a", source_namespace=NAMESPACE
+        )
+        legacy = directory / "legacy"
+        write_preview(legacy, summary, records)
+        extracted = {r["kind"]: r for r in exchange_rows(legacy)}
+        for kind, key in [("loan", "ticket"), ("article", "description")]:
+            self.assertEqual(
+                converted[kind]["facts"][key], extracted[kind]["facts"][key]
+            )
+        for kind, key in [
+            ("loan", "principal_inr"),
+            ("payment", "principal_inr"),
+            ("payment", "interest_inr"),
+        ]:
+            self.assertEqual(
+                Decimal(converted[kind]["facts"][key]),
+                Decimal(extracted[kind]["facts"][key]),
+            )
+        self.assertIsNone(extracted["article"]["facts"]["purity_percent"])
+        self.assertIsNone(extracted["article"]["facts"]["custody"])
+        self.assertNotIn("balance", extracted)
+        self.assertFalse(extracted["loan"]["review"]["import_ready"])
+        output = directory / "facts.jsonl"
+        write_facts(cloud, output, NAMESPACE)
+        with self.assertRaises(FileExistsError):
+            write_facts(legacy, output)
         with self.scoped(self.b):
             self.restore(data)
             restored = loans.PawnLoan.objects.get()

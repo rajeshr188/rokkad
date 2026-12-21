@@ -70,7 +70,7 @@ def queue_workbook(
     workspace = require_workbook_access(
         workspace_id, actor, operation, form_e_review=form_e_review
     )
-    if operation not in (Op.IMPORT, Op.EXPORT, Op.PREVIEW):
+    if operation not in (Op.EXPORT, Op.PREVIEW):
         raise ValueError("Select a supported workbook operation.")
     if operation != SimpleBusinessWorkbookJob.Operation.EXPORT:
         if config is None or config.workspace_id != workspace_id:

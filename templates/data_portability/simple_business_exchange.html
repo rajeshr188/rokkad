@@ -5,14 +5,14 @@
   <h1 class="h3 mb-1">Business Data</h1>
   <p class="text-muted">Use Excel to work with records. Keep a password-protected business copy to restore your pawn business.</p>
   {% if jobs %}
-    <h2 class="h6">Recent requests ? available for 24 hours</h2>
-    <ul>{% for job in jobs %}<li><a href="{% url 'workspace_portability:simple_business_status' request.workspace.slug job.public_id %}">{{ job.get_operation_display }} ? {{ job.created_at }} ? {{ job.get_status_display }}</a></li>{% endfor %}</ul>
+    <h2 class="h6">Recent requests &middot; available for 24 hours</h2>
+    <ul>{% for job in jobs %}<li><a href="{% url 'workspace_portability:simple_business_status' request.workspace.slug job.public_id %}">{{ job.get_operation_display }} &middot; {{ job.created_at }} &middot; {{ job.get_status_display }}</a></li>{% endfor %}</ul>
   {% endif %}
   {% if owner %}
     {% url 'workspace_portability:business_copy' request.workspace.slug as copy_url %}
     <section class="card mb-4"><div class="card-body">
       <h2 class="h5">Download a business copy</h2>
-      <p>Includes customers, licences, registers, agreements, payments, custody, corrections, rates, issued documents and attachments. Staff access, logins, messaging and subscription settings stay with this workspace.</p>
+      <p>Includes customers, licences, registers, agreements, payments, storage, packet counts, custody, corrections, rates, issued documents and attachments. Staff access, logins, messaging and subscription settings stay with this workspace.</p>
       <form method="post" action="{{ copy_url }}">
         {% csrf_token %}
         <label for="copy-password">Choose a separate password of at least 12 characters. Keep it safe. You will need it to restore.</label>

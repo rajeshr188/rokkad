@@ -34,7 +34,7 @@ from apps.tenant_apps.data_portability.simple_business_import import (
     SimpleBusinessImportError,
     _chronological_workbook_numbers,
     apply_simple_business_data,
-    preview_historical_business_data,
+    preview_business_import,
     preview_simple_business_data,
 )
 from apps.tenant_apps.loans.models import (
@@ -406,7 +406,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         with self.assertRaisesMessage(
             SimpleBusinessImportError, "verified live starting number"
         ):
-            preview_historical_business_data(
+            preview_business_import(
                 self.workbook(historical=True), config=config, actor=self.actor
             )
         sequence = LoanNumberSequence.objects.get(document_kind="PAWN_LOAN")
@@ -416,7 +416,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         sequence.save()
         invalid = self.workbook(loan_number="PL-00008", historical=True)
         skipped = self.workbook(loan_number="PL-00005", historical=True)
-        for action in (preview_historical_business_data, apply_simple_business_data):
+        for action in (preview_business_import, apply_simple_business_data):
             with self.assertRaisesMessage(
                 SimpleBusinessImportError, "not below the live starting number 8"
             ):
@@ -427,14 +427,14 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 action(skipped, config=config, actor=self.actor)
         self.assertFalse(PawnLoan.objects.exists())
         with self.assertRaisesMessage(SimpleBusinessImportError, "requires payment_id"):
-            preview_historical_business_data(
+            preview_business_import(
                 self.workbook(historical=True, broken_payment=True),
                 config=config,
                 actor=self.actor,
             )
         self.assertFalse(Party.objects.exists())
         self.assertEqual(
-            preview_historical_business_data(
+            preview_business_import(
                 self.workbook(historical=True), config=config, actor=self.actor
             ).counts["Loans"],
             1,
@@ -475,7 +475,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         sequence.live_start_date = self.today
         sequence.save()
         config = replace(self.config, historical=True)
-        for action in (preview_historical_business_data, apply_simple_business_data):
+        for action in (preview_business_import, apply_simple_business_data):
             with self.assertRaisesMessage(
                 SimpleBusinessImportError, "does not match the selected series"
             ):
@@ -486,9 +486,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 )
         content = self.workbook(loan_number="PL-105", historical=True)
         self.assertEqual(
-            preview_historical_business_data(
-                content, config=config, actor=self.actor
-            ).counts["Loans"],
+            preview_business_import(content, config=config, actor=self.actor).counts[
+                "Loans"
+            ],
             1,
         )
         apply_simple_business_data(content, config=config, actor=self.actor)
@@ -534,14 +534,14 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook["Loans"].append(first)
         output = BytesIO()
         workbook.save(output)
-        for action in (preview_historical_business_data, apply_simple_business_data):
+        for action in (preview_business_import, apply_simple_business_data):
             with self.assertRaisesMessage(
                 SimpleBusinessImportError, "Reconcile tickets 7 and 8"
             ):
                 action(output.getvalue(), config=config, actor=self.actor)
         self.assertFalse(PawnLoan.objects.exists())
         self.assertFalse(Party.objects.exists())
-        preview_historical_business_data(valid, config=config, actor=self.actor)
+        preview_business_import(valid, config=config, actor=self.actor)
         apply_simple_business_data(valid, config=config, actor=self.actor)
         self.assertEqual(PawnLoan.objects.get().sequence_number, 7)
         sequence.refresh_from_db()
@@ -582,7 +582,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         historical = replace(self.config, historical=True)
         duplicate = self.workbook(loan_number="PL-00007", historical=True)
         skipped = self.workbook(loan_number="PL-00005", historical=True)
-        for action in (preview_historical_business_data, apply_simple_business_data):
+        for action in (preview_business_import, apply_simple_business_data):
             with self.assertRaisesMessage(
                 SimpleBusinessImportError, "reserved by the register's cutoff review"
             ):
@@ -598,9 +598,9 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
 
         unused = self.workbook(loan_number="PL-00006", historical=True)
         self.assertEqual(
-            preview_historical_business_data(
-                unused, config=historical, actor=self.actor
-            ).counts["Loans"],
+            preview_business_import(unused, config=historical, actor=self.actor).counts[
+                "Loans"
+            ],
             1,
         )
         apply_simple_business_data(unused, config=historical, actor=self.actor)
@@ -756,9 +756,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         output = BytesIO()
         workbook.save(output)
         with self.assertRaises(SimpleBusinessImportError) as caught:
-            preview_historical_business_data(
-                output.getvalue(), config=config, actor=self.actor
-            )
+            preview_business_import(output.getvalue(), config=config, actor=self.actor)
         self.assertIn("belongs to a different customer", str(caught.exception))
         self.assertIn("tenure must be a whole number", str(caught.exception))
         self.assertEqual(PawnLoan.objects.count(), 1)
@@ -2443,9 +2441,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         output = BytesIO()
         workbook.save(output)
         content = output.getvalue()
-        result = preview_historical_business_data(
-            content, config=self.config, actor=self.actor
-        )
+        result = preview_business_import(content, config=self.config, actor=self.actor)
         self.assertFalse(Party.objects.exists())
         self.assertEqual(
             result.counts,
@@ -2456,9 +2452,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(PawnLoan.objects.get().borrower.display_name, "Customer")
         self.assertEqual(PawnLoanPayment.objects.count(), 1)
         with self.assertRaises(SimpleBusinessImportError):
-            preview_historical_business_data(
-                content, config=self.config, actor=self.actor
-            )
+            preview_business_import(content, config=self.config, actor=self.actor)
 
     @override_settings(
         SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
@@ -2522,7 +2516,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         output = BytesIO()
         workbook.save(output)
         with self.assertRaises(SimpleBusinessImportError) as caught:
-            preview_historical_business_data(
+            preview_business_import(
                 output.getvalue(),
                 config=replace(self.config, historical=True),
                 actor=self.actor,
@@ -2616,6 +2610,14 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(response.status_code, 302)
         self.assertFalse(PawnLoan.objects.exists())
         self._process_workbook()
+        # Even an old upload with confirmed_empty must stop at preview.
+        self.assertFalse(PawnLoan.objects.exists())
+        preview = SimpleBusinessWorkbookJob.objects.get(operation="PREVIEW")
+        confirm = {"action": "confirm", "review": str(preview.public_id)}
+        response = client.post(exchange_url, confirm)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(client.post(exchange_url, confirm).status_code, 409)
+        self._process_workbook()
         self.assertContains(client.get(response.url), "Business data imported")
         self.assertEqual(
             bytes(SimpleBusinessWorkbookJob.objects.get(operation="IMPORT").workbook),
@@ -2677,29 +2679,31 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         data = BytesIO()
         historical_book.save(data)
         content = data.getvalue()
-        for action in ("preview", "apply"):
-            response = client.post(
-                exchange_url,
-                {
-                    "file": SimpleUploadedFile("historical.xlsx", content),
-                    "license": self.license.pk,
-                    "series": self.series.pk,
-                    "product_version": self.product.pk,
-                    "import_mode": "historical",
-                    "action": action,
-                },
-            )
-            self.assertEqual(response.status_code, 302)
-            self._process_workbook()
-            status = client.get(response.url)
-            if action == "preview":
-                self.assertContains(
-                    status, "Historical workbook and series boundary checked"
-                )
-                self.assertFalse(PawnLoan.objects.exists())
-                self.assertFalse(Party.objects.exists())
-            else:
-                self.assertContains(status, "Business data imported")
+        response = client.post(
+            exchange_url,
+            {
+                "file": SimpleUploadedFile("historical.xlsx", content),
+                "license": self.license.pk,
+                "series": self.series.pk,
+                "product_version": self.product.pk,
+                "import_mode": "historical",
+                "action": "apply",
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        self._process_workbook()
+        self.assertContains(
+            client.get(response.url), "Historical workbook and series boundary checked"
+        )
+        self.assertFalse(PawnLoan.objects.exists())
+        self.assertFalse(Party.objects.exists())
+        preview = SimpleBusinessWorkbookJob.objects.get(operation="PREVIEW")
+        response = client.post(
+            exchange_url, {"action": "confirm", "review": str(preview.public_id)}
+        )
+        self.assertEqual(response.status_code, 302)
+        self._process_workbook()
+        self.assertContains(client.get(response.url), "Business data imported")
         restored = PawnLoan.objects.get(loan_number="PL-00007").collateral_items.get()
         self.assertIsNone(restored.purity_percentage)
         self.assertIsNotNone(restored.net_weight)

@@ -14,6 +14,13 @@ tests. Batch the sanitized changes for one final hosted gate. No production
 deployment is authorized. The working [Phase 1 matrix](plans/pawn-product-simplification.md#final-phase-1)
 tracks packet handling, exchange and runtime acceptance.
 
+Storage and verification checkpoint 7199a641 passed 160 local PostgreSQL
+tests. The [interoperability handover](implementation/phase1-business-facts.md)
+covers the Cloud and legacy extraction contract. The Excel, owner copy and
+legacy suites passed 84 tests including shared fictional facts and duplicate
+confirmation. The two runs overlap. Even an old direct upload now queues a
+preview. Only an authorized confirmation can apply that saved file.
+
 ### Business Data candidate
 
 [DP1 and DP2](adr/2026-12-21-business-data-ownership.md) bring owner copies

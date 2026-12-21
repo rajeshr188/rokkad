@@ -34,7 +34,7 @@ numbering setting should be entered first.
 ## Exchange meaning
 
 Cloud package version 6 is the first Cloud encoding of these business facts.
-Future Android and legacy readers must map their own IDs and units explicitly.
+The [common facts reader](../implementation/phase1-business-facts.md) maps Cloud and legacy records. Android should map its IDs and units explicitly.
 They must preserve evidence beyond the readable subset or identify a gap.
 
 | Fact | Shared interpretation |

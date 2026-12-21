@@ -92,16 +92,11 @@ def exchange(request):
             ),
             historical=form.cleaned_data["import_mode"] == "historical",
         )
-        preview = request.POST.get("action") == "preview"
         try:
             job = queue_workbook(
                 workspace_id=request.workspace.pk,
                 actor=request.user,
-                operation=(
-                    SimpleBusinessWorkbookJob.Operation.PREVIEW
-                    if preview
-                    else SimpleBusinessWorkbookJob.Operation.IMPORT
-                ),
+                operation=SimpleBusinessWorkbookJob.Operation.PREVIEW,
                 config=config,
                 content=form.cleaned_data["file"].read(MAX_FILE_BYTES + 1),
             )

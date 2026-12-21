@@ -1896,9 +1896,6 @@ def preview_business_import(content, *, config, actor):
     return result
 
 
-preview_historical_business_data = preview_business_import
-
-
 @transaction.atomic
 def apply_simple_business_data(content, *, config, actor):
     """Apply validated current rows to an empty configured Workspace atomically."""
