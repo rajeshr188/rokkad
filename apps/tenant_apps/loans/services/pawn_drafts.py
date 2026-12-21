@@ -376,7 +376,9 @@ def _build_pawn_loan(command: CreatePawnDraftCommand, *, actor, submission_id=No
         agreed_interest_terms=normalize_agreed_interest_terms(interest_terms),
         unknown_rules_recorded_on=(
             timezone.localdate()
-            if command.use_recorded_terms and product_version is None and interest_terms is None
+            if command.use_recorded_terms
+            and product_version is None
+            and interest_terms is None
             else None
         ),
         advance_interest_deducted=advance_interest_deducted,

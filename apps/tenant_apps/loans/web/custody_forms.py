@@ -23,9 +23,11 @@ class PawnStorageLocationForm(forms.Form):
 
     def __init__(self, *args, workspace, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["parent"].queryset = PawnStorageLocation.objects.filter(
-            workspace=workspace, is_active=True
-        ).select_related("parent").order_by("level", "code")
+        self.fields["parent"].queryset = (
+            PawnStorageLocation.objects.filter(workspace=workspace, is_active=True)
+            .select_related("parent")
+            .order_by("level", "code")
+        )
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "form-select"
@@ -48,11 +50,18 @@ class PawnStorageTransferForm(forms.Form):
 
     def __init__(self, *args, workspace, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["destination"].queryset = PawnStorageLocation.objects.filter(
-            workspace=workspace,
-            is_active=True,
-            level__in=(PawnStorageLocation.Level.BOX, PawnStorageLocation.Level.SLOT),
-        ).select_related("parent").order_by("code")
+        self.fields["destination"].queryset = (
+            PawnStorageLocation.objects.filter(
+                workspace=workspace,
+                is_active=True,
+                level__in=(
+                    PawnStorageLocation.Level.BOX,
+                    PawnStorageLocation.Level.SLOT,
+                ),
+            )
+            .select_related("parent")
+            .order_by("code")
+        )
         self.fields["destination"].widget.attrs["class"] = "form-select"
         self.fields["reason"].widget.attrs["class"] = "form-control"
 
@@ -68,8 +77,12 @@ class PawnPhysicalVerificationStartForm(forms.Form):
         self.fields["scope_location"].queryset = PawnStorageLocation.objects.filter(
             workspace=workspace,
             is_active=True,
-            level__in=(PawnStorageLocation.Level.VAULT, PawnStorageLocation.Level.CABINET,
-                       PawnStorageLocation.Level.BOX, PawnStorageLocation.Level.SLOT),
+            level__in=(
+                PawnStorageLocation.Level.VAULT,
+                PawnStorageLocation.Level.CABINET,
+                PawnStorageLocation.Level.BOX,
+                PawnStorageLocation.Level.SLOT,
+            ),
         ).order_by("level", "code")
         self.fields["scope_location"].widget.attrs["class"] = "form-select"
 
@@ -88,11 +101,21 @@ class PawnPhysicalVerificationObservationForm(forms.Form):
 
     def __init__(self, *args, workspace, ticket="", **kwargs):
         super().__init__(*args, **kwargs)
-        items = PawnCollateralItem.objects.filter(loan__workspace=workspace).select_related("loan")
-        selected = self.data.get("collateral_item") if self.is_bound else self.initial.get("collateral_item")
+        items = PawnCollateralItem.objects.filter(
+            loan__workspace=workspace
+        ).select_related("loan")
+        selected = (
+            self.data.get("collateral_item")
+            if self.is_bound
+            else self.initial.get("collateral_item")
+        )
         if selected:
             value = str(selected)
-            items = items.filter(pk=int(value)) if value.isascii() and value.isdigit() and len(value) <= 18 else items.none()
+            items = (
+                items.filter(pk=int(value))
+                if value.isascii() and value.isdigit() and len(value) <= 18
+                else items.none()
+            )
         elif ticket:
             items = items.filter(loan__loan_number__iexact=ticket)
         else:
@@ -103,18 +126,22 @@ class PawnPhysicalVerificationObservationForm(forms.Form):
             f"{item.loan.loan_number} / #{item.pk} - {item.description}"
         )
         self.fields["observed_location"].queryset = PawnStorageLocation.objects.filter(
-            workspace=workspace, is_active=True,
+            workspace=workspace,
+            is_active=True,
             level__in=(PawnStorageLocation.Level.BOX, PawnStorageLocation.Level.SLOT),
         ).order_by("code")
         for field in self.fields.values():
             field.widget.attrs["class"] = (
-                "form-select" if isinstance(field, (forms.ModelChoiceField, forms.ChoiceField))
+                "form-select"
+                if isinstance(field, (forms.ModelChoiceField, forms.ChoiceField))
                 else "form-control"
             )
 
 
 class PawnPhysicalVerificationResolutionForm(forms.Form):
-    outcome = forms.ChoiceField(choices=PawnPhysicalVerificationResolution.Outcome.choices)
+    outcome = forms.ChoiceField(
+        choices=PawnPhysicalVerificationResolution.Outcome.choices
+    )
     reason = forms.CharField(max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
     current_market_value = forms.DecimalField(
         required=False, max_digits=18, decimal_places=2, min_value=Decimal("0.01")
@@ -128,5 +155,7 @@ class PawnPhysicalVerificationResolutionForm(forms.Form):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs["class"] = (
-                "form-select" if isinstance(field, forms.ChoiceField) else "form-control"
+                "form-select"
+                if isinstance(field, forms.ChoiceField)
+                else "form-control"
             )

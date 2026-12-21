@@ -2798,7 +2798,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(edit.reason, "")
         self.assertEqual(edit.metadata["before"]["loan_number"], original_number)
         self.assertEqual(edit.metadata["after"]["loan_number"], data["loan_number"])
-        self.assertEqual(edit.metadata["after"]["collateral"][0]["description"], "Corrected chain")
+        self.assertEqual(
+            edit.metadata["after"]["collateral"][0]["description"], "Corrected chain"
+        )
         detail = client.get(response.url)
         self.assertContains(detail, "Back to register review")
         loan.refresh_from_db()
@@ -6019,10 +6021,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             }
         )
         rejected = client.post(
-            url, data | {
-                "collateral-TOTAL_FORMS": "3", "collateral-2-DELETE": "on",
+            url,
+            data
+            | {
+                "collateral-TOTAL_FORMS": "3",
+                "collateral-2-DELETE": "on",
                 "initial_fees": "",
-            }
+            },
         )
         self.assertContains(rejected, "Fees outstanding")
         self.assertNotContains(rejected, 'href="#id_collateral-2-description"')

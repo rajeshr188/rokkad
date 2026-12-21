@@ -35,7 +35,8 @@ from apps.tenant_apps.loans.models import (
     PawnStorageLocation,
 )
 from apps.tenant_apps.loans.selectors.physical_verification import (
-    get_physical_verification_detail, vault_stock,
+    get_physical_verification_detail,
+    vault_stock,
 )
 from apps.tenant_apps.loans.services import (
     PawnCollateralMediaError,
@@ -49,7 +50,6 @@ from apps.tenant_apps.loans.web.pawn_read_helpers import (
     _can_manage_storage,
     _pawn_loan_for_workspace,
 )
-
 
 _PENDING_STORAGE_ITEM_SESSION_KEY = "loans_pending_storage_item"
 
@@ -81,7 +81,13 @@ def pawn_collateral_label_pdf(request, pk, item_pk):
     item = get_object_or_404(PawnCollateralItem, pk=item_pk, loan=loan)
     action = request.GET.get("action", "PREVIEW").upper()
     scan_url = request.build_absolute_uri(
-        reverse("workspace_loans:pawn_collateral_scan", kwargs={"workspace_slug": request.loans_workspace.slug, "public_id": item.public_id})
+        reverse(
+            "workspace_loans:pawn_collateral_scan",
+            kwargs={
+                "workspace_slug": request.loans_workspace.slug,
+                "public_id": item.public_id,
+            },
+        )
     )
     try:
         result = render_collateral_label(
@@ -117,10 +123,7 @@ def pawn_collateral_scan(request, public_id):
         return redirect(
             f"{reverse('workspace_loans:pawn_physical_verification_detail', kwargs={'workspace_slug': request.loans_workspace.slug, 'pk': session.pk})}?item={item.pk}"
         )
-    if (
-        _can_manage_storage(request)
-        and item.custody_state == "IN_VAULT"
-    ):
+    if _can_manage_storage(request) and item.custody_state == "IN_VAULT":
         request.session[_PENDING_STORAGE_ITEM_SESSION_KEY] = {
             "workspace_id": request.loans_workspace.pk,
             "item_public_id": str(item.public_id),
@@ -132,17 +135,20 @@ def pawn_collateral_scan(request, public_id):
 
 @loans_owner_required
 def pawn_storage_location_list(request):
-    locations = PawnStorageLocation.objects.filter(
-        workspace=request.loans_workspace
-    ).select_related(
-        "parent",
-        "parent__parent",
-        "parent__parent__parent",
-        "parent__parent__parent__parent",
-    ).annotate(current_item_count=Count("current_collateral_items")).order_by(
-        "level",
-        "code",
-        "pk",
+    locations = (
+        PawnStorageLocation.objects.filter(workspace=request.loans_workspace)
+        .select_related(
+            "parent",
+            "parent__parent",
+            "parent__parent__parent",
+            "parent__parent__parent__parent",
+        )
+        .annotate(current_item_count=Count("current_collateral_items"))
+        .order_by(
+            "level",
+            "code",
+            "pk",
+        )
     )
     location_filter = PawnStorageLocationFilter(
         request.GET,
@@ -169,7 +175,13 @@ def pawn_storage_location_label(request, pk):
         workspace=request.loans_workspace,
     )
     qr_target = request.build_absolute_uri(
-        reverse("workspace_loans:pawn_storage_location_scan", kwargs={"workspace_slug": request.loans_workspace.slug, "public_id": location.public_id})
+        reverse(
+            "workspace_loans:pawn_storage_location_scan",
+            kwargs={
+                "workspace_slug": request.loans_workspace.slug,
+                "public_id": location.public_id,
+            },
+        )
     )
     content = render_storage_location_label(location, qr_target=qr_target)
     response = HttpResponse(content, content_type="application/pdf")
@@ -211,7 +223,10 @@ def pawn_storage_location_scan(request, public_id):
         PawnStorageLocation.Level.SLOT,
     }:
         messages.info(request, "Collateral can only be placed in a Box or Slot.")
-        return redirect("workspace_loans:pawn_storage_location_list", workspace_slug=request.loans_workspace.slug)
+        return redirect(
+            "workspace_loans:pawn_storage_location_list",
+            workspace_slug=request.loans_workspace.slug,
+        )
     if item_public_id:
         item = get_object_or_404(
             PawnCollateralItem,
@@ -237,8 +252,13 @@ def pawn_storage_location_scan(request, public_id):
                 f"{reverse('workspace_loans:pawn_collateral_storage_transfer', kwargs={'workspace_slug': request.loans_workspace.slug, 'pk': item.loan_id, 'item_pk': item.pk})}?destination={location.pk}"
             )
         request.session.pop(_PENDING_STORAGE_ITEM_SESSION_KEY, None)
-    messages.info(request, "Scan an in-vault collateral item before scanning its destination.")
-    return redirect("workspace_loans:pawn_storage_location_list", workspace_slug=request.loans_workspace.slug)
+    messages.info(
+        request, "Scan an in-vault collateral item before scanning its destination."
+    )
+    return redirect(
+        "workspace_loans:pawn_storage_location_list",
+        workspace_slug=request.loans_workspace.slug,
+    )
 
 
 @loans_owner_required
@@ -256,20 +276,29 @@ def pawn_physical_verification_list(request):
             form.add_error(None, str(exc))
         else:
             messages.success(request, "Physical-verification scope frozen.")
-            return redirect("workspace_loans:pawn_physical_verification_detail", workspace_slug=request.loans_workspace.slug, pk=session.pk)
-    sessions = PawnPhysicalVerificationSession.objects.filter(
-        workspace=request.loans_workspace
-    ).select_related(
-        "scope_location",
-        "scope_location__parent",
-        "scope_location__parent__parent",
-        "scope_location__parent__parent__parent",
-        "scope_location__parent__parent__parent__parent",
-        "started_by",
-        "completed_by",
-    ).annotate(expected_item_count=Count("expectations")).order_by(
-        "-started_at",
-        "-pk",
+            return redirect(
+                "workspace_loans:pawn_physical_verification_detail",
+                workspace_slug=request.loans_workspace.slug,
+                pk=session.pk,
+            )
+    sessions = (
+        PawnPhysicalVerificationSession.objects.filter(
+            workspace=request.loans_workspace
+        )
+        .select_related(
+            "scope_location",
+            "scope_location__parent",
+            "scope_location__parent__parent",
+            "scope_location__parent__parent__parent",
+            "scope_location__parent__parent__parent__parent",
+            "started_by",
+            "completed_by",
+        )
+        .annotate(expected_item_count=Count("expectations"))
+        .order_by(
+            "-started_at",
+            "-pk",
+        )
     )
     session_filter = PawnPhysicalVerificationSessionFilter(
         request.GET,
@@ -314,7 +343,9 @@ def pawn_physical_verification_detail(request, pk):
         ):
             initial["classification"] = request.GET["classification"]
     form = PawnPhysicalVerificationObservationForm(
-        request.POST or None, workspace=request.loans_workspace, initial=initial,
+        request.POST or None,
+        workspace=request.loans_workspace,
+        initial=initial,
         ticket=request.GET.get("ticket", "").strip(),
     )
     if request.method == "POST" and form.is_valid():
@@ -323,7 +354,11 @@ def pawn_physical_verification_detail(request, pk):
                 session.pk,
                 collateral_item_id=form.cleaned_data["collateral_item"].pk,
                 classification=form.cleaned_data["classification"],
-                observed_location_id=(form.cleaned_data["observed_location"].pk if form.cleaned_data.get("observed_location") else None),
+                observed_location_id=(
+                    form.cleaned_data["observed_location"].pk
+                    if form.cleaned_data.get("observed_location")
+                    else None
+                ),
                 notes=form.cleaned_data.get("notes", ""),
                 actor=request.user,
             )
@@ -331,9 +366,15 @@ def pawn_physical_verification_detail(request, pk):
             form.add_error(None, str(exc))
         else:
             messages.success(request, "Immutable verification observation recorded.")
-            return redirect("workspace_loans:pawn_physical_verification_detail", workspace_slug=request.loans_workspace.slug, pk=session.pk)
+            return redirect(
+                "workspace_loans:pawn_physical_verification_detail",
+                workspace_slug=request.loans_workspace.slug,
+                pk=session.pk,
+            )
     detail = get_physical_verification_detail(
-        session, page=request.GET.get("page"), results=request.GET.get("results"),
+        session,
+        page=request.GET.get("page"),
+        results=request.GET.get("results"),
         pending=request.GET.get("pending") == "1",
         discrepancies=request.GET.get("issues") == "1",
     )

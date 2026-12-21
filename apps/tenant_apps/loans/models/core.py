@@ -965,7 +965,9 @@ class PawnLoan(models.Model):
             or self.product_version_id is not None
             or self.agreed_interest_terms is not None
             or not self.loan_date
-            or not self.loan_date < self.unknown_rules_recorded_on <= timezone.localdate()
+            or not self.loan_date
+            < self.unknown_rules_recorded_on
+            <= timezone.localdate()
         ):
             errors["unknown_rules_recorded_on"] = (
                 "Only an earlier agreement can record unavailable calculation rules."

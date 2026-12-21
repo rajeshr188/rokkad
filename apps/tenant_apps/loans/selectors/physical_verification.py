@@ -25,7 +25,8 @@ def vault_stock(workspace, *, ticket="", group=""):
     )
     unplaced = Q(current_storage_location__isnull=True)
     totals = held.aggregate(
-        held=Count("pk"), unplaced=Count("pk", filter=unplaced),
+        held=Count("pk"),
+        unplaced=Count("pk", filter=unplaced),
         paid=Count("pk", filter=paid),
     )
     if group == "unplaced":
@@ -73,22 +74,24 @@ def get_physical_verification_detail(
     session, *, page=1, results=1, pending=False, discrepancies=False
 ) -> PhysicalVerificationDetail:
     expected = session.expectations.all()
-    counts = expected.aggregate(
-        total=Count("pk"), checked=Count("observation")
-    )
+    counts = expected.aggregate(total=Count("pk"), checked=Count("observation"))
     if pending:
         expected = expected.filter(observation__isnull=True)
     expectations = Paginator(
         expected.select_related(
-            "expected_location__parent__parent__parent__parent", "observation",
+            "expected_location__parent__parent__parent__parent",
+            "observation",
             "collateral_item__current_storage_location",
-        ).order_by("expected_location__code", "collateral_item_id"), 40
+        ).order_by("expected_location__code", "collateral_item_id"),
+        40,
     ).get_page(page)
     observations = session.observations.all()
     issues = observations.exclude(classification="FOUND")
     issue_counts = issues.aggregate(
         total=Count("pk"),
-        blocked=Count("pk", filter=Q(resolution__isnull=True) | Q(resolution__outcome="DAMAGED")),
+        blocked=Count(
+            "pk", filter=Q(resolution__isnull=True) | Q(resolution__outcome="DAMAGED")
+        ),
     )
     if discrepancies:
         observations = issues
@@ -97,8 +100,10 @@ def get_physical_verification_detail(
             "collateral_item__loan",
             "observed_location__parent__parent__parent__parent",
             "expectation__expected_location__parent__parent__parent__parent",
-            "recorded_by", "resolution",
-        ).order_by("-recorded_at", "-pk"), 40
+            "recorded_by",
+            "resolution",
+        ).order_by("-recorded_at", "-pk"),
+        40,
     ).get_page(results)
     notices = tuple(
         LoanOperationalNotice.objects.filter(

@@ -149,7 +149,9 @@ class CurrentStatePositionCorrectionForm(forms.Form):
     fees_outstanding = forms.DecimalField(min_value=0, max_digits=18, decimal_places=2)
     position_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     reason = forms.CharField(
-        label="Edit note (optional)", required=False, max_length=500,
+        label="Edit note (optional)",
+        required=False,
+        max_length=500,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
@@ -237,7 +239,9 @@ CurrentStateCollateralEditFormSet = forms.formset_factory(
 
 class CurrentStateCollateralCorrectionForm(CurrentStateCollateralForm):
     reason = forms.CharField(
-        label="Edit note (optional)", required=False, max_length=500,
+        label="Edit note (optional)",
+        required=False,
+        max_length=500,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
     expected_revision = forms.IntegerField(min_value=1, widget=forms.HiddenInput)
