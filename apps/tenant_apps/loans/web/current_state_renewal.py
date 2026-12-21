@@ -19,7 +19,12 @@ from apps.tenant_apps.loans.services.current_state_renewal import (
 
 class TopUpRenewalForm(forms.Form):
     top_up = forms.DecimalField(
-        min_value=Decimal("0.01"), max_digits=18, decimal_places=2, label="Gross top-up"
+        min_value=Decimal("0"),
+        initial=0,
+        max_digits=18,
+        decimal_places=2,
+        label="Gross top-up",
+        help_text="Leave at zero to carry forward only the outstanding principal. Record any outstanding interest separately first.",
     )
     series = forms.ModelChoiceField(queryset=LoanSeries.objects.none())
     tenure_months = forms.IntegerField(min_value=1, max_value=600)

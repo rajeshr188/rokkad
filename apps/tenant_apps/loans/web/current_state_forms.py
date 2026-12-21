@@ -221,6 +221,8 @@ class CurrentStateCollateralEditForm(CurrentStateCollateralForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.initial.get("purity_percentage") is None:
+            self.fields["purity_percentage"].required = False
         for name in ("quantity", "gross_weight", "net_weight", "appraised_value"):
             self.fields[name].required = False
 

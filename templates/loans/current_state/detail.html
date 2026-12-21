@@ -36,7 +36,7 @@
           {% if can_cancel_issuance %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">Cancel mistaken issuance</a>{% endif %}
           {% if releases %}<a class="dropdown-item text-wrap" href="{% counter_link '?tab=documents#release-records' %}">Review release records</a>{% endif %}
           <a class="dropdown-item text-wrap" href="{% counter_link '?tab=documents&action=history#change-history' %}">View changes</a>
-          {% if can_renew %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with a top-up</a>{% endif %}
+          {% if can_renew %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:pawn_loan_renew' request.workspace.slug loan.pk %}">Renew with or without a top-up</a>{% endif %}
           {% if loan.state == 'ACTIVE' and loan.loan_number and not auction_shortfall %}<form method="post" target="_blank" hx-boost="false" action="{% url 'workspace_loans:pawn_loan_selected_action' request.workspace.slug %}">{% csrf_token %}<input type="hidden" name="loans" value="{{ loan.pk }}"><button type="submit" name="action" value="reminders" class="dropdown-item text-wrap">Print reminder</button></form>{% endif %}
           {% if can_print_second_reminder %}{% include "loans/pawn/_second_reminder_action.html" with button_class="dropdown-item text-wrap" %}{% endif %}
         </div>

@@ -107,6 +107,8 @@ class PawnLoanCollateralValuation:
 
 
 def calculated_monitoring_metal_value(item, buying_rate, quantum):
+    if item.net_weight is None or item.purity_percentage is None:
+        return None
     return calculated_metal_value(
         buying_rate, item.net_weight, item.purity_percentage, quantum
     )
@@ -251,7 +253,11 @@ def get_pawn_loan_collateral_observation(
         )
         if selected is None:
             if method == ValuationMethod.CALCULATED_METAL_VALUE:
-                blockers.append(lookup.status)
+                blockers.append(
+                    "MISSING_MEASUREMENTS"
+                    if item.net_weight is None or item.purity_percentage is None
+                    else lookup.status
+                )
             elif method == ValuationMethod.LATEST_APPRAISAL:
                 blockers.append("MISSING_APPRAISAL")
             else:

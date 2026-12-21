@@ -236,6 +236,21 @@ class NumberingConcurrencyTests(TransactionTestCase):
             self.assertEqual(
                 snapshot(executor.loader.project_state(after).apps), original
             )
+            nullable = [("loans", "0136_preserve_historical_measurements")]
+            executor = MigrationExecutor(target)
+            executor.migrate(nullable)
+            upgraded = executor.loader.project_state(nullable).apps
+            self.assertEqual(snapshot(upgraded), original)
+            item = upgraded.get_model("loans", "PawnCollateralItem")
+            with target.cursor() as cursor:
+                cursor.execute(
+                    "SELECT attname FROM pg_attribute WHERE attrelid = %s::regclass AND attname IN ('net_weight','purity_percentage') AND NOT attnotnull",
+                    [item._meta.db_table],
+                )
+                self.assertEqual(
+                    {row[0] for row in cursor.fetchall()},
+                    {"net_weight", "purity_percentage"},
+                )
 
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
 

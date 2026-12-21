@@ -1029,8 +1029,10 @@ class PawnCollateralItem(WorkspaceOwnedModel):
     # Null preserves missing migration evidence. Keep blank=False: native draft
     # forms and approval full_clean still require a measured gross weight.
     gross_weight = models.DecimalField(max_digits=14, decimal_places=4, null=True)
-    net_weight = models.DecimalField(max_digits=14, decimal_places=4)
-    purity_percentage = models.DecimalField(max_digits=7, decimal_places=4)
+    # Workbook admission can preserve unknown historical measurements.
+    # blank=False keeps native forms and full_clean strict.
+    net_weight = models.DecimalField(max_digits=14, decimal_places=4, null=True)
+    purity_percentage = models.DecimalField(max_digits=7, decimal_places=4, null=True)
     latest_appraised_value = models.DecimalField(
         max_digits=18,
         decimal_places=2,
@@ -1185,7 +1187,41 @@ class PawnCollateralItem(WorkspaceOwnedModel):
                     }
                 )
 
-    def save(self, *args, **kwargs):
+    def save(self, *args, historical_admission=False, **kwargs):
+        from . import PawnLoanCurrentBalance
+
+        if self.net_weight is None or self.purity_percentage is None:
+            if self._state.adding:
+                if (
+                    not historical_admission
+                    or not PawnLoanCurrentBalance.objects.filter(
+                        workspace_id=self.workspace_id,
+                        loan_id=self.loan_id,
+                        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                    ).exists()
+                ):
+                    raise ValidationError(
+                        "New collateral requires net weight and purity."
+                    )
+            else:
+                # Existing missing evidence must not block custody updates or
+                # allow a known measurement to be silently erased.
+                missing = {
+                    name + "__isnull": True
+                    for name in ("net_weight", "purity_percentage")
+                    if getattr(self, name) is None
+                }
+                if (
+                    not type(self)
+                    .objects.filter(
+                        pk=self.pk,
+                        workspace_id=self.workspace_id,
+                        loan_id=self.loan_id,
+                        **missing,
+                    )
+                    .exists()
+                ):
+                    raise ValidationError("Preserve recorded measurements.")
         self.clean()
         return super().save(*args, **kwargs)
 

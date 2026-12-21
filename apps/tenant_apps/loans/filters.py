@@ -19,6 +19,7 @@ from apps.tenant_apps.loans.models import (
     LoanLicense,
     LoanSeries,
     PawnLoan,
+    PawnCollateralItem,
     PawnLoanEvent,
     PawnLoanNotice,
     PawnPhysicalVerificationSession,
@@ -122,6 +123,24 @@ class PawnLoanFilter(django_filters.FilterSet):
         label=_("Series"),
         widget=forms.Select(attrs={"class": "form-select"}),
     )
+    ticket = django_filters.CharFilter(
+        field_name="loan_number",
+        lookup_expr="iexact",
+        label=_("Exact printed ticket"),
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+    metal = django_filters.ChoiceFilter(
+        method="filter_metal",
+        choices=PawnCollateralItem._meta.get_field("metal").choices,
+        label=_("Pledged metal"),
+        empty_label=_("All metals"),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    def filter_metal(self, queryset, name, value):
+        items = PawnCollateralItem.objects.filter(workspace=self.workspace, metal=value)
+        return queryset.filter(pk__in=items.values("loan_id"))
+
     loan_date_from = django_filters.DateFilter(
         field_name="loan_date",
         lookup_expr="gte",
