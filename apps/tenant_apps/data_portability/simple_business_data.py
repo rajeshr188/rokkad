@@ -166,6 +166,7 @@ SHEETS = {
         LOAN_OWNERSHIP_HANDOVER_COLUMN,
         *LOAN_CONFIRMED_PAYOUT_COLUMNS,
         "current_pawn_terms",
+        "unknown_rules_recorded_on",
     ),
     "Collateral": (
         "collateral_id",
@@ -634,6 +635,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
                 if not loan.product_version_id and not loan.is_imported_closed_position
                 else None
             ),
+            loan.unknown_rules_recorded_on,
         )
 
 

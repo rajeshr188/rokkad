@@ -28,13 +28,18 @@ in the closure ledger. Publication and register activation remain separate.
 
 ### Pilot acceptance matrix
 
-**Cutover blocked at `7a500aaf`.** The F12 workbook evidence below covers
+**Historical entry failed at `7a500aaf`.** The F12 workbook evidence below covers
 import and dated reporting. Direct historical entry failed in
 [`test_historical_entry_and_selected_release_on_desktop`](../../django_project/browser_acceptance.py#L624).
-Reproduce the add/remove item and earlier-date sequence. Verify the
-original agreed rules, separate accepted balance, payout, ticket PDF and
-selected release without fabricating terms or weakening model validation.
-Repeat the desktop and mobile group before the hosted integration gate.
+The repaired scenario removes a second item, leaves the original rules
+unavailable and preserves the original principal of 500 and payout of 480.
+Accepted principal starts at 320. A receipt for 100 leaves 220. Combined
+with a second loan of 500, the selected release collects 720. Check ticket,
+Form H, individual receipts, closure and returned custody. These are
+synthetic amounts. The corrected five-case Chromium group passed on a
+fresh test database. The separate local populated 0134 to 0137 upgrade
+and synthetic dump, restore and media verification passed. The earlier
+representative recovery result covers only 0135 and 0136.
 
 | Requirement | Verified evidence | Remaining gate |
 |---|---|---|

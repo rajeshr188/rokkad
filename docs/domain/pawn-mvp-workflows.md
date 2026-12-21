@@ -196,14 +196,18 @@ tenure and each item's agreed principal and monthly interest rate. The loan
 principal is the sum of the allocations. The displayed loan rate is weighted
 by those allocations. Enter zero where the agreement specified a zero rate.
 Today's valuation and interest suggestions are for new lending. Recording the
-earlier agreement requires a register eligible for its date and an active
-flexible repayment type for current servicing.
+earlier agreement requires a register eligible for its date. Current-state
+entry stores its own agreement evidence without a product mapping.
 
 Enter the accepted principal, interest and fees outstanding at the stated
 balance date and confirm the original payout. Servicing starts from that
 balance. Previous payments remain absent unless they were actually recorded.
 Open Original interest calculation rules to enter a supported set of rules
 from the agreement. Leave the disclosure blank when the rules are unavailable.
+When all rules are unavailable, record the date of admission separately
+and leave the rules unknown. Never substitute today's defaults. Partial
+rule sets still require correction. The accepted balance can be serviced
+without inventing a calculation or prior receipts.
 Loan agreement displays the saved rules. A Business Data workbook preserves
 the same rules as named columns on the Loans sheet.
 Enter any known original payout deductions in the same disclosure and use

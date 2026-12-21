@@ -157,7 +157,8 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_current_terms = headers[:-1]
+        before_unknown_rules = headers[:-1]
+        before_current_terms = before_unknown_rules[:-1]
         before_confirmed_payout = before_current_terms[
             : -len(LOAN_CONFIRMED_PAYOUT_COLUMNS)
         ]
@@ -179,6 +180,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_unknown_rules,
             before_current_terms,
             before_confirmed_payout,
             before_ownership,
@@ -259,9 +261,23 @@ def _sheet_rows(sheet, headers):
                 record["current_pawn_terms"] = _boolean(
                     record["current_pawn_terms"] or "", "Current pawn terms"
                 )
+            unknown_on = _date(
+                record.get("unknown_rules_recorded_on"),
+                f"Loans row {row_number} unknown rules recording date",
+                required=False,
+            )
+            if unknown_on is not None and (
+                not record.get("current_pawn_terms")
+                or terms is not None
+                or _boolean(record.get("imported_closed_position") or "", "Closed position")
+                or not _date(record["loan_date"], "Loan date") < unknown_on <= timezone.localdate()
+            ):
+                raise SimpleBusinessImportError(
+                    f"Loans row {row_number}: unavailable rules require an earlier pawn agreement without saved calculation rules."
+                )
             if record.get("current_pawn_terms"):
                 if (
-                    not terms
+                    (not terms and unknown_on is None)
                     or not record.get("license_number")
                     or not record.get("series_code")
                     or record.get("product_code") not in (None, "")
@@ -1599,6 +1615,9 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
             row["tenure_months"], f"Loan {loan_id} tenure", required=not closed_position
         ),
         agreed_interest_terms=terms,
+        unknown_rules_recorded_on=_date(
+            row.get("unknown_rules_recorded_on"), "Unknown rules recording date", required=False
+        ),
         **_worksheet_payout(row, terms),
         created_by=actor,
         updated_by=actor,

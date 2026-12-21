@@ -1,7 +1,7 @@
 ---
 status: accepted
 owner: project
-updated: 2026-11-21
+updated: 2026-12-21
 tags: [loans, simplification, monitoring, portability, audit]
 related: [../constitution.md, ../plans/current-state-lending-transition-20261121.md]
 ---
@@ -9,6 +9,14 @@ related: [../constitution.md, ../plans/current-state-lending-transition-20261121
 # Current-state lending architecture
 
 ## Decision
+
+Earlier agreements may have known principal, item rates and an accepted
+balance while their original calculation rules remain unavailable. Preserve
+that distinction with a nullable admission date, fixed at insert. Migration
+0137 leaves existing rows untouched. A null rules value alone cannot qualify
+an ordinary loan for the exception. Keep original payout, custody and
+payment evidence independent. Never map unavailable rules to current
+defaults, a dummy product or the terms of another agreement.
 
 Rokkad is an owner-operated digital pawn register, calculator, monitoring assistant,
 document system and portable store of the business's accepted records. It does not
