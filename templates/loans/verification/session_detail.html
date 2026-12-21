@@ -42,7 +42,13 @@
       {% for expectation in detail.expectations %}
         <tr>
           <td>{{ expectation.loan_number_snapshot }} &middot; #{{ expectation.collateral_item_id }} &middot; {{ expectation.item_description_snapshot }}</td>
-          <td>{{ expectation.expected_location.path_label }}</td>
+          <td>{{ expectation.expected_location.path_label }}
+            {% if not expectation.observation and expectation.custody_changed %}
+              <div class="text-danger">Custody changed since counting began. Check movements before recording.
+                Now {{ expectation.collateral_item.get_custody_state_display }} &middot; {{ expectation.collateral_item.current_storage_location.code|default:"No location" }}
+              </div>
+            {% endif %}
+          </td>
           <td>
             {% if expectation.observation %}
               {{ expectation.observation.get_classification_display }}
@@ -52,7 +58,9 @@
           </td>
           <td class="text-end">
             {% if session.status == 'OPEN' and not expectation.observation %}
-              <a class="btn btn-sm btn-outline-primary" href="?item={{ expectation.collateral_item_id }}&classification=FOUND&location={{ expectation.expected_location_id }}#record-observation">Record found here</a>
+              {% if not expectation.custody_changed %}
+              <a class="btn btn-sm btn-outline-primary" href="?item={{ expectation.collateral_item_id }}&classification=FOUND#record-observation">Record found here</a>
+              {% endif %}
               <a class="btn btn-sm btn-outline-secondary" href="?item={{ expectation.collateral_item_id }}#record-observation">Record another result</a>
             {% endif %}
           </td>

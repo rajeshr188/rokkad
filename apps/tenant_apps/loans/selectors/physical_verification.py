@@ -80,7 +80,8 @@ def get_physical_verification_detail(
         expected = expected.filter(observation__isnull=True)
     expectations = Paginator(
         expected.select_related(
-            "expected_location__parent__parent__parent__parent", "observation"
+            "expected_location__parent__parent__parent__parent", "observation",
+            "collateral_item__current_storage_location",
         ).order_by("expected_location__code", "collateral_item_id"), 40
     ).get_page(page)
     observations = session.observations.all()

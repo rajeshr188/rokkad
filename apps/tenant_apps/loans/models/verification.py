@@ -92,6 +92,13 @@ class PawnPhysicalVerificationExpectation(WorkspaceOwnedModel):
             )
         ]
 
+    @property
+    def custody_changed(self):
+        return (
+            self.collateral_item.custody_state != self.custody_state_snapshot
+            or self.collateral_item.current_storage_location_id != self.expected_location_id
+        )
+
     def save(self, *args, **kwargs):
         if self.pk:
             raise ValidationError("Verification expectations are immutable.")
