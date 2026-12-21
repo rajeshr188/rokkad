@@ -37,6 +37,10 @@ an optional note while preserving automatic history and issued copies.
 The verification screen separates held, unplaced and paid-but-held stock.
 Exact ticket lookup and paged counts replace the workspace item dropdown.
 Local PostgreSQL passed 26 collateral checks and the paid pickup scenario.
+The 102-test lending, interest, payment and numbering group passed. Reusing
+the base collateral fixture once per class retained all 26 tests (10.182s
+before, 7.769s after on the same local keepdb, 7.394s reversed). Mutable
+loan and item instances reload per test. No hosted timing claim.
 
 ### Integration history
 
