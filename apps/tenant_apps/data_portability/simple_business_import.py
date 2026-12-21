@@ -10,7 +10,7 @@ import uuid
 import zipfile
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 from openpyxl import load_workbook
 from apps.orgs.models import Company
@@ -75,23 +75,14 @@ from apps.tenant_apps.rates.models import Rate, RateSource
 
 from .simple_business_data import (
     AUCTION_EVIDENCE_SHEETS,
-    COLLATERAL_TERMS_COLUMNS,
-    COLLATERAL_RELEASE_COLUMNS,
     COLLATERAL_INTEREST_POSITION_COLUMNS,
     LOAN_DESTINATION_COLUMNS,
-    LOAN_ASSIGNMENT_HANDOVER_COLUMNS,
-    LOAN_BORROWER_HANDOVER_COLUMNS,
-    LOAN_AGENT_HANDOVER_COLUMNS,
-    LOAN_LOST_TICKET_HANDOVER_COLUMNS,
     LOAN_OWNERSHIP_HANDOVER_COLUMN,
     LOAN_INTEREST_POSITION_COLUMNS,
     LOAN_PAYOUT_COLUMNS,
     LOAN_CONFIRMED_PAYOUT_COLUMNS,
     LOAN_CONFIRMED_PAYOUT_FIELDS,
     LOAN_RELEASE_COLUMNS,
-    LOAN_RELEASE_HOLD_COLUMNS,
-    LOAN_REPRESENTATIVE_HANDOVER_COLUMNS,
-    PAYMENT_PAYER_COLUMNS,
     REPRESENTATIVE_HANDOVER_FIELDS,
     SHEETS,
 )
@@ -151,67 +142,23 @@ def _preflight(content):
 
 
 def _sheet_rows(sheet, headers):
-    actual = tuple(cell.value for cell in sheet[1])
-    if sheet.title == "Auctions" and actual == headers[:-1]:
-        headers = actual
-    if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
-        headers = actual
-    if sheet.title == "Loans":
-        before_unknown_rules = headers[:-1]
-        before_current_terms = before_unknown_rules[:-1]
-        before_confirmed_payout = before_current_terms[
-            : -len(LOAN_CONFIRMED_PAYOUT_COLUMNS)
-        ]
-        before_ownership = before_confirmed_payout[:-1]
-        before_assignment = before_ownership[: -len(LOAN_ASSIGNMENT_HANDOVER_COLUMNS)]
-        before_representative = before_assignment[
-            : -len(LOAN_REPRESENTATIVE_HANDOVER_COLUMNS)
-        ]
-        before_lost_ticket = before_representative[
-            : -len(LOAN_LOST_TICKET_HANDOVER_COLUMNS)
-        ]
-        before_agent = before_lost_ticket[: -len(LOAN_AGENT_HANDOVER_COLUMNS)]
-        before_handover = before_agent[: -len(LOAN_BORROWER_HANDOVER_COLUMNS)]
-        before_hold = before_handover[: -len(LOAN_RELEASE_HOLD_COLUMNS)]
-        before_review = before_hold[:-1]
-        before_position = before_hold[: -len(LOAN_INTEREST_POSITION_COLUMNS)]
-        before_payout = before_position[: -len(LOAN_PAYOUT_COLUMNS)]
-        before_interest = before_payout[: -len(INTEREST_TERM_FIELDS)]
-        before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
-        previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
-        if actual in (
-            before_unknown_rules,
-            before_current_terms,
-            before_confirmed_payout,
-            before_ownership,
-            before_assignment,
-            before_representative,
-            before_lost_ticket,
-            before_agent,
-            before_handover,
-            before_hold,
-            before_review,
-            before_position,
-            before_payout,
-            before_interest,
-            before_release,
-            previous,
-            previous[:-1],
-        ):
-            headers = actual
-    if sheet.title == "Collateral":
-        before_position = headers[: -len(COLLATERAL_INTEREST_POSITION_COLUMNS)]
-        before_release = before_position[: -len(COLLATERAL_RELEASE_COLUMNS)]
-        if actual in (
-            before_position,
-            before_release,
-            before_release[: -len(COLLATERAL_TERMS_COLUMNS)],
-        ):
-            headers = actual
-    if actual != headers:
+    # Match by name, including older, shorter exports. Do not silently drop
+    # unknown columns, extra data, or partially supplied auction evidence.
+    actual = tuple(
+        str(c.value or "").strip().lower().replace(" ", "_") for c in sheet[1]
+    )
+    if not actual or len(set(actual)) != len(actual) or set(actual) - set(headers):
         raise SimpleBusinessImportError(
-            f"{sheet.title} headers must exactly match the Rokkad template."
+            f"{sheet.title}: use unique, recognized column names. Check {', '.join(sorted(set(actual)-set(headers))) or 'duplicate headings'}."
         )
+    if sheet.title in AUCTION_EVIDENCE_SHEETS:
+        required = headers[:-1] if sheet.title == "Auctions" else headers
+        if set(required) - set(actual):
+            raise SimpleBusinessImportError(
+                f"{sheet.title}: incomplete auction columns."
+            )
+    if sheet.title == "Collateral" and "monthly_interest_rate" not in actual:
+        headers = tuple(h for h in headers if h != "monthly_interest_rate")
     records = []
     seen = set()
     for row_number, cells in enumerate(sheet.iter_rows(min_row=2), 2):
@@ -223,18 +170,27 @@ def _sheet_rows(sheet, headers):
             raise SimpleBusinessImportError(
                 f"{sheet.title} row {row_number} contains a formula; use plain values."
             )
-        values = tuple(cell.value for cell in cells[: len(headers)])
-        if not any(value not in (None, "") for value in values):
+        if any(c.value not in (None, "") for c in cells[len(actual) :]):
+            raise SimpleBusinessImportError(
+                f"{sheet.title} row {row_number} contains data without a heading."
+            )
+        supplied = dict(zip(actual, (cell.value for cell in cells)))
+        if not any(value not in (None, "") for value in supplied.values()):
             continue
-        values += (None,) * (len(headers) - len(values))
-        identifier = values[0]
-        if identifier in (None, ""):
+        values = tuple(supplied.get(h) for h in headers)
+        identifier = str(values[0] if values[0] is not None else "").strip()
+        if (
+            not identifier
+            and headers[0] not in actual
+            and sheet.title in ("Collateral", "Payments", "Rates")
+        ):
+            identifier = f"row-{row_number}"
+        if not identifier:
             raise SimpleBusinessImportError(
                 f"{sheet.title} row {row_number} requires {headers[0]}."
             )
-        identifier = str(identifier).strip()
         if headers[0] in {"collateral_id", "payment_id"}:
-            identifier = str(_uuid(identifier, f"{sheet.title} {identifier}"))
+            identifier = _row_key(identifier)
         key = (
             (identifier, values[1])
             if sheet.title == "Auction items"
@@ -255,7 +211,17 @@ def _sheet_rows(sheet, headers):
         seen.add(key)
         record = dict(zip(headers, values))
         record[headers[0]] = identifier
+        for link in ("loan_id", "customer_id"):
+            if record.get(link) is not None:
+                record[link] = str(record[link]).strip()
         if sheet.title == "Loans":
+            for name in (
+                "unknown_rules_recorded_on",
+                "current_pawn_terms",
+                *LOAN_CONFIRMED_PAYOUT_COLUMNS,
+            ):
+                if name not in supplied:
+                    record.pop(name, None)
             terms = _worksheet_interest_terms(record)
             if "current_pawn_terms" in record:
                 record["current_pawn_terms"] = _boolean(
@@ -336,18 +302,21 @@ def preview_simple_business_data(content):
             if names[-len(review_suffix) :] == review_suffix:
                 names = names[: -len(review_suffix)]
                 break
-        if names == tuple(SHEETS):
-            sheets = SHEETS
-        elif names == tuple(extended_sheets):
+        sheets = SHEETS
+        if set(names).intersection(AUCTION_EVIDENCE_SHEETS):
             sheets = extended_sheets
-        else:
+            if set(AUCTION_EVIDENCE_SHEETS) - set(names):
+                raise SimpleBusinessImportError(
+                    "Include all auction evidence sheets together."
+                )
+        if not names or set(names) - set(sheets):
             raise SimpleBusinessImportError(
-                "Workbook must contain Customers, Loans, Collateral, Payments and Rates in that order. The auction and Form E review sheets may follow."
+                "Use Customers, Loans, Collateral, Payments or Rates. Remove unrecognized sheets."
             )
         if any(sheet.sheet_state != "visible" for sheet in workbook.worksheets):
             raise SimpleBusinessImportError("All workbook worksheets must be visible.")
         rows = {
-            name: _sheet_rows(workbook[name], headers)
+            name: _sheet_rows(workbook[name], headers) if name in names else ()
             for name, headers in sheets.items()
         }
         _require_references(rows)
@@ -661,7 +630,7 @@ def _auction_positions(rows):
         auctioned_loans.add(loan_id)
     for row in rows.get("Auction items", ()):
         auction = auctions.get(row["auction_number"])
-        item_id = str(_uuid(row["collateral_id"], "Auction item collateral ID"))
+        item_id = _row_key(row["collateral_id"])
         if (
             not auction
             or item_id not in disposed
@@ -1074,11 +1043,12 @@ def _position_decimal(value, label, quantum, *, minimum=None):
     raise SimpleBusinessImportError(f"{label} has unsupported precision.")
 
 
-def _uuid(value, label):
+def _row_key(value):
+    value = str(value).strip()
     try:
-        return uuid.UUID(str(value))
-    except (ValueError, TypeError, AttributeError) as exc:
-        raise SimpleBusinessImportError(f"{label} must be a UUID.") from exc
+        return str(uuid.UUID(value))
+    except ValueError:
+        return value
 
 
 def _save(instance, label, *, exclude=None):
@@ -1114,7 +1084,7 @@ def _configured_objects(config, rows=()):
             pk=config.series_id, workspace_id=config.workspace_id, license=license_
         )
         product = None
-        if not rows or not all(row.get("current_pawn_terms") for row in rows):
+        if any(not row.get("current_pawn_terms") for row in rows):
             product = LoanProductVersion.objects.select_related("product").get(
                 pk=config.product_version_id, product__workspace_id=config.workspace_id
             )
@@ -1138,7 +1108,7 @@ def _restore_destinations(rows, config):
         key = tuple(row.get(name) for name in LOAN_DESTINATION_COLUMNS)
         if not any(value not in (None, "") for value in key):
             if fallback is None:
-                fallback = _configured_objects(config)
+                fallback = _configured_objects(config, [row])
             destinations[row["loan_id"]] = fallback
             continue
         license_number, series_code, product_code, version = key
@@ -1177,16 +1147,13 @@ def _advance_sequence(
     document_kind,
     references,
     *,
-    preview=False,
     mapped=False,
     closed_references=(),
 ):
     if not references:
         return
     try:
-        sequences = LoanNumberSequence.objects.all()
-        if not preview:
-            sequences = sequences.select_for_update()
+        sequences = LoanNumberSequence.objects.select_for_update()
         sequence = sequences.get(
             workspace_id=config.workspace_id,
             series=series,
@@ -1219,10 +1186,8 @@ def _advance_sequence(
         and not config.historical
     )
     if (
-        not preview
-        and (document_kind != "PAWN_LOAN" or restore_live_sequence)
-        and sequence.next_number <= largest
-    ):
+        document_kind != "PAWN_LOAN" or restore_live_sequence
+    ) and sequence.next_number <= largest:
         sequence.next_number = largest + 1
         sequence.save(update_fields=("next_number", "updated_at"))
 
@@ -1938,75 +1903,16 @@ def _release_from_row(row, config, actor, loan):
     )
 
 
-def preview_historical_business_data(content, *, config, actor):
-    preview = preview_simple_business_data(content)
-    if preview.auctions:
-        raise SimpleBusinessImportError(
-            "Import completed auctions only into an empty prepared Workspace."
-        )
-    license_, series, product = _configured_objects(config, preview.rows["Loans"])
-    require_workspace_action(license_.workspace, actor, "data.import")
-    errors = _historical_boundary_errors(preview, config, series)
-    seen_codes = set()
-    for row in preview.rows["Customers"]:
-        try:
-            code, existing = _resolve_customer(row, config)
-            if code in seen_codes:
-                raise SimpleBusinessImportError(f"Duplicate customer code {code}.")
-            seen_codes.add(code)
-            if existing is None:
-                party = _customer_from_row(row, config, actor, code)
-                party.full_clean()
-                address = _address_from_row(row, config, party)
-                if address is not None:
-                    address.full_clean(exclude={"party"})
-        except (SimpleBusinessImportError, ValidationError) as exc:
-            errors.append(f"Customer {row['customer_id']}: {exc}")
-    release_numbers = set()
-    for row in preview.rows["Loans"]:
-        try:
-            loan = _loan_from_row(row, config, actor, license_, series, product, None)
-            loan.full_clean(exclude={"borrower"})
-            _balance_from_row(row, config, actor, loan).full_clean(exclude={"loan"})
-            release = _release_from_row(row, config, actor, None)
-            if release is not None:
-                release.full_clean(
-                    exclude={"loan", "request_key", "valuation_snapshot"}
-                )
-                if release.release_number in release_numbers:
-                    raise SimpleBusinessImportError("Duplicate release number.")
-                release_numbers.add(release.release_number)
-        except (SimpleBusinessImportError, ValidationError) as exc:
-            errors.append(f"Loan {row['loan_id']}: {exc}")
-    for sheet, key, build in (
-        (
-            "Collateral",
-            "collateral_id",
-            lambda row: _collateral_from_row(
-                row, config.workspace_id, None, Decimal("0")
-            ),
-        ),
-        (
-            "Payments",
-            "payment_id",
-            lambda row: _payment_from_row(row, config.workspace_id, actor, None),
-        ),
-    ):
-        for row in preview.rows[sheet]:
-            try:
-                instance = build(row)
-                excluded = {"loan"}
-                if sheet == "Collateral":
-                    excluded.update(_missing_measurements(instance))
-                instance.full_clean(exclude=excluded)
-            except (SimpleBusinessImportError, ValidationError) as exc:
-                errors.append(f"{sheet} {row[key]}: {exc}")
-    if errors:
-        raise SimpleBusinessImportError(" ".join(errors[:20]))
-    _advance_sequence(
-        config, series, "PAWN_LOAN_RELEASE", sorted(release_numbers), preview=True
-    )
-    return preview
+@transaction.atomic
+def preview_business_import(content, *, config, actor):
+    """Exercise the actual import, including deferred guards, then discard it."""
+    result = apply_simple_business_data(content, config=config, actor=actor)
+    connection.check_constraints()
+    transaction.set_rollback(True)
+    return result
+
+
+preview_historical_business_data = preview_business_import
 
 
 @transaction.atomic
@@ -2027,12 +1933,30 @@ def apply_simple_business_data(content, *, config, actor):
         )
     Company.objects.select_for_update().get(pk=config.workspace_id)
     loan_rows = preview.rows["Loans"]
+    resolved = {}
     if config.historical:
         license_, series, product = _configured_objects(config, loan_rows)
         LoanSeries.objects.select_for_update().get(
             pk=series.pk, workspace_id=config.workspace_id
         )
         errors = _historical_boundary_errors(preview, config, series, lock=True)
+        codes = set()
+        for row in preview.rows["Customers"]:
+            try:
+                code, existing = _resolve_customer(row, config)
+                if code in codes:
+                    raise SimpleBusinessImportError(f"Duplicate customer code {code}.")
+                codes.add(code)
+                resolved[row["customer_id"]] = (code, existing)
+                _address_from_row(row, config, None)
+            except SimpleBusinessImportError as exc:
+                errors.append(str(exc))
+        for row in loan_rows:
+            try:
+                _loan_from_row(row, config, actor, license_, series, product, None)
+                _release_from_row(row, config, actor, None)
+            except SimpleBusinessImportError as exc:
+                errors.append(str(exc))
         if errors:
             raise SimpleBusinessImportError(" ".join(errors[:20]))
         destinations = {
@@ -2110,7 +2034,9 @@ def apply_simple_business_data(content, *, config, actor):
     customers = {}
     for row in preview.rows["Customers"]:
         customer_id = row["customer_id"]
-        customer_code, existing = _resolve_customer(row, config)
+        customer_code, existing = resolved.get(customer_id) or _resolve_customer(
+            row, config
+        )
         if existing is not None:
             customers[customer_id] = existing
             continue

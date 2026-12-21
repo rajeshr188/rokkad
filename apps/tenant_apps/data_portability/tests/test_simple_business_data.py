@@ -333,7 +333,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         workbook["Payments"].append(
             [
-                "not-a-uuid" if broken_payment else str(uuid.uuid4()),
+                "" if broken_payment else str(uuid.uuid4()),
                 "L-1",
                 self.today,
                 50,
@@ -391,7 +391,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             ):
                 action(skipped, config=config, actor=self.actor)
         self.assertFalse(PawnLoan.objects.exists())
-        with self.assertRaisesMessage(SimpleBusinessImportError, "must be a UUID"):
+        with self.assertRaisesMessage(SimpleBusinessImportError, "requires payment_id"):
             preview_historical_business_data(
                 self.workbook(historical=True, broken_payment=True),
                 config=config,
@@ -2394,8 +2394,39 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(sequence.next_number, 8)
         self.assertEqual(sequence.starting_number, 5)
 
+    def test_flexible_excel_preview_and_apply_share_the_same_rules(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        del workbook["Rates"]
+        workbook.move_sheet("Loans", offset=-1)
+        workbook["Payments"]["A2"] = "receipt-1"
+        workbook["Collateral"].delete_cols(1)
+        customers = workbook["Customers"]
+        for index in (1, 2):
+            a, b = customers.cell(index, 1), customers.cell(index, 4)
+            a.value, b.value = b.value, a.value
+        customers["A1"] = "Display Name"
+        output = BytesIO()
+        workbook.save(output)
+        content = output.getvalue()
+        result = preview_historical_business_data(
+            content, config=self.config, actor=self.actor
+        )
+        self.assertFalse(Party.objects.exists())
+        self.assertEqual(
+            result.counts,
+            apply_simple_business_data(
+                content, config=self.config, actor=self.actor
+            ).counts,
+        )
+        self.assertEqual(PawnLoan.objects.get().borrower.display_name, "Customer")
+        self.assertEqual(PawnLoanPayment.objects.count(), 1)
+        with self.assertRaises(SimpleBusinessImportError):
+            preview_historical_business_data(
+                content, config=self.config, actor=self.actor
+            )
+
     def test_apply_rolls_back_every_row_when_any_row_is_invalid(self):
-        with self.assertRaisesMessage(SimpleBusinessImportError, "must be a UUID"):
+        with self.assertRaisesMessage(SimpleBusinessImportError, "requires payment_id"):
             apply_simple_business_data(
                 self.workbook(broken_payment=True), config=self.config, actor=self.actor
             )

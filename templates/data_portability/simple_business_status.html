@@ -11,7 +11,7 @@
   {% elif job.operation == "EXPORT" %}
     <a class="btn btn-primary" href="{% url 'workspace_portability:simple_business_download' request.workspace.slug job.public_id %}">Download Excel workbook</a>
   {% else %}
-    <p role="status">{% if job.operation == "PREVIEW" %}Historical workbook and series boundary checked.{% else %}Business data imported.{% endif %}</p>
+    <p role="status">{% if job.operation == "PREVIEW" %}{% if job.parameters.historical %}Historical workbook and series boundary checked.{% else %}Workbook checked. No records were saved.{% endif %}{% else %}Business data imported.{% endif %}</p>
     <ul>{% for name, count in job.counts.items %}<li>{{ name }} {{ count }}</li>{% endfor %}</ul>
     {% if job.operation == "PREVIEW" %}<p>Select the workbook again to apply it. Rokkad checks the rows again before saving.</p>{% endif %}
   {% endif %}

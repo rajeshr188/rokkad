@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -43,11 +44,22 @@ def exchange(request):
     _require_enabled()
     if not workspace_uses_current_lending(request.workspace):
         raise Http404("Current-state servicing is not enabled for this Workspace.")
-    require_access(request.workspace.pk, request.user, "commit")
-    form = SimpleBusinessImportForm(
-        request.POST if request.method == "POST" else None,
-        request.FILES if request.method == "POST" else None,
-        workspace=request.workspace,
+    can_import = True
+    try:
+        require_access(request.workspace.pk, request.user, "commit")
+    except PermissionDenied:
+        if request.method == "POST":
+            raise
+        require_access(request.workspace.pk, request.user, "export")
+        can_import = False
+    form = (
+        SimpleBusinessImportForm(
+            request.POST if request.method == "POST" else None,
+            request.FILES if request.method == "POST" else None,
+            workspace=request.workspace,
+        )
+        if can_import
+        else None
     )
     if request.method == "POST" and form.is_valid():
         config = SimpleBusinessImportConfig(
@@ -60,25 +72,22 @@ def exchange(request):
             historical=form.cleaned_data["import_mode"] == "historical",
         )
         preview = request.POST.get("action") == "preview"
-        if preview and not config.historical:
-            form.add_error(None, "Choose historical import to preview a workbook.")
+        try:
+            job = queue_workbook(
+                workspace_id=request.workspace.pk,
+                actor=request.user,
+                operation=(
+                    SimpleBusinessWorkbookJob.Operation.PREVIEW
+                    if preview
+                    else SimpleBusinessWorkbookJob.Operation.IMPORT
+                ),
+                config=config,
+                content=form.cleaned_data["file"].read(MAX_FILE_BYTES + 1),
+            )
+        except ValueError as exc:
+            form.add_error(None, str(exc))
         else:
-            try:
-                job = queue_workbook(
-                    workspace_id=request.workspace.pk,
-                    actor=request.user,
-                    operation=(
-                        SimpleBusinessWorkbookJob.Operation.PREVIEW
-                        if preview
-                        else SimpleBusinessWorkbookJob.Operation.IMPORT
-                    ),
-                    config=config,
-                    content=form.cleaned_data["file"].read(MAX_FILE_BYTES + 1),
-                )
-            except ValueError as exc:
-                form.add_error(None, str(exc))
-            else:
-                return _status_redirect(request, job)
+            return _status_redirect(request, job)
     return render(
         request,
         "data_portability/simple_business_exchange.html",

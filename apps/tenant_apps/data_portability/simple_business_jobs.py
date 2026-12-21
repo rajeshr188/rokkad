@@ -20,7 +20,7 @@ from .simple_business_import import (
     SimpleBusinessImportConfig,
     SimpleBusinessImportError,
     apply_simple_business_data,
-    preview_historical_business_data,
+    preview_business_import,
 )
 
 JOB_LIFETIME = timedelta(hours=24)
@@ -111,7 +111,7 @@ def _execute(job):
     if config.workspace_id != job.workspace_id:
         raise PermissionDenied("Workbook destination does not match its Workspace.")
     handler = (
-        preview_historical_business_data
+        preview_business_import
         if job.operation == job.Operation.PREVIEW
         else apply_simple_business_data
     )
