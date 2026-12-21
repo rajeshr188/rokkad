@@ -254,6 +254,9 @@ def append_form_e_review(
             cells = [_text_cell(sheet, value) for value in reference[:2]]
             for key, heading, _ in FORM_E_COLUMNS:
                 value = entry[key]
+                if value is None or value == "":
+                    cells.append(None)
+                    continue
                 if isinstance(value, str) and len(value) > 32767:
                     if continuation is None:
                         continuation = workbook.create_sheet(FORM_E_REVIEW_SHEETS[2])

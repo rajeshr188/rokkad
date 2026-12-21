@@ -4,9 +4,11 @@ from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 from io import BytesIO
+from itertools import batched
 import json
+from tempfile import TemporaryFile
 
-from django.db.models import F, OuterRef, Subquery, TextField
+from django.db.models import F, OuterRef, Subquery, TextField, prefetch_related_objects
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Coalesce, JSONObject
 from django.utils import timezone
@@ -28,7 +30,10 @@ from apps.tenant_apps.loans.models import (
     PawnLoanRelease,
     PawnLoanReleaseItem,
 )
-from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.loans.selectors.balances import calculate_pawn_loan_balance
+from apps.tenant_apps.loans.selectors.servicing_contract import (
+    resolve_servicing_contract,
+)
 from apps.tenant_apps.loans.selectors.loan_cash import confirmed_payout_cash
 from apps.tenant_apps.loans.selectors.retained_agreement import (
     original_payout_deductions,
@@ -274,22 +279,22 @@ AUCTION_EVIDENCE_SHEETS = {
 }
 
 
-def _safe_text(value):
-    if not isinstance(value, str):
-        return value
-    # Treat owner-entered strings as data even when a spreadsheet would parse them.
-    return value
+_TEXT_ALIGNMENT = Alignment(vertical="top")
 
 
 def _append(sheet, values, *, header=False):
     cells = []
     for value in values:
+        # A bare None preserves the column offset without serializing an empty cell.
+        if value is None or (isinstance(value, str) and not value):
+            cells.append(None)
+            continue
         if isinstance(value, datetime) and timezone.is_aware(value):
             value = timezone.make_naive(value, timezone.get_current_timezone())
-        cell = WriteOnlyCell(sheet, value=_safe_text(value))
+        cell = WriteOnlyCell(sheet, value=value)
         if isinstance(value, str):
             cell.data_type = "s"
-            cell.alignment = Alignment(vertical="top")
+            cell.alignment = _TEXT_ALIGNMENT
         elif isinstance(value, Decimal):
             cell.number_format = "#,##0.00##"
         elif isinstance(value, datetime):
@@ -477,6 +482,15 @@ def _confirmed_payout_cells(loan):
     )
 
 
+def _loans_with_recorded_history(loans, balances):
+    for batch in batched(loans.iterator(chunk_size=1000), 100):
+        legacy = [
+            loan for loan in batch if loan.state == "ACTIVE" and loan.pk not in balances
+        ]
+        prefetch_related_objects(legacy, "loan_events", "collateral_items")
+        yield from batch
+
+
 def _loan_rows(workspace_id, as_of_date, balances):
     release_rows = (
         PawnLoanRelease.objects.filter(
@@ -545,7 +559,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
         )
         .order_by("id")
     )
-    for loan in loans.iterator(chunk_size=1000):
+    for loan in _loans_with_recorded_history(loans, balances):
         payout = retained_payout(loan)
         terms = (
             loan.agreed_interest_terms or retained_agreed_interest(loan, payout) or {}
@@ -576,12 +590,26 @@ def _loan_rows(workspace_id, as_of_date, balances):
         elif balance is None and loan.state in {"DRAFT", "APPROVED", "CANCELLED"}:
             principal = interest = fees = Decimal("0")
             position_date = loan.loan_date or as_of_date
-        elif balance is None:
-            position = get_current_loan_position(loan.pk, as_of_date=as_of_date)
-            principal = position.principal_outstanding
-            interest = position.recorded_interest_outstanding
-            fees = position.fees_outstanding
+        elif balance is None and loan.state == "ACTIVE":
+            # Export recorded debt only. Validate frozen origins, but do not
+            # forecast interest, compute delinquency or quote a settlement.
+            resolve_servicing_contract(loan, as_of_date=as_of_date)
+            recorded = calculate_pawn_loan_balance(
+                loan,
+                events=loan.loan_events.all(),
+                collateral_items=loan.collateral_items.all(),
+                policy_snapshot=loan.policy_snapshot,
+                as_of_date=as_of_date,
+                pending_delivery_blocks=False,
+            )
+            principal = recorded.principal_outstanding
+            interest = recorded.interest_outstanding
+            fees = recorded.fees_outstanding
             position_date = as_of_date
+        elif balance is None:
+            raise SimpleBusinessExportError(
+                "Review the unsupported loan state before export."
+            )
         else:
             principal = balance.principal_outstanding
             interest = balance.interest_outstanding
@@ -726,7 +754,7 @@ def _rate_rows(workspace_id):
         .select_related("rate_source")
         .order_by("id")
     )
-    for rate in rows:
+    for rate in rows.iterator(chunk_size=1000):
         yield (
             _business_key("rate", rate.pk),
             rate.metal,
@@ -747,6 +775,12 @@ def export_simple_business_data(
     *, workspace_id, as_of_date=None, include_auction_evidence=False, form_e_review=None
 ):
     """Return a values-only workbook. This function does not mutate business data."""
+    from .simple_business_import import (
+        MAX_ROWS_PER_SHEET,
+        SimpleBusinessImportError,
+        _preflight,
+    )
+
     as_of_date = as_of_date or timezone.localdate()
     workbook = Workbook(write_only=True)
     balance_rows = PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
@@ -794,7 +828,14 @@ def export_simple_business_data(
                 limit, max(14, len(label) + 2)
             )
         _append(sheet, headers, header=True)
-        for row in sources[name]:
+        for count, row in enumerate(sources[name], 1):
+            if count > MAX_ROWS_PER_SHEET:
+                # Finalize openpyxl's temporary sheets without publishing a partial file.
+                with TemporaryFile() as discard:
+                    workbook.save(discard)
+                raise SimpleBusinessExportError(
+                    f"{name} exceeds {MAX_ROWS_PER_SHEET:,} records. Prepare a complete business copy instead."
+                )
             _append(sheet, row)
     if form_e_review is not None:
         from apps.tenant_apps.loans.services.pledge_book_snapshot import (
@@ -838,7 +879,6 @@ def export_simple_business_data(
             "Auction evidence changed during export. Request a new workbook."
         )
     content = output.getvalue()
-    from .simple_business_import import SimpleBusinessImportError, _preflight
 
     try:
         _preflight(content)

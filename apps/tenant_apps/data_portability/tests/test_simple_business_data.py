@@ -117,6 +117,27 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
                 any(cell.data_type == "f" for row in sheet for cell in row)
             )
 
+    def test_legacy_export_matches_recorded_debt_without_projecting_interest(self):
+        from apps.tenant_apps.loans.selectors.current_position import (
+            get_current_loan_position,
+        )
+
+        position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        self.assertGreater(position.projected_interest, 0)
+        with patch(
+            "apps.tenant_apps.loans.services.pawn_interest.preview_pawn_loan_accruals",
+            side_effect=AssertionError("Excel needs recorded amounts only"),
+        ):
+            data = export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        loan = preview_simple_business_data(data).rows["Loans"][0]
+        self.assertEqual(loan["principal_outstanding"], position.principal_outstanding)
+        self.assertEqual(
+            loan["interest_outstanding"], position.recorded_interest_outstanding
+        )
+        self.assertEqual(loan["fees_outstanding"], position.fees_outstanding)
+
     def test_current_state_balance_overrides_legacy_read_without_mutation(self):
         def exported_position():
             content = export_simple_business_data(
@@ -173,6 +194,20 @@ class SimpleBusinessDataExportTests(WorkspaceTestCase):
             ),
         ):
             self.workbook()
+
+    def test_export_rejects_rows_or_bytes_beyond_the_import_limits(self):
+        module = "apps.tenant_apps.data_portability.simple_business_import"
+        for limit, message in (
+            ("MAX_ROWS_PER_SHEET", "Customers exceeds"),
+            ("MAX_FILE_BYTES", "exceeds Excel exchange limits"),
+            ("MAX_EXPANDED_BYTES", "exceeds Excel exchange limits"),
+        ):
+            with (
+                self.subTest(limit=limit),
+                patch(f"{module}.{limit}", 0),
+                self.assertRaisesMessage(SimpleBusinessExportError, message),
+            ):
+                self.workbook()
 
     def test_owner_text_cannot_become_a_spreadsheet_formula(self):
         self.loan.borrower.display_name = "=2+2"

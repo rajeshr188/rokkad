@@ -132,3 +132,69 @@ saved reconciliation and links to imported records. Retained source
 documents, attachments and authorized exports are available through their
 existing routes. Older Workspaces with either setting off can still use
 their existing import workflow.
+
+## Excel export benchmark
+
+The restricted PostgreSQL 16 worker ran on Windows with Python 3.14 and
+openpyxl 3.1.5. The synthetic workspace matched the earlier [size
+reference](../rokkad-mvp-unified-goal.md) with 5,919 customers, 29,953 loans
+(27,512 imported closed positions and 2,441 active), 3,331 items and a single
+licence and register. All balances were accepted current rows. Payments and
+rates were empty. This tests a large sparse workbook. More transaction or
+document evidence, longer addresses and different scripts can change the
+result materially.
+
+Compare the PR head before optimization (`ee2dd644`) with the revised
+exporter on the same records. Each run used a fresh process and a separate
+workspace import was running on the same local cluster. A job queued just
+after an empty worker pass waited for the configured five-second poll.
+These are single observations, including instrumentation. They do not
+predict production latency or a whole-server memory budget.
+
+| Measurement | Ordinary before | Ordinary after | Combined before | Combined after |
+| --- | ---: | ---: | ---: | ---: |
+| Queue to execution (s) | 5.10 | 5.09 | 5.08 | 5.09 |
+| Worker execution (s) | 39.04 | 19.92 | 68.54 | 54.97 |
+| SQL execute + fetch (s) | 1.59 | 1.48 | 8.59 | 9.62 |
+| SQL statements | 41 | 41 | 3,928 | 3,929 |
+| Saved balance read (s) | 0.64 | 0.65 | 0.61 | 0.60 |
+| Balance recalculations | 0 | 0 | 0 | 0 |
+| Business sheet row writes (s) | 27.44 | 14.07 | 25.81 | 14.47 |
+| Form E including reads and writes (s) | n/a | n/a | 27.68 | 34.34 |
+| Workbook save (s) | 5.65 | 0.32 | 9.59 | 0.69 |
+| Peak worker working set (MiB) | 583 | 197 | 984 | 237 |
+| XLSX bytes | 2,567,261 | 2,092,413 | 4,620,622 | 3,864,752 |
+| Expanded bytes | 30,465,477 | 24,203,618 | 69,715,735 | 60,913,882 |
+| Authenticated download (s) | 0.266 | 0.195 | refused | 0.337 |
+
+Timers overlap. SQL includes Django cursor execution and fetch calls inside
+the worker, including those used to load balances and Form E. The queue
+and download are separate. The download used a real loopback HTTP GET
+through Django with an owner session and compared every byte to the job.
+The old combined file failed preflight, so it has no download duration.
+
+The old XML writer retained the worksheet tree until save. The updated
+`et-xmlfile` dependency streams it. Blank cells keep their column offsets
+without allocating styled text cells. Text stays literal, including ticket
+identifiers and formula-like names. The existing worker still stores the
+bounded compressed workbook. The export rejects over 100,000 data rows per
+business sheet, 16 MiB compressed or 64 MiB expanded. Form E retains the
+50,000-entry limit per licence. If the combined workbook exceeds the byte
+limits, export the reports separately. Never truncate a business row.
+
+A separate active legacy loan with a frozen policy needed 47 statements
+for the old direct export, 36 inside the full servicing position. The revised
+export used 13 statements total. It batches events and collateral for up to
+100 active legacy loans, checks the servicing contract and uses the same
+recorded balance calculation without projecting future charges. The
+[regression tests](../../apps/tenant_apps/data_portability/tests/test_simple_business_data.py)
+compare all three recorded amounts even when projected interest is positive.
+
+The optional report remains the largest cost. Its 300 bounded evidence
+batches took 18.70 s before and 20.25 s after, included in the Form E
+times. The improvement came from writing the business sheets and saving
+the workbook. Keep the 100-loan evidence bound for dense histories.
+All five business sheets matched cell for cell across the three downloads
+after padding trailing blanks. All 29,953 expected ticket references
+appeared once in Form E. Each download passed the Excel reader. Repeated
+runs produced identical worksheet XML within each variant.
