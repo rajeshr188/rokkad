@@ -2425,6 +2425,39 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 content, config=self.config, actor=self.actor
             )
 
+    @override_settings(
+        SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+    )
+    def test_owner_can_apply_exact_excel_preview_without_reupload(self):
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_portability:simple_business_exchange", args=[self.tenant.slug]
+        )
+        response = client.post(
+            url,
+            dict(
+                action="preview",
+                license=self.license.pk,
+                series=self.series.pk,
+                product_version=self.product.pk,
+                file=SimpleUploadedFile("test.xlsx", self.workbook()),
+            ),
+        )
+        self.assertEqual(response.status_code, 302)
+        self._process_workbook()
+        preview = client.get(response.url)
+        self.assertContains(preview, "Confirm Excel import")
+        self.assertFalse(PawnLoan.objects.exists())
+        payload = dict(action="confirm", review=preview.context["job"].public_id)
+        self.assertEqual(client.post(url, payload).status_code, 302)
+        self._process_workbook()
+        self.assertEqual(PawnLoan.objects.count(), 1)
+        self.assertEqual(client.post(url, payload).status_code, 409)
+        self.assertFalse(SimpleBusinessWorkbookJob.objects.get().workbook)
+
     def test_apply_rolls_back_every_row_when_any_row_is_invalid(self):
         with self.assertRaisesMessage(SimpleBusinessImportError, "requires payment_id"):
             apply_simple_business_data(

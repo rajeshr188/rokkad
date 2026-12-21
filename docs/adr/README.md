@@ -16,6 +16,8 @@ Accepted and historical architecture decisions live here.
 
 ## Current ADRs
 
+- [Owner business copies and Excel exchange](2026-12-21-business-data-ownership.md)
+
 - [Current pawn saved terms](2026-12-21-current-pawn-saved-terms.md)
 
 - [Current-state lending architecture](2026-11-21-current-state-lending-architecture.md):

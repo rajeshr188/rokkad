@@ -7,6 +7,23 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Business Data candidate
+
+[DP1 and DP2](adr/2026-12-21-business-data-ownership.md) bring owner copies
+and named-column Excel exchange to the existing page and worker. The
+[acceptance map](plans/pawn-product-simplification.md#phase-1-business-ownership)
+links the synthetic local tests. Migration 0036 extends receipt validation for
+owner packages while retaining older origin checks. Keep the existing restricted
+report worker and private storage. Verify upload limits, space and memory on a
+representative host before release. No production changes are part of this work.
+
+Local PostgreSQL passed 129 tests across Excel, signed copies, older package
+and setup contracts, snapshots, concurrency, tenancy and lifecycle. After
+limiting repeatable-read snapshots to export jobs, the 12 affected copy and
+Excel worker journeys passed again. The latter run overlaps the former.
+Migration drift, Python checks, documentation links and app boundaries passed.
+Hosted status belongs to the exact PR head.
+
 ### Forward-only ticket activation
 
 After deployment, the owner confirmed the business register boundaries

@@ -838,13 +838,14 @@ def export_simple_business_data(
             "Auction evidence changed during export. Request a new workbook."
         )
     content = output.getvalue()
-    if form_e_review is not None:
-        from .simple_business_import import SimpleBusinessImportError, _preflight
+    from .simple_business_import import SimpleBusinessImportError, _preflight
 
-        try:
-            _preflight(content)
-        except SimpleBusinessImportError as exc:
-            raise SimpleBusinessExportError(
-                "The combined workbook exceeds the import limits. Export Business Data and Form E separately."
-            ) from exc
+    try:
+        _preflight(content)
+    except SimpleBusinessImportError as exc:
+        raise SimpleBusinessExportError(
+            "The combined workbook exceeds the import limits. Export Business Data and Form E separately."
+            if form_e_review is not None
+            else "The workbook exceeds Excel exchange limits. Prepare a complete business copy instead."
+        ) from exc
     return content

@@ -1,0 +1,681 @@
+from datetime import timedelta
+from decimal import Decimal
+from tempfile import TemporaryDirectory
+
+from django.core.exceptions import PermissionDenied
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.orgs.audit import AuditLog
+from apps.tenancy.testing import WorkspaceClient, start_workspace_trial
+from apps.tenant_apps.loans import models as loans
+from apps.tenant_apps.loans.selectors.series_chronology import (
+    reviewed_retained_ticket_numbers,
+)
+from apps.tenant_apps.loans.services.current_state_origination import (
+    originate_current_state_loan,
+)
+from apps.tenant_apps.loans.services.current_state_payments import (
+    record_current_state_payment,
+)
+from apps.tenant_apps.loans.services.pawn_drafts import (
+    CollateralDraftInput,
+    CreatePawnDraftCommand,
+)
+from apps.tenant_apps.party.models import Party, PartyDocument
+
+from ..copy_file import copy_path
+from ..models import BusinessPackageReceipt
+from ..simple_business_jobs import process_workbook_pass, queue_copy
+from .fixtures import PortabilityFixture
+
+
+@override_settings(
+    SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+    CURRENT_STATE_LENDING_ENABLED=True,
+    CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+)
+class OwnerCopyTests(PortabilityFixture):
+    def setUp(self):
+        super().setUp()
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.enterContext(
+            override_settings(
+                MEDIA_ROOT=self.temp.name,
+                STORAGES={
+                    "default": {
+                        "BACKEND": "django.core.files.storage.FileSystemStorage"
+                    },
+                    "staticfiles": {
+                        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+                    },
+                },
+            )
+        )
+        start_workspace_trial(self.a)
+        start_workspace_trial(self.b)
+        self.today = timezone.localdate()
+
+    def request_copy(self, workspace, operation, **kwargs):
+        job = queue_copy(
+            workspace_id=workspace.pk,
+            actor=self.actor,
+            operation=operation,
+            password="test only copy password",
+            **kwargs,
+        )
+        self.assertTrue(process_workbook_pass(workspace_id=workspace.pk))
+        job.refresh_from_db()
+        return job
+
+    def export(self):
+        job = self.request_copy(self.a, "COPY")
+        self.assertEqual(job.status, "READY", job.message)
+        with default_storage.open(copy_path(job), "rb") as file:
+            return file.read()
+
+    def restore(self, data):
+        check = self.request_copy(
+            self.b, "CHECK", upload=SimpleUploadedFile("test.rokkad", data)
+        )
+        self.assertEqual(check.status, "READY", check.message)
+        self.assertFalse(Party.objects.exists())
+        self.assertFalse(BusinessPackageReceipt.objects.exists())
+        result = self.request_copy(self.b, "RESTORE", job_id=check.public_id)
+        self.assertEqual(result.status, "READY", result.message)
+        self.assertEqual(BusinessPackageReceipt.objects.count(), 1)
+        self.assertFalse(result.workbook)
+
+    def originate(self):
+        license = loans.LoanLicense.objects.create(
+            workspace=self.a,
+            name="Main",
+            license_number="TEST",
+            issued_on=self.today,
+            expires_on=self.today + timedelta(days=365),
+        )
+        series = loans.LoanSeries.objects.create(
+            workspace=self.a, license=license, name="Main", code="A"
+        )
+        loans.LoanNumberSequence.objects.create(
+            workspace=self.a,
+            series=series,
+            document_kind="PAWN_LOAN",
+            prefix="A",
+            width=5,
+            maximum_number=10000,
+        )
+        from apps.tenant_apps.loans.services import (
+            create_pawn_loan_economic_policy,
+            create_pawn_metal_interest_rate_policy,
+        )
+
+        create_pawn_loan_economic_policy(
+            workspace=self.a,
+            license=license,
+            valuation_method="LATEST_APPRAISAL",
+            maximum_ltv_ratio=Decimal("0.8"),
+            advance_interest_periods=0,
+            effective_from=self.today,
+            actor=self.actor,
+        )
+        create_pawn_metal_interest_rate_policy(
+            workspace=self.a,
+            license=license,
+            metal="GOLD",
+            monthly_interest_rate=Decimal("2"),
+            effective_from=self.today,
+            actor=self.actor,
+        )
+        party = Party.objects.create(display_name="Portability test")
+        doc = PartyDocument(
+            workspace=self.a, party=party, title="Synthetic", document_type="OTHER"
+        )
+        doc.file.save("evidence.pdf", ContentFile(b"synthetic file contents"))
+        loan = originate_current_state_loan(
+            CreatePawnDraftCommand(
+                workspace_id=self.a.pk,
+                borrower_id=party.pk,
+                license_id=license.pk,
+                series_id=series.pk,
+                product_version_id=None,
+                principal_amount=Decimal(500),
+                monthly_interest_rate=Decimal(2),
+                loan_date=self.today,
+                tenure_months=6,
+                collateral=(
+                    CollateralDraftInput(
+                        description="Chain",
+                        metal="GOLD",
+                        gross_weight=Decimal(1),
+                        net_weight=Decimal(1),
+                        purity_percentage=Decimal(100),
+                        latest_appraised_value=Decimal(1000),
+                        allocated_principal=Decimal(500),
+                    ),
+                ),
+            ),
+            actor=self.actor,
+        )
+        return loan
+
+    def test_restore_setup_agreement_balance_allocation_and_private_file(self):
+        with self.scoped():
+            loan = self.originate()
+            record_current_state_payment(
+                loan.pk,
+                actor=self.actor,
+                payment_date=self.today,
+                principal_paid=100,
+                expected_revision=1,
+            )
+            data = self.export()
+            self.assertNotIn(b"synthetic file", data)
+        from ..read_business_copy import decrypt, derive
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        plain = BytesIO()
+        decrypt(
+            BytesIO(data), plain, lambda salt: derive("test only copy password", salt)
+        )
+        with ZipFile(plain) as archive:
+            self.assertIn("PawnLoan.jsonl", archive.namelist())
+            self.assertEqual(archive.read("media/0.pdf"), b"synthetic file contents")
+        with self.scoped(self.b):
+            self.restore(data)
+            restored = loans.PawnLoan.objects.get()
+            self.assertNotEqual(loan.pk, restored.pk)
+            self.assertEqual(loan.loan_number, restored.loan_number)
+            self.assertEqual(loan.agreed_interest_terms, restored.agreed_interest_terms)
+            self.assertIsNone(restored.product_version_id)
+            self.assertEqual(restored.current_balance.principal_outstanding, 400)
+            self.assertEqual(loans.PawnLoanPayment.objects.get().principal_paid, 100)
+            self.assertEqual(loans.LoanNumberSequence.objects.get().next_number, 2)
+            with PartyDocument.objects.get().file.open("rb") as file:
+                self.assertEqual(file.read(), b"synthetic file contents")
+            record_current_state_payment(
+                restored.pk,
+                actor=self.actor,
+                payment_date=self.today,
+                principal_paid=10,
+                expected_revision=2,
+            )
+            duplicate = self.request_copy(
+                self.b, "CHECK", upload=SimpleUploadedFile("test.rokkad", data)
+            )
+            self.assertEqual(duplicate.status, "FAILED")
+        with self.scoped():
+            self.assertEqual(loans.PawnLoanPayment.objects.count(), 1)
+
+    def test_changed_destination_and_late_failure_leave_existing_records_alone(self):
+        from unittest.mock import patch
+        from pathlib import Path
+
+        with self.scoped():
+            self.originate()
+            data = self.export()
+        with self.scoped(self.b):
+
+            def files():
+                return {
+                    p
+                    for p in Path(self.temp.name).rglob("*")
+                    if p.is_file() and p.suffix != ".rokkad"
+                }
+
+            before = files()
+            with patch.object(
+                BusinessPackageReceipt, "save", side_effect=ValueError("late failure")
+            ):
+                failed = self.request_copy(
+                    self.b, "CHECK", upload=SimpleUploadedFile("test.rokkad", data)
+                )
+                self.assertEqual(failed.status, "FAILED")
+            self.assertFalse(Party.objects.exists())
+            self.assertEqual(files(), before)
+            checked = self.request_copy(
+                self.b, "CHECK", upload=SimpleUploadedFile("test.rokkad", data)
+            )
+            self.assertEqual(checked.status, "READY")
+            self.assertEqual(files(), before)
+            existing = Party.objects.create(display_name="New customer")
+            result = self.request_copy(self.b, "RESTORE", job_id=checked.public_id)
+            self.assertEqual(result.status, "FAILED")
+            self.assertEqual(Party.objects.get(), existing)
+            self.assertFalse(loans.PawnLoan.objects.exists())
+
+    def test_owner_page_copy_and_confirmed_restore(self):
+        client = WorkspaceClient(self.a)
+        client.force_login(self.actor)
+
+        def url(workspace, name, *args):
+            return reverse(
+                "workspace_portability:" + name, args=[workspace.slug, *args]
+            )
+
+        with self.scoped():
+            self.originate()
+        home = client.get(url(self.a, "simple_business_exchange"))
+        self.assertContains(home, "Prepare encrypted copy")
+        self.assertContains(home, "Preview restore")
+        password = "owner test password"
+        response = client.post(
+            url(self.a, "business_copy"), dict(operation="COPY", copy_password=password)
+        )
+        self.assertEqual(response.status_code, 302)
+        with self.scoped():
+            self.assertTrue(process_workbook_pass(workspace_id=self.a.pk))
+        status = client.get(response.url)
+        self.assertContains(status, "Download encrypted business copy")
+        job = status.context["job"]
+        self.assertEqual(
+            client.get(url(self.b, "download_copy", job.public_id)).status_code, 404
+        )
+        download = client.get(url(self.a, "download_copy", job.public_id))
+        data = b"".join(download.streaming_content)
+        response = client.post(
+            url(self.b, "restore_copy"),
+            dict(
+                operation="CHECK",
+                copy_password=password,
+                copy_file=SimpleUploadedFile("test.rokkad", data),
+            ),
+        )
+        self.assertEqual(response.status_code, 302)
+        with self.scoped(self.b):
+            self.assertTrue(process_workbook_pass(workspace_id=self.b.pk))
+        status = client.get(response.url)
+        self.assertContains(status, "Confirm restore")
+        review = status.context["job"].public_id
+        post = dict(operation="RESTORE", review=review)
+        self.assertEqual(
+            client.post(url(self.b, "restore_copy"), post).status_code, 302
+        )
+        with self.scoped(self.b):
+            self.assertTrue(process_workbook_pass(workspace_id=self.b.pk))
+            self.assertTrue(loans.PawnLoan.objects.exists())
+        self.assertEqual(
+            client.post(url(self.b, "restore_copy"), post).status_code, 400
+        )
+
+    def test_renewal_vault_reservations_and_original_ticket(self):
+        from apps.tenant_apps.loans.services.current_state_renewal import (
+            preview_current_state_renewal,
+            renew_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.physical_verification import (
+            complete_physical_verification,
+            record_physical_verification_observation,
+            start_physical_verification,
+        )
+        from apps.tenant_apps.loans.services.storage_operations import (
+            create_storage_location,
+            place_or_transfer_collateral,
+        )
+
+        with self.scoped():
+            loan = self.originate()
+            branch = create_storage_location(
+                workspace=self.a,
+                level="BRANCH",
+                name="Branch",
+                code="B",
+                actor=self.actor,
+            )
+            vault = create_storage_location(
+                workspace=self.a,
+                level="VAULT",
+                name="Vault",
+                code="V",
+                parent=branch,
+                actor=self.actor,
+            )
+            cabinet = create_storage_location(
+                workspace=self.a,
+                level="CABINET",
+                name="Cabinet",
+                code="C",
+                parent=vault,
+                actor=self.actor,
+            )
+            box = create_storage_location(
+                workspace=self.a,
+                level="BOX",
+                name="Box",
+                code="BX",
+                parent=cabinet,
+                actor=self.actor,
+            )
+            item = loan.collateral_items.get()
+            place_or_transfer_collateral(
+                item.pk, destination_id=box.pk, reason="placed", actor=self.actor
+            )
+            session = start_physical_verification(
+                scope_location_id=vault.pk, actor=self.actor
+            )
+            record_physical_verification_observation(
+                session.pk,
+                collateral_item_id=item.pk,
+                classification="FOUND",
+                observed_location_id=box.pk,
+                actor=self.actor,
+            )
+            complete_physical_verification(session.pk, actor=self.actor)
+        client = WorkspaceClient(self.a)
+        client.force_login(self.actor)
+
+        def ticket(workspace, pk):
+            return client.get(
+                reverse(
+                    "workspace_loans:pawn_loan_ticket_pdf", args=[workspace.slug, pk]
+                )
+            )
+
+        original = ticket(self.a, loan.pk)
+        self.assertEqual(original.status_code, 200)
+        with self.scoped():
+            args = dict(
+                actor=self.actor,
+                top_up=Decimal("0"),
+                series_id=loan.series_id,
+                tenure_months=6,
+            )
+            review = preview_current_state_renewal(loan, **args)
+            renew_current_state_loan(loan.pk, expected_revision=review.revision, **args)
+            loans.LoanNumberSequence.objects.update(
+                chronological=True,
+                minimum_number=3,
+                chronological_cutoff=self.today,
+                skipped_earlier_numbers=[4],
+            )
+            AuditLog.log(
+                "SETTINGS_UPDATE",
+                company=self.a,
+                user=self.actor,
+                success=True,
+                description="Reviewed",
+                data=dict(
+                    entity="chronological_ticket_register",
+                    series_id=loan.series_id,
+                    cutoff=self.today.isoformat(),
+                    reviewed_retained_numbers={"old": 5, "outside": None},
+                ),
+            )
+            data = self.export()
+        with self.scoped(self.b):
+            self.restore(data)
+            renewal = loans.PawnLoanRenewal.objects.get()
+            old = renewal.source_loan
+            self.assertEqual(
+                renewal.successor_loan.collateral_items.get().renewed_from.loan, old
+            )
+            self.assertEqual(
+                loans.PawnPhysicalVerificationObservation.objects.get().collateral_item.loan,
+                old,
+            )
+            sequence = loans.LoanNumberSequence.objects.get()
+            self.assertEqual(reviewed_retained_ticket_numbers(sequence), {5})
+            self.assertEqual(sequence.skipped_earlier_numbers, [4])
+            self.assertEqual(
+                loans.LoanDocumentIssue.objects.get().source_id, str(old.pk)
+            )
+        self.assertEqual(ticket(self.b, old.pk).content, original.content)
+
+    def test_corrupt_copy_wrong_password_owner_only_and_expiration(self):
+        from ..models import SimpleBusinessWorkbookJob
+
+        with self.scoped():
+            self.originate()
+            data = self.export()
+            with self.assertRaises(PermissionDenied):
+                queue_copy(
+                    workspace_id=self.a.pk,
+                    actor=self.other_actor,
+                    operation="COPY",
+                    password="test copy only",
+                )
+            job = SimpleBusinessWorkbookJob.objects.get()
+            self.assertTrue(default_storage.exists(copy_path(job)))
+            SimpleBusinessWorkbookJob.objects.update(expires_at=timezone.now())
+            self.assertFalse(process_workbook_pass(workspace_id=self.a.pk))
+            self.assertFalse(default_storage.exists(copy_path(job)))
+        with self.scoped(self.b):
+            for content, password in (
+                (data, "wrong password"),
+                (data[:-4] + b"fake", "test only copy password"),
+            ):
+                job = queue_copy(
+                    workspace_id=self.b.pk,
+                    actor=self.actor,
+                    operation="CHECK",
+                    password=password,
+                    upload=SimpleUploadedFile("test.rokkad", content),
+                )
+                self.assertTrue(process_workbook_pass(workspace_id=self.b.pk))
+                job.refresh_from_db()
+                self.assertEqual(job.status, "FAILED")
+                self.assertFalse(job.workbook)
+                self.assertFalse(Party.objects.exists())
+                self.assertFalse(BusinessPackageReceipt.objects.exists())
+
+    def test_corrected_tickets_and_void_preserve_history(self):
+        from apps.tenant_apps.loans.services.current_state_corrections import (
+            correct_current_state_collateral,
+        )
+        from apps.tenant_apps.loans.services.current_state_payments import (
+            void_current_state_payment,
+        )
+
+        client = WorkspaceClient(self.a)
+        client.force_login(self.actor)
+
+        def ticket(workspace, pk):
+            response = client.get(
+                reverse(
+                    "workspace_loans:pawn_loan_ticket_pdf", args=[workspace.slug, pk]
+                )
+            )
+            self.assertEqual(response.status_code, 200)
+            return response.content
+
+        with self.scoped():
+            loan = self.originate()
+        original = ticket(self.a, loan.pk)
+        with self.scoped():
+            correct_current_state_collateral(
+                loan.collateral_items.get().pk,
+                actor=self.actor,
+                expected_revision=1,
+                description="Corrected chain",
+                quantity=1,
+                metal="GOLD",
+                gross_weight=1,
+                net_weight=1,
+                purity_percentage=100,
+                appraised_value=1000,
+            )
+        corrected = ticket(self.a, loan.pk)
+        self.assertNotEqual(original, corrected)
+        with self.scoped():
+            record_current_state_payment(
+                loan.pk,
+                actor=self.actor,
+                payment_date=self.today,
+                principal_paid=100,
+                expected_revision=2,
+            )
+            data = self.export()
+        with self.scoped(self.b):
+            self.restore(data)
+            restored = loans.PawnLoan.objects.get()
+            self.assertEqual(loans.LoanDocumentIssue.objects.count(), 2)
+            self.assertEqual(
+                loans.LoanChangeLog.objects.get(
+                    event_kind="CURRENT_STATE_CORRECTED"
+                ).metadata["collateral_id"],
+                str(restored.collateral_items.get().public_id),
+            )
+            void_current_state_payment(
+                loans.PawnLoanPayment.objects.get().pk,
+                actor=self.actor,
+                reason="test",
+                expected_revision=3,
+            )
+            self.assertEqual(
+                loans.PawnLoanCurrentBalance.objects.get().principal_outstanding, 500
+            )
+            with (
+                loans.LoanDocumentIssue.objects.order_by("pk")
+                .first()
+                .artifact.open("rb") as file
+            ):
+                self.assertEqual(file.read(), original)
+        self.assertEqual(ticket(self.b, restored.pk), corrected)
+
+    def test_unknown_archive_and_released_payment(self):
+        from apps.tenant_apps.loans.services.archive import (
+            accept_evidence,
+            review_document,
+        )
+        from apps.tenant_apps.loans.services.current_state_closure import (
+            close_current_state_loan,
+            release_custody_revision,
+        )
+
+        from .test_loan_archive import document
+
+        with self.scoped():
+            evidence = document()
+            accept_evidence(
+                workspace_id=self.a.pk,
+                actor=self.actor,
+                document=evidence,
+                expected_sha256=review_document(evidence)["source_sha256"],
+                confirmed=True,
+            )
+            loan = self.originate()
+            loans.LoanNumberSequence.objects.create(
+                workspace=self.a,
+                series=loan.series,
+                document_kind="PAWN_LOAN_RELEASE",
+                prefix="R",
+            )
+            close_current_state_loan(
+                loan.pk,
+                actor=self.actor,
+                effective_date=self.today,
+                request_key=None,
+                expected_revision=1,
+                settlement_amount=loan.current_balance.total_due,
+                expected_custody_revision=release_custody_revision(
+                    loan.collateral_items.all()
+                ),
+                confirmed_borrower_id=loan.borrower_id,
+            )
+            data = self.export()
+        with self.scoped(self.b):
+            self.restore(data)
+            archive = loans.HistoricalLoanEvidence.objects.get()
+            self.assertEqual(archive.document, evidence)
+            self.assertIsNone(archive.document["facts"]["payments"])
+            self.assertEqual(loans.PawnLoan.objects.get().state, "CLOSED")
+            self.assertEqual(
+                loans.PawnLoanRelease.objects.get().valuation_snapshot["payment_id"],
+                loans.PawnLoanPayment.objects.get().pk,
+            )
+            self.assertEqual(
+                loans.PawnCollateralItem.objects.get().custody_state,
+                loans.PawnCollateralCustodyEvent.objects.get().to_state,
+            )
+
+    def test_expired_trial_can_leave_but_cannot_restore(self):
+        from apps.tenancy.testing import expire_workspace_trial
+
+        expire_workspace_trial(self.a)
+        client = WorkspaceClient(self.a)
+        client.force_login(self.actor)
+
+        def url(name):
+            return reverse("workspace_portability:" + name, args=[self.a.slug])
+
+        home = client.get(url("simple_business_exchange"))
+        self.assertContains(home, "Prepare encrypted copy")
+        self.assertNotContains(home, "Preview restore")
+        self.assertEqual(
+            client.post(url("restore_copy"), {"operation": "CHECK"}).status_code, 403
+        )
+        self.assertEqual(
+            client.post(url("business_copy"), {"operation": "RESTORE"}).status_code, 400
+        )
+        self.assertEqual(
+            client.post(
+                url("business_copy"),
+                {"operation": "COPY", "copy_password": "test only password"},
+            ).status_code,
+            302,
+        )
+        with self.scoped():
+            self.assertTrue(process_workbook_pass(workspace_id=self.a.pk))
+            from ..models import SimpleBusinessWorkbookJob
+
+            self.assertEqual(SimpleBusinessWorkbookJob.objects.get().status, "READY")
+
+
+from apps.tenant_apps.loans.tests import test_opening_import as opening
+
+
+@override_settings(
+    SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+    CURRENT_STATE_LENDING_ENABLED=True,
+    CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
+)
+class HistoricalCopyTests(opening.OpeningImportFixture):
+    request_copy = OwnerCopyTests.request_copy
+    export = OwnerCopyTests.export
+    restore = OwnerCopyTests.restore
+
+    def test_historical_opening(self):
+        with (
+            TemporaryDirectory() as directory,
+            self.settings(
+                MEDIA_ROOT=directory,
+                STORAGES={
+                    "default": {
+                        "BACKEND": "django.core.files.storage.FileSystemStorage"
+                    },
+                    "staticfiles": {
+                        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+                    },
+                },
+            ),
+        ):
+            start_workspace_trial(self.b)
+            with self.scoped():
+                self.write()
+                from apps.tenant_apps.loans.selectors.balances import (
+                    get_pawn_loan_balance,
+                )
+
+                before = get_pawn_loan_balance(
+                    loans.PawnLoan.objects.get(), as_of_date=timezone.localdate()
+                )
+                data = self.export()
+            with self.scoped(self.b):
+                self.restore(data)
+                loan = loans.PawnLoan.objects.get()
+                self.assertEqual(
+                    get_pawn_loan_balance(
+                        loan, as_of_date=timezone.localdate()
+                    ).total_due,
+                    before.total_due,
+                )
+                self.assertEqual(loan.product_version.operational_grace_days, 3)
+                self.assertEqual(
+                    loans.HistoricalLoanImport.objects.get().loan_id, loan.pk
+                )
