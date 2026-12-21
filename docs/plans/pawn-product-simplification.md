@@ -85,14 +85,39 @@ matched. Retain migration, isolation, recovery-pair and historical agreement
 regressions. Operational receipts and register-level findings stay private.
 This does not authorize a deployment or numbering cutover.
 
+### Small-host operating limits
+
+Use a prebuilt, revision-pinned image. For the 1 GB trial set
+`WEB_CONCURRENCY=1` in the runtime env file. The image default remains two.
+Run migrations separately. Stagger backups and heavy reports. Keep matched
+encrypted database and media recovery pairs off-host and verify receipts
+before any retention cleanup. A database dump alone cannot recover media.
+
+On the isolated host, PostgreSQL 16 used a 330 MiB container limit, 64 MiB
+shared buffers, 2 MiB work memory, 32 MiB maintenance work memory, 20
+connections and no parallel gather. Confirm the full connection budget
+before reusing this configuration. A two-worker preload trial lost a
+Gunicorn process at a 390 MiB application limit despite successful HTTP
+redirects. One synchronous worker passed at that limit with a separate
+read-only calculation process in the same container. Check worker restarts,
+kernel OOM counters, free space and response times together.
+
+The source trial used a temporary image build with copied wheels, isolated
+Unix database sockets and application settings for offline testing. HTTP
+probes covered login redirects only. Vault and payoff workloads called
+Django directly. The final source overlay included the vault changes at
+`f1bd0e84`. The runtime environment switch came later. Keep the release image,
+authenticated counter traffic, PDF and report generation, background jobs
+and sustained peak load as a separate integration gate.
+
 ### Phase 1 completion
 
 | Requirement | Implementation and evidence | Remaining gate |
 |---|---|---|
 | Routine corrections | Single save, optional edit note, actor and before/after history. Keep stale and conflicting edits atomic. | Check ticket reprints and supported counter paths. |
 | Vault reconciliation | Verified paid and held versus returned in F13. Paged physical counts, ticket lookup, unplaced stock and discrepancy review passed. F14 spans multiple insert batches. Changed custody disables the original location shortcut. | Verify actual label and scanner hardware. |
-| Small-host operation | One CPU, 1 GB memory and 25 GB disk with representative data. | Measure service, backup and recovery headroom without public endpoints. |
-| Regression cost | Keep one execution per distinct scenario in a given environment. | Preserve privileged and restricted role checks, concurrency, failure and restore tests. |
+| Small-host operation | Isolated 1 CPU, 1 GB, 25 GB restore, migrations, media verification, encrypted database dump and restricted vault and payoff reads passed with swap disabled. | Validate the final image with authenticated writes, reports, documents and sustained load before cutover. |
+| Regression cost | One class fixture replaces 26 identical collateral setups. Normal and reversed runs passed. Separate moved-custody case added. | Preserve privileged and restricted role checks, concurrency, failure and restore tests. |
 
 ### Rehearsal and owner acceptance
 

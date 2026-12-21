@@ -45,6 +45,11 @@ Vault counts read five evidence fields in batches of 250 in one transaction.
 Changed custody no longer defaults to the frozen box. The combined custody,
 restricted-role RLS and paid pickup group passed 33 tests on local PostgreSQL.
 
+The isolated small-host trial completed and its guest and temporary access
+were removed. See the [operating limits](plans/pawn-product-simplification.md#small-host-operating-limits)
+for the failed two-worker load case and the one-worker candidate. The image
+now accepts Gunicorn's standard worker count setting. No production change.
+
 ### Integration history
 
 PR #79 reached
