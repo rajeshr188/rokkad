@@ -71,6 +71,12 @@ def originate_current_state_loan(
 
 
 def prepare_current_state_draft(command):
+    if any(
+        i.net_weight is None or i.purity_percentage is None for i in command.collateral
+    ):
+        raise CurrentStateOriginationError(
+            "New collateral requires net weight and purity."
+        )
     if command.use_recorded_terms:
         if (
             command.loan_date >= timezone.localdate()

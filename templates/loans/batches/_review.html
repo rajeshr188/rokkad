@@ -7,6 +7,12 @@
 {% include "loans/closing/_hidden_selection.html" %}
 {{ confirmation_form.request_key }}{{ confirmation_form.quote_token }}
 {% if confirmation_errors %}<div class="alert alert-warning">{{ confirmation_errors }}</div>{% endif %}
+{% if closing_single_path and preview.rows|length > 1 and not preview.previous_day %}
+<div class="alert alert-info">
+  <a class="fw-semibold" href="{{ closing_action_url }}?purpose=CURRENT{% for row in preview.rows %}&amp;loans={{ row.loan.pk }}{% endfor %}">Refresh or resume this selection</a>
+  <p class="mb-0">Bookmark this link to review progress. For separate pickups, open each loan below and refresh after each action. Confirm combined release only if every packet has been handed over.</p>
+</div>
+{% endif %}
 {% if preview.ready %}
   <section class="card mb-3"><div class="card-body">
     <h2 class="h4">{% if preview.previous_day %}Total received{% else %}Total to collect{% endif %}: INR {{ preview.total|indian_money }}</h2>
@@ -20,7 +26,20 @@
 <section class="card mb-3"><div class="card-body">
 <h2 class="h5"><a href="{% url 'workspace_slug_loan_detail' request.workspace.slug row.loan.pk %}" target="_blank" rel="noopener">{{ row.loan.loan_number }}</a> &middot; {{ row.loan.borrower.display_name }}</h2>
 <p class="small text-muted">License {{ row.loan.license.license_number }} / {{ row.loan.series.code }}</p>
-{% if row.error %}<div class="alert alert-warning">Cannot release: {{ row.error }}
+{% if closing_single_path and row.progress and not preview.previous_day %}
+  {% if row.progress == "returned" %}<p class="text-success">Completed &middot; packet returned</p>
+  {% elif row.progress == "blocked" %}<p class="text-danger">Blocked &middot; review required</p>
+  {% else %}
+    {% url 'workspace_loans:current_state_detail' request.workspace.slug row.loan.pk as detail %}
+    {% if row.progress == "held" %}<p>Settled &middot; pickup pending</p>
+    {% else %}<p>Payment pending</p>
+      <a class="btn btn-outline-primary mb-2" href="{{ detail }}?tab=payments&amp;action=payment#payment-action" target="_blank" rel="noopener">Record payment only</a>
+    {% endif %}
+    <a class="btn btn-outline-primary mb-2" href="{{ detail }}?tab=payments&amp;action=close#close-action" target="_blank" rel="noopener">Review individual handover</a>
+  {% endif %}
+{% endif %}
+{% if row.progress == "returned" and closing_single_path and not preview.previous_day %}
+{% elif row.error %}<div class="alert alert-warning">Cannot release: {{ row.error }}
 {% if row.earlier_legacy_release %}<div class="mt-2"><a href="{% url 'workspace_loans:loan_closing_create' request.workspace.slug %}?purpose=PAPER&amp;loans={{ row.loan.pk }}">Open completed settlement for this loan</a></div>{% endif %}
 {% if row.needs_interest_confirmation %}
   <div class="mt-2"><a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug row.loan.pk %}?tab=payments&amp;action=payoff&amp;payoff_date={{ preview.date|date:'Y-m-d' }}#payoff-action" target="_blank" rel="noopener">Review interest for this settlement date</a></div>
@@ -28,7 +47,7 @@
 {% if row.needs_auction_clearance %}
   <div class="mt-2"><a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug row.loan.pk %}?tab=payments&amp;action=close#close-action">Open individual release</a></div>
 {% endif %}
-</div>{% else %}
+</div>{% elif not row.error %}
 <p><strong>Settlement: INR {{ row.amount|indian_money }}</strong> &middot; Principal: {{ row.principal|indian_money }} &middot; Interest: {{ row.interest|indian_money }} &middot; Fees: {{ row.fees|indian_money }}</p>
 {% if row.current_state %}<p class="small text-muted">Recorded balance as of {{ row.loan.current_balance.position_date|date:"d/m/Y" }}. <a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug row.loan.pk %}?tab=payments&amp;action=payoff&amp;payoff_date={{ preview.date|date:"Y-m-d" }}#payoff-action" target="_blank" rel="noopener">Check payoff or confirm interest</a></p>{% endif %}
 {% endif %}

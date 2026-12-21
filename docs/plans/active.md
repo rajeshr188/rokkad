@@ -13,8 +13,8 @@ the verified Phase 10 cleanup. The [pawn product simplification roadmap](pawn-pr
 tracks Phase 1 product completion and pilot readiness. [Status](../STATUS.md)
 records source, release and recovery evidence.
 
-The active integration checkout is `.worktrees/m1` on
-`work/pawn-product-independence` for PR #79. The Phase 1 roadmap supersedes
+PR #79 merged at `5bff2af5`. The pilot checkout is `.worktrees/m1` on
+`work/phase1-pilot-readiness` from that baseline. The Phase 1 roadmap supersedes
 the earlier consolidation sequence. Preserve the dirty primary checkout,
 the Form E operations note in `.worktrees/consolidation-balance-transition`
 and the compatible recovery checkout at `7f0721aa`.

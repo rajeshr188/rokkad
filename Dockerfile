@@ -19,4 +19,6 @@ WORKDIR /code
 COPY --chown=app:app . .
 USER app
 EXPOSE 8000
-CMD ["python", "scripts/start_web.py", "gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "django_project.wsgi:application"]
+# Gunicorn reads WEB_CONCURRENCY. Small hosts can select one worker at runtime.
+ENV WEB_CONCURRENCY=2
+CMD ["python", "scripts/start_web.py", "gunicorn", "--bind", "0.0.0.0:8000", "django_project.wsgi:application"]

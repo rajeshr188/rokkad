@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.tenancy.context import current_workspace_id
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
+    PawnCollateralCustodyEvent,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnReleaseBatch,
@@ -189,6 +190,34 @@ def preview_release_batch(*, workspace, actor, loan_ids, effective_date=None):
         except (ValueError, ObjectDoesNotExist, ValidationError) as exc:
             row["error"] = str(exc)
         rows.append(row)
+    if len(rows) > 1:
+        closed = [r["loan"].pk for r in rows if r["loan"].state == "CLOSED"]
+        returned = set(
+            PawnCollateralCustodyEvent.objects.filter(
+                workspace_id=workspace.pk,
+                release__loan_id__in=closed,
+                release__reversal__isnull=True,
+                release__is_full_release=True,
+                to_state="WITH_CUSTOMER",
+            ).values_list("release__loan_id", flat=True)
+        )
+        for row in rows:
+            loan = row["loan"]
+            if PawnLoanCurrentBalance.accepted_for(loan) is None:
+                continue
+            items = list(loan.collateral_items.all())
+            if (
+                loan.pk in returned
+                and items
+                and all(i.custody_state == "WITH_CUSTOMER" for i in items)
+            ):
+                row["progress"] = "returned"
+            elif row.get("error"):
+                row["progress"] = "blocked"
+            elif row["amount"] == 0:
+                row["progress"] = "held"
+            else:
+                row["progress"] = "pending"
     ready = len(signed_rows) == len(rows)
     token = (
         signing.dumps(

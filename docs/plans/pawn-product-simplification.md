@@ -18,42 +18,156 @@ remain the design contracts.
 The owner accepted M1A through M5 as implementation checkpoints. The
 [closure ledger](consolidation-closure-20261221.md) and
 [requirements map](cloud-scope-assessment-20261221.md) retain detailed evidence.
-Source integration requires exact-head checks, blocker review and no deploy
-trigger. Use integrated main as the next development baseline. Production
-rehearsal, publication, activation and deployment have separate gates.
+[PR #79](https://github.com/rajeshr188/rokkad/pull/79) merged into main at
+`5bff2af5`, with the same tree as [green 750de36d](https://github.com/rajeshr188/rokkad/actions/runs/50693893113).
+[Automatic main checks](https://github.com/rajeshr188/rokkad/actions/runs/50696029936)
+passed at 5bff2af5 in 22m29s with 5,093 Django executions. This evidence
+covers the integrated baseline only.
+The corrected revision supersedes 1bd2483b. Earlier hosted failures remain
+in the closure ledger. Publication and register activation remain separate.
 
-| Priority and requirements | Evidence | Exit condition |
+### Pilot acceptance matrix
+
+**Historical entry failed at `7a500aaf`.** The F12 workbook evidence below covers
+import and dated reporting. Direct historical entry failed in
+[`test_historical_entry_and_selected_release_on_desktop`](../../django_project/browser_acceptance.py#L624).
+The repaired scenario removes a second item, leaves the original rules
+unavailable and preserves the original principal of 500 and payout of 480.
+Accepted principal starts at 320. A receipt for 100 leaves 220. Combined
+with a second loan of 500, the selected release collects 720. Check ticket,
+Form H, individual receipts, closure and returned custody. These are
+synthetic amounts. The corrected five-case Chromium group passed on a
+fresh test database. The separate local populated 0134 to 0137 upgrade
+and synthetic dump, restore and media verification passed. The earlier
+representative recovery result covers only 0135 and 0136.
+
+| Requirement | Verified evidence | Remaining gate |
 |---|---|---|
-| Integration, F01 A04-06 | 1bd2483b green but mixed counter and chronological issue reproduced a collision | Refuse the second claim, preserve counter and immutable history, verify both racing writers and portability |
-| Recovery, F06 A16-19 | Synthetic 0135 and paired restore only | Authorized representative snapshot, private media, locks, per-cohort reconciliations and forward restore |
-| F12 A26-31 | Measured variant only | Unknown evidence without valuation fabrication, effective and recorded dates, Jan 11 physical return and Jan 13 restatement |
-| W02 R04 F05 | Partial | Borrower grouping, duplicate review, statements, traceable corrections and corrected copies |
-| W04-07 F03 F13 | Existing charges retained | Confirm actual settlement, renewal and resumable bulk release without duplicate payments or handovers |
-| W08-10 F14-16 | Synthetic stock and ranking coverage | Physical stock, monitoring exceptions, device prints, labels, scanner and approved notice evidence |
+| F01 A04-06 | Mixed legacy and chronological writers serialize licence-wide claims. Sibling race, retained cutoff, cross-licence reuse and date correction passed. | Reconcile each real register, including reservations and aliases. |
+| F06 A16-19 | Representative restore through 0136, restricted reads and second restore passed. | Closed. Refresh checkpoint before any authorized cutover. |
+| F04/F12 A26-31 | [Workbook fixture](../../apps/tenant_apps/data_portability/tests/test_simple_business_data.py) with 8 g known gold plus one item with unknown gross, net and purity. Jan 10 opening 40,000 + issues 50,000 - collections of principal 5,000 = closing 85,000 (65,000/20,000). Interest received 500. Net money movement -44,500. Jan 11 one return, three held, 100 g silver. Jan 12 late entry, no payout that day. Jan 13 verified correction restates opening to 38,000 and closing to 83,000 with unchanged receipts. | Two actual import passes, duplicate retry refusal, licence and date filters, metal and exact ticket search, pledge books, payment and handover with unknowns and native restore exercised. Maturity examples use supplied dates at the report boundary. The workbook cannot represent arbitrary due dates independently of whole-month tenure. |
+| W02 R04 F05 | [Statement](../../apps/tenant_apps/loans/selectors/reports.py) identifies receipts, voids, auction allocations and corrections by licence and series. CSV, XLSX and PDF exercised. Same-name Parties remain separate. Correction tests preserve old PDF bytes. | Owner checks duplicate cases, actual payment allocations and corrected copies against originals. |
+| W04-07 F03 F13 | Existing charges retained. [Pickup review](../../apps/tenant_apps/loans/services/release_batches.py) resumes a bookmarked selection from recorded evidence after sign-in. One returned, one paid and held, one blocked. Refresh creates no money or handover. Supported top-up retry passed. | No automatic settlement on resume. F13 signed form and recovery passed. Separate interest receipt 1,000, principal carried 40,000, successor 40,000, zero principal receipt, payout or handover. Check renewal rules and documents per licence before live use. |
+| W08 F14 A29/A34 | Duplicate observation, missing and unexpected packets checked. Known gross and net totals and unknown counts by metal. | Inspect discrepancies and test label media, reprint and scanner on site. |
+| R05 F15 A36-37 | Weighted 70% to 87.5% shock, 5,000-row ranking, stale/missing exclusions and strict threshold. Two same-name borrowers split 60,000/30,000. Separate band test uses supplied balances 2 and 35 days late, unknown date and zero due. [Period yield](../../apps/tenant_apps/loans/selectors/owner_reports.py) 1,000 on average daily closing principal 100,000 gives 1% for the period. Zero or insufficient evidence withholds the figure. | Yield is limited to reconcilable current histories. Check representative mixed histories and actual workload. No annualization or contractual change. |
+| W09-10 F16 A35/A38 | Synthetic permissions, notices, dispatch and document checks. | Confirm recipients, delivery evidence, exceptional outcomes and approved statutory wording with qualified reviewers. No live sends. |
+
+At `44a75825`, the final F12/F13 and reporting group passed 60 tests.
+Four desktop and mobile Chromium setup and counter journeys passed in
+149.6 seconds. The populated 0134 to 0135 to 0136 test compared loans, collateral, versions
+and counters and verified both nullable columns. SQL review showed only
+two DROP NOT NULL operations. No migration drift. No prior loan was updated.
+Separate local groups passed 103 recovery, authorization, RLS, valuation
+and custody checks, 108 renewal, reporting and document checks, 72 workbook,
+release and document checks, and 66 directory and correction checks.
+Groups overlap. An earlier command named the nonexistent test_ticket_documents
+module. The corrected groups used documents, imported_ticket_preview and
+ticket_autofit. Initial failures also caught a missing model import, a cash
+display precision assertion and unhandled missing native measurements.
+Focused reruns passed after correction.
+
+F12 uses January 10 and 12 as separate recording dates. A repeated admission
+failed without adding a fifth loan. The paid packet stayed held until January
+11. The unmeasured item was paid on January 14, returned January 15 and
+restored without either measurement. A separate selector test used the
+supplied January 8 and 12 maturities and unknown date. Those inputs were
+not written into the real agreement fields. F13 used separate issue and
+renewal dates. The signed counter form, retry and restore retained one
+interest receipt and linked successor. The old principal closed through
+refinancing. No physical return was posted. No partial-payment rule changed.
+
+At `80461dda`, 223 local Django tests passed in 471.788 s on PostgreSQL
+with a retained test schema. This includes current-state origination,
+reporting, exports, business workbook exchange, inventory, access and RLS.
+A branch push alone does not run hosted CI. Require a green exact-head PR before integration.
+
+Local PostgreSQL groups on the pilot work overlap. Inventory 14, release
+and corrections 107, history and renewals 85, stock and notices 78,
+reports 73, pledge activity and auction 69, portfolio and pickup 21,
+numbering 7. Four Chromium setup and counter journeys passed on desktop
+and mobile during development. These are synthetic checks. No physical
+printer, scanner, real delivery or user acceptance is implied.
+
+### Recovery acceptance
+
+Closed. On the authorized isolated copy, the pre-upgrade restore, owner-only
+0135 and 0136 migrations and fresh post-upgrade restore passed. All business
+rows and sequence positions, scoped reads, payment and custody inventories,
+active payoff outcomes including manual reviews, and private-media hashes
+matched. Retain migration, isolation, recovery-pair and historical agreement
+regressions. Operational receipts and register-level findings stay private.
+This does not authorize a deployment or numbering cutover.
+
+### Small-host operating limits
+
+Use a prebuilt, revision-pinned image. For the 1 GB trial set
+`WEB_CONCURRENCY=1` in the runtime env file. The image default remains two.
+Run migrations separately. Stagger backups and heavy reports. Keep matched
+encrypted database and media recovery pairs off-host and verify receipts
+before any retention cleanup. A database dump alone cannot recover media.
+
+On the isolated host, PostgreSQL 16 used a 330 MiB container limit, 64 MiB
+shared buffers, 2 MiB work memory, 32 MiB maintenance work memory, 20
+connections and no parallel gather. Confirm the full connection budget
+before reusing this configuration. A two-worker preload trial lost a
+Gunicorn process at a 390 MiB application limit despite successful HTTP
+redirects. One synchronous worker passed at that limit with a separate
+read-only calculation process in the same container. Check worker restarts,
+kernel OOM counters, free space and response times together.
+
+The source trial used a temporary image build with copied wheels, isolated
+Unix database sockets and application settings for offline testing. HTTP
+probes covered login redirects only. Vault and payoff workloads called
+Django directly. The final source overlay included the vault changes at
+`f1bd0e84`. The runtime environment switch came later. Keep the release image,
+authenticated counter traffic, PDF and report generation, background jobs
+and sustained peak load as a separate integration gate.
+
+### Phase 1 completion
+
+| Requirement | Implementation and evidence | Remaining gate |
+|---|---|---|
+| Routine corrections | Single save, optional edit note, actor and before/after history. Keep stale and conflicting edits atomic. | Check ticket reprints and supported counter paths. |
+| Vault reconciliation | Verified paid and held versus returned in F13. Paged physical counts, ticket lookup, unplaced stock and discrepancy review passed. F14 spans multiple insert batches. Changed custody disables the original location shortcut. | Verify actual label and scanner hardware. |
+| Small-host operation | Isolated 1 CPU, 1 GB, 25 GB restore, migrations, media verification, encrypted database dump and restricted vault and payoff reads passed with swap disabled. | Validate the final image with authenticated writes, reports, documents and sustained load before cutover. |
+| Regression cost | One class fixture replaces 26 identical collateral setups. Normal and reversed runs passed. Separate moved-custody case added. | Preserve privileged and restricted role checks, concurrency, failure and restore tests. |
 
 ### Rehearsal and owner acceptance
 
-The [15 December publication](https://github.com/rajeshr188/rokkad/actions/runs/49513256305)
-identifies 9e4bcb1b. No GitHub deployment receipt was present. Verify the
-running image digest and revision independently. Inventory product-backed,
-current, imported opening, recorded, closed-only, checkpoint and historical
-schedule cohorts. Check actual principal correction audit references and
-before/after amounts. Never replay the local operations note.
+Use isolated copies only. Keep identifiers and detailed reconciliation
+outside Git. The existing [retirement inventory](consolidation-closure-20261221.md#retirement-and-release-gates-in-priority-order)
+still applies to historical catalogues, dated policy and schedule evidence,
+migration mappings, legacy counters, reprints and recovery readers.
 
 1. Obtain named source, private-media scope, isolated destination, retention
    and access authorization. Disable external dispatch, workers and production
    credentials. Verify snapshot hashes and matching recovery code before use.
+   Verify each restored pair with `scripts/verify_pawn_recovery_pair.py`
+   against the separately retained receipt and restored file references.
 2. Record per-workspace counts and hashes before and after migration and
    recovery. Compare saved terms, balances, receipts, reversals, documents,
    media, custody, aliases and counters. Record elapsed and blocked time
    separately, plus restricted-role denial. Stop on any unexplained delta.
+   Run `check_loan_release_inventory --workspace-id ID --cohorts-only`
+   on a compatible copy and compare to contract, opening, checkpoint and
+   document inventories. Counts overlap. Preserve pre-upgrade rollback
+   media. After product-free writes use forward-compatible recovery.
 3. Inventory printed identities per licence and chronology per register.
    Record conflicts, historical aliases, reservations, skipped slots, dates,
    proposed first governed ticket and evidence owner. Keep unresolved books
    closed to activation. Refresh the review after any intervening write.
-4. Obtain owner decisions on genuine measurement gaps, contractual changes,
-   zero top-up and actual settlement. Require approved statutory content and
-   physical results for original, corrected and cancelled documents.
+   Use `check_pawn_series_chronology --workspace-id ID --by-series`.
+   The counter is a stored value, not a proposed ticket. Additional claims
+   exclude identical issued strings after normalization and can include
+   shared unassigned evidence. Never sum them as unique loans or infer
+   duplicate resolution. Review the source claims and paper books.
+4. The owner permits unknown historical net weight and purity independently.
+   Never substitute gross, zero or inferred purity. Verify applicable
+   refinancing terms and disclosure requirements for each licence. Document
+   actual interest, principal and custody. Keep agreed calculations. Review
+   partial-payment charging examples prospectively before any change.
+   Require approved statutory wording, actual labels and scanner results,
+   print originals and corrected copies and verify cancellation history.
 5. Require separate cutover and per-register activation authority. Retain
    the historical readers listed in the closure ledger.
 

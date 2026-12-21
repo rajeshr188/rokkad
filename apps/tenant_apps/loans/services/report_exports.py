@@ -67,6 +67,13 @@ def build_pawn_loan_report_dataset(report, section):
 
 
 def build_party_statement_dataset(statement):
+    from django.utils import timezone
+
+    def register(loan):
+        licence = getattr(getattr(loan, "license", None), "license_number", "")
+        series = getattr(getattr(loan, "series", None), "code", "")
+        return f"Licence {licence} / {series}" if licence else ""
+
     rows = []
     for loan_row in statement.loans:
         balance = loan_row.balance
@@ -88,6 +95,7 @@ def build_party_statement_dataset(statement):
                 completeness.through_date if completeness else "",
             )
             + _quality_cells(loan_row)
+            + (register(loan_row.loan), "")
         )
     transaction_rows = getattr(statement, "transaction_rows", None)
     if transaction_rows is None:
@@ -145,6 +153,59 @@ def build_party_statement_dataset(statement):
                 "",
                 "",
                 *([""] * len(QUALITY_COLUMNS)),
+                register(event.loan),
+                "",
+            )
+        )
+    for payment in getattr(statement, "payments", ()):
+        rows.append(
+            (
+                "ALLOCATION" if payment.auction_allocation else "RECEIPT",
+                payment.loan.loan_number,
+                payment.payment_date,
+                (
+                    "Auction proceeds applied"
+                    if payment.auction_allocation
+                    else "Payment receipt"
+                ),
+                payment.principal_paid,
+                payment.interest_paid,
+                payment.fees_paid,
+                payment.total_paid,
+                payment.pk,
+                (
+                    f"VOID {timezone.localdate(payment.voided_at)}"
+                    if payment.voided_at
+                    else "RECORDED"
+                ),
+                "",
+                "",
+                "",
+                *([""] * len(QUALITY_COLUMNS)),
+                register(payment.loan),
+                timezone.localdate(payment.recorded_at),
+            )
+        )
+    for change in getattr(statement, "corrections", ()):
+        after = change.metadata.get("after", {})
+        rows.append(
+            (
+                "CORRECTION",
+                change.loan.loan_number,
+                after.get("loan_date", ""),
+                "Position corrected",
+                after.get("principal_amount", ""),
+                "",
+                "",
+                "",
+                change.pk,
+                "RESTATED",
+                "",
+                "",
+                "",
+                *([""] * len(QUALITY_COLUMNS)),
+                register(change.loan),
+                timezone.localdate(change.created_at),
             )
         )
     return PawnLoanReportDataset(
@@ -165,7 +226,8 @@ def build_party_statement_dataset(statement):
             "Transaction review",
             "Paper records through",
         )
-        + QUALITY_COLUMNS,
+        + QUALITY_COLUMNS
+        + ("Register", "Recorded date"),
         tuple(rows),
         notes="Recorded positions exclude collection interest awaiting recognition. Transaction review and Paper records through describe optional book assurance. Missing or aged assurance alone does not invalidate an accepted position; known unresolved activity remains provisional. Earlier unavailable receipts remain unavailable.",
     )
@@ -176,7 +238,9 @@ def render_report_dataset(dataset, export_format):
         stream = io.StringIO(newline="")
         writer = csv.writer(stream)
         writer.writerow(dataset.columns)
-        writer.writerows(dataset.rows)
+        writer.writerows(
+            tuple(_spreadsheet_text(value) for value in row) for row in dataset.rows
+        )
         return stream.getvalue().encode("utf-8-sig"), "text/csv"
     if export_format == "xlsx":
         workbook = Workbook(write_only=True)
@@ -220,35 +284,65 @@ def render_report_dataset(dataset, export_format):
         if len(dataset.columns) >= 10:
             cell_style.fontSize = 7
             cell_style.leading = 9
-        data = [
-            [Paragraph(escape(str(value)), cell_style) for value in dataset.columns]
-        ]
-        data.extend(
-            [Paragraph(escape(str(_cell(value))), cell_style) for value in row]
-            for row in dataset.rows
-        )
-        table = Table(
-            data,
-            repeatRows=1,
-            hAlign="LEFT",
-            colWidths=[document.width / len(dataset.columns)] * len(dataset.columns),
-        )
-        table.setStyle(
-            TableStyle(
-                [
-                    ("GRID", (0, 0), (-1, -1), 0.35, colors.grey),
-                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
-                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                    ("FONTSIZE", (0, 0), (-1, -1), 7),
-                ]
-            )
-        )
         story = [Paragraph(escape(dataset.title), styles["Title"])]
         if dataset.notes:
             story.extend(
                 [Paragraph(escape(dataset.notes), styles["BodyText"]), Spacer(1, 8)]
             )
-        story.extend([Spacer(1, 8), table])
+
+        # On A4 the full statement splits even short review codes across lines.
+        # Only position rows have assurance fields. Repeat the register and
+        # ticket so a position stays identifiable across licences and pages.
+        sections = [(dataset.columns, dataset.rows)]
+        if dataset.key == "party_statement":
+            review = dataset.columns.index("Transaction review")
+            register = dataset.columns.index("Register")
+            sections = [
+                (
+                    dataset.columns[:review] + dataset.columns[register:],
+                    [row[:review] + row[register:] for row in dataset.rows],
+                ),
+            ]
+            positions = [
+                row[:3] + row[register : register + 1] + row[review:register]
+                for row in dataset.rows
+                if row[0] == "LOAN POSITION"
+            ]
+            if positions:
+                sections.append(
+                    (
+                        dataset.columns[:3]
+                        + dataset.columns[register : register + 1]
+                        + dataset.columns[review:register],
+                        positions,
+                    )
+                )
+        padding = 2 if dataset.key == "party_statement" else 6
+        for columns, rows in sections:
+            data = [[Paragraph(escape(str(value)), cell_style) for value in columns]]
+            data.extend(
+                [Paragraph(escape(str(_cell(value))), cell_style) for value in row]
+                for row in rows
+            )
+            table = Table(
+                data,
+                repeatRows=1,
+                hAlign="LEFT",
+                colWidths=[document.width / len(columns)] * len(columns),
+            )
+            table.setStyle(
+                TableStyle(
+                    [
+                        ("LEFTPADDING", (0, 0), (-1, -1), padding),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), padding),
+                        ("GRID", (0, 0), (-1, -1), 0.35, colors.grey),
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("FONTSIZE", (0, 0), (-1, -1), 7),
+                    ]
+                )
+            )
+            story.extend([Spacer(1, 8), table])
         document.build(story)
         return output.getvalue(), "application/pdf"
     raise PawnLoanReportExportError("Report export format must be csv, xlsx, or pdf.")
@@ -392,6 +486,16 @@ def _releases_renewals(report):
 
 
 def _recorded_renewal_cash(renewal):
+    if getattr(renewal, "is_current_state", False):
+        from apps.tenant_apps.loans.selectors.loan_cash import current_renewal_cash
+
+        money = current_renewal_cash(renewal)
+        if money.received is None or money.paid is None:
+            return "Renewal cash unavailable"
+        return (
+            f"Carried principal {renewal.source_principal_amount}, gross advance {renewal.successor_principal_amount}, "
+            f"received {money.received}, paid {money.paid}, collateral stayed held"
+        )
     cash = (getattr(renewal, "valuation_snapshot", None) or {}).get("cash_evidence")
     if not cash:
         return ""
@@ -451,12 +555,18 @@ def _license_expiry(report):
     )
 
 
+def _spreadsheet_text(value):
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+        return "'" + value
+    return value
+
+
 def _cell(value):
     if value is None:
         return ""
     if hasattr(value, "isoformat"):
         return value.isoformat()
-    return value
+    return _spreadsheet_text(value)
 
 
 __all__ = [

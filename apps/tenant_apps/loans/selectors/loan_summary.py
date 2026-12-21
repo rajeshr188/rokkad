@@ -81,7 +81,11 @@ def get_loan_collateral_summary(loan):
             if group[0] is None or item.gross_weight is None
             else group[0] + item.gross_weight
         )
-        group[1] += item.net_weight
+        group[1] = (
+            None
+            if group[1] is None or item.net_weight is None
+            else group[1] + item.net_weight
+        )
     for metal in uncertain_metals:
         weights[metal] = [None, None]
     # No items is incomplete evidence, not proof of empty holdings. Drafts and

@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
-from django.db.models import Prefetch, Q
+from django.db.models import F, Prefetch, Q
 
 from apps.tenant_apps.loans.domain import (
     CollateralCustodyState,
@@ -14,6 +14,7 @@ from apps.tenant_apps.loans.domain import (
     TransactionKind,
 )
 from apps.tenant_apps.loans.models import (
+    LoanChangeLog,
     LoanLicense,
     PawnLoan,
     PawnLoanCurrentBalance,
@@ -234,6 +235,8 @@ class PawnPartyStatement:
     as_of_date: date
     loans: tuple[PawnLoanPortfolioRow, ...]
     transactions: tuple[object, ...]
+    payments: tuple = ()
+    corrections: tuple = ()
 
     @property
     def total_principal_outstanding(self):
@@ -540,7 +543,42 @@ def get_pawn_party_statement(*, party_id: int, as_of_date: date) -> PawnPartySta
             event for event in events if event.effective_date <= as_of_date
         )
     transactions.sort(key=lambda event: (event.effective_date, event.pk))
-    return PawnPartyStatement(party, as_of_date, tuple(rows), tuple(transactions))
+    # Current-state receipts are standalone records. Legacy shadows already
+    # have their own events and must never contribute a second receipt.
+    current_ids = [
+        loan.pk for loan in loans if PawnLoanCurrentBalance.accepted_for(loan)
+    ]
+    from .owner_reports import _current_payments
+
+    payments = (
+        _current_payments(
+            PawnLoan.objects.filter(workspace_id=workspace_id, pk__in=current_ids),
+            date.min,
+            as_of_date,
+        )
+        .filter(payment_date__lte=as_of_date)
+        .annotate(auction_allocation=F("from_auction"))
+        .select_related("loan__series", "loan__license")
+        .order_by("payment_date", "pk")
+    )
+    corrections = (
+        LoanChangeLog.objects.filter(
+            workspace_id=workspace_id,
+            loan_id__in=current_ids,
+            event_kind="CURRENT_STATE_CORRECTED",
+            created_at__date__lte=as_of_date,
+        )
+        .select_related("loan__series", "loan__license")
+        .order_by("created_at", "pk")
+    )
+    return PawnPartyStatement(
+        party,
+        as_of_date,
+        tuple(rows),
+        tuple(transactions),
+        tuple(payments),
+        tuple(corrections),
+    )
 
 
 def _portfolio_row(

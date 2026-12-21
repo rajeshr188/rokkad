@@ -735,6 +735,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         values = {
             "quantity": None,
             "gross_weight_g": None,
+            "net_weight_g": None,
             "allocated_principal": 300,
             "monthly_interest_rate": 3,
             "interest_rate_override": 4,
@@ -763,6 +764,8 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         )
         row = exported.rows["Collateral"][0]
         self.assertIsNone(row["gross_weight_g"])
+        self.assertIsNone(row["net_weight_g"])
+        self.assertIsNotNone(row["purity_percent"])
         self.assertEqual(row["allocated_principal"], 300)
         self.assertEqual(row["monthly_interest_rate"], 3)
 
@@ -809,6 +812,48 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook.save(invalid)
         with self.assertRaisesMessage(SimpleBusinessImportError, "no product mapping"):
             preview_simple_business_data(invalid.getvalue())
+
+    def test_earlier_unknown_rules_restore_requires_explicit_evidence(self):
+        workbook = load_workbook(BytesIO(self.workbook()))
+        sheet = workbook["Loans"]
+        columns = SHEETS["Loans"]
+
+        def content():
+            result = BytesIO()
+            workbook.save(result)
+            return result.getvalue()
+
+        def set_value(name, value):
+            sheet.cell(row=2, column=columns.index(name) + 1).value = value
+
+        set_value("license_number", self.license.license_number)
+        set_value("series_code", self.series.code)
+        set_value("current_pawn_terms", True)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "saved pawn terms"):
+            preview_simple_business_data(content())
+        set_value("unknown_rules_recorded_on", self.today)
+        with self.assertRaisesMessage(
+            SimpleBusinessImportError, "earlier pawn agreement"
+        ):
+            preview_simple_business_data(content())
+        set_value("loan_date", self.today - timedelta(days=1))
+        apply_simple_business_data(
+            content(),
+            config=SimpleBusinessImportConfig(workspace_id=self.tenant.pk),
+            actor=self.actor,
+        )
+        loan = PawnLoan.objects.get()
+        self.assertIsNone(loan.product_version_id)
+        self.assertIsNone(loan.agreed_interest_terms)
+        self.assertEqual(loan.unknown_rules_recorded_on, self.today)
+        exported = preview_simple_business_data(
+            export_simple_business_data(
+                workspace_id=self.tenant.pk, as_of_date=self.today
+            )
+        )
+        row = exported.rows["Loans"][0]
+        self.assertIsNone(row["interest_method"])
+        self.assertTrue(row["unknown_rules_recorded_on"])
 
     def test_workbook_validates_and_restores_agreed_interest_rules(self):
         workbook = load_workbook(BytesIO(self.workbook()))
@@ -870,6 +915,12 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         workbook = load_workbook(BytesIO(self.workbook()))
         sheet = workbook["Loans"]
         sheet.delete_cols(len(SHEETS["Loans"]))
+        previous = BytesIO()
+        workbook.save(previous)
+        row = preview_simple_business_data(previous.getvalue()).rows["Loans"][0]
+        self.assertIn("current_pawn_terms", row)
+        self.assertNotIn("unknown_rules_recorded_on", row)
+        sheet.delete_cols(sheet.max_column)
         sheet.delete_cols(
             sheet.max_column - len(LOAN_CONFIRMED_PAYOUT_COLUMNS) + 1,
             len(LOAN_CONFIRMED_PAYOUT_COLUMNS),
@@ -1361,7 +1412,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 metal=metal,
                 gross_weight_g=weight,
                 net_weight_g=weight,
-                purity_percent=90,
+                purity_percent=None if key == "L4" else 90,
                 custody_state="IN_VAULT",
             )
         for key, day, principal, interest in (
@@ -1382,20 +1433,82 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         output = BytesIO()
         book.save(output)
         config = SimpleBusinessImportConfig(workspace_id=self.tenant.pk)
-        # The exact fixture has unknown net weight. The current schema cannot
-        # represent it. Reject the whole import and never substitute zero.
-        with self.assertRaisesMessage(SimpleBusinessImportError, "net weight"):
-            apply_simple_business_data(
-                output.getvalue(), config=config, actor=self.actor
-            )
-        self.assertFalse(PawnLoan.objects.exists())
-        # Independent measured variant for financial and custody reconciliation.
+        # Blank is unknown. A supplied zero is not valid measurement evidence.
         book["Collateral"].cell(
             5, SHEETS["Collateral"].index("net_weight_g") + 1
-        ).value = 5
-        measured = BytesIO()
-        book.save(measured)
-        apply_simple_business_data(measured.getvalue(), config=config, actor=self.actor)
+        ).value = 0
+        invalid = BytesIO()
+        book.save(invalid)
+        with self.assertRaisesMessage(SimpleBusinessImportError, "net weight"):
+            apply_simple_business_data(
+                invalid.getvalue(), config=config, actor=self.actor
+            )
+        self.assertFalse(PawnLoan.objects.exists())
+        from datetime import datetime, timezone
+        from apps.tenant_apps.loans.selectors.pledge_activity import daily_activity
+
+        first_book = load_workbook(BytesIO(output.getvalue()))
+        late_book = load_workbook(BytesIO(output.getvalue()))
+        for name in ("Loans", "Collateral"):
+            first_book[name].delete_rows(5)
+            late_book[name].delete_rows(2, 3)
+        for name in ("Payments", "Rates"):
+            late_book[name].delete_rows(2, late_book[name].max_row)
+        source, late_input = BytesIO(), BytesIO()
+        first_book.save(source)
+        late_book.save(late_input)
+        with patch(
+            "django.utils.timezone.now",
+            return_value=datetime(2026, 1, 10, 6, tzinfo=timezone.utc),
+        ):
+            apply_simple_business_data(
+                source.getvalue(), config=config, actor=self.actor
+            )
+        late_config = replace(
+            self.config, license_id=second.pk, series_id=series.pk, historical=True
+        )
+        with patch(
+            "django.utils.timezone.now",
+            return_value=datetime(2026, 1, 12, 6, tzinfo=timezone.utc),
+        ):
+            apply_simple_business_data(
+                late_input.getvalue(), config=late_config, actor=self.actor
+            )
+            with self.assertRaises(SimpleBusinessImportError):
+                apply_simple_business_data(
+                    late_input.getvalue(), config=late_config, actor=self.actor
+                )
+        self.assertEqual(PawnLoan.objects.count(), 4)
+        recorded = daily_activity(
+            SimpleNamespace(workspace=self.tenant, series=self.series),
+            actor=self.actor,
+            start=jan(10),
+            end=jan(10),
+        )
+        self.assertEqual(
+            sum(
+                r["event"].loan.loan_number == "A0003" and not r["late"]
+                for r in recorded
+            ),
+            1,
+        )
+        register = SimpleNamespace(workspace=self.tenant, series=series)
+
+        def activity(day, basis):
+            return daily_activity(
+                register, actor=self.actor, start=jan(day), end=jan(day), basis=basis
+            )
+
+        (late,) = activity(12, "recorded")
+        self.assertTrue(late["late"])
+        self.assertIn("Imported payout", late["detail"])
+        self.assertEqual(late["event"].effective_date, jan(10))
+        self.assertEqual(late["event"].loan.loan_number, "A0001")
+        self.assertEqual(activity(12, "business"), [])
+        self.assertEqual(activity(10, "recorded"), [])
+        self.assertEqual(
+            activity(10, "business")[0]["event"].loan_id, late["event"].loan_id
+        )
         self.assertEqual(
             inventory_series_chronology(self.tenant.pk, summary_only=True)[
                 "duplicate_licence_ticket"
@@ -1439,11 +1552,347 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             held.filter(loan__current_balance__principal_outstanding=0).count(), 1
         )
         self.assertCountEqual(
-            held.filter(metal="GOLD").values_list("net_weight", flat=True), [8, 5]
+            held.filter(metal="GOLD").values_list("net_weight", flat=True), [8, None]
         )
         self.assertEqual(
             sum(held.filter(metal="SILVER").values_list("net_weight", flat=True)), 150
         )
+
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+
+        def daily(licence=None):
+            report = get_owner_report(
+                section="daily", as_of_date=jan(10), license_id=licence, export=True
+            )
+            return {label: value for label, value, _ in report["details"]}
+
+        from apps.tenant_apps.loans.selectors.collateral_metrics import (
+            held_metal_weights,
+        )
+
+        def weights():
+            return {r["metal"]: r for r in held_metal_weights(held)}
+
+        self.assertEqual(weights()["GOLD"]["gross_grams"], 8)
+        self.assertEqual(weights()["GOLD"]["gross_unknown"], 1)
+        self.assertEqual(weights()["GOLD"]["net_grams"], 8)
+        self.assertEqual(weights()["GOLD"]["net_unknown"], 1)
+        self.assertEqual(weights()["GOLD"]["unknown_count"], 1)
+        missing = held.get(loan__license=second)
+        self.assertIsNone(missing.purity_percentage)
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        directory = reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
+        filters = {
+            "ticket": "a0001",
+            "metal": "GOLD",
+            "loan_date_from": jan(1),
+            "loan_date_to": jan(10),
+            "state": "ACTIVE",
+        }
+        self.assertEqual(
+            client.get(directory, filters).context["page_obj"].paginator.count, 2
+        )
+        scoped = filters | {"license": second.pk, "series": series.pk}
+        result = client.get(directory, scoped)
+        self.assertEqual(result.context["page_obj"].paginator.count, 1)
+        self.assertContains(result, "A0001")
+        for narrowing in (
+            {"metal": "SILVER"},
+            {"ticket": "A000"},
+            {"loan_date_to": jan(9)},
+        ):
+            self.assertEqual(
+                client.get(directory, scoped | narrowing)
+                .context["page_obj"]
+                .paginator.count,
+                0,
+            )
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
+
+        for licence, register, expected in (
+            (self.license, self.series, 3),
+            (second, series, 1),
+        ):
+            entries = pledge_book_report(
+                workspace=self.tenant,
+                actor=self.actor,
+                license_id=licence.pk,
+                series_id=register.pk,
+                start=jan(1),
+                end=jan(10),
+                cutoff=jan(12),
+            ).entries
+            self.assertEqual(
+                {e["loan_id"] for e in entries},
+                set(loans.filter(license=licence).values_list("pk", flat=True)),
+            )
+            self.assertEqual(len(entries), expected)
+        from apps.tenant_apps.loans.selectors.collateral_valuation import (
+            calculated_monitoring_metal_value,
+        )
+
+        self.assertIsNone(
+            calculated_monitoring_metal_value(missing, Decimal(1000), Decimal("0.01"))
+        )
+        from apps.tenant_apps.loans.services.loan_collateral_label import (
+            loan_collateral_label_pdf,
+        )
+
+        self.assertTrue(
+            loan_collateral_label_pdf(missing.loan, [missing], "test").startswith(
+                b"%PDF"
+            )
+        )
+        self.assertEqual(weights()["SILVER"]["net_grams"], 150)
+        # The maturity subcase supplies independent dates at the reporting
+        # boundary. Never change the six-month contracts to force these dates.
+        from apps.tenant_apps.loans.selectors.portfolio_analysis import (
+            build_active_loan_analysis,
+            RecordedPortfolioBalance,
+        )
+
+        due = {"A0001": jan(8), "A0002": jan(12), "A0003": jan(12)}
+        supplied = []
+        for pledge in loans:
+            principal = pledge.current_balance.principal_outstanding
+            maturity = (
+                due[pledge.loan_number]
+                if pledge.license_id == self.license.pk
+                else None
+            )
+            supplied.append(
+                (
+                    pledge,
+                    RecordedPortfolioBalance(
+                        principal,
+                        Decimal(0),
+                        principal,
+                        maturity,
+                        bool(principal and maturity and maturity < jan(10)),
+                    ),
+                )
+            )
+        with patch(
+            "apps.tenant_apps.loans.selectors.portfolio_analysis.iter_recorded_portfolio_balances",
+            return_value=supplied,
+        ):
+            bands = build_active_loan_analysis(
+                [], section="maturity", as_of_date=jan(10)
+            )
+            self.assertEqual(
+                {r["cells"][0]: r["cells"][2] for r in bands["rows"]},
+                {
+                    "Maturity unknown": 20000,
+                    "1-30 days past maturity": 35000,
+                    "Not past maturity": 30000,
+                    "No recorded amount due": 0,
+                },
+            )
+        with patch(
+            "apps.tenant_apps.loans.selectors.owner_reports.iter_recorded_portfolio_balances",
+            return_value=supplied,
+        ):
+            upcoming = get_owner_report(
+                section="upcoming_maturities", as_of_date=jan(10)
+            )
+            (next_row,) = upcoming["rows"]
+            self.assertEqual(next_row["cells"][2:5], (jan(12), 2, 30000))
+            self.assertEqual(next_row["loan_id"], loans.get(loan_number="A0003").pk)
+            self.assertTrue(upcoming["warnings"])
+        before = daily()
+        self.assertEqual(before["Net recorded loan cash movement"], -44500)
+        self.assertEqual(before["Physical handovers recorded"], 0)
+        self.assertEqual(
+            [
+                before[k]
+                for k in (
+                    "Opening principal",
+                    "Principal originated",
+                    "Principal settled",
+                    "Other principal movements",
+                    "Closing principal",
+                )
+            ],
+            [40000, 50000, 5000, 0, 85000],
+        )
+        self.assertEqual(daily(self.license.pk)["Closing principal"], 65000)
+        self.assertEqual(daily(second.pk)["Closing principal"], 20000)
+
+        from apps.tenant_apps.loans.services.current_state_closure import (
+            close_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.current_state_corrections import (
+            correct_current_state_position,
+            CurrentStateCorrectionError,
+        )
+        from apps.tenant_apps.loans.models import PawnCollateralCustodyEvent
+
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=self.series,
+            document_kind="PAWN_LOAN_RELEASE",
+            prefix="R",
+            width=4,
+            maximum_number=10000,
+        )
+        paid = loans.get(loan_number="A0002")
+        payments = list(PawnLoanPayment.objects.order_by("pk").values())
+        close_args = dict(
+            actor=self.actor,
+            effective_date=jan(11),
+            request_key="F12-return",
+            expected_revision=paid.current_balance.revision,
+            confirmed_borrower_id=paid.borrower_id,
+        )
+        result = close_current_state_loan(paid.pk, **close_args)
+        self.assertEqual(result.release.settlement_amount, 0)
+        self.assertTrue(close_current_state_loan(paid.pk, **close_args).already_closed)
+        self.assertEqual(
+            PawnCollateralCustodyEvent.objects.get(
+                release=result.release
+            ).effective_date,
+            jan(11),
+        )
+        self.assertEqual(held.count(), 3)
+        self.assertEqual(weights()["SILVER"]["net_grams"], 100)
+        handover = get_owner_report(section="daily", as_of_date=jan(11))
+        self.assertIn(("Physical handovers recorded", 1, 0), handover["details"])
+        self.assertIn(("Net recorded loan cash movement", 0, 0), handover["details"])
+        self.assertEqual(
+            sum(held.filter(metal="SILVER").values_list("net_weight", flat=True)), 100
+        )
+        self.assertEqual(loans.values("borrower_id").distinct().order_by().count(), 1)
+
+        first = loans.get(license=self.license, loan_number="A0001")
+        correction = dict(
+            actor=self.actor,
+            reason="Verified original principal from the issued paper agreement",
+            expected_revision=first.current_balance.revision,
+            loan_date=jan(1),
+            principal_amount=48000,
+            monthly_interest_rate=first.monthly_interest_rate,
+            tenure_months=first.tenure_months,
+            principal_outstanding=33000,
+            interest_outstanding=0,
+            fees_outstanding=0,
+            position_date=jan(10),
+        )
+        with self.assertRaises(CurrentStateCorrectionError):
+            correct_current_state_position(
+                first.pk, **dict(correction, principal_outstanding=50000)
+            )
+        with patch(
+            "django.utils.timezone.now",
+            return_value=datetime(2026, 1, 13, 6, tzinfo=timezone.utc),
+        ):
+            correct_current_state_position(first.pk, **correction)
+        change = first.change_log.get(event_kind="CURRENT_STATE_CORRECTED")
+        self.assertEqual(change.created_at.date(), jan(13))
+        self.assertEqual(change.metadata["after"]["loan_date"], jan(1).isoformat())
+        self.assertEqual(change.reason, correction["reason"])
+        self.assertEqual(
+            daily(),
+            dict(before, **{"Opening principal": 38000, "Closing principal": 83000}),
+        )
+        self.assertEqual(daily(self.license.pk)["Closing principal"], 63000)
+        from apps.tenant_apps.loans.web.reports import _owner_dataset
+
+        report = get_owner_report(section="daily", as_of_date=jan(10), export=True)
+        dataset = _owner_dataset("daily", report, jan(10))
+        self.assertIn(("Closing principal", 83000), [row[:2] for row in dataset.rows])
+        from apps.tenant_apps.loans.selectors.reports import get_pawn_party_statement
+        from apps.tenant_apps.loans.services.report_exports import (
+            build_party_statement_dataset,
+            render_report_dataset,
+        )
+
+        statement = get_pawn_party_statement(
+            party_id=first.borrower_id, as_of_date=jan(13)
+        )
+        self.assertEqual(statement.total_principal_outstanding, 83000)
+        self.assertEqual(len(statement.payments), 3)
+        self.assertEqual(statement.corrections, (change,))
+        early = get_pawn_party_statement(party_id=first.borrower_id, as_of_date=jan(9))
+        self.assertEqual(len(early.payments), 2)
+        self.assertFalse(early.corrections)
+        sheet = build_party_statement_dataset(statement)
+        self.assertEqual(
+            {row[-2] for row in sheet.rows if row[0] == "LOAN POSITION"},
+            {"Licence IMPORT / A", "Licence SECOND / A"},
+        )
+        self.assertEqual(
+            sum(row[4] for row in sheet.rows if row[0] == "RECEIPT"), 25000
+        )
+        self.assertTrue(all(len(row) == len(sheet.columns) for row in sheet.rows))
+        for fmt in ("csv", "xlsx", "pdf"):
+            self.assertTrue(render_report_dataset(sheet, fmt)[0])
+        unsafe = replace(sheet, rows=(("=1+2", " @ref", -100),))
+        self.assertIn(b"'=1+2", render_report_dataset(unsafe, "csv")[0])
+        book = load_workbook(BytesIO(render_report_dataset(unsafe, "xlsx")[0]))
+        self.assertEqual(tuple(book.active.values)[1][:3], ("'=1+2", "' @ref", -100))
+        self.assertEqual(Decimal(change.metadata["before"]["principal_amount"]), 50000)
+        self.assertEqual(Decimal(change.metadata["after"]["principal_amount"]), 48000)
+        self.assertEqual(
+            list(PawnLoanPayment.objects.order_by("pk").values()), payments
+        )
+        self.assertEqual(
+            get_current_counter_cash(loans=loans, start=jan(10), end=jan(10)), cash
+        )
+        self.assertEqual(
+            get_current_counter_cash(loans=loans, start=jan(13), end=jan(13))[
+                "new_loan_cash"
+            ],
+            0,
+        )
+
+        # Later servicing and actual handover do not need an invented valuation.
+        from apps.tenant_apps.loans.services.current_state_payments import (
+            record_current_state_payment,
+        )
+
+        unknown = missing.loan
+        record_current_state_payment(
+            unknown.pk,
+            actor=self.actor,
+            payment_date=jan(14),
+            principal_paid=20000,
+            expected_revision=unknown.current_balance.revision,
+            recognize_interest=False,
+        )
+        unknown.refresh_from_db()
+        missing.refresh_from_db()
+        self.assertEqual(missing.custody_state, "IN_VAULT")
+        LoanNumberSequence.objects.create(
+            workspace=self.tenant,
+            series=series,
+            document_kind="PAWN_LOAN_RELEASE",
+            prefix="S",
+            width=4,
+            maximum_number=10000,
+        )
+        close_current_state_loan(
+            unknown.pk,
+            actor=self.actor,
+            effective_date=jan(15),
+            request_key="unknown-return",
+            expected_revision=unknown.current_balance.revision,
+            confirmed_borrower_id=unknown.borrower_id,
+        )
+        missing.refresh_from_db()
+        self.assertEqual(missing.custody_state, "WITH_CUSTOMER")
+        self.assertIsNone(missing.net_weight)
+        self.assertIsNone(missing.purity_percentage)
+        self.assertEqual(unknown.current_state_payments.count(), 1)
+        from apps.tenant_apps.loans.tests.test_pawn_recovery import PawnRecoveryTests
+
+        PawnRecoveryTests.export(self)
+        PawnRecoveryTests.empty(self)
+        self.assertTrue(PawnRecoveryTests.restore(self, commit=True)["committed"])
+        missing.refresh_from_db()
+        self.assertIsNone(missing.net_weight)
+        self.assertIsNone(missing.purity_percentage)
+        self.assertEqual(missing.custody_state, "WITH_CUSTOMER")
 
     def test_restore_maps_each_loan_to_its_own_licence_and_series(self):
         second_licence = LoanLicense.objects.create(
@@ -2122,7 +2571,13 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             "workspace_portability:simple_business_exchange",
             kwargs={"workspace_slug": self.tenant.slug},
         )
-        content = self.workbook(historical=True)
+        historical_book = load_workbook(BytesIO(self.workbook(historical=True)))
+        historical_book["Collateral"].cell(
+            2, SHEETS["Collateral"].index("purity_percent") + 1
+        ).value = None
+        data = BytesIO()
+        historical_book.save(data)
+        content = data.getvalue()
         for action in ("preview", "apply"):
             response = client.post(
                 exchange_url,
@@ -2146,6 +2601,8 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 self.assertFalse(Party.objects.exists())
             else:
                 self.assertContains(status, "Business data imported")
-        self.assertTrue(PawnLoan.objects.filter(loan_number="PL-00007").exists())
+        restored = PawnLoan.objects.get(loan_number="PL-00007").collateral_items.get()
+        self.assertIsNone(restored.purity_percentage)
+        self.assertIsNotNone(restored.net_weight)
         sequence.refresh_from_db()
         self.assertEqual(sequence.next_number, 8)

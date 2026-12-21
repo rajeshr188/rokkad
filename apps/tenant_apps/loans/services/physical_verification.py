@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from decimal import Decimal, InvalidOperation
+from itertools import batched
 
 from django.db import transaction
 from django.db.models import Q
@@ -22,6 +23,8 @@ from apps.tenant_apps.loans.models import (
 from apps.tenant_apps.loans.services.storage_operations import (
     remove_collateral_from_storage,
 )
+
+_COUNT_BATCH_SIZE = 250
 
 
 class PawnPhysicalVerificationError(ValueError):
@@ -73,39 +76,48 @@ def start_physical_verification(*, scope_location_id, actor):
             "Physical verification must start at a Vault or selected descendant."
         )
     location_ids = _descendant_ids(scope)
-    items = tuple(
+    items = (
         PawnCollateralItem.objects.select_for_update()
-        .select_related("loan")
         .filter(
             loan__workspace_id=workspace_id,
             current_storage_location_id__in=location_ids,
             custody_state=CollateralCustodyState.IN_VAULT.value,
         )
         .order_by("pk")
-    )
-    if not items:
-        raise PawnPhysicalVerificationError(
-            "The selected storage scope contains no in-vault collateral to verify."
+        .values(
+            "pk",
+            "current_storage_location_id",
+            "custody_state",
+            "loan__loan_number",
+            "description",
         )
+        .iterator(chunk_size=_COUNT_BATCH_SIZE)
+    )
     session = PawnPhysicalVerificationSession.objects.create(
         workspace_id=workspace_id,
         scope_location=scope,
         started_by=actor,
     )
-    PawnPhysicalVerificationExpectation.objects.bulk_create(
-        [
-            PawnPhysicalVerificationExpectation(
-                workspace_id=workspace_id,
-                session=session,
-                collateral_item=item,
-                expected_location_id=item.current_storage_location_id,
-                custody_state_snapshot=item.custody_state,
-                loan_number_snapshot=item.loan.loan_number,
-                item_description_snapshot=item.description,
-            )
-            for item in items
-        ]
-    )
+    # Keep the same transaction and row locks across the whole count.
+    for batch in batched(items, _COUNT_BATCH_SIZE):
+        PawnPhysicalVerificationExpectation.objects.bulk_create(
+            [
+                PawnPhysicalVerificationExpectation(
+                    workspace_id=workspace_id,
+                    session=session,
+                    collateral_item_id=item["pk"],
+                    expected_location_id=item["current_storage_location_id"],
+                    custody_state_snapshot=item["custody_state"],
+                    loan_number_snapshot=item["loan__loan_number"],
+                    item_description_snapshot=item["description"],
+                )
+                for item in batch
+            ]
+        )
+    if not session.expectations.exists():
+        raise PawnPhysicalVerificationError(
+            "The selected storage scope contains no in-vault collateral to verify."
+        )
     return session
 
 
@@ -166,6 +178,13 @@ def record_physical_verification_observation(
                 "The item was not expected in this verification scope."
             )
         if classification == PawnPhysicalVerificationObservation.Classification.FOUND:
+            if observed is None and (
+                item.custody_state != expectation.custody_state_snapshot
+                or item.current_storage_location_id != expectation.expected_location_id
+            ):
+                raise PawnPhysicalVerificationError(
+                    "Custody changed since counting began. Select the actual observed location."
+                )
             observed = observed or expectation.expected_location
             if observed.pk != expectation.expected_location_id:
                 raise PawnPhysicalVerificationError(
@@ -319,10 +338,25 @@ def resolve_physical_verification_discrepancy(
 
 
 def _correct_location(observation, *, actor):
-    item = observation.collateral_item
-    destination = PawnStorageLocation.objects.select_for_update().get(
-        pk=observation.observed_location_id
+    item = PawnCollateralItem.objects.select_for_update().get(
+        pk=observation.collateral_item_id, workspace_id=observation.workspace_id
     )
+    if item.custody_state != CollateralCustodyState.IN_VAULT.value:
+        raise PawnPhysicalVerificationError("Only held collateral can change location.")
+    if observation.expectation_id and (
+        item.current_storage_location_id != observation.expectation.expected_location_id
+    ):
+        raise PawnPhysicalVerificationError(
+            "Storage changed since the count. Review custody."
+        )
+    destination = PawnStorageLocation.objects.select_for_update().get(
+        pk=observation.observed_location_id, workspace_id=observation.workspace_id
+    )
+    if not destination.is_active or destination.level not in (
+        PawnStorageLocation.Level.BOX,
+        PawnStorageLocation.Level.SLOT,
+    ):
+        raise PawnPhysicalVerificationError("Choose an active box or slot.")
     if destination.capacity is not None:
         occupied = destination.current_collateral_items.exclude(pk=item.pk).count()
         if occupied >= destination.capacity:

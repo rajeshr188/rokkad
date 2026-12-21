@@ -909,6 +909,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
 
         with workspace_context(self.workspace.pk):
             historical = PawnLoan.objects.get(borrower=borrower)
+            self.assertIsNone(historical.product_version_id)
+            self.assertIsNone(historical.agreed_interest_terms)
+            self.assertEqual(historical.unknown_rules_recorded_on, self.today)
             self.assertEqual(
                 (historical.loan_date, historical.principal_amount), (earlier_date, 500)
             )

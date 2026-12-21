@@ -157,7 +157,8 @@ def _sheet_rows(sheet, headers):
     if sheet.title == "Payments" and actual == headers[: -len(PAYMENT_PAYER_COLUMNS)]:
         headers = actual
     if sheet.title == "Loans":
-        before_current_terms = headers[:-1]
+        before_unknown_rules = headers[:-1]
+        before_current_terms = before_unknown_rules[:-1]
         before_confirmed_payout = before_current_terms[
             : -len(LOAN_CONFIRMED_PAYOUT_COLUMNS)
         ]
@@ -179,6 +180,7 @@ def _sheet_rows(sheet, headers):
         before_release = before_interest[: -len(LOAN_RELEASE_COLUMNS)]
         previous = before_release[: -len(LOAN_DESTINATION_COLUMNS)]
         if actual in (
+            before_unknown_rules,
             before_current_terms,
             before_confirmed_payout,
             before_ownership,
@@ -259,9 +261,27 @@ def _sheet_rows(sheet, headers):
                 record["current_pawn_terms"] = _boolean(
                     record["current_pawn_terms"] or "", "Current pawn terms"
                 )
+            unknown_on = _date(
+                record.get("unknown_rules_recorded_on"),
+                f"Loans row {row_number} unknown rules recording date",
+                required=False,
+            )
+            if unknown_on is not None and (
+                not record.get("current_pawn_terms")
+                or terms is not None
+                or _boolean(
+                    record.get("imported_closed_position") or "", "Closed position"
+                )
+                or not _date(record["loan_date"], "Loan date")
+                < unknown_on
+                <= timezone.localdate()
+            ):
+                raise SimpleBusinessImportError(
+                    f"Loans row {row_number}: unavailable rules require an earlier pawn agreement without saved calculation rules."
+                )
             if record.get("current_pawn_terms"):
                 if (
-                    not terms
+                    (not terms and unknown_on is None)
                     or not record.get("license_number")
                     or not record.get("series_code")
                     or record.get("product_code") not in (None, "")
@@ -1064,7 +1084,10 @@ def _uuid(value, label):
 def _save(instance, label, *, exclude=None):
     try:
         instance.full_clean(exclude=exclude)
-        instance.save()
+        if isinstance(instance, PawnCollateralItem):
+            instance.save(historical_admission=True)
+        else:
+            instance.save()
     except ValidationError as exc:
         raise SimpleBusinessImportError(f"{label} is invalid: {exc}") from exc
     return instance
@@ -1371,6 +1394,15 @@ def _historical_boundary_errors(preview, config, series, *, lock=False):
     return errors
 
 
+def _missing_measurements(item):
+    # Only historical admission and Business Data recovery can omit these.
+    return {
+        field
+        for field in ("gross_weight", "net_weight", "purity_percentage")
+        if getattr(item, field) is None
+    }
+
+
 def _collateral_from_row(
     row, workspace_id, loan, monthly_interest_rate, *, historical=True
 ):
@@ -1392,17 +1424,19 @@ def _collateral_from_row(
             row["gross_weight_g"],
             f"Collateral {collateral_id} gross weight",
             minimum=Decimal("0.0001"),
-            required=historical,
+            required=False,
         ),
         net_weight=_decimal(
             row["net_weight_g"],
             f"Collateral {collateral_id} net weight",
             minimum=Decimal("0.0001"),
+            required=False,
         ),
         purity_percentage=_decimal(
             row["purity_percent"],
             f"Collateral {collateral_id} purity",
             minimum=Decimal("0.0001"),
+            required=False,
         ),
         latest_appraised_value=_decimal(
             row["appraised_value"],
@@ -1585,6 +1619,11 @@ def _loan_from_row(row, config, actor, license_, series, product, borrower):
             row["tenure_months"], f"Loan {loan_id} tenure", required=not closed_position
         ),
         agreed_interest_terms=terms,
+        unknown_rules_recorded_on=_date(
+            row.get("unknown_rules_recorded_on"),
+            "Unknown rules recording date",
+            required=False,
+        ),
         **_worksheet_payout(row, terms),
         created_by=actor,
         updated_by=actor,
@@ -1956,7 +1995,10 @@ def preview_historical_business_data(content, *, config, actor):
         for row in preview.rows[sheet]:
             try:
                 instance = build(row)
-                instance.full_clean(exclude={"loan"})
+                excluded = {"loan"}
+                if sheet == "Collateral":
+                    excluded.update(_missing_measurements(instance))
+                instance.full_clean(exclude=excluded)
             except (SimpleBusinessImportError, ValidationError) as exc:
                 errors.append(f"{sheet} {row[key]}: {exc}")
     if errors:
@@ -2146,8 +2188,7 @@ def apply_simple_business_data(content, *, config, actor):
             loan.monthly_interest_rate,
             historical=config.historical,
         )
-        missing_gross = {"gross_weight"} if item.gross_weight is None else None
-        _save(item, f"Collateral {collateral_id}", exclude=missing_gross)
+        _save(item, f"Collateral {collateral_id}", exclude=_missing_measurements(item))
         collateral[loan.pk].append((item, row))
         if preview.auctions:
             auction_items[collateral_id] = item

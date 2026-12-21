@@ -161,15 +161,25 @@ def reappraisal_reference(item, *, as_of):
     rate = quote.rate if quote.status == RATE_FOUND else None
     context = {
         "contract": "COLLATERAL_REAPPRAISAL_V1",
-        "net_weight_grams": str(item.net_weight),
-        "purity_percentage": str(item.purity_percentage),
+        "net_weight_grams": (
+            str(item.net_weight) if item.net_weight is not None else None
+        ),
+        "purity_percentage": (
+            str(item.purity_percentage) if item.purity_percentage is not None else None
+        ),
         "metal": item.metal,
         "rate_id": rate.pk if rate else None,
         "rate_effective_at": rate.effective_at.isoformat() if rate else None,
         "buying_price_inr_per_pure_gram": str(rate.buying_rate) if rate else None,
         "suggested_metal_value": None,
     }
-    if rate and rate.buying_rate.is_finite() and rate.buying_rate > 0:
+    if (
+        item.net_weight is not None
+        and item.purity_percentage is not None
+        and rate
+        and rate.buying_rate.is_finite()
+        and rate.buying_rate > 0
+    ):
         context["suggested_metal_value"] = str(
             (
                 rate.buying_rate
