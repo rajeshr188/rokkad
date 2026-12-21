@@ -24,6 +24,16 @@ Excel worker journeys passed again. The latter run overlaps the former.
 Migration drift, Python checks, documentation links and app boundaries passed.
 Hosted status belongs to the exact PR head.
 
+The [Excel benchmark](implementation/simple-business-xlsx-20261121.md#excel-export-benchmark)
+covers both variants under a restricted role. Streaming XML and skipping
+empty cells brought the combined synthetic export under 64 MiB expanded.
+The existing report batches and transaction snapshot remain in effect.
+The Excel, compact report, report job and closed admission suites passed
+119 local PostgreSQL tests. The 49 Excel tests passed after the legacy
+balance change, including one new comparison and overlapping prior coverage.
+Three additional Excel checks passed for cancellation, release correction
+and auction shortfall.
+
 ### Forward-only ticket activation
 
 After deployment, the owner confirmed the business register boundaries

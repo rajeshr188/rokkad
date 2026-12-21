@@ -150,7 +150,7 @@ docopt==0.6.2
     # via
     #   -c requirements.lock
     #   num2words
-et-xmlfile==1.1.0
+et-xmlfile==2.0.0
     # via
     #   -c requirements.lock
     #   openpyxl
