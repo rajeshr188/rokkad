@@ -7,6 +7,13 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Final Phase 1 checkpoints
+
+Continue on the open Business Data PR branch. Local checkpoints use scoped
+tests. Batch the sanitized changes for one final hosted gate. No production
+deployment is authorized. The working [Phase 1 matrix](plans/pawn-product-simplification.md#final-phase-1)
+tracks packet handling, exchange and runtime acceptance.
+
 ### Business Data candidate
 
 [DP1 and DP2](adr/2026-12-21-business-data-ownership.md) bring owner copies

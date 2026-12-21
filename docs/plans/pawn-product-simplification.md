@@ -2220,3 +2220,21 @@ records measured changes and conditions for broader rollout.
 | Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |
 | Data portability and recovery | 8/10 | Workbook exchange and fictional paired recovery passed. The production database backup passed isolated forward migration and rollback with seven matching fingerprints. The matched JCL pilot verified 13,083 restored files and 987 saved document hashes. | The production media rehearsal covered the JCL pilot scope. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |
+
+## Final Phase 1
+
+| Responsibility | Local evidence and remaining acceptance |
+| --- | --- |
+| Storage | Owner sidebar, standalone named boxes, retained hierarchy, signed stock selection, atomic placement and transfer, and numbered groups on a ticket. Existing location capacity counts articles. Recheck physical labels and actual locations with the owner. |
+| Count | Workspace, licence, register or location. Frozen packet membership and paid status, sealed count versus article check, duplicate scan rejection, resumable sessions and retained discrepancy controls. Test with actual scanner before counter use. |
+| Copy | Cloud owner-copy test covers packet grouping, signed copy, completed count, renewal and restored original evidence. Older article-only sessions stay article-only. |
+| DP3 and DP4 | Keep source evidence and change only verified superseded consumers. Do not turn legacy mappings into loan defaults. |
+| Host | Reuse earlier small-host rehearsal and supplement with isolated synthetic workloads. Retain production capacity. |
+
+An assigned number groups held articles on one pledge. The initial group is
+1 for convenience. It does not certify that the packet was ever seen, or
+that a historical loan had only one physical package. Confirm multiple
+packets before starting a count. A count freezes expected membership, not
+business activity. After a move or return, review the individual records.
+A completely unidentified object requires owner investigation. Never make
+up a ticket or attach it to an arbitrary pledge.

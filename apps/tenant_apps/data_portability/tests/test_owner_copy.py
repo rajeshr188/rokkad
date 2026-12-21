@@ -311,7 +311,7 @@ class OwnerCopyTests(PortabilityFixture):
         )
         from apps.tenant_apps.loans.services.physical_verification import (
             complete_physical_verification,
-            record_physical_verification_observation,
+            observe_packet,
             start_physical_verification,
         )
         from apps.tenant_apps.loans.services.storage_operations import (
@@ -352,16 +352,27 @@ class OwnerCopyTests(PortabilityFixture):
                 parent=cabinet,
                 actor=self.actor,
             )
+            from apps.tenant_apps.loans.services.storage_operations import (
+                packet_token,
+                update_packets,
+            )
+
             item = loan.collateral_items.get()
+            update_packets(
+                workspace=self.a,
+                actor=self.actor,
+                tokens=[packet_token([item])],
+                assignments={item.pk: 2},
+            )
             place_or_transfer_collateral(
                 item.pk, destination_id=box.pk, reason="placed", actor=self.actor
             )
             session = start_physical_verification(
-                scope_location_id=vault.pk, actor=self.actor
+                scope_location_id=vault.pk, series_id=loan.series_id, actor=self.actor
             )
-            record_physical_verification_observation(
+            observe_packet(
                 session.pk,
-                collateral_item_id=item.pk,
+                item_id=item.pk,
                 classification="FOUND",
                 observed_location_id=box.pk,
                 actor=self.actor,
@@ -412,6 +423,13 @@ class OwnerCopyTests(PortabilityFixture):
             self.restore(data)
             renewal = loans.PawnLoanRenewal.objects.get()
             old = renewal.source_loan
+            observed = loans.PawnPhysicalVerificationObservation.objects.get()
+            self.assertEqual(observed.sealed_packet, 2)
+            self.assertEqual(observed.expectation.packet_number, 2)
+            self.assertEqual(observed.session.scope_series, old.series)
+            self.assertEqual(
+                renewal.successor_loan.collateral_items.get().packet_number, 2
+            )
             self.assertEqual(
                 renewal.successor_loan.collateral_items.get().renewed_from.loan, old
             )

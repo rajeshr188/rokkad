@@ -5,6 +5,7 @@
 <main class="container py-4" style="max-width: 760px">
   <a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}">Back to loan {{ loan.loan_number }}</a>
   <h1 class="h3 mt-2">Renew with or without a top-up</h1>
+  {% for item in loan.collateral_items.all %}<div>{{ item.description }} &middot; Packet {{ item.packet_number }} &middot; {{ item.current_storage_location.code|default:"No location" }}</div>{% endfor %}
   <p>{{ loan.borrower.display_name }} &middot; All pledged items stay in the vault and move to a new loan number.</p>
   <p>Recorded principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>
   <p><a href="{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk %}?tab=payments&amp;action=payoff#payoff-action">Review and confirm any additional interest</a> before renewing.</p>

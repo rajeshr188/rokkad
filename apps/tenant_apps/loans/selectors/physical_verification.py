@@ -11,7 +11,7 @@ from apps.tenant_apps.loans.integrations.notice_delivery import (
 from apps.tenant_apps.loans.models import LoanOperationalNotice, PawnCollateralItem
 
 
-def vault_stock(workspace, *, ticket="", group=""):
+def vault_stock(workspace, *, ticket="", group="", totals_required=True):
     """Always use physical custody. A zero recorded balance does not release a packet."""
     held = PawnCollateralItem.objects.filter(
         workspace=workspace, custody_state="IN_VAULT"
@@ -24,10 +24,18 @@ def vault_stock(workspace, *, ticket="", group=""):
         loan__current_balance__interest_review_required=False,
     )
     unplaced = Q(current_storage_location__isnull=True)
-    totals = held.aggregate(
-        held=Count("pk"),
-        unplaced=Count("pk", filter=unplaced),
-        paid=Count("pk", filter=paid),
+    from django.db.models.functions import Concat
+    from django.db.models import Value, CharField
+
+    packet = Concat("loan_id", Value("/"), "packet_number", output_field=CharField())
+    totals = (
+        held.aggregate(
+            held=Count(packet, distinct=True),
+            unplaced=Count(packet, distinct=True, filter=unplaced),
+            paid=Count(packet, distinct=True, filter=paid),
+        )
+        if totals_required
+        else {}
     )
     if group == "unplaced":
         held = held.filter(unplaced)
@@ -36,7 +44,7 @@ def vault_stock(workspace, *, ticket="", group=""):
     if ticket:
         held = held.filter(loan__loan_number__iexact=ticket)
     return totals, held.annotate(paid_held=paid).select_related(
-        "loan", "current_storage_location"
+        "loan__license", "loan__series", "current_storage_location"
     ).order_by("loan__loan_number", "pk")
 
 
@@ -170,3 +178,44 @@ __all__ = [
     "VerificationObservationRow",
     "get_physical_verification_detail",
 ]
+
+
+def packet_counts(session):
+    """Count each frozen packet once per applicable exception category."""
+    from collections import Counter
+    from django.db.models import Max
+
+    totals = Counter()
+    groups = (
+        session.expectations.filter(packet_number__isnull=False)
+        .order_by()
+        .values("collateral_item__loan_id", "packet_number")
+        .annotate(
+            items=Count("id"),
+            observed=Count("observation"),
+            missing=Count("id", filter=Q(observation__classification="MISSING")),
+            misplaced=Count("id", filter=Q(observation__classification="MISPLACED")),
+            paid=Max("pk", filter=Q(paid_held=True)),
+        )
+    )
+    for row in groups.iterator(chunk_size=500):
+        totals["expected"] += 1
+        if row["paid"]:
+            totals["paid"] += 1
+        if row["observed"] < row["items"]:
+            totals["pending"] += 1
+        elif not row["missing"] and not row["misplaced"]:
+            totals["verified"] += 1
+        for key in ("missing", "misplaced"):
+            if row[key]:
+                totals[key] += 1
+    totals["unexpected"] = (
+        session.observations.filter(
+            classification="UNEXPECTED", sealed_packet__isnull=False
+        )
+        .order_by()
+        .values("collateral_item__loan_id", "sealed_packet")
+        .distinct()
+        .count()
+    )
+    return dict(totals)
