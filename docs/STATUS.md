@@ -11,12 +11,17 @@ tags: [status, release, housekeeping]
 
 [Team count](flows/physical-vault-count.md) adds optional named editors to one
 owner-led count. [Decision](adr/2026-12-22-shared-vault-count.md) covers the
-frozen team, scope and duplicate handling. Migration 0141 is required before
-rollout. The existing printable guide describes the single-owner workflow.
-Local PostgreSQL passed all 32 collateral media tests, including two connections
-racing on the same packet and saving distinct packets, membership and role
-revocation, scope enforcement and roster immutability. Two-device browser
-acceptance and deployment remain outstanding.
+frozen team, optional zones, blind packet pass, independent recounts and
+owner-approved signed records. Apply Loans migrations 0141 and 0142 with
+the application upgrade. Older completed sessions remain unsigned. The
+existing printable guide describes the single-owner workflow.
+
+Local PostgreSQL passed 49 checks covering collateral, concurrent scans,
+access changes, blind counts, independent review, signed records, operational
+notices and the independent settlement hold workflow. Node checks distinguished
+a matching signed record from a changed copy. App boundaries, migration drift,
+Ruff and current documentation links passed.
+Two-device browser acceptance and deployment remain outstanding.
 
 ### Development environment
 

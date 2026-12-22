@@ -90,20 +90,40 @@ def eligible_counters(workspace):
             yield member
 
 
+def assigned_expectations(session, access):
+    rows = session.expectations.all()
+    if not access.can(LOANS_OWNER_ACTION) and session.count_policy.get("zones"):
+        zone = session.count_policy["zones"].get(str(access.membership.pk), {})
+        rows = rows.filter(expected_location_id__in=zone.get("locations", []))
+    return rows
+
+
 def _require_counter(session, actor, item_id):
     access = resolve_workspace_access(actor=actor, workspace=session.workspace)
     if not can_count(session, access):
         raise PawnPhysicalVerificationError("You cannot count in this session.")
     if (
         not access.can(LOANS_OWNER_ACTION)
-        and not session.expectations.filter(collateral_item_id=item_id).exists()
+        and not assigned_expectations(session, access)
+        .filter(collateral_item_id=item_id)
+        .exists()
     ):
-        raise PawnPhysicalVerificationError("Ask the owner to check unexpected stock.")
+        raise PawnPhysicalVerificationError(
+            "Outside your area. Ask the owner to check unexpected stock."
+        )
+    return access
 
 
 @transaction.atomic
 def start_physical_verification(
-    *, scope_location_id=None, actor, license_id=None, series_id=None, counter_ids=()
+    *,
+    scope_location_id=None,
+    actor,
+    license_id=None,
+    series_id=None,
+    counter_ids=(),
+    zones=None,
+    blind=False,
 ):
     from ..models import LoanLicense, LoanSeries
     from ..selectors.physical_verification import vault_stock
@@ -112,7 +132,16 @@ def start_physical_verification(
     workspace = Company.objects.get(pk=workspace_id)
     _require_owner(workspace, actor)
     counters = set(counter_ids)
-    if counters and not counters.issubset({m.pk for m in eligible_counters(workspace)}):
+    roster = (
+        {
+            m.pk: m.user.get_username()
+            for m in eligible_counters(workspace)
+            if m.pk in counters
+        }
+        if counters
+        else {}
+    )
+    if counters != set(roster):
         raise PawnPhysicalVerificationError("Select current workspace editors only.")
     scope = None
     if scope_location_id:
@@ -123,6 +152,36 @@ def start_physical_verification(
             raise PawnPhysicalVerificationError(
                 "Select a vault or a location within it."
             )
+    zones = zones or {}
+    if blind and not counters:
+        raise PawnPhysicalVerificationError("Select teammates for a blind count.")
+    if zones and set(zones) != counters:
+        raise PawnPhysicalVerificationError(
+            "Assign one area to each selected teammate or leave all areas blank."
+        )
+    frozen_zones = {}
+    used = set()
+    scope_ids = set(_descendant_ids(scope)) if scope else None
+    for member, location_id in zones.items():
+        location = PawnStorageLocation.objects.filter(
+            workspace=workspace,
+            pk=location_id,
+            is_active=True,
+            level__in=["VAULT", "CABINET", "BOX", "SLOT"],
+        ).first()
+        if not location or (scope_ids is not None and location.pk not in scope_ids):
+            raise PawnPhysicalVerificationError(
+                "Choose an active area inside the count scope."
+            )
+        locations = set(_descendant_ids(location))
+        if used & locations:
+            raise PawnPhysicalVerificationError("Assigned areas cannot overlap.")
+        used.update(locations)
+        frozen_zones[str(member)] = {
+            "member": roster[member],
+            "name": location.path_label,
+            "locations": sorted(locations),
+        }
     if series_id:
         series = LoanSeries.objects.get(pk=series_id, workspace=workspace)
         if license_id and series.license_id != license_id:
@@ -158,6 +217,11 @@ def start_physical_verification(
         scope_series_id=series_id,
         started_by=actor,
         counter_membership_ids=sorted(counters),
+        count_policy={
+            "blind": bool(blind),
+            "zones": frozen_zones,
+            "roster": list(roster.values()),
+        },
     )
     # Keep the same transaction and row locks across the whole count.
     for batch in batched(items, _COUNT_BATCH_SIZE):
@@ -185,8 +249,27 @@ def start_physical_verification(
     return session
 
 
-@transaction.atomic
 def record_physical_verification_observation(
+    session_id,
+    *,
+    collateral_item_id,
+    classification,
+    actor,
+    observed_location_id=None,
+    notes="",
+):
+    return _record_observation(
+        session_id,
+        collateral_item_id=collateral_item_id,
+        classification=classification,
+        actor=actor,
+        observed_location_id=observed_location_id,
+        notes=notes,
+    )
+
+
+@transaction.atomic
+def _record_observation(
     session_id,
     *,
     collateral_item_id,
@@ -202,7 +285,10 @@ def record_physical_verification_observation(
         .select_related("workspace", "scope_location")
         .get(pk=session_id, workspace_id=workspace_id)
     )
-    _require_counter(session, actor, collateral_item_id)
+    access = _require_counter(session, actor, collateral_item_id)
+    if session.blind_active and not access.can(LOANS_OWNER_ACTION):
+        if not sealed_packet or classification != "PRESENT":
+            raise PawnPhysicalVerificationError("Use the blind packet scanner.")
     if session.status != PawnPhysicalVerificationSession.Status.OPEN:
         raise PawnPhysicalVerificationError(
             "Completed verification sessions cannot change."
@@ -215,6 +301,21 @@ def record_physical_verification_observation(
             "This item was already checked in this verification session."
         )
     expectation = session.expectations.filter(collateral_item=item).first()
+    if (
+        classification == "PRESENT"
+        and session.blind_active
+        and expectation
+        and sealed_packet
+    ):
+        if expectation.expected_location_id and not observed_location_id:
+            raise PawnPhysicalVerificationError(
+                "Select the physical location or ask the owner to review."
+            )
+        classification = (
+            "FOUND"
+            if observed_location_id == expectation.expected_location_id
+            else "MISPLACED"
+        )
     try:
         classification = PawnPhysicalVerificationObservation.Classification(
             classification
@@ -293,7 +394,13 @@ def observe_packet(
     session = PawnPhysicalVerificationSession.objects.select_for_update(
         of=("self",)
     ).get(workspace_id=workspace_id, pk=session_id)
-    _require_counter(session, actor, item_id)
+    access = _require_counter(session, actor, item_id)
+    if (
+        session.blind_active
+        and not access.can(LOANS_OWNER_ACTION)
+        and classification != "PRESENT"
+    ):
+        raise PawnPhysicalVerificationError("Use the blind packet scanner.")
     anchor = PawnCollateralItem.objects.get(pk=item_id, workspace_id=workspace_id)
     members = list(
         PawnCollateralItem.objects.select_for_update()
@@ -332,7 +439,7 @@ def observe_packet(
                 "Packet contents or location differ from the frozen scope. Check articles individually."
             )
     for item in members:
-        record_physical_verification_observation(
+        _record_observation(
             session.pk,
             actor=actor,
             collateral_item_id=item.pk,
@@ -342,6 +449,124 @@ def observe_packet(
             notes="Packet count only. Contents not inspected.",
         )
     return anchor
+
+
+def recount_candidates(session):
+    members = {
+        m.user_id: m.user.get_username()
+        for m in eligible_counters(session.workspace)
+        if m.pk in session.counter_membership_ids
+    }
+    members[session.workspace.owner_id] = session.workspace.owner.get_username()
+    return members
+
+
+@transaction.atomic
+def count_action(
+    session_id,
+    *,
+    actor,
+    action,
+    observation_id=None,
+    reviewer=None,
+    result=None,
+    notes="",
+    location_id=None,
+):
+    session = (
+        PawnPhysicalVerificationSession.objects.select_for_update(of=("self",))
+        .select_related("workspace")
+        .get(pk=session_id, workspace_id=_workspace_id())
+    )
+    access = resolve_workspace_access(actor=actor, workspace=session.workspace)
+    if session.status != "OPEN" or not can_count(session, access):
+        raise PawnPhysicalVerificationError("This count is unavailable.")
+    event = {
+        "kind": action,
+        "actor": actor.pk,
+        "name": actor.get_username(),
+        "at": timezone.now().isoformat(),
+    }
+    if action == "reveal":
+        _require_owner(session.workspace, actor)
+        if not session.blind_active:
+            raise PawnPhysicalVerificationError("Blind counting has already ended.")
+    elif action in ("assign", "recount", "waive") and not session.blind_active:
+        observation = (
+            session.observations.exclude(classification="FOUND")
+            .filter(pk=observation_id)
+            .first()
+        )
+        if not observation:
+            raise PawnPhysicalVerificationError("Choose a discrepancy in this count.")
+        previous = session.recounts.get(observation.pk)
+        if previous and previous["kind"] == "recount":
+            raise PawnPhysicalVerificationError("This recount is already recorded.")
+        event["observation"] = observation.pk
+        if action == "waive":
+            _require_owner(session.workspace, actor)
+            if (
+                not previous
+                or previous["kind"] != "assign"
+                or set(recount_candidates(session)) - {observation.recorded_by_id}
+                or not notes.strip()
+                or len(notes) > 500
+            ):
+                raise PawnPhysicalVerificationError(
+                    "Reassign the recount when an independent auditor is available. Otherwise document the reason."
+                )
+            event["notes"] = notes.strip()
+        elif action == "assign":
+            _require_owner(session.workspace, actor)
+            candidates = recount_candidates(session)
+            if reviewer not in candidates or reviewer == observation.recorded_by_id:
+                raise PawnPhysicalVerificationError(
+                    "Choose a different active team member."
+                )
+            event.update(reviewer=reviewer, reviewer_name=candidates[reviewer])
+        else:
+            if (
+                not previous
+                or previous["kind"] != "assign"
+                or actor.pk != previous["reviewer"]
+                or actor.pk == observation.recorded_by_id
+            ):
+                raise PawnPhysicalVerificationError(
+                    "Only the assigned second auditor can recount."
+                )
+            if (
+                result not in ("PRESENT", "ABSENT")
+                or not notes.strip()
+                or len(notes) > 500
+            ):
+                raise PawnPhysicalVerificationError(
+                    "Record present or absent and a short recount note."
+                )
+            location = None
+            if location_id:
+                location = PawnStorageLocation.objects.filter(
+                    workspace=session.workspace,
+                    pk=location_id,
+                    is_active=True,
+                    level__in=["BOX", "SLOT"],
+                ).first()
+                if not location or result == "ABSENT":
+                    raise PawnPhysicalVerificationError("Check the observed location.")
+            event.update(
+                result=result,
+                notes=notes.strip(),
+                location_id=location_id,
+                location=str(location) if location else "",
+            )
+    else:
+        raise PawnPhysicalVerificationError(
+            "End blind counting before assigning recounts."
+        )
+    # The locked row and PostgreSQL trigger allow exactly one append.
+    PawnPhysicalVerificationSession.objects.filter(pk=session.pk).update(
+        count_events=[*session.count_events, event]
+    )
+    return event
 
 
 @transaction.atomic
@@ -355,6 +580,12 @@ def complete_physical_verification(session_id, *, actor):
     _require_owner(session.workspace, actor)
     if session.status == PawnPhysicalVerificationSession.Status.COMPLETED:
         return session
+    if session.blind_active:
+        raise PawnPhysicalVerificationError("End blind counting before completion.")
+    if any(event["kind"] == "assign" for event in session.recounts.values()):
+        raise PawnPhysicalVerificationError(
+            "Finish pending independent recounts first."
+        )
     missing_count = session.expectations.filter(observation__isnull=True).count()
     if missing_count:
         raise PawnPhysicalVerificationError(
@@ -363,7 +594,12 @@ def complete_physical_verification(session_id, *, actor):
     session.status = PawnPhysicalVerificationSession.Status.COMPLETED
     session.completed_by = actor
     session.completed_at = timezone.now()
-    session.save(update_fields=["status", "completed_by", "completed_at"])
+    from .verification_report import sign_count
+
+    session.signed_report = sign_count(session)
+    session.save(
+        update_fields=["status", "completed_by", "completed_at", "signed_report"]
+    )
     return session
 
 
