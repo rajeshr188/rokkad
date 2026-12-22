@@ -7,6 +7,10 @@ tags: [architecture, portability, audit, migration, rls]
 
 # Data portability: repository audit and proposed architecture
 
+For the current owner path see the [Business Data decision](../adr/2026-12-21-business-data-ownership.md)
+and [Excel contract](../implementation/simple-business-xlsx-20261121.md).
+Earlier designs and operator formats below remain historical context.
+
 **Simplification update (14 November):** the owner selects retirement of generic
 model Data tools in favor of the existing reviewed workflows. See the
 [decision](../adr/2026-11-14-retire-generic-model-data-tools.md) and Status for actual

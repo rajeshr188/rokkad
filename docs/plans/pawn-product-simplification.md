@@ -7,6 +7,21 @@ tags: [plans, loans, usability, simplification]
 
 # Pawn product simplification
 
+## Phase 1 business ownership
+
+[DP1 and DP2](../adr/2026-12-21-business-data-ownership.md) share a single
+integration gate. The workbook covers A04?A06 entry and ordinary exports.
+The owner copy covers business setup, saved agreements, retained exceptions,
+private evidence, vault and register continuity. Keep infrastructure recovery
+separate. Defer adapters and retirement of active legacy consumers.
+
+| Acceptance | Local evidence |
+| --- | --- |
+| Flexible Excel entry, review and repeat protection | [Workbook tests](../../apps/tenant_apps/data_portability/tests/test_simple_business_data.py) |
+| Same-owner Cloud transfer and isolation | [Owner copy tests](../../apps/tenant_apps/data_portability/tests/test_owner_copy.py) exercise HTTP, restricted worker, expired trial, duplicate and changed destination, tampering, late failure and cleanup. |
+| Financial and physical continuity | Same suite checks product-free partial payment, resumed servicing, correction, void, historical opening debt, missing archive facts, release, renewal, vault observations, saved ticket PDFs and reviewed reservations. |
+| Release limits | No claim of live dataset, browser/device, every legacy profile or 1 GiB host performance. Production deployment needs separate approval. |
+
 This is the active roadmap for turning the accepted pawn MVP into a product
 an owner can set up and run with minimal training. The [completed MVP roadmap](../rokkad-mvp-unified-goal.md)
 holds the earlier acceptance evidence. The [current-state architecture](../adr/2026-11-21-current-state-lending-architecture.md)
@@ -119,17 +134,23 @@ The source trial used a temporary image build with copied wheels, isolated
 Unix database sockets and application settings for offline testing. HTTP
 probes covered login redirects only. Vault and payoff workloads called
 Django directly. The final source overlay included the vault changes at
-`f1bd0e84`. The runtime environment switch came later. Keep the release image,
-authenticated counter traffic, PDF and report generation, background jobs
-and sustained peak load as a separate integration gate.
+`f1bd0e84`. The runtime environment switch came later. The release image passed a separate synthetic authenticated payment and
+PDF smoke check. Sustained load on a smaller server remains a pilot task.
 
 ### Phase 1 completion
+
+The [production pilot](../STATUS.md#phase-1-production-pilot) runs the verified
+`b86a49aa` image. Main checks, the exact-image synthetic counter check,
+paired checkpoint verification and migration reconciliation passed.
+[Eligible registers were activated separately](../STATUS.md#forward-only-ticket-activation).
+Physical devices, the actual vault count,
+historical exceptions and any capacity change remain pilot work.
 
 | Requirement | Implementation and evidence | Remaining gate |
 |---|---|---|
 | Routine corrections | Single save, optional edit note, actor and before/after history. Keep stale and conflicting edits atomic. | Check ticket reprints and supported counter paths. |
 | Vault reconciliation | Verified paid and held versus returned in F13. Paged physical counts, ticket lookup, unplaced stock and discrepancy review passed. F14 spans multiple insert batches. Changed custody disables the original location shortcut. | Verify actual label and scanner hardware. |
-| Small-host operation | Isolated 1 CPU, 1 GB, 25 GB restore, migrations, media verification, encrypted database dump and restricted vault and payoff reads passed with swap disabled. | Validate the final image with authenticated writes, reports, documents and sustained load before cutover. |
+| Small-host operation | Isolated 1 CPU, 1 GB, 25 GB restore, migrations, media verification, encrypted database dump and restricted vault and payoff reads passed with swap disabled. | Keep existing production capacity. Verify sustained authenticated load before any later downgrade. |
 | Regression cost | One class fixture replaces 26 identical collateral setups. Normal and reversed runs passed. Separate moved-custody case added. | Preserve privileged and restricted role checks, concurrency, failure and restore tests. |
 
 ### Rehearsal and owner acceptance
@@ -2199,3 +2220,50 @@ records measured changes and conditions for broader rollout.
 | Monitoring and reporting | 8/10 | Corrected release reconciled across reports and workbook. Monthly reports reconciled 5,000 active and 10,000 historical rows. A restricted two-worker monitoring wave refreshed all 2,000 active loans while foreground work continued. | Verify sustained performance and freshness at the intended operating scale. |
 | Data portability and recovery | 8/10 | Workbook exchange and fictional paired recovery passed. The production database backup passed isolated forward migration and rollback with seven matching fingerprints. The matched JCL pilot verified 13,083 restored files and 987 saved document hashes. | The production media rehearsal covered the JCL pilot scope. |
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |
+
+## Final Phase 1
+
+| Responsibility | Local evidence and remaining acceptance |
+| --- | --- |
+| Storage | Owner sidebar, standalone named boxes, retained hierarchy, signed stock selection, atomic placement and transfer, and numbered groups on a ticket. Existing location capacity counts articles. Recheck physical labels and actual locations with the owner. |
+| Count | Workspace, licence, register or location. Frozen packet membership and paid status, sealed count versus article check, duplicate scan rejection, resumable sessions and retained discrepancy controls. Test with actual scanner before counter use. |
+| Copy | Cloud owner-copy test covers packet grouping, signed copy, completed count, renewal and restored original evidence. Older article-only sessions stay article-only. |
+| DP3 and DP4 | The [common facts reader](../implementation/phase1-business-facts.md) uses existing Cloud copies and completed legacy reviews. Removed direct Excel apply on upload and the test-only historical preview alias. Keep legacy intake for disabled workspaces, reviewed evidence readers, per-article actions and original storage hierarchies. Each has distinct consumers. |
+| Host | See the capped workload below and earlier small-host operating limits. Retain production capacity. |
+
+An assigned number groups held articles on one pledge. The initial group is
+1 for convenience. It does not certify that the packet was ever seen, or
+that a historical loan had only one physical package. Confirm multiple
+packets before starting a count. A count freezes expected membership, not
+business activity. After a move or return, review the individual records.
+A completely unidentified object requires owner investigation. Never make
+up a ticket or attach it to an arbitrary pledge.
+
+### Capped workload, 22 December
+
+Fictional rows only. PostgreSQL 16 and the application shared a local
+Docker host on an internal network, with 0.4 CPU / 300 MiB and 0.6 CPU /
+724 MiB respectively, no swap. One job at a time. An existing Linux image
+plus the locked Excel dependency and tracked files exercised the worker and
+authenticated Django client under a restricted role. Fixture shape was
+29,953 loans (27,512 earlier closed positions), 5,919 customers, one
+register, 3,331 articles, no payments or rates and no media corpus.
+Timings include local processing, exclude internet and physical scanners.
+
+| Check | Observed |
+| --- | --- |
+| Counter repeat at a039e70d | Loan list 608 ms, detail 302 ms, stock 265 ms, freeze 615 ms, record 115 ms, resume 138 ms. Client process peak 181 MiB. |
+| Worker at 7199a641 | Excel 27.9 s, 2,032,927 bytes. Reader accepted all loans in 17.6 s. Combined Form E 67.1 s, 3,764,098 bytes. Highest of these process peaks 224 MiB. |
+| Encrypted business copy | Write 7.7 s, 1,492,796 bytes. Preview left zero loans. Confirmed restore produced 29,953 with matching principal, interest, 6,662 frozen rows and four sealed article observations across two sessions. |
+| Restore planning | Preview and apply took 398 + 381 s originally. With a039e70d's transaction-local planning change, 249 + 237 s, 188 MiB peak and original plan mode restored. Same archive and limits, separately restored and analyzed baseline without transient jobs. Single trials, cache and statistics can vary. Receipt and deferred checks still run. |
+| Independent recovery | Two-workspace database 98.9 MB. Custom dump 4.40 MB in 2.7 s. Fresh database restore 35.0 s, same aggregate checks. Three synthetic databases together used 550 MiB including cluster overhead. |
+| Deployment checks | Fresh migrations including loans 0138-0140 and portability 0036 passed. Updated source, migration check, Django check and static collection passed (three commands 20.9 s). Application files with static output 38 MiB. |
+
+Container peaks including cache were 476.3 MiB application and 300.9 MiB
+database. PostgreSQL reached its memory limit and reclaimed pages. No OOM
+kills. Stagger copies, backups and reports. Retain the single-worker trial
+guidance above. The trial did not reserve host OS memory, enforce a 25 GB
+disk quota, exercise a new release image or measure sustained concurrent
+counter traffic. Real media, retained images, WAL and backup scratch space
+must fit independently. The earlier isolated host trial covers private media
+and encrypted recovery. Neither result approves a production downgrade.

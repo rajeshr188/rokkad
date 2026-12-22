@@ -68,7 +68,9 @@ class PawnStorageLocation(models.Model):
         super().clean()
         tenant_id = current_tenant_workspace_id()
         if tenant_id and self.workspace_id != tenant_id:
-            raise ValidationError({"workspace": "Storage location must belong to the active workspace."})
+            raise ValidationError(
+                {"workspace": "Storage location must belong to the active workspace."}
+            )
         expected_parent = {
             self.Level.BRANCH: None,
             self.Level.VAULT: self.Level.BRANCH,
@@ -78,13 +80,19 @@ class PawnStorageLocation(models.Model):
         }[self.level]
         if expected_parent is None and self.parent_id:
             raise ValidationError({"parent": "A Branch cannot have a parent."})
+        if self.level == self.Level.BOX and self.parent_id is None:
+            return
         if expected_parent is not None:
             if not self.parent_id or self.parent.level != expected_parent:
                 raise ValidationError(
-                    {"parent": f"A {self.get_level_display()} requires a {self.Level(expected_parent).label} parent."}
+                    {
+                        "parent": f"A {self.get_level_display()} requires a {self.Level(expected_parent).label} parent."
+                    }
                 )
             if self.parent.workspace_id != self.workspace_id:
-                raise ValidationError({"parent": "Parent location must belong to this workspace."})
+                raise ValidationError(
+                    {"parent": "Parent location must belong to this workspace."}
+                )
 
     def save(self, *args, **kwargs):
         self.full_clean()

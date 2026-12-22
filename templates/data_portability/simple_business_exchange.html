@@ -1,12 +1,42 @@
 {% extends 'base_tenant.html' %}
-{% block title %}Business data exchange{% endblock %}
+{% block title %}Business Data{% endblock %}
 {% block workspace_content %}
 <div class="container py-3" style="max-width: 900px">
-  <h1 class="h3 mb-1">Business data exchange</h1>
-  <p class="text-muted">One workbook containing current customers, loans, collateral, payments and rates.</p>
+  <h1 class="h3 mb-1">Business Data</h1>
+  <p class="text-muted">Use Excel to work with records. Keep a password-protected business copy to restore your pawn business.</p>
+  {% if jobs %}
+    <h2 class="h6">Recent requests &middot; available for 24 hours</h2>
+    <ul>{% for job in jobs %}<li><a href="{% url 'workspace_portability:simple_business_status' request.workspace.slug job.public_id %}">{{ job.get_operation_display }} &middot; {{ job.created_at }} &middot; {{ job.get_status_display }}</a></li>{% endfor %}</ul>
+  {% endif %}
+  {% if owner %}
+    {% url 'workspace_portability:business_copy' request.workspace.slug as copy_url %}
+    <section class="card mb-4"><div class="card-body">
+      <h2 class="h5">Download a business copy</h2>
+      <p>Includes customers, licences, registers, agreements, payments, storage, packet counts, custody, corrections, rates, issued documents and attachments. Staff access, logins, messaging and subscription settings stay with this workspace.</p>
+      <form method="post" action="{{ copy_url }}">
+        {% csrf_token %}
+        <label for="copy-password">Choose a separate password of at least 12 characters. Keep it safe. You will need it to restore.</label>
+        <input id="copy-password" name="copy_password" type="password" autocomplete="new-password" class="form-control my-2" minlength="12" maxlength="256" required>
+        <button name="operation" value="COPY" class="btn btn-primary">Prepare encrypted copy</button>
+      </form>
+      {% if form %}
+      <hr>
+      <h2 class="h5">Restore a business copy</h2>
+      <p>Use your own Cloud copy in an empty workspace with only you as owner. Leave licences and registers empty. Review the results before saving.</p>
+      <form method="post" action="{% url 'workspace_portability:restore_copy' request.workspace.slug %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label for="copy-file">Business copy (.rokkad, up to 1 GB)</label>
+        <input type="file" accept=".rokkad" id="copy-file" name="copy_file" class="form-control my-2" required>
+        <label for="unlock">Copy password</label>
+        <input id="unlock" name="copy_password" type="password" autocomplete="off" class="form-control my-2" minlength="12" maxlength="256" required>
+        <button name="operation" value="CHECK" class="btn btn-outline-primary">Preview restore</button>
+      </form>
+      {% endif %}
+    </div></section>
+  {% endif %}
 
   <section class="card mb-4"><div class="card-body">
-    <h2 class="h5">Export current data</h2>
+    <h2 class="h5">Export current data to Excel</h2>
     <p>Download the current business records. For workspace administrators, the workbook also includes any saved auction, remittance, item and surplus records for review.</p>
     <form method="post" action="{% url 'workspace_portability:simple_business_export' request.workspace.slug %}">
       {% csrf_token %}
@@ -19,29 +49,30 @@
     </form>
   </div></section>
 
+  {% if form %}
   <section class="card"><div class="card-body">
-    <h2 class="h5">Import into this Workspace</h2>
-    <p>Use restore for an empty Workspace with matching licences, series and loan products already configured. The workbook selects the matching setup for each loan. Choose the destination fields for historical imports or older workbooks without setup columns. Leave the Rates sheet empty for historical import.</p>
-    <p>Each import applies the whole workbook together. Workspace administrators can restore completed current-state auction records into an empty Workspace. To recover original issued documents and private attachments, restore the matching database and private media.</p>
+    <h2 class="h5">Import Excel records</h2>
+    <p>Use the Excel export as a template. Keep the sheet names and column names. You can rearrange columns and sheets, omit unused sheets and use short IDs to link records. Omit the payment and collateral ID columns if no other rows refer to them.</p>
+    <p>For an empty business, match the licences and registers in the workbook. Only older agreements need a product mapping. To add earlier loans to one register, select historical import and omit Rates. Use a complete business copy for original documents, private attachments and change history.</p>
     <p>For historical collateral, leave genuinely unknown weights and purity blank. Do not enter zero or estimate a measurement. Metal valuation requires recorded net weight and purity.</p>
     <p>In a chronological register, enter each original printed ticket number and issue date. Preview checks the workbook together with saved tickets. For a legacy register, historical loans must be below its live starting number and dated on or before its live start date.</p>
-    {% if latest_job %}
-      <a href="{% url 'workspace_portability:simple_business_status' request.workspace.slug latest_job.public_id %}">View latest workbook request</a>
-    {% endif %}
     <form method="post" enctype="multipart/form-data" data-submit-guard="off">
       {% csrf_token %}
       {{ form.non_field_errors }}
       {% for field in form %}
+        {% if field.name == "product_version" %}<details{% if field.errors %} open{% endif %}><summary>Older workbook mapping</summary>{% endif %}
         <div class="mb-3{% if field.field.widget.input_type == 'checkbox' %} form-check{% endif %}">
           {% if field.field.widget.input_type == 'checkbox' %}{{ field }}{% endif %}
           <label class="{% if field.field.widget.input_type == 'checkbox' %}form-check-label{% else %}form-label{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>
           {% if field.field.widget.input_type != 'checkbox' %}{{ field }}{% endif %}
           {{ field.errors }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
         </div>
+        {% if field.name == "product_version" %}</details>{% endif %}
       {% endfor %}
-      <button class="btn btn-outline-primary" type="submit" name="action" value="preview">Preview historical workbook</button>
-      <button class="btn btn-primary" type="submit" name="action" value="apply">Validate and import all rows</button>
+      <button class="btn btn-outline-primary" type="submit" name="action" value="preview">Preview Excel import</button>
+
     </form>
   </div></section>
+{% endif %}
 </div>
 {% endblock %}

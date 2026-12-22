@@ -1041,6 +1041,8 @@ class PawnLoan(models.Model):
 
 
 class PawnCollateralItem(WorkspaceOwnedModel):
+    # Operational grouping within this ticket. No statement about inspected contents.
+    packet_number = models.PositiveSmallIntegerField(default=1, db_default=1)
     # Historical records without a piece count remain unknown.
     quantity = models.PositiveIntegerField(null=True, blank=True)
     interest_rate_override = models.DecimalField(

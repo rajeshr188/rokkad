@@ -29,7 +29,6 @@ from apps.tenant_apps.loans.services.storage_operations import (
     PawnStorageError,
     _require_owner as require_storage_owner,
 )
-from apps.tenant_apps.loans.web.pawn_custody_actions import _can_manage_storage
 from apps.tenant_apps.loans.web.pawn_financial_actions import (
     _can_administer as can_administer_financial_actions,
 )
@@ -154,13 +153,6 @@ class LoansAccessTests(SimpleTestCase):
             actor=self.user, workspace=self.workspace
         )
 
-    def test_custody_web_helper_consumes_cached_workspace_access(self):
-        access = self._access(allowed={LOANS_OWNER_ACTION})
-        request = SimpleNamespace(loans_workspace_access=access)
-
-        self.assertTrue(_can_manage_storage(request))
-        access.can.assert_called_once_with(LOANS_OWNER_ACTION)
-
     @patch("apps.tenant_apps.loans.services.action_access.require_workspace_action")
     @patch("apps.tenant_apps.loans.services.pawn_reversal.resolve_workspace_access")
     @patch("apps.tenant_apps.loans.services.pawn_auctions.resolve_workspace_access")
@@ -198,3 +190,4 @@ class LoansAccessTests(SimpleTestCase):
         owner_access = self._access(allowed={LOANS_OWNER_ACTION})
         owner_request = SimpleNamespace(loans_workspace_access=owner_access)
         self.assertTrue(can_manage_storage_reads(owner_request))
+        owner_access.can.assert_called_once_with(LOANS_OWNER_ACTION)

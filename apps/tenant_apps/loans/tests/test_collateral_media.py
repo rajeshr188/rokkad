@@ -627,6 +627,82 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             loan_collateral_label_pdf(self.loan, [self.item], "https://example.test/")
         self.assertFalse(PawnCollateralLabelIssue.objects.exists())
 
+    def test_packet_count_placement_and_unassigned_workspace(self):
+        from apps.tenant_apps.loans.models import PawnPhysicalVerificationSession
+        from apps.tenant_apps.loans.services.storage_operations import packet_token
+
+        other = PawnCollateralItem.objects.create(
+            loan=self.loan,
+            description="Chain",
+            metal="GOLD",
+            gross_weight=3,
+            net_weight=2,
+            purity_percentage=90,
+        )
+        listing = reverse(
+            "workspace_loans:pawn_physical_verification_list", args=[self.tenant.slug]
+        )
+        response = self.client.get(listing)
+        self.assertContains(response, "Vault &amp; Storage")
+        self.assertEqual(response.context["stock_totals"]["held"], 1)
+        self.assertEqual(response.context["stock_totals"]["unplaced"], 1)
+        token = response.context["stock_page"][0].token
+        started = self.client.post(listing, {"begin": "1"})
+        self.assertEqual(started.status_code, 302)
+        session = PawnPhysicalVerificationSession.objects.get()
+        self.assertEqual(session.scope_label, "Whole workspace")
+        self.assertEqual(session.expectations.count(), 2)
+        self.assertContains(self.client.get(started.url), "Packet reconciliation")
+        scan = {"scan": self.loan.loan_number}
+        self.assertEqual(self.client.post(started.url, scan).status_code, 302)
+        self.assertEqual(session.observations.filter(sealed_packet=1).count(), 2)
+        self.assertEqual(
+            self.client.get(started.url).context["packet_counts"]["verified"], 1
+        )
+        self.assertContains(self.client.post(started.url, scan), "Already checked")
+        self.assertEqual(session.observations.count(), 2)
+        complete_physical_verification(session.pk, actor=self.owner)
+        box = self._location("BOX", "TRAY", None, capacity=1)
+        placement = {"operation": "place", "packets": [token], "destination": box.pk}
+        self.assertContains(self.client.post(listing, placement), "capacity")
+        self.assertFalse(
+            self.loan.collateral_items.filter(current_storage_location=box).exists()
+        )
+        box = self._location("BOX", "B", None)
+        placement["destination"] = box.pk
+        self.assertEqual(self.client.post(listing, placement).status_code, 302)
+        self.assertContains(self.client.post(listing, placement), "Stock changed")
+        self.assertEqual(
+            self.loan.collateral_items.filter(current_storage_location=box).count(), 2
+        )
+        members = list(self.loan.collateral_items.order_by("pk"))
+        group = {
+            "operation": "group",
+            "packets": [packet_token(members)],
+            f"group_{self.item.pk}": 1,
+            f"group_{other.pk}": 2,
+        }
+        self.assertEqual(self.client.post(listing, group).status_code, 302)
+        self.assertEqual(self.client.get(listing).context["stock_totals"]["held"], 2)
+        started = self.client.post(listing, {"series": self.loan.series_id})
+        self.assertContains(
+            self.client.post(started.url, scan), "Choose the correct licence"
+        )
+        self.assertEqual(
+            self.client.post(started.url, {**scan, "choose": other.pk}).status_code, 302
+        )
+        self.assertEqual(
+            self.client.get(started.url).context["packet_counts"]["pending"], 1
+        )
+        qr = reverse(
+            "workspace_loans:pawn_collateral_scan",
+            args=[self.tenant.slug, self.item.public_id],
+        )
+        self.assertEqual(self.client.post(started.url, {"scan": qr}).status_code, 302)
+        self.assertEqual(
+            self.client.get(started.url).context["packet_counts"]["verified"], 2
+        )
+
     def test_required_storage_hierarchy_and_owner_only_transfer(self):
         branch = self._location("BRANCH", "BR-1", None)
         vault = self._location("VAULT", "V-1", branch)
@@ -711,7 +787,7 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             self.assertContains(self.client.get(target), f'action="{target}"')
 
         invalid = self.client.post(
-            create, {"level": "BOX", "code": "INVALID", "name": "Invalid"}
+            create, {"level": "SLOT", "code": "INVALID", "name": "Invalid"}
         )
         self.assertEqual(invalid.status_code, 200)
         self.assertTrue(invalid.context["form"].errors)
