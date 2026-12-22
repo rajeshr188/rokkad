@@ -76,7 +76,9 @@ def build_entitlement_defaults(subscription: Any) -> list[dict[str, Any]]:
     ]
 
 
-def ensure_billing_account_for_subscription(subscription: Any, dry_run: bool = False) -> tuple[Any, bool]:
+def ensure_billing_account_for_subscription(
+    subscription: Any, dry_run: bool = False
+) -> tuple[Any, bool]:
     """Create or update the billing account for a workspace subscription."""
     from apps.subscriptions.models import BillingAccount
 
@@ -108,12 +110,16 @@ def ensure_billing_account_for_subscription(subscription: Any, dry_run: bool = F
     return account, created
 
 
-def ensure_entitlements_for_subscription(subscription: Any, dry_run: bool = False, *, projection=None) -> list[tuple[Any, bool]]:
+def ensure_entitlements_for_subscription(
+    subscription: Any, dry_run: bool = False, *, projection=None
+) -> list[tuple[Any, bool]]:
     """Ensure the subscription has entitlement rows for its current plan."""
     from apps.subscriptions.models import SubscriptionEntitlement
 
     created_entities: list[tuple[Any, bool]] = []
-    for payload in (build_entitlement_defaults(subscription) if projection is None else projection):
+    for payload in (
+        build_entitlement_defaults(subscription) if projection is None else projection
+    ):
         if dry_run:
             entitlement = SubscriptionEntitlement.objects.filter(
                 subscription=subscription,
@@ -148,15 +154,9 @@ def ensure_entitlements_for_subscription(subscription: Any, dry_run: bool = Fals
     return created_entities
 
 
-def _parse_positive_int(value: Any) -> Optional[int]:
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed > 0 else None
-
-
-def resolve_workspace_max_users_limit(*, workspace: Any, subscription: Optional[Any] = None) -> Optional[int]:
+def resolve_workspace_max_users_limit(
+    *, workspace: Any, subscription: Optional[Any] = None
+) -> Optional[int]:
     """Resolve the effective member limit through the canonical entitlement API."""
     if workspace is None or not apps.is_installed("apps.subscriptions"):
         return None
@@ -166,7 +166,9 @@ def resolve_workspace_max_users_limit(*, workspace: Any, subscription: Optional[
     return limit(workspace, "workspace.max_members")
 
 
-def get_workspace_member_usage(*, workspace: Any, include_pending_invitations: bool = False) -> int:
+def get_workspace_member_usage(
+    *, workspace: Any, include_pending_invitations: bool = False
+) -> int:
     """Return current seat usage for a workspace."""
     if workspace is None:
         return 0
@@ -179,9 +181,9 @@ def get_workspace_member_usage(*, workspace: Any, include_pending_invitations: b
 
     from apps.orgs.models import CompanyInvitation
 
-    pending_invitation_count = CompanyInvitation.pending_queryset().filter(
-        company=workspace
-    ).count()
+    pending_invitation_count = (
+        CompanyInvitation.pending_queryset().filter(company=workspace).count()
+    )
     return member_count + pending_invitation_count
 
 
@@ -298,20 +300,33 @@ class SubscriptionAccessService:
                     entitlement=entitlement,
                 )
 
-        return AccessDecision(True, "AUTHORIZED", "", membership=membership, subscription=subscription, entitlement=entitlement)
+        return AccessDecision(
+            True,
+            "AUTHORIZED",
+            "",
+            membership=membership,
+            subscription=subscription,
+            entitlement=entitlement,
+        )
 
     def can_access_workspace(self, *, user: Any, workspace: Any) -> bool:
         return self.evaluate_access(user=user, workspace=workspace).allowed
 
-    def can_access_feature(self, *, user: Any, workspace: Any, feature_code: str) -> bool:
+    def can_access_feature(
+        self, *, user: Any, workspace: Any, feature_code: str
+    ) -> bool:
         return self.evaluate_access(
             user=user,
             workspace=workspace,
             feature_code=feature_code,
         ).allowed
 
-    def ensure_access(self, *, user: Any, workspace: Any, feature_code: Optional[str] = None) -> AccessDecision:
-        return self.evaluate_access(user=user, workspace=workspace, feature_code=feature_code)
+    def ensure_access(
+        self, *, user: Any, workspace: Any, feature_code: Optional[str] = None
+    ) -> AccessDecision:
+        return self.evaluate_access(
+            user=user, workspace=workspace, feature_code=feature_code
+        )
 
     def _get_membership(self, *, user: Any, workspace: Any) -> Optional[Any]:
         if not getattr(user, "is_authenticated", False):
@@ -320,7 +335,9 @@ class SubscriptionAccessService:
         try:
             from apps.orgs.models import Membership
 
-            return Membership.objects.select_related("role").get(user=user, company=workspace)
+            return Membership.objects.select_related("role").get(
+                user=user, company=workspace
+            )
         except Exception:
             return None
 
@@ -339,7 +356,9 @@ class SubscriptionAccessService:
         except Exception:
             return None
 
-    def _get_entitlement(self, *, subscription: Any, feature_code: str) -> Optional[Any]:
+    def _get_entitlement(
+        self, *, subscription: Any, feature_code: str
+    ) -> Optional[Any]:
         try:
             from apps.subscriptions.models import SubscriptionEntitlement
 

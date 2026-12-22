@@ -7,6 +7,14 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Development environment
+
+PR #83 merged the operations work at `4c2eadc9`. Development now uses the
+[root checkout](plans/active.md) with a separate private recovery copy of
+the drafts. The unused subscription limit parser had no remaining callers
+after the move to the entitlement service. No limit, schema or deployed
+application change is part of this housekeeping pass.
+
 ### Phase 1A operational baseline
 
 The owner accepted Phase 1A as functionally closed and operationally stable
