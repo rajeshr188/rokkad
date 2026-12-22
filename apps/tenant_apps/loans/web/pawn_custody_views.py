@@ -1,10 +1,10 @@
 """Pawn custody views; existing services own business rules."""
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import (
     get_object_or_404,
     redirect,
@@ -15,6 +15,7 @@ from django.urls import reverse
 from django.utils.http import content_disposition_header
 
 from apps.tenant_apps.loans.access import (
+    LOANS_OWNER_ACTION,
     assert_loans_owner_access,
     loans_owner_required,
     loans_workspace_required,
@@ -315,6 +316,7 @@ def pawn_physical_verification_list(request):
                 ),
                 license_id=getattr(form.cleaned_data["license"], "pk", None),
                 series_id=getattr(form.cleaned_data["series"], "pk", None),
+                counter_ids=form.cleaned_data["counters"],
                 actor=request.user,
             )
         except (PawnPhysicalVerificationError, ValidationError, ValueError) as exc:
@@ -410,6 +412,8 @@ def _scan_packets(request, session):
     items = PawnCollateralItem.objects.filter(
         workspace=request.loans_workspace, custody_state="IN_VAULT"
     ).select_related("loan__license", "loan__series", "current_storage_location")
+    if not request.loans_workspace_access.can(LOANS_OWNER_ACTION):
+        items = items.filter(pk__in=session.expectations.values("collateral_item_id"))
     if code.startswith(("/", "https://", "http://")):
         url = urlsplit(code)
         if url.netloc and url.netloc != request.get_host():
@@ -440,15 +444,31 @@ def _scan_packets(request, session):
     return choices
 
 
-@loans_owner_required
+@never_cache
+@loans_workspace_required
 def pawn_physical_verification_detail(request, pk):
     session = get_object_or_404(
         PawnPhysicalVerificationSession.objects.select_related("scope_location"),
         pk=pk,
         workspace=request.loans_workspace,
     )
-    from ..selectors.physical_verification import packet_counts
-    from ..services.physical_verification import observe_packet
+    from ..selectors.physical_verification import count_contributions, packet_counts
+    from ..services.physical_verification import can_count, observe_packet
+
+    access = request.loans_workspace_access
+    if not can_count(session, access):
+        raise PermissionDenied
+    owner = access.can(LOANS_OWNER_ACTION)
+    if request.method == "GET" and request.GET.get("progress") == "1":
+        return JsonResponse(
+            {
+                "status": session.status,
+                "pending": session.expectations.filter(
+                    observation__isnull=True
+                ).count(),
+                "contributions": count_contributions(session),
+            }
+        )
 
     choices = []
     scanning = request.method == "POST" and "scan" in request.POST
@@ -506,6 +526,7 @@ def pawn_physical_verification_detail(request, pk):
         workspace=request.loans_workspace,
         initial=initial,
         ticket=request.GET.get("ticket", "").strip(),
+        counter_session=None if owner else session,
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -544,6 +565,11 @@ def pawn_physical_verification_detail(request, pk):
             "session": session,
             "detail": detail,
             "form": form,
+            "is_count_owner": owner,
+            "contributions": count_contributions(session)
+            if session.counter_membership_ids
+            else [],
+            "count_link": request.build_absolute_uri(request.path),
             "packet_counts": packet_counts(session),
             "choices": choices,
             "locations": form.fields["observed_location"].queryset,

@@ -7,7 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.orgs.models import Company
+from apps.orgs.models import Company, Membership
 from apps.orgs.access import resolve_workspace_access
 from apps.tenant_apps.loans.access import LOANS_OWNER_ACTION
 from apps.tenant_apps.loans.domain import CollateralCustodyState
@@ -65,9 +65,45 @@ def assert_physical_verification_clear(item_ids, *, operation):
         )
 
 
+def can_count(session, access):
+    return access.can(LOANS_OWNER_ACTION) or (
+        session.status == "OPEN"
+        and access.membership is not None
+        and access.membership.company_id == session.workspace_id
+        and access.membership.pk in session.counter_membership_ids
+        and access.actor.is_active
+        and access.can("data.view")
+        and access.can("data.edit")
+    )
+
+
+def eligible_counters(workspace):
+    members = (
+        Membership.objects.filter(company=workspace, user__is_active=True)
+        .exclude(user_id=workspace.owner_id)
+        .select_related("user")
+        .order_by("user__username")
+    )
+    for member in members:
+        access = resolve_workspace_access(actor=member.user, workspace=workspace)
+        if access.membership and access.can("data.view") and access.can("data.edit"):
+            yield member
+
+
+def _require_counter(session, actor, item_id):
+    access = resolve_workspace_access(actor=actor, workspace=session.workspace)
+    if not can_count(session, access):
+        raise PawnPhysicalVerificationError("You cannot count in this session.")
+    if (
+        not access.can(LOANS_OWNER_ACTION)
+        and not session.expectations.filter(collateral_item_id=item_id).exists()
+    ):
+        raise PawnPhysicalVerificationError("Ask the owner to check unexpected stock.")
+
+
 @transaction.atomic
 def start_physical_verification(
-    *, scope_location_id=None, actor, license_id=None, series_id=None
+    *, scope_location_id=None, actor, license_id=None, series_id=None, counter_ids=()
 ):
     from ..models import LoanLicense, LoanSeries
     from ..selectors.physical_verification import vault_stock
@@ -75,6 +111,9 @@ def start_physical_verification(
     workspace_id = _workspace_id()
     workspace = Company.objects.get(pk=workspace_id)
     _require_owner(workspace, actor)
+    counters = set(counter_ids)
+    if counters and not counters.issubset({m.pk for m in eligible_counters(workspace)}):
+        raise PawnPhysicalVerificationError("Select current workspace editors only.")
     scope = None
     if scope_location_id:
         scope = PawnStorageLocation.objects.get(
@@ -118,6 +157,7 @@ def start_physical_verification(
         scope_license_id=license_id,
         scope_series_id=series_id,
         started_by=actor,
+        counter_membership_ids=sorted(counters),
     )
     # Keep the same transaction and row locks across the whole count.
     for batch in batched(items, _COUNT_BATCH_SIZE):
@@ -162,7 +202,7 @@ def record_physical_verification_observation(
         .select_related("workspace", "scope_location")
         .get(pk=session_id, workspace_id=workspace_id)
     )
-    _require_owner(session.workspace, actor)
+    _require_counter(session, actor, collateral_item_id)
     if session.status != PawnPhysicalVerificationSession.Status.OPEN:
         raise PawnPhysicalVerificationError(
             "Completed verification sessions cannot change."
@@ -248,12 +288,12 @@ def record_physical_verification_observation(
 def observe_packet(
     session_id, *, actor, item_id, classification, observed_location_id=None
 ):
-    """One owner's sealed-packet observation, linked to each affected article."""
+    """One counter's sealed-packet observation, linked to each affected article."""
     workspace_id = _workspace_id()
     session = PawnPhysicalVerificationSession.objects.select_for_update(
         of=("self",)
     ).get(workspace_id=workspace_id, pk=session_id)
-    _require_owner(session.workspace, actor)
+    _require_counter(session, actor, item_id)
     anchor = PawnCollateralItem.objects.get(pk=item_id, workspace_id=workspace_id)
     members = list(
         PawnCollateralItem.objects.select_for_update()
@@ -495,7 +535,7 @@ def _require_owner(workspace, actor):
     access = resolve_workspace_access(actor=actor, workspace=workspace)
     if not access.can(LOANS_OWNER_ACTION):
         raise PawnPhysicalVerificationError(
-            "Only the workspace Owner may conduct physical verification during the pilot."
+            "Only the workspace Owner may perform this action."
         )
 
 

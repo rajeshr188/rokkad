@@ -92,16 +92,30 @@ class PawnPhysicalVerificationStartForm(forms.Form):
         help_text="The expected item list and locations are frozen when the session starts.",
     )
 
+    counters = forms.TypedMultipleChoiceField(
+        label="Count with teammates (optional)",
+        coerce=int,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Only selected workspace editors can join this open count. Leave blank for owner only. The team is fixed at start.",
+    )
+
     def __init__(self, *args, workspace, **kwargs):
+        from ..services.physical_verification import eligible_counters
+
         super().__init__(*args, **kwargs)
+        self.fields["counters"].choices = [
+            (member.pk, member.user.get_username())
+            for member in eligible_counters(workspace)
+        ]
         self.fields["license"].queryset = LoanLicense.objects.filter(
             workspace=workspace
         )
         self.fields["series"].queryset = LoanSeries.objects.filter(
             workspace=workspace
         ).select_related("license")
-        self.fields["series"].label_from_instance = (
-            lambda obj: f"{obj.license.license_number} / {obj.code}"
+        self.fields["series"].label_from_instance = lambda obj: (
+            f"{obj.license.license_number} / {obj.code}"
         )
         self.fields["scope_location"].queryset = PawnStorageLocation.objects.filter(
             workspace=workspace,
@@ -128,11 +142,20 @@ class PawnPhysicalVerificationObservationForm(forms.Form):
         required=False, max_length=500, widget=forms.Textarea(attrs={"rows": 2})
     )
 
-    def __init__(self, *args, workspace, ticket="", **kwargs):
+    def __init__(self, *args, workspace, ticket="", counter_session=None, **kwargs):
         super().__init__(*args, **kwargs)
         items = PawnCollateralItem.objects.filter(
             loan__workspace=workspace
         ).select_related("loan")
+        if counter_session is not None:
+            items = items.filter(
+                pk__in=counter_session.expectations.values("collateral_item_id")
+            )
+            self.fields["classification"].choices = [
+                pair
+                for pair in self.fields["classification"].choices
+                if pair[0] != "UNEXPECTED"
+            ]
         selected = (
             self.data.get("collateral_item")
             if self.is_bound

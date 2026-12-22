@@ -11,6 +11,15 @@ from apps.tenant_apps.loans.integrations.notice_delivery import (
 from apps.tenant_apps.loans.models import LoanOperationalNotice, PawnCollateralItem
 
 
+def count_contributions(session):
+    return list(
+        session.observations.filter(expectation__isnull=False)
+        .values("recorded_by__username")
+        .annotate(articles=Count("pk"))
+        .order_by("recorded_by__username")
+    )
+
+
 def vault_stock(workspace, *, ticket="", group="", totals_required=True):
     """Always use physical custody. A zero recorded balance does not release a packet."""
     held = PawnCollateralItem.objects.filter(

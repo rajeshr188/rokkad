@@ -21,7 +21,17 @@ If one pledge has several packets, find its exact ticket in **Vault stock**. Cho
 
 Select **Start physical verification**. For a first count, choose one manageable register and leave all locations included. For the whole workspace, use **All licences**, **All registers** and **All locations, including unassigned**. A specific location excludes unassigned packets.
 
+For a team count, select **Count with teammates**. Only active workspace members with data view and edit rights are eligible. Leave the boxes empty for a private count. Check your selection before starting because the team is fixed for this session.
+
 Choose **Freeze scope and start**. Rokkad saves the expected stock and locations at that moment. Business activity can continue. Note any movements or handovers during the count.
+
+### Count together
+
+Share the **Team count** link with the selected teammates. Each person signs in with their own account. Agree who covers each box or shelf. Everyone on the team can count anywhere in the frozen scope. Keep the owner account private.
+
+The team panel updates about every ten seconds while visible. Totals are per expected article, so one packet can add several articles. Use **Refresh records** after saving any work to update the tables. If two people scan the same packet, the first saved result stands. Review the recorded name and time together if you disagree.
+
+Ask the owner to record unexpected stock. Check with all teammates before marking anything missing because discrepancies can immediately block release. The owner refreshes the records, reviews exceptions, completes the count and resolves discrepancies. Team access ends at completion. Removing membership or edit access also stops counting.
 
 ## 3. Work from the physical packets
 

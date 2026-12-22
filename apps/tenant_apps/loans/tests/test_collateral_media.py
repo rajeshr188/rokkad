@@ -13,7 +13,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.contrib.staticfiles.storage import StaticFilesStorage, staticfiles_storage
 from django.db import DatabaseError, connection, transaction
-from django.test import override_settings
+from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from apps.tenancy.testing import WorkspaceTestCase, start_workspace_trial
@@ -106,42 +106,7 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             company=cls.tenant,
             defaults={"role": role},
         )
-        from apps.tenant_apps.rates.models import Rate, RateSource
-
-        quote_source = RateSource.objects.create(name="Origination", location="Local")
-        Rate.objects.create(
-            rate_source=quote_source, buying_rate=10000, selling_rate=10100
-        )
-        borrower = Party.objects.create(display_name="Media Borrower")
-        license = LoanLicense.objects.create(
-            workspace=cls.tenant,
-            name="Media License",
-            license_number="MEDIA-1",
-            issuing_authority="Authority",
-            issued_on=date(2026, 1, 1),
-            expires_on=date(2027, 1, 1),
-        )
-        series = LoanSeries.objects.create(license=license, code="M", name="Media")
-        loan = PawnLoan.objects.create(
-            workspace=cls.tenant,
-            license=license,
-            series=series,
-            product_version=ensure_test_product_version(cls.tenant),
-            borrower=borrower,
-            loan_number="PL-M-1",
-            principal_amount=Decimal("5000.00"),
-            monthly_interest_rate=Decimal("2.000000"),
-            loan_date=timezone.localdate(),
-            tenure_months=3,
-        )
-        item = PawnCollateralItem.objects.create(
-            loan=loan,
-            description="Gold ring",
-            metal="GOLD",
-            gross_weight=Decimal("2.1000"),
-            net_weight=Decimal("2.0000"),
-            purity_percentage=Decimal("91.6000"),
-        )
+        loan, item = create_count_stock(cls.tenant)
         cls.loan_pk = loan.pk
         cls.item_pk = item.pk
 
@@ -684,6 +649,118 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         self.assertIsNone(cancelled.loan_number)
         self.assertEqual(cancelled.state, "CANCELLED")
         self.assertEqual(session.observations.count(), 2)
+
+    def test_shared_count_permissions_and_progress(self):
+        from apps.tenant_apps.loans.models import PawnPhysicalVerificationSession
+
+        member = create_counter(self.tenant)
+        listing = reverse(
+            "workspace_loans:pawn_physical_verification_list", args=[self.tenant.slug]
+        )
+        private = self.client.post(listing, {"begin": "1"}).url
+        shared = self.client.post(listing, {"begin": "1", "counters": [member.pk]}).url
+        session = PawnPhysicalVerificationSession.objects.latest("pk")
+        self.assertContains(self.client.get(shared), "Share this link")
+        complete_url = reverse(
+            "workspace_loans:pawn_physical_verification_complete",
+            args=[self.tenant.slug, session.pk],
+        )
+        outsider = create_counter(self.tenant, "unassigned")
+        self.client.force_login(outsider.user)
+        self.assertEqual(self.client.get(shared).status_code, 403)
+        with self.assertRaises(PawnPhysicalVerificationError):
+            record_physical_verification_observation(
+                session.pk,
+                actor=outsider.user,
+                collateral_item_id=self.item.pk,
+                classification="FOUND",
+            )
+        with self.assertRaises(PawnPhysicalVerificationError):
+            start_physical_verification(actor=self.owner, counter_ids=[-1])
+        self.client.force_login(member.user)
+        self.assertEqual(self.client.get(private).status_code, 403)
+        self.assertEqual(self.client.post(listing, {"begin": "1"}).status_code, 403)
+        self.assertNotContains(self.client.get(shared), "Complete and freeze")
+        self.assertEqual(
+            self.client.get(shared, {"progress": "1"}).json()["pending"], 1
+        )
+        scan = {"scan": self.loan.loan_number}
+        self.assertEqual(self.client.post(shared, scan).status_code, 302)
+        self.assertEqual(session.observations.get().recorded_by, member.user)
+        self.assertContains(self.client.post(shared, scan), "Already checked")
+        self.assertEqual(self.client.post(complete_url).status_code, 403)
+        self.assertEqual(
+            self.client.get(shared, {"progress": "1"}).json()["contributions"],
+            [{"recorded_by__username": member.user.username, "articles": 1}],
+        )
+        with self.assertRaises(DatabaseError), transaction.atomic():
+            PawnPhysicalVerificationSession.objects.filter(pk=session.pk).update(
+                status="COMPLETED",
+                completed_by=self.owner,
+                completed_at=timezone.now(),
+                counter_membership_ids=[outsider.pk],
+            )
+        with self.assertRaises(PawnPhysicalVerificationError):
+            complete_physical_verification(session.pk, actor=member.user)
+        member.role = Role.objects.create(name="No count access")
+        member.save()
+        self.assertEqual(self.client.get(shared, {"progress": "1"}).status_code, 403)
+        self.assertEqual(self.client.post(shared, scan).status_code, 403)
+        member.delete()
+        # Workspace middleware redirects former members before the view runs.
+        self.assertEqual(self.client.get(shared, {"progress": "1"}).status_code, 302)
+        with self.assertRaises(PawnPhysicalVerificationError):
+            record_physical_verification_observation(
+                session.pk,
+                actor=member.user,
+                collateral_item_id=self.item.pk,
+                classification="FOUND",
+            )
+        self.client.force_login(self.owner)
+        self.assertEqual(
+            self.client.get(shared, {"progress": "1"}).json()["pending"], 0
+        )
+        complete_physical_verification(session.pk, actor=self.owner)
+
+    def test_shared_count_article_scope_and_completion(self):
+        member = create_counter(self.tenant)
+        session = start_physical_verification(actor=self.owner, counter_ids=[member.pk])
+        new_item = PawnCollateralItem.objects.create(
+            loan=self.loan,
+            description="Late arrival",
+            metal="GOLD",
+            gross_weight=3,
+            net_weight=2,
+            purity_percentage=90,
+        )
+        url = reverse(
+            "workspace_loans:pawn_physical_verification_detail",
+            args=[self.tenant.slug, session.pk],
+        )
+        self.client.force_login(member.user)
+        self.assertNotContains(
+            self.client.get(url, {"ticket": self.loan.loan_number}), "Late arrival"
+        )
+        with self.assertRaisesMessage(
+            PawnPhysicalVerificationError, "unexpected stock"
+        ):
+            record_physical_verification_observation(
+                session.pk,
+                actor=member.user,
+                collateral_item_id=new_item.pk,
+                classification="UNEXPECTED",
+            )
+        self.assertEqual(
+            self.client.post(
+                url, {"collateral_item": self.item.pk, "classification": "FOUND"}
+            ).status_code,
+            302,
+        )
+        complete_physical_verification(session.pk, actor=self.owner)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.assertEqual(
+            self.client.post(url, {"scan": self.loan.loan_number}).status_code, 403
+        )
 
     def test_packet_count_placement_and_unassigned_workspace(self):
         from django.templatetags.static import static
@@ -1597,3 +1674,149 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             capacity=capacity,
             actor=self.owner,
         )
+
+
+def create_counter(workspace, name="vault-counter"):
+    from django.contrib.auth.models import Permission
+
+    editor = get_user_model().objects.create_user(username=name)
+    role = Role.objects.create(name=name)
+    from django.contrib.contenttypes.models import ContentType
+
+    content_type = ContentType.objects.get_for_model(workspace)
+    for code in ("data_view", "data_edit"):
+        permission, _ = Permission.objects.get_or_create(
+            content_type=content_type, codename=code, defaults={"name": code}
+        )
+        workspace_role_permissions(role, workspace).add(permission)
+    return Membership.objects.create(user=editor, company=workspace, role=role)
+
+
+def create_count_stock(workspace):
+    from apps.tenant_apps.rates.models import Rate, RateSource
+
+    quote_source = RateSource.objects.create(name="Origination", location="Local")
+    Rate.objects.create(rate_source=quote_source, buying_rate=10000, selling_rate=10100)
+    borrower = Party.objects.create(display_name="Media Borrower")
+    license = LoanLicense.objects.create(
+        workspace=workspace,
+        name="Media License",
+        license_number="MEDIA-1",
+        issuing_authority="Authority",
+        issued_on=date(2026, 1, 1),
+        expires_on=date(2027, 1, 1),
+    )
+    series = LoanSeries.objects.create(license=license, code="M", name="Media")
+    loan = PawnLoan.objects.create(
+        workspace=workspace,
+        license=license,
+        series=series,
+        product_version=ensure_test_product_version(workspace),
+        borrower=borrower,
+        loan_number="PL-M-1",
+        principal_amount=Decimal("5000.00"),
+        monthly_interest_rate=Decimal("2.000000"),
+        loan_date=timezone.localdate(),
+        tenure_months=3,
+    )
+    item = PawnCollateralItem.objects.create(
+        loan=loan,
+        description="Gold ring",
+        metal="GOLD",
+        gross_weight=Decimal("2.1000"),
+        net_weight=Decimal("2.0000"),
+        purity_percentage=Decimal("91.6000"),
+    )
+    return loan, item
+
+
+class SharedCountConcurrencyTests(TransactionTestCase):
+    def test_two_counters_scan_same_then_different_packets(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        from django.db import connections
+        from apps.orgs.models import Company
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.services.physical_verification import observe_packet
+
+        owner = get_user_model().objects.create_user(username="audit-owner")
+        workspace = Company.objects.create(
+            name="Concurrent count",
+            schema_name=uuid.uuid4().hex,
+            owner=owner,
+            creator=owner,
+        )
+        role, _ = Role.objects.get_or_create(name="Owner")
+        Membership.objects.create(user=owner, company=workspace, role=role)
+        with workspace_context(workspace.pk):
+            members = [create_counter(workspace, name) for name in ("east", "west")]
+            loan, item = create_count_stock(workspace)
+            PawnCollateralItem.objects.create(
+                loan=loan,
+                description="Chain",
+                metal="GOLD",
+                gross_weight=3,
+                net_weight=2,
+                purity_percentage=90,
+            )
+            separate = [
+                PawnCollateralItem.objects.create(
+                    loan=loan,
+                    description=f"Ring {number}",
+                    packet_number=number,
+                    metal="GOLD",
+                    gross_weight=3,
+                    net_weight=2,
+                    purity_percentage=90,
+                )
+                for number in (2, 3)
+            ]
+            session = start_physical_verification(
+                actor=owner, counter_ids=[m.pk for m in members]
+            )
+
+        ready = Barrier(2)
+
+        def scan(member, packet):
+            try:
+                with workspace_context(workspace.pk):
+                    ready.wait(timeout=10)
+                    observe_packet(
+                        session.pk,
+                        actor=member.user,
+                        item_id=packet.pk,
+                        classification="FOUND",
+                    )
+                return member.user_id
+            except PawnPhysicalVerificationError as error:
+                self.assertIn("Already checked", str(error))
+                return None
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(scan, members, [item, item]))
+        self.assertEqual(results.count(None), 1)
+        with workspace_context(workspace.pk):
+            winner = next(value for value in results if value is not None)
+            self.assertEqual(
+                list(session.observations.values_list("recorded_by_id", flat=True)),
+                [winner, winner],
+            )
+            with self.assertRaises(PawnPhysicalVerificationError):
+                complete_physical_verification(session.pk, actor=owner)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(
+                list(pool.map(scan, members, separate)), [m.user_id for m in members]
+            )
+        with workspace_context(workspace.pk):
+            self.assertEqual(session.observations.count(), 4)
+            complete_physical_verification(session.pk, actor=owner)
+            with self.assertRaises(PawnPhysicalVerificationError):
+                observe_packet(
+                    session.pk,
+                    actor=members[0].user,
+                    item_id=item.pk,
+                    classification="FOUND",
+                )

@@ -7,6 +7,17 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Shared vault count in development
+
+[Team count](flows/physical-vault-count.md) adds optional named editors to one
+owner-led count. [Decision](adr/2026-12-22-shared-vault-count.md) covers the
+frozen team, scope and duplicate handling. Migration 0141 is required before
+rollout. The existing printable guide describes the single-owner workflow.
+Local PostgreSQL passed all 32 collateral media tests, including two connections
+racing on the same packet and saving distinct packets, membership and role
+revocation, scope enforcement and roster immutability. Two-device browser
+acceptance and deployment remain outstanding.
+
 ### Development environment
 
 PR #83 merged the operations work at `4c2eadc9`. Development now uses the
