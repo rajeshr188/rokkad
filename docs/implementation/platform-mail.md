@@ -747,6 +747,14 @@ counts. Runtime credentials deliberately lack DLQ administration; no automatic
 DLQ monitor or redrive is installed. Preserve rejected event evidence, investigate
 the cause and authorize any redrive separately; never purge to make counts green.
 
+After changing timer overrides, inspect the effective schedule. An empty
+OnBootSec= resets other monotonic triggers too. Declare OnUnitInactiveSec
+after the reset and verify a future trigger after each service exits.
+When workers share a lock, allow a bounded wait within the service timeout.
+A contention skip (exit 75) does not prove that the queue was inspected.
+Verify actual worker completion, queue state and the health heartbeat
+before closing an incident. Never resend an expired request as a probe.
+
 For a verified request received through the support/billing inbox:
 
 1. Record the request reference privately. Pause dispatch by moving its root-owned

@@ -15,7 +15,7 @@ import subprocess
 
 ROOT = Path("/home/rokkad/deploy/cutover-20260924")
 ACCEPTANCE = Path("/etc/rokkad/backup-acceptance.json")
-POLICY = "remote-24h-30-UTC-daily-local-2-plus-uncovered/2"
+POLICY = "remote-latest-3-7-UTC-daily-local-2-plus-uncovered/5"
 GIB = 1024**3
 NAME = re.compile(r"production-(\d{8}T\d{6}Z)\.dump\Z")
 SHA = re.compile(r"[0-9a-f]{64}\Z")
