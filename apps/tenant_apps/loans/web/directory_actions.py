@@ -33,6 +33,24 @@ def selected_action(request):
         "workspace_loans:pawn_loan_list", args=[workspace.slug]
     )
     try:
+        if action == "settle":
+            from .settlements import parse_selection, selection_url
+
+            request.loans_workspace_access.require("workspace.transfer")
+            request.loans_workspace_access.require("loan.release")
+            from ..models import PawnLoan
+
+            try:
+                ids = parse_selection(ids)
+            except ValueError as exc:
+                raise ValueError(
+                    "Check the number of selected loans and remove duplicates."
+                ) from exc
+            if not ids or PawnLoan.objects.filter(
+                workspace=workspace, pk__in=ids
+            ).count() != len(ids):
+                raise ValueError("Choose loans from this workspace.")
+            return redirect(selection_url(workspace, ids, timezone.localdate()))
         if action == "labels":
 
             def target(loan):

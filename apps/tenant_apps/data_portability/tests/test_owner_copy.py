@@ -620,6 +620,70 @@ class OwnerCopyTests(PortabilityFixture):
                 self.assertEqual(file.read(), original)
         self.assertEqual(ticket(self.b, restored.pk), corrected)
 
+    def test_paid_held_independent_settlement_restores_for_later_pickup(self):
+        from apps.tenant_apps.loans.services.independent_settlements import (
+            review,
+            settle,
+        )
+        from apps.tenant_apps.loans.services.physical_verification import (
+            start_physical_verification,
+        )
+
+        with self.scoped():
+            loan = self.originate()
+            loans.LoanNumberSequence.objects.create(
+                workspace=self.a,
+                series=loan.series,
+                document_kind="PAWN_LOAN_RELEASE",
+                prefix="R",
+            )
+            settle(
+                workspace=self.a,
+                actor=self.actor,
+                loan_id=loan.pk,
+                day=self.today,
+                token=review(loan, self.actor, self.today)["token"],
+                actual=Decimal("12"),
+                difference="correction",
+                returned=False,
+                confirmed=True,
+            )
+            self.assertTrue(
+                start_physical_verification(actor=self.actor)
+                .expectations.get()
+                .paid_held
+            )
+            data = self.export()
+        with self.scoped(self.b):
+            self.restore(data)
+            restored = loans.PawnLoan.objects.get()
+            self.assertEqual(restored.loan_number, loan.loan_number)
+            self.assertTrue(
+                restored.change_log.filter(
+                    reason__contains="Historical calculation correction"
+                ).exists()
+            )
+            self.assertEqual(restored.current_state_payments.get().interest_paid, 12)
+            self.assertTrue(
+                loans.PawnPhysicalVerificationSession.objects.get()
+                .expectations.get()
+                .paid_held
+            )
+            self.assertEqual(restored.collateral_items.get().custody_state, "IN_VAULT")
+            settle(
+                workspace=self.b,
+                actor=self.actor,
+                loan_id=restored.pk,
+                day=self.today,
+                token=review(restored, self.actor, self.today)["token"],
+                actual=Decimal("0"),
+                difference="",
+                returned=True,
+                confirmed=True,
+            )
+            self.assertEqual(restored.current_state_payments.count(), 1)
+            self.assertEqual(restored.releases.get().settlement_amount, 0)
+
     def test_unknown_archive_and_released_payment(self):
         from apps.tenant_apps.loans.services.archive import (
             accept_evidence,

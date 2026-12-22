@@ -103,6 +103,38 @@ class ClosedPositionAdmissionTests(test_recorded_origination.RecordedOrigination
             series_id=self.series.pk,
         )
 
+    def test_owner_records_unknown_amount_return_without_receipt(self):
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_loans:earlier_return", args=[self.tenant.slug])
+        party = Party.objects.get(pk=self.data["borrower_id"])
+        data = dict(
+            ticket="P-0010",
+            register=self.series.pk,
+            customer_code=party.party_code,
+            returned_on=self.today.isoformat(),
+            evidence="Release register page 10",
+        )
+        page = client.post(url, data)
+        self.assertContains(page, "Save historical return")
+        self.assertFalse(m.PawnLoan.objects.filter(loan_number="P-0010").exists())
+        data.update(token=page.context["token"], confirmed="on")
+        self.assertEqual(
+            client.post(url, {**data, "ticket": "P-0011"}).status_code, 200
+        )
+        self.assertFalse(m.PawnLoan.objects.filter(loan_number="P-0011").exists())
+        for _ in range(2):
+            response = client.post(url, data)
+            self.assertEqual(response.status_code, 302)
+        loan = m.PawnLoan.objects.get(loan_number="P-0010")
+        self.assertTrue(loan.is_imported_closed_position)
+        self.assertIsNone(loan.principal_amount)
+        self.assertEqual(
+            read_position(loan)["loan"]["closed_on"], self.today.isoformat()
+        )
+        self.assertFalse(loan.current_state_payments.exists())
+        self.assertFalse(loan.collateral_items.exists())
+
     def admit_position(self):
         summary, token = preview_closed_position(document=self.document, **self.mapping)
         loan, created = admit_closed_position(
