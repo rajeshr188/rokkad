@@ -1,15 +1,15 @@
 {% extends "base_tenant.html" %}
-{% load loans_display %}
+{% load loans_display static %}
 {% block title %}Verification {{ session.public_id }}{% endblock %}
 {% block workspace_content %}
 <div class="d-flex justify-content-between align-items-start mb-4">
   <div>
-    <a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">&larr; Verification sessions</a>
+    {% if is_count_owner %}<a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">&larr; Verification sessions</a>{% endif %}
     <div class="mt-1">{% include "loans/verification/_guide_link.html" %}</div>
     <h1 class="h3 mt-2 mb-1">{{ session.scope_label }}</h1>
     <p class="text-muted mb-0">{{ session.get_status_display }} &middot; {{ session.public_id }}</p>
   </div>
-  {% if session.status == 'OPEN' %}
+  {% if is_count_owner and session.status == 'OPEN' %}
     <form method="post" action="{% url 'workspace_loans:pawn_physical_verification_complete' request.workspace.slug session.pk %}">
       {% csrf_token %}
       <button class="btn btn-success" {% if not detail.can_complete %}disabled{% endif %}>Complete and freeze</button>
@@ -18,6 +18,21 @@
   {% endif %}
 </div>
 
+{% if session.counter_membership_ids and session.status == 'OPEN' %}
+<section class="card card-body mb-3 border-primary">
+  <h2 class="h5">Team count</h2>
+  {% if is_count_owner %}
+    <label for="count-link">Share this link with the {{ session.counter_membership_ids|length }} selected teammate{{ session.counter_membership_ids|length|pluralize }}</label>
+    <input id="count-link" class="form-control my-2" readonly value="{{ count_link }}">
+  {% else %}
+    <p>Count your agreed area. Ask the owner to check unexpected stock and finish the audit.</p>
+  {% endif %}
+  <div role="status" id="team-progress" data-pending="{{ detail.pending_count }}">Team progress &middot; {{ detail.pending_count }} expected article{{ detail.pending_count|pluralize }} pending</div>
+  <div class="small text-muted" id="count-contributions">{% for row in contributions %}{{ row.recorded_by__username|default:"Unknown user" }} &middot; {{ row.articles }} article{{ row.articles|pluralize }}{% if not forloop.last %} / {% endif %}{% endfor %}</div>
+  <div class="small"><a href="{{ count_link }}">Refresh records</a> to see new observations. The first saved result is final.</div>
+</section>
+<script defer src="{% static 'loans/vault-count.js' %}"></script>
+{% endif %}
 {% if packet_counts.expected %}
 <section class="card card-body mb-3">
   <h2 class="h5">Packet reconciliation</h2>
@@ -107,9 +122,9 @@
 {% if session.status == 'OPEN' %}
 <div class="card mb-4" id="record-observation">
   <div class="card-body">
-    <h2 class="h5">Record observation</h2><p>Use this form to check individual articles or report unexpected stock.</p>
+    <h2 class="h5">Record observation</h2><p>Use this form to check individual articles{% if is_count_owner %} or report unexpected stock{% endif %}.</p>
     <form method="get" action="#record-observation" class="d-flex gap-2 mb-2">
-      <input class="form-control" name="ticket" placeholder="Exact ticket, including unexpected items" aria-label="Exact ticket" value="{{ request.GET.ticket }}" required>
+      <input class="form-control" name="ticket" placeholder="Exact ticket{% if is_count_owner %}, including unexpected items{% endif %}" aria-label="Exact ticket" value="{{ request.GET.ticket }}" required>
       <button class="btn btn-outline-primary">Find items</button>
     </form>
     {% if request.GET.ticket and not form.fields.collateral_item.queryset %}
@@ -149,6 +164,7 @@
           <td>
             {{ observation.get_classification_display }}{% if observation.sealed_packet %} &middot; Packet {{ observation.sealed_packet }} only, contents unchecked{% endif %}
             {% if row.blocks_operations %}<div><span class="badge text-bg-danger">Blocks operations</span></div>{% endif %}
+            <div class="small text-muted">{{ observation.recorded_by.get_username|default:"Unknown user" }} &middot; {{ observation.recorded_at|date:"d M Y H:i:s" }}</div>
             {% if observation.notes %}<div class="small text-muted">{{ observation.notes }}</div>{% endif %}
           </td>
           <td>
@@ -163,7 +179,7 @@
             {% elif session.status == 'COMPLETED' and observation.classification != 'FOUND' %}
               <a class="btn btn-sm btn-outline-danger" href="{% url 'workspace_loans:pawn_physical_verification_resolve' request.workspace.slug observation.pk %}">Resolve discrepancy</a>
             {% else %}
-              <span class="text-muted">No resolution required</span>
+              {% if observation.classification != 'FOUND' %}Owner review pending{% else %}<span class="text-muted">No resolution required</span>{% endif %}
             {% endif %}
 
             {% if session.status == 'COMPLETED' and observation.classification != 'FOUND' and not row.notices %}

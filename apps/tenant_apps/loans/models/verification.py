@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
@@ -18,6 +19,9 @@ class PawnPhysicalVerificationSession(models.Model):
         "orgs.Company",
         on_delete=models.PROTECT,
         related_name="pawn_verification_sessions",
+    )
+    counter_membership_ids = ArrayField(
+        models.BigIntegerField(), default=list, editable=False
     )
     scope_location = models.ForeignKey(
         "loans.PawnStorageLocation",
@@ -86,6 +90,7 @@ class PawnPhysicalVerificationSession(models.Model):
                 original.status == self.Status.OPEN
                 and self.status == self.Status.COMPLETED
                 and original.workspace_id == self.workspace_id
+                and original.counter_membership_ids == self.counter_membership_ids
                 and original.scope_license_id == self.scope_license_id
                 and original.scope_series_id == self.scope_series_id
                 and original.scope_location_id == self.scope_location_id
