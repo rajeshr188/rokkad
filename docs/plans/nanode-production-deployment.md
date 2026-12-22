@@ -19,7 +19,7 @@ production host stays at its existing size. Keep application changes frozen.
 - Review the installed selector and actual backup schedule independently
   of repository defaults. A local point can become stranded when it leaves
   both the newest two local and newest two remote sets on the same run.
-  Preview an extra remote point before changing policy. Require an exact
+  Keep the third recent remote point for overlap. Require an exact
   retained match by timestamp, bytes and digest plus full remote verification
   before local expiry. Keep every uncovered dump. Resolve existing holds
   separately with owner authorization. Do not shorten recovery history.
@@ -126,7 +126,7 @@ runtime environment or its credentials into release evidence.
   space, Docker disk usage, database growth and backup age separately. Apply
   registry retention independently of the Nanode image inventory.
 
-## Proposed Nanode backup retention
+## Historical retention proposal superseded by Phase 1A
 
 - Keep the four-hour database backup schedule. Retain the two latest local
   database dumps and any additional points without verified retained R2 coverage.

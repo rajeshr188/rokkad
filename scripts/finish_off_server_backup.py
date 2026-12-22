@@ -20,7 +20,7 @@ import retain_operational_backups as local
 from backup_lock import backup_lock, child_lock_options
 
 ACCEPTANCE = Path("/etc/rokkad/backup-acceptance.json")
-POLICY = "remote-24h-30-UTC-daily-local-2-plus-uncovered/2"
+POLICY = "remote-latest-3-7-UTC-daily-local-2-plus-uncovered/5"
 
 
 def load_acceptance(path, config, image_id):
@@ -119,11 +119,10 @@ def plan_remote(client, config, now):
     records.sort(key=lambda row: (row["stamp"], row["key"]))
     if not records or now - records[-1]["stamp"] > timedelta(hours=5):
         raise ValueError("A fresh completed remote backup is required before expiry")
-    retained = {
-        row["key"] for row in records if row["stamp"] > now - timedelta(hours=24)
-    }
+    # Keep the first point leaving the local pair covered through this run.
+    retained = {row["key"] for row in records[-3:]}
     daily = {}
-    first = now.date() - timedelta(days=29)
+    first = now.date() - timedelta(days=6)
     for row in records:
         if first <= row["stamp"].date() <= now.date():
             daily[row["stamp"].date()] = row["key"]
