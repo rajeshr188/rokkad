@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-21
+updated: 2026-12-22
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -13,11 +13,14 @@ the verified Phase 10 cleanup. The [pawn product simplification roadmap](pawn-pr
 tracks Phase 1 product completion and pilot readiness. [Status](../STATUS.md)
 records source, release and recovery evidence.
 
-PR #79 merged at `5bff2af5`. The pilot checkout is `.worktrees/m1` on
-`work/phase1-pilot-readiness` from that baseline. The Phase 1 roadmap supersedes
-the earlier consolidation sequence. Preserve the dirty primary checkout,
-the Form E operations note in `.worktrees/consolidation-balance-transition`
-and the compatible recovery checkout at `7f0721aa`.
+[Phase 1A](completed.md#phase-1a-pawnlending) is closed at current capacity.
+The deployed baseline is `1a386950` following PR #82. The operations review
+covers backup scripts, regression tests and documentation only. See
+[future work](future-work.md#phase-1a-follow-up) for deferred items. Preserve the dirty primary checkout,
+the Form E operations note, the loan validation drafts and recovery refs.
+The retired November checkout can be recreated from the retained branch
+`work/release-recovery-compatibility-20261113` at `7f0721aa`.
+Jewellery, cashbook and accounting remain outside this work.
 
 The preceding MVP sequence is preserved at `1d3275fb` and in the
 [17 November context archive](../archive/context/2026-11-17/INDEX.md).
