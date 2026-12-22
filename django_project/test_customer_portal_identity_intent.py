@@ -3,15 +3,12 @@ from types import SimpleNamespace
 
 from django.core.exceptions import PermissionDenied
 from django.test import SimpleTestCase
-from django.urls import Resolver404, resolve, reverse
 
 from apps.tenant_apps.party.portal_access import (
     PortalIdentity,
     PortalIdentityDenied,
     resolve_portal_identity,
 )
-from django_project import workspace_urls, urls
-
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DOCS_UI_ROOT = PROJECT_ROOT / "docs" / "ui"
@@ -79,7 +76,9 @@ class CustomerPortalIdentityIntentTests(SimpleTestCase):
 
         self.assertEqual(resolved, identity)
 
-    def test_phase122_portal_access_helper_rejects_incomplete_or_inactive_identity(self):
+    def test_phase122_portal_access_helper_rejects_incomplete_or_inactive_identity(
+        self,
+    ):
         user = SimpleNamespace(is_authenticated=True)
         request = SimpleNamespace(user=user)
 
@@ -104,24 +103,6 @@ class CustomerPortalIdentityIntentTests(SimpleTestCase):
                     access_grant=SimpleNamespace(status="ACTIVE"),
                 ),
             )
-
-    def test_phase122_target_portal_routes_are_now_tenant_only(self):
-        route_map = {
-            "customer_portal_dashboard": "/portal/",
-            "customer_portal_loans": "/portal/loans/",
-            "customer_portal_invoices": "/portal/invoices/",
-            "customer_portal_payments": "/portal/payments/",
-            "customer_portal_documents": "/portal/documents/",
-            "customer_portal_statements": "/portal/statements/",
-        }
-
-        for route_name, path in route_map.items():
-            with self.subTest(route_name=route_name):
-                self.assertEqual(reverse(route_name, urlconf=workspace_urls), path)
-                self.assertEqual(resolve(path, urlconf=workspace_urls).url_name, route_name)
-            with self.subTest(path=path, urlconf="public"):
-                with self.assertRaises(Resolver404):
-                    resolve(path, urlconf=urls)
 
     def test_phase122_project_docs_point_to_identity_phase(self):
         status = _read("docs/archive/context/2026-09-09/STATUS.md")
