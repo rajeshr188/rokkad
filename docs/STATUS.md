@@ -7,7 +7,7 @@ tags: [status, release, housekeeping]
 
 # Status
 
-### Phase 1 operational release candidate
+### Phase 1 operational release
 
 The [counter entry rule](flows/unified-loan-recording.md#phase-1-counter-entry)
 uses the pledge date for agreement, interest and one confirmed payout.
@@ -30,11 +30,28 @@ duplicate-submit protection. All 69 local JS checks passed.
 at `704c832a` caught a test expecting a dated policy suggestion for a delayed
 ordinary pledge. Both dates use the series default when blank. Regression
 coverage also checks an explicit tenure and the dated compatibility path.
-Require the
-corrected hosted gate, tested main image, preflight, verified checkpoint
-and owner authorization before production.
 
-### Simplified release and bulk settlement (pilot branch)
+[Run 340](https://github.com/rajeshr188/rokkad/actions/runs/50986721918)
+passed at `5a8168f1`. The merged tree matched.
+[Run 341](https://github.com/rajeshr188/rokkad/actions/runs/50990746453)
+passed on `1a386950`. Its tested runtime was deployed after authorization,
+preflight and a verified encrypted database and media checkpoint. No schema
+or numbering changes were applied.
+
+An initial whole-table aggregation exhausted database memory during preflight.
+PostgreSQL recovered automatically. Transaction impact at that instant could
+not be established. Keep future inventory checks bounded. Fetch ordered row
+digests in small batches, hash incrementally outside PostgreSQL and check
+counts in the same read-only snapshot. Monitor memory during each pass.
+
+The bounded comparisons matched financial and custody records, agreements,
+ticket identities, document references, sequence positions and RLS. Restricted
+access, payoff samples, static assets, all three application processes and HTTPS
+passed. The archived runtime was retrieved, decrypted and loaded successfully.
+Normal backup verification passed. Monitor storage headroom before staging
+another release. Physical stock and printed output remain owner checks.
+
+### Simplified release and bulk settlement
 
 The [owner workflow](flows/multiple-loan-release.md) adds independent current
 settlements with per-ticket review, explicit interest differences and physical
@@ -42,7 +59,7 @@ return decisions. It reuses payment, interest confirmation and custody commands.
 Each ticket commits independently. The combined payment and legacy paper limits
 remain 20 and 50 respectively. Earlier returns with unknown amounts use the
 existing closed-position admission and duplicate protection for missing tickets.
-No schema, numbering or deployment change. Based on the pending vault fix.
+These changes shipped alongside the all-register vault correction.
 
 Local PostgreSQL 16 and Chromium acceptance covers the larger selection,
 interest decisions, date overrides, missing-packet blocking, physical location,
