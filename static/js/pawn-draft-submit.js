@@ -37,9 +37,7 @@ function initPawnDraftSubmit() {
     status.textContent = action === 'skip-earlier'
       ? 'Marking the earlier number as skipped. Please wait.'
       : action === 'complete'
-      ? (form.hasAttribute('data-recorded-terms')
-        ? 'Saving the original agreement and accepted balance. Please wait.'
-        : 'Saving the loan and confirmed payout. Please wait.')
+      ? 'Saving the loan and confirmed payout. Please wait.'
       : action === 'preview'
       ? 'Please wait while the amounts are checked. Checking does not save changes.'
       : form.querySelector('[name=submission_token]') ? 'Please wait while your draft is saved. Repeated submission of this form will not create another loan.' : 'Please wait while changes to this draft are saved.';

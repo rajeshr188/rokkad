@@ -863,61 +863,39 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             loan_date = page.locator('[name="loan_date"]')
             expect(loan_date).to_be_visible()
             loan_date.fill(earlier_date.isoformat())
-            expect(page.locator("[data-recorded-terms]")).to_be_visible()
-            expect(
-                page.locator('[name="collateral-0-agreed_monthly_rate"]')
-            ).to_be_visible()
-            expect(borrower_balance).to_be_visible()
-            expect(description).to_have_value("Original ring")
-            accepted = page.locator('[name="accepted_principal"]')
-            accepted.fill("320")
-            with page.expect_response(
-                lambda response: (
-                    response.request.method == "POST"
-                    and response.url.split("?", 1)[0] == create_url
-                )
-            ):
-                page.get_by_role("button", name="Check ticket and date").click()
             expect(page.locator("#new-loan-form")).not_to_have_attribute(
                 "data-entry-changing", "true"
             )
-            expect(accepted).to_have_value("320")
-            expect(page.locator("[data-valuation-preflight]")).to_have_count(0)
+            expect(page.locator('[name="accepted_principal"]')).to_have_count(0)
+            expect(page.locator('[name="initial_interest"]')).to_have_count(0)
             expect(borrower_balance).to_be_visible()
-            expect(page.get_by_text("Earlier loan.", exact=True)).to_be_visible()
+            expect(description).to_have_value("Original ring")
+            expect(page.locator('[name="loan_date"]')).to_have_value(
+                earlier_date.isoformat()
+            )
             for field, value in {
                 "collateral-0-gross_weight": "10",
                 "collateral-0-net_weight": "9",
                 "collateral-0-purity_percentage": "90",
                 "collateral-0-allocated_principal": "500",
-                "collateral-0-agreed_monthly_rate": "1.5",
-                "initial_interest": "0",
-                "initial_fees": "0",
-                "accepted_balance_date": self.today.isoformat(),
+                "collateral-0-latest_appraised_value": "1000",
             }.items():
                 page.locator(f'[name="{field}"]').fill(value)
             capture("01-earlier-loan")
-            page.get_by_text("Original payout", exact=True).click()
-            rules = page.locator("details").filter(
-                has=page.get_by_text("Original interest calculation rules", exact=True)
-            )
-            self.assertFalse(rules.evaluate("details => details.open"))
-            page.locator('[name="advance_interest_deducted"]').fill("15")
-            page.locator('[name="fees_deducted_at_payout"]').fill("5")
-            page.get_by_label("Actual cash paid at issue (INR)").fill("480")
+            expect(page.locator('[name="payout_review"]')).not_to_have_value("")
             page.locator('[name="confirmed"]').check()
             page.get_by_role("button", name="Save Loan").click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
             self.assertIn("PL-A-00007", pdf_text(ticket.get_attribute("href")))
             total_due = page.get_by_role("region", name="Total recorded due")
-            expect(total_due.get_by_role("paragraph")).to_have_text("₹320")
+            expect(total_due.get_by_role("paragraph")).to_have_text("₹500")
             page.get_by_text("Original payout", exact=True).click()
             expect(
                 page.get_by_text("Actual cash paid at issue", exact=True)
             ).to_be_visible()
             expect(
-                page.get_by_role("definition").filter(has_text="₹480")
+                page.get_by_role("definition").filter(has_text="₹490")
             ).to_be_visible()
             capture("02-saved-earlier-loan")
             directory_url = (
@@ -963,16 +941,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 "checkbox", name=f"Select loan {later.loan_number}"
             ).check()
             page.get_by_role("button", name="Close / release selected").click()
-            total = page.get_by_role("heading", name="Total to collect: INR 720")
+            total = page.get_by_role("heading", name="Total to collect: INR 900")
             expect(total).to_be_visible()
             capture("03-bulk-review")
             page.locator('[name="payment_and_handover_confirmed"]').check()
             page.get_by_role("button", name="Complete selected releases").click()
             expect(
-                page.get_by_role("heading", name="Recorded collection: INR 720")
+                page.get_by_role("heading", name="Recorded collection: INR 900")
             ).to_be_visible()
             capture("04-saved-batch")
-            for number, amount in (("PL-A-00007", 220), (later.loan_number, 500)):
+            for number, amount in (("PL-A-00007", 400), (later.loan_number, 500)):
                 line = page.get_by_role(
                     "region", name=re.compile(rf"^{re.escape(number)}")
                 )
@@ -1015,8 +993,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         with workspace_context(self.workspace.pk):
             historical = PawnLoan.objects.get(borrower=borrower)
             self.assertIsNone(historical.product_version_id)
-            self.assertIsNone(historical.agreed_interest_terms)
-            self.assertEqual(historical.unknown_rules_recorded_on, self.today)
+            self.assertEqual(
+                historical.agreed_interest_terms["interest_method"], "SIMPLE"
+            )
+            self.assertIsNone(historical.unknown_rules_recorded_on)
             self.assertEqual(
                 (historical.loan_date, historical.principal_amount), (earlier_date, 500)
             )
@@ -1025,9 +1005,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     historical.advance_interest_deducted,
                     historical.fees_deducted_at_payout,
                 ),
-                (15, 5),
+                (10, 0),
             )
-            self.assertEqual(PawnReleaseBatch.objects.get().total_amount, 720)
+            self.assertEqual(PawnReleaseBatch.objects.get().total_amount, 900)
             self.assertEqual(historical.state, "CLOSED")
             self.assertEqual(
                 historical.collateral_items.get().custody_state, "WITH_CUSTOMER"
