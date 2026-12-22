@@ -11,6 +11,9 @@ tags: [status, release, housekeeping]
 
 The [physical vault count guide](flows/physical-vault-count.md) covers manual
 entry, barcode and QR scanning, sealed packets, article checks and exceptions.
+For the next release, Vault & Storage and the verification session link to
+the [printable PDF](../static/guides/rokkad-vault-count.pdf) in a new tab.
+Update the PDF alongside the owner guide when the workflow changes.
 
 ### Phase 1 pilot deployment, 22 December 2026
 
