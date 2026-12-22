@@ -1,7 +1,9 @@
 {% extends "base_tenant.html" %}
 {% block title %}Physical verification{% endblock %}
 {% block workspace_content %}
-<div class="mb-4"><a class="small text-decoration-none" href="{% url 'workspace_slug_settings_numbering' request.workspace.slug %}">&larr; Loans setup</a><h1 class="h3 mt-2">Vault &amp; Storage</h1><p class="text-muted"><a href="{% url 'workspace_loans:pawn_storage_location_list' request.workspace.slug %}">Storage locations</a> &middot; <a href="{% url 'workspace_loans:pawn_storage_location_create' request.workspace.slug %}">Add box, tray or locker</a> &middot; <a href="#count">Start physical verification</a></p></div>
+<div class="mb-4"><a class="small text-decoration-none" href="{% url 'workspace_slug_settings_numbering' request.workspace.slug %}">&larr; Loans setup</a><h1 class="h3 mt-2">Vault &amp; Storage</h1>
+  <p class="mb-2">{% include "loans/verification/_guide_link.html" %}</p>
+  <p class="text-muted"><a href="{% url 'workspace_loans:pawn_storage_location_list' request.workspace.slug %}">Storage locations</a> &middot; <a href="{% url 'workspace_loans:pawn_storage_location_create' request.workspace.slug %}">Add box, tray or locker</a> &middot; <a href="#count">Start physical verification</a></p></div>
 <section class="card mb-4" id="stock">
   <div class="card-body">
     <h2 class="h5">Vault stock</h2>
@@ -25,7 +27,7 @@
         <tbody>
         {% for item in stock_page %}
           <tr>
-            <td><label><input type="checkbox" name="packets" value="{{ item.token }}" {% if selected %}checked{% endif %}> {{ item.loan.loan_number }} &middot; Packet {{ item.packet_number }}</label>
+            <td><label><input type="checkbox" name="packets" value="{{ item.token }}" {% if selected %}checked{% endif %}> {% if item.loan.loan_number %}{{ item.loan.loan_number }}{% else %}No ticket ({{ item.loan.get_state_display }}, article #{{ item.pk }}){% endif %} &middot; Packet {{ item.packet_number }}</label>
             <div class="small">{{ item.loan.license.license_number }} / {{ item.loan.series.code }}</div>
             {% if item.paid_held %}<span class="badge text-bg-info">Paid and held</span>{% endif %}</td>
             <td>{% for article in item.articles %}<div>{{ article.description }}</div>{% endfor %}</td>

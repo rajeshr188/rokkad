@@ -35,6 +35,7 @@ from apps.tenant_apps.loans.web import (
     release_batches,
     paper_closures,
     closing,
+    settlements,
     current_state_actions,
 )
 from apps.tenant_apps.loans.web import paper_backlog
@@ -302,6 +303,8 @@ urlpatterns = [
         transaction_reviews.review_transactions,
         name="pawn_loan_review_transactions",
     ),
+    path("releases/earlier-return/", settlements.earlier_return, name="earlier_return"),
+    path("releases/settlements/", settlements.settlements, name="settlements"),
     path("releases/close/", closing.create, name="loan_closing_create"),
     path("releases/paper/new/", paper_closures.create, name="paper_closure_create"),
     path("paper-backlog/", paper_backlog.backlog, name="paper_backlog"),

@@ -129,7 +129,8 @@ def start_physical_verification(
                     collateral_item_id=item["pk"],
                     expected_location_id=item["current_storage_location_id"],
                     custody_state_snapshot=item["custody_state"],
-                    loan_number_snapshot=item["loan__loan_number"],
+                    # Draft and cancelled pledges can hold articles without an issued ticket.
+                    loan_number_snapshot=item["loan__loan_number"] or "",
                     item_description_snapshot=item["description"],
                     packet_number=item["packet_number"],
                     paid_held=item["paid_held"],

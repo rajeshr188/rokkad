@@ -343,6 +343,7 @@
   {% if can_close %}
   <details class="card mb-4" {% if selected_action == 'close' or selected_action == 'agent' or posted_action == 'close' or posted_action == 'close-agent' or posted_action == 'close-lost-ticket' or posted_action == 'close-representative' or posted_action == 'close-assignment' or posted_action == 'close-ownership' %}open{% endif %}>
     <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
+    {% if request.workspace.owner_id == request.user.pk %}<a class="m-2" href="{% url 'workspace_loans:settlements' request.workspace.slug %}?ids={{ loan.pk }}">Review actual interest or settle and keep packets</a>{% endif %}
     <div class="card-body">
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
       {% for item,item_form in collateral_rows %}<div>{{ item.description }} &middot; Packet {{ item.packet_number }} &middot; {{ item.current_storage_location.code|default:"No location" }}</div>{% endfor %}

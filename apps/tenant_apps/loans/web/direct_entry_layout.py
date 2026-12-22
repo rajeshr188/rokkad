@@ -22,8 +22,6 @@ def direct_entry_layout_context(request, form):
         day = form.fields["loan_date"].clean(form["loan_date"].value())
     except ValidationError:
         return result
-    if form.recorded_terms:
-        return result
     if not form.current_entry:
         products = list(
             form.fields["product_version"]

@@ -152,7 +152,7 @@ class PawnPhysicalVerificationObservationForm(forms.Form):
         field = self.fields["collateral_item"]
         field.queryset = items.order_by("pk")
         field.label_from_instance = lambda item: (
-            f"{item.loan.license.license_number} / {item.loan.series.code} / {item.loan.loan_number} / #{item.pk} / packet {item.packet_number} - {item.description}"
+            f"{item.loan.license.license_number} / {item.loan.series.code} / {item.loan.loan_number or 'No ticket'} / #{item.pk} / packet {item.packet_number} - {item.description}"
         )
         self.fields["observed_location"].queryset = PawnStorageLocation.objects.filter(
             workspace=workspace,

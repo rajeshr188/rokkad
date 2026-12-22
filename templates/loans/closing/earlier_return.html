@@ -1,0 +1,21 @@
+{% extends 'base_tenant.html' %}
+{% block title %}Earlier return with unknown amount{% endblock %}
+{% block workspace_content %}
+<h1 class="h3">Earlier return with unknown amount</h1>
+<p>Only for a missing historical ticket where the books confirm zero remaining debt and all packets returned to the borrower on the closing date. This records no receipt, invented interest or new vault movement. For existing loans open the original ticket. Use Business Data when earlier terms or payments are known.</p>
+<form method="post" class="card card-body">
+{% csrf_token %}
+{{ form.non_field_errors }}
+{% if token %}
+<p>Check {{ customer.display_name }} ({{ customer.party_code }}) &middot; {{ form.cleaned_data.register }} &middot; {{ form.cleaned_data.ticket }} &middot; {{ form.cleaned_data.returned_on }}</p>
+<p>{{ form.cleaned_data.evidence }}</p>
+<input type="hidden" name="token" value="{{ token }}">
+{% for field in form.visible_fields %}{% if field.name == 'confirmed' %}<label>{{ field }} {{ field.label }}</label>{% else %}{{ field.as_hidden }}{% endif %}{% endfor %}
+<button class="btn btn-primary mt-2">Save historical return</button>
+{% else %}
+{% for field in form.visible_fields %}{% if field.name != 'confirmed' %}<div class="mb-3">{{ field.errors }}{{ field.label_tag }} {{ field }}</div>{% endif %}{% endfor %}
+<button class="btn btn-primary">Review historical return</button>
+{% endif %}
+<a class="mt-2" href="{{ request.path }}">Start over</a>
+</form>
+{% endblock %}

@@ -262,7 +262,12 @@ def _build_pawn_loan(command: CreatePawnDraftCommand, *, actor, submission_id=No
     else:
         validate_pawn_tenure(command.loan_date, command.tenure_months)
     assert_series_can_issue(
-        series, as_of_date=command.loan_date if command.use_recorded_terms else None
+        series,
+        as_of_date=(
+            command.loan_date
+            if command.current_settings or command.use_recorded_terms
+            else None
+        ),
     )
     _require_interest_override_access(license.workspace, actor, command.collateral)
     from .ltv_exceptions import ACTION, require_change
@@ -330,9 +335,8 @@ def _build_pawn_loan(command: CreatePawnDraftCommand, *, actor, submission_id=No
         interest_terms = {
             name: resolved.policy_terms[name] for name in INTEREST_TERM_FIELDS
         }
-        if command.loan_date == timezone.localdate():
-            advance_interest_deducted = resolved.economics.advance_interest
-            fees_deducted_at_payout = resolved.economics.deducted_fees
+        advance_interest_deducted = resolved.economics.advance_interest
+        fees_deducted_at_payout = resolved.economics.deducted_fees
     if command.use_recorded_terms:
         allocations = [item.allocated_principal for item in command.collateral]
         if not allocations or any(

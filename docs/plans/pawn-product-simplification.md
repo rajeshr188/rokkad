@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-21
+updated: 2026-12-22
 tags: [plans, loans, usability, simplification]
 ---
 
@@ -2222,6 +2222,43 @@ records measured changes and conditions for broader rollout.
 | Loan numbering | 9/10 | Targeted checks covered concurrent issue and earlier insertion. The converted-register journey preserved a reprint and the retained migration preserved recorded references. | Reconcile seven retained registers with their paper books and confirm the physical ticket samples. |
 
 ## Final Phase 1
+
+### Pilot operational release
+
+The [ordinary entry rule](../flows/unified-loan-recording.md#phase-1-counter-entry)
+supersedes earlier instructions to enter an opening position for delayed pledges.
+Use one combined review with the pending vault count and release changes.
+
+| Acceptance | Evidence to retain |
+| --- | --- |
+| Ordinary and delayed issue | Signed review, original item rates, real date, separate creation time, Active loan, one dated payout on retry, no invented receipts. Desktop and mobile counter journeys cover a delayed chronological ticket followed by a partial payment, combined return, ticket and receipt PDFs. |
+| Existing agreements | Recorded simple and compound positions, unknown and confirmed original payouts, dated reporting and later servicing remain covered independently of the ordinary form. |
+| Settlements and custody | Individual pickup, independent decisions, combined payment, placement capacity, stale selections, unresolved missing items and workspace count with unticketed stock. Verify real packets with the owner. |
+| Portability | Excel carries real dates, agreements, receipts and custody state. The complete owner copy additionally restores packet locations, verification history and renewal evidence. Confirm subsequent handover adds no receipt. |
+
+### Deployment preflight and reconciliation
+
+- Keep detailed evidence private. Record the approved head, clean main tree,
+  successful exact-revision checks and tested main image ID, checksum and
+  revision. Check the diff and migration plan. Stop on unexpected migrations.
+- Obtain owner cutover authorization. Verify available disk, memory, reader
+  health, backup timers and a maintenance window. Keep current capacity.
+  Use isolated checks outside live web workers.
+- Drain writes and background work. Capture a consistent fresh encrypted
+  database, referenced media and receipt checkpoint. Verify remote readback,
+  restore tooling and recoverable prior image before switching readers.
+- Compare per-workspace loan counts, principal, interest, fees, genuine
+  receipts and payouts by actual date, ticket identities and sequence
+  positions, saved agreement digests, custody and locations including
+  paid-held stock, document and media references before and after.
+- Verify restricted-role isolation, authenticated read-only loan and vault
+  screens, static assets and all reader image IDs. Stop on any mismatch.
+  Protect new transactions. Never restore an earlier database over new writes.
+- Resume work and timers only after reconciliation. Verify health, resource
+  pressure, encrypted runtime recovery and the next backup. Keep numbering
+  activation and physical verification separate.
+
+### Existing acceptance evidence
 
 | Responsibility | Local evidence and remaining acceptance |
 | --- | --- |

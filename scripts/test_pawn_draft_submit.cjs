@@ -64,11 +64,15 @@ test('one-step completion locks repeat submits and announces the payout action',
   assert.equal(h.form.fields.filter(row => row.name === 'action').length, 1);
 });
 
-test('recording earlier terms describes the accepted balance during submission', () => {
+test('delayed completion keeps the actual date and confirmed payout on a single submission', () => {
   const h = harness(false, false, true);
-  h.form.setAttribute('data-recorded-terms', '');
+  h.form.fields.push({name: 'loan_date', value: '2026-04-02'}, {name: 'payout_review', value: 'reviewed'});
+  h.form.setAttribute('data-payout-review', 'true');
   h.submit(h.complete);
-  assert.match(h.status.textContent, /Saving the original agreement and accepted balance/);
+  assert.match(h.status.textContent, /Saving the loan and confirmed payout/);
+  assert.equal(h.form.fields.find(row => row.name === 'loan_date').value, '2026-04-02');
+  assert.equal(h.form.fields.find(row => row.name === 'payout_review').value, 'reviewed');
+  assert.equal(h.form.fields.some(row => row.name === 'accepted_principal'), false);
   assert.equal(h.form.fields.find(row => row.name === 'action').value, 'complete');
   assert.equal(h.submit(h.complete).defaultPrevented, true);
 });

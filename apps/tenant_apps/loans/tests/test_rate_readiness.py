@@ -35,11 +35,12 @@ class RateReadinessTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
-    @patch(
-        "apps.tenant_apps.loans.services.current_lending_settings.resolve_pawn_loan_economic_policy"
-    )
-    def test_delayed_current_state_entry_uses_historical_quote(self, policy):
-        policy.return_value.valuation_method = "CALCULATED_METAL_VALUE"
+    def test_delayed_current_state_entry_uses_historical_quote(self):
+        PawnLoanEconomicPolicy.objects.create(
+            workspace=self.tenant,
+            valuation_method="CALCULATED_METAL_VALUE",
+            effective_from=self.today,
+        )
         earlier = self.quote(effective_at=timezone.now() - timedelta(days=30))
         self.quote(buying_rate="9000", selling_rate="9100")
         response = pawn_valuation_readiness(

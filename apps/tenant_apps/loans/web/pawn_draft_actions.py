@@ -2,7 +2,6 @@ from .counter_navigation import preserve_counter_return
 
 """Ordinary Django adapters for PawnLoan draft origination."""
 
-from dataclasses import replace
 from decimal import Decimal
 
 from django.contrib import messages
@@ -329,11 +328,7 @@ def pawn_loan_create(request):
         current_entry=current_state,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
-    if (
-        presentation["entry_changing"]
-        and not form.recorded_terms
-        and not form.data.get("tenure_months")
-    ):
+    if presentation["entry_changing"] and not form.data.get("tenure_months"):
         try:
             series = form.fields["series"].clean(form.data.get("series"))
             loan_date = form.fields["loan_date"].clean(form.data.get("loan_date"))
@@ -366,7 +361,6 @@ def pawn_loan_create(request):
         prefix="collateral",
         form_kwargs={
             "can_override_interest": request.loans_workspace_access.can("loan.approve"),
-            "recorded_terms": form.recorded_terms,
         },
     )
     can_complete_new_loan = (
@@ -380,22 +374,7 @@ def pawn_loan_create(request):
         else None
     )
     completion_form = (
-        PawnCurrentStateConfirmationForm(
-            completion_data,
-            recorded_terms=form.recorded_terms,
-            initial=(
-                {
-                    name: request.POST.get(name)
-                    for name in (
-                        PawnCurrentStateConfirmationForm.balance_fields
-                        + PawnCurrentStateConfirmationForm.calculation_fields
-                        + PawnCurrentStateConfirmationForm.payout_fields
-                    )
-                }
-                if form.recorded_terms and completion_data is None
-                else None
-            ),
-        )
+        PawnCurrentStateConfirmationForm(completion_data)
         if current_state
         else PawnImmediateCompletionForm(
             completion_data, initial={"effective_date": timezone.localdate()}
@@ -422,10 +401,6 @@ def pawn_loan_create(request):
         loan = None
         try:
             if request.POST.get("action") == "preview":
-                if form.recorded_terms:
-                    raise ValueError(
-                        "Review the original agreement and accepted balance before saving."
-                    )
                 economics_preview = resolve_pawn_draft_economics(
                     workspace_id=request.loans_workspace.pk,
                     license_id=command.license_id,
@@ -449,19 +424,6 @@ def pawn_loan_create(request):
                 if current_state:
                     request.loans_workspace_access.require("loan.disburse")
                 if completion_form.is_valid():
-                    if form.recorded_terms:
-                        command = replace(
-                            command,
-                            agreed_interest_terms=completion_form.cleaned_data.get(
-                                "agreed_interest_terms"
-                            ),
-                            advance_interest_deducted=completion_form.cleaned_data.get(
-                                "advance_interest_deducted"
-                            ),
-                            fees_deducted_at_payout=completion_form.cleaned_data.get(
-                                "fees_deducted_at_payout"
-                            ),
-                        )
                     loan, created = submit_and_complete_new_loan(
                         command,
                         photos=_draft_photo_inputs(formset),
@@ -474,19 +436,6 @@ def pawn_loan_create(request):
                         ),
                         current_state=current_state,
                         sequence_number=form.cleaned_data.get("sequence_number"),
-                        accepted_balance_date=completion_form.cleaned_data.get(
-                            "accepted_balance_date"
-                        ),
-                        accepted_principal=completion_form.cleaned_data.get(
-                            "accepted_principal"
-                        ),
-                        initial_interest=completion_form.cleaned_data.get(
-                            "initial_interest"
-                        ),
-                        initial_fees=completion_form.cleaned_data.get("initial_fees"),
-                        historical_net_payout=completion_form.cleaned_data.get(
-                            "historical_net_payout"
-                        ),
                         payout_review=request.POST.get("payout_review", ""),
                     )
             elif current_state:
@@ -1101,7 +1050,6 @@ def _create_command(workspace_id, form, formset):
     data = form.cleaned_data
     return CreatePawnDraftCommand(
         defer_approval_checks=True,
-        use_recorded_terms=form.recorded_terms,
         workspace_id=workspace_id,
         borrower_id=data["borrower"].pk,
         license_id=data["series"].license_id,

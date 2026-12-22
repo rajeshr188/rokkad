@@ -91,12 +91,13 @@ class OwnerCopyTests(PortabilityFixture):
         self.assertEqual(BusinessPackageReceipt.objects.count(), 1)
         self.assertFalse(result.workbook)
 
-    def originate(self):
+    def originate(self, *, day=None):
+        day = day or self.today
         license = loans.LoanLicense.objects.create(
             workspace=self.a,
             name="Main",
             license_number="TEST",
-            issued_on=self.today,
+            issued_on=day,
             expires_on=self.today + timedelta(days=365),
         )
         series = loans.LoanSeries.objects.create(
@@ -146,7 +147,7 @@ class OwnerCopyTests(PortabilityFixture):
                 product_version_id=None,
                 principal_amount=Decimal(500),
                 monthly_interest_rate=Decimal(2),
-                loan_date=self.today,
+                loan_date=day,
                 tenure_months=6,
                 collateral=(
                     CollateralDraftInput(
@@ -619,6 +620,120 @@ class OwnerCopyTests(PortabilityFixture):
             ):
                 self.assertEqual(file.read(), original)
         self.assertEqual(ticket(self.b, restored.pk), corrected)
+
+    def test_paid_held_independent_settlement_restores_for_later_pickup(self):
+        from apps.tenant_apps.loans.services.independent_settlements import (
+            review,
+            settle,
+        )
+        from apps.tenant_apps.loans.services.physical_verification import (
+            start_physical_verification,
+        )
+
+        with self.scoped():
+            from apps.tenant_apps.loans.services.storage_operations import (
+                create_storage_location,
+                packet_token,
+                update_packets,
+            )
+            from ..simple_business_data import export_simple_business_data
+            from ..simple_business_import import preview_simple_business_data
+
+            day = self.today - timedelta(days=2)
+            loan = self.originate(day=day)
+            box = create_storage_location(
+                workspace=self.a,
+                level="BOX",
+                name="Test packet box",
+                code="BX",
+                actor=self.actor,
+            )
+            update_packets(
+                workspace=self.a,
+                actor=self.actor,
+                tokens=[packet_token(list(loan.collateral_items.all()))],
+                destination_id=box.pk,
+            )
+            item = loan.collateral_items.get()
+            self.assertEqual(item.current_storage_location_id, box.pk)
+            loans.LoanNumberSequence.objects.create(
+                workspace=self.a,
+                series=loan.series,
+                document_kind="PAWN_LOAN_RELEASE",
+                prefix="R",
+            )
+            settle(
+                workspace=self.a,
+                actor=self.actor,
+                loan_id=loan.pk,
+                day=self.today,
+                token=review(loan, self.actor, self.today)["token"],
+                actual=Decimal("12"),
+                difference="correction",
+                returned=False,
+                confirmed=True,
+            )
+            self.assertTrue(
+                start_physical_verification(actor=self.actor)
+                .expectations.get()
+                .paid_held
+            )
+            workbook = preview_simple_business_data(
+                export_simple_business_data(
+                    workspace_id=self.a.pk, as_of_date=self.today
+                )
+            )
+            row = workbook.rows["Loans"][0]
+            self.assertEqual(row["confirmed_payout_date"].date(), day)
+            self.assertEqual(row["loan_date"].date(), day)
+            self.assertEqual(
+                workbook.rows["Collateral"][0]["custody_state"], "IN_VAULT"
+            )
+            self.assertEqual(workbook.rows["Payments"][0]["interest_paid"], 12)
+            data = self.export()
+        with self.scoped(self.b):
+            self.restore(data)
+            restored = loans.PawnLoan.objects.get()
+            self.assertEqual(restored.loan_number, loan.loan_number)
+            self.assertEqual(restored.loan_date, day)
+            self.assertEqual(restored.agreed_interest_terms, loan.agreed_interest_terms)
+            self.assertEqual(
+                restored.change_log.get(metadata__payout__isnull=False).metadata[
+                    "payout"
+                ]["date"],
+                day.isoformat(),
+            )
+            self.assertEqual(
+                restored.collateral_items.get().current_storage_location.code, "BX"
+            )
+            self.assertTrue(
+                restored.change_log.filter(
+                    reason__contains="Historical calculation correction"
+                ).exists()
+            )
+            self.assertEqual(restored.current_state_payments.get().interest_paid, 12)
+            self.assertTrue(
+                loans.PawnPhysicalVerificationSession.objects.get()
+                .expectations.get()
+                .paid_held
+            )
+            self.assertEqual(restored.collateral_items.get().custody_state, "IN_VAULT")
+            settle(
+                workspace=self.b,
+                actor=self.actor,
+                loan_id=restored.pk,
+                day=self.today,
+                token=review(restored, self.actor, self.today)["token"],
+                actual=Decimal("0"),
+                difference="",
+                returned=True,
+                confirmed=True,
+            )
+            self.assertEqual(restored.current_state_payments.count(), 1)
+            self.assertEqual(restored.releases.get().settlement_amount, 0)
+            self.assertIsNone(
+                restored.collateral_items.get().current_storage_location_id
+            )
 
     def test_unknown_archive_and_released_payment(self):
         from apps.tenant_apps.loans.services.archive import (

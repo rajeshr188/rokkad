@@ -13,12 +13,8 @@ from apps.tenant_apps.loans.domain import (
     PawnLoanNoticeChannel,
     PawnLoanNoticeKind,
     PawnLoanRenewalMode,
-    RoundingMethod,
 )
-from apps.tenant_apps.loans.domain.agreed_interest import (
-    INTEREST_TERM_FIELDS,
-    normalize_agreed_interest_terms,
-)
+from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
 from apps.tenant_apps.loans.models import (
     LoanLicense,
     LoanSeries,
@@ -28,7 +24,6 @@ from apps.tenant_apps.loans.models import (
 from apps.tenant_apps.loans.services.product_catalog import (
     active_product_versions,
 )
-from apps.tenant_apps.loans.web.lending_rule_fields import lending_rule_field
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
 
@@ -139,7 +134,6 @@ class PawnDraftForm(forms.Form):
     ):
         super().__init__(*args, **kwargs)
         self.current_entry = current_entry
-        self.recorded_terms = False
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
         )
@@ -195,24 +189,12 @@ class PawnDraftForm(forms.Form):
                         "Use the suggested number or enter the numeric part of the ticket."
                     ),
                 )
-                try:
-                    selected = self.fields["series"].clean(self["series"].value())
-                    loan_date = self.fields["loan_date"].clean(
-                        self["loan_date"].value()
-                    )
-                except forms.ValidationError:
-                    pass
-                else:
-                    self.recorded_terms = loan_date < timezone.localdate() and any(
-                        sequence.chronological and sequence.is_active
-                        for sequence in selected.number_sequences.all()
-                    )
         for name in ("ltv_override_ratio", "ltv_override_reason"):
             if confirm_ltv:
                 del self.fields[name]
             else:
                 self.fields[name].disabled = not can_override_ltv
-        if confirm_ltv and can_override_ltv and not self.recorded_terms:
+        if confirm_ltv and can_override_ltv:
             self.fields["confirm_ltv_exception"] = forms.BooleanField(
                 label=_("Proceed above the LTV limit"),
                 required=False,
@@ -369,8 +351,13 @@ class PawnCollateralDraftForm(forms.ModelForm):
         max_value=100,
         required=False,
         label=_("Override monthly interest (%)"),
+        error_messages={
+            "max_value": _(
+                "Enter a monthly percentage from 0 to 100. For 2 percent, enter 2."
+            )
+        },
         help_text=_(
-            "Leave blank to use the policy rate shown below. Changing it requires loan approval permission."
+            "For 2% per month, enter 2. Use the agreed rate on the ticket. Leave blank to use the displayed default."
         ),
     )
     collateral_item_id = forms.IntegerField(required=False, widget=forms.HiddenInput())
@@ -396,23 +383,13 @@ class PawnCollateralDraftForm(forms.ModelForm):
             "interest_override_reason",
         )
 
-    def __init__(
-        self, *args, can_override_interest=True, recorded_terms=False, **kwargs
-    ):
+    def __init__(self, *args, can_override_interest=True, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["purity_percentage"].initial = Decimal("75")
         self.fields["interest_override_reason"].label = _(
             "Reason for interest override"
         )
-        if recorded_terms:
-            self.fields["agreed_monthly_rate"] = forms.DecimalField(
-                max_digits=9,
-                decimal_places=6,
-                min_value=0,
-                max_value=100,
-                label=_("Agreed monthly interest (%)"),
-            )
-        if not can_override_interest or recorded_terms:
+        if not can_override_interest:
             for name in ("interest_rate_override", "interest_override_reason"):
                 self.fields[name].disabled = True
         for name, label in {
@@ -661,7 +638,6 @@ def collateral_draft_inputs(formset):
             purity_percentage=row["purity_percentage"],
             latest_appraised_value=row.get("latest_appraised_value"),
             allocated_principal=row["allocated_principal"],
-            agreed_monthly_rate=row.get("agreed_monthly_rate"),
         )
         for row in formset.cleaned_data
         if row and not row.get("DELETE")
@@ -732,136 +708,33 @@ class PawnCurrentStateConfirmationForm(forms.Form):
         label=_("I paid the borrower the net payout shown."),
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
-    accepted_balance_date = forms.DateField(
-        label=_("Balance date"),
-        widget=forms.DateInput(attrs={"type": "date", "class": "form-control"}),
-    )
-    accepted_principal = forms.DecimalField(
-        label=_("Principal outstanding (INR)"),
-        min_value=0,
-        max_digits=18,
-        decimal_places=2,
-        widget=forms.NumberInput(attrs={"class": "form-control"}),
-    )
-    initial_interest = forms.DecimalField(
-        label=_("Interest outstanding (INR)"),
-        min_value=0,
-        max_digits=18,
-        decimal_places=2,
-        widget=forms.NumberInput(attrs={"class": "form-control"}),
-    )
-    initial_fees = forms.DecimalField(
-        label=_("Fees outstanding (INR)"),
-        min_value=0,
-        max_digits=18,
-        decimal_places=2,
-        widget=forms.NumberInput(attrs={"class": "form-control"}),
-    )
-    advance_interest_deducted = forms.DecimalField(
-        label=_("Advance interest deducted (INR)"),
-        min_value=0,
-        max_digits=20,
-        decimal_places=4,
-        required=False,
-        widget=forms.NumberInput(attrs={"class": "form-control"}),
-    )
-    fees_deducted_at_payout = forms.DecimalField(
-        label=_("Fees deducted from proceeds (INR)"),
-        min_value=0,
-        max_digits=20,
-        decimal_places=4,
-        required=False,
-        widget=forms.NumberInput(attrs={"class": "form-control"}),
-    )
-    historical_net_payout = forms.DecimalField(
-        label=_("Actual cash paid at issue (INR)"),
-        min_value=Decimal("0.01"),
-        max_digits=18,
-        decimal_places=2,
-        required=False,
-        widget=forms.NumberInput(attrs={"class": "form-control"}),
-    )
-
-    payout_fields = (
-        "advance_interest_deducted",
-        "fees_deducted_at_payout",
-        "historical_net_payout",
-    )
-    balance_fields = (
-        "accepted_balance_date",
-        "accepted_principal",
-        "initial_interest",
-        "initial_fees",
-    )
-    calculation_fields = tuple(
-        name for name in INTEREST_TERM_FIELDS if name != "rounding_method"
-    )
-
-    def __init__(self, *args, recorded_terms=False, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.recorded_terms = recorded_terms
-        if recorded_terms:
-            self.fields["confirmed"].label = _(
-                "I confirm the original agreement, payout and balance entered above."
-            )
-            for name in self.calculation_fields:
-                if name == "minimum_first_month":
-                    field = forms.TypedChoiceField(
-                        label=_("Minimum first month"),
-                        choices=(("", _("Choose")), ("yes", _("Yes")), ("no", _("No"))),
-                        coerce={"yes": True, "no": False}.get,
-                        empty_value=None,
-                    )
-                else:
-                    field = lending_rule_field(name)
-                    if isinstance(field, forms.ChoiceField):
-                        field.choices = [("", _("Choose")), *field.choices]
-                field.initial = None
-                field.required = False
-                self.fields[name] = field
-        else:
-            for name in self.balance_fields + self.payout_fields:
-                del self.fields[name]
-
-    def accepted_balance_controls(self):
-        return (self[name] for name in self.balance_fields)
-
-    def calculation_controls(self):
-        return (self[name] for name in self.calculation_fields)
-
-    def payout_controls(self):
-        return (self[name] for name in self.payout_fields)
 
     def clean(self):
         data = super().clean()
-        historical_fields = (
+        # Reject stale forms rather than silently losing a partial opening or original terms.
+        retired = (
             "earlier_loan_number",
             "paper_loan_number",
+            "accepted_balance_date",
+            "accepted_principal",
+            "initial_interest",
+            "initial_fees",
+            "advance_interest_deducted",
+            "fees_deducted_at_payout",
+            "historical_net_payout",
+            *INTEREST_TERM_FIELDS,
         )
-        if not self.recorded_terms:
-            historical_fields += (
-                self.balance_fields + self.calculation_fields + self.payout_fields
+        if (
+            self.data.get("numbering_lane") == "earlier"
+            or any(self.data.get(name) for name in retired)
+            or any(
+                key.endswith("-agreed_monthly_rate") and self.data.get(key)
+                for key in self.data
             )
-        if self.data.get("numbering_lane") == "earlier" or any(
-            self.data.get(field) for field in historical_fields
         ):
             raise forms.ValidationError(
-                "Use historical import for existing numbers or opening balances."
+                "Use historical import for existing numbers or opening balances. For a delayed pledge reopen New loan and review the actual terms."
             )
-        if self.recorded_terms and not self.errors:
-            terms = {
-                name: data[name]
-                for name in self.calculation_fields
-                if data.get(name) not in (None, "")
-            }
-            if terms:
-                terms["rounding_method"] = RoundingMethod.PER_ACCRUAL_PERIOD.value
-                try:
-                    data["agreed_interest_terms"] = normalize_agreed_interest_terms(
-                        terms
-                    )
-                except ValueError as exc:
-                    raise forms.ValidationError(str(exc)) from exc
         return data
 
 

@@ -627,7 +627,67 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             loan_collateral_label_pdf(self.loan, [self.item], "https://example.test/")
         self.assertFalse(PawnCollateralLabelIssue.objects.exists())
 
+    def test_workspace_count_preserves_unticketed_cancelled_collateral(self):
+        from apps.tenant_apps.loans.models import PawnPhysicalVerificationSession
+
+        cancelled = PawnLoan.objects.create(
+            workspace=self.tenant,
+            license=self.loan.license,
+            series=self.loan.series,
+            product_version=self.loan.product_version,
+            borrower=self.loan.borrower,
+            principal_amount=self.loan.principal_amount,
+            monthly_interest_rate=self.loan.monthly_interest_rate,
+            loan_date=self.loan.loan_date,
+            tenure_months=self.loan.tenure_months,
+            state="CANCELLED",
+            loan_number=None,
+        )
+        item = PawnCollateralItem.objects.create(
+            loan=cancelled,
+            description="Chain",
+            metal="GOLD",
+            gross_weight=3,
+            net_weight=2,
+            purity_percentage=90,
+        )
+        listing = reverse(
+            "workspace_loans:pawn_physical_verification_list", args=[self.tenant.slug]
+        )
+        started = self.client.post(listing, {"begin": "1"})
+        self.assertEqual(started.status_code, 302)
+        session = PawnPhysicalVerificationSession.objects.get()
+        self.assertEqual(session.expectations.count(), 2)
+        row = session.expectations.get(collateral_item=item)
+        self.assertEqual(row.loan_number_snapshot, "")
+        self.assertContains(self.client.get(listing), "No ticket")
+        detail = self.client.get(started.url)
+        self.assertContains(detail, "No ticket")
+        self.assertContains(detail, self.loan.loan_number)
+        self.assertEqual(detail.context["packet_counts"]["pending"], 2)
+        self.assertEqual(
+            self.client.post(started.url, {"scan": self.loan.loan_number}).status_code,
+            302,
+        )
+        self.assertFalse(session.observations.filter(collateral_item=item).exists())
+        self.assertEqual(
+            self.client.post(
+                started.url,
+                {
+                    "collateral_item": item.pk,
+                    "classification": "FOUND",
+                },
+            ).status_code,
+            302,
+        )
+        cancelled.refresh_from_db()
+        self.assertIsNone(cancelled.loan_number)
+        self.assertEqual(cancelled.state, "CANCELLED")
+        self.assertEqual(session.observations.count(), 2)
+
     def test_packet_count_placement_and_unassigned_workspace(self):
+        from django.templatetags.static import static
+
         from apps.tenant_apps.loans.models import PawnPhysicalVerificationSession
         from apps.tenant_apps.loans.services.storage_operations import packet_token
 
@@ -644,6 +704,9 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         )
         response = self.client.get(listing)
         self.assertContains(response, "Vault &amp; Storage")
+        guide = static("guides/rokkad-vault-count.pdf")
+        self.assertContains(response, f'href="{guide}"')
+        self.assertFalse(PawnPhysicalVerificationSession.objects.exists())
         self.assertEqual(response.context["stock_totals"]["held"], 1)
         self.assertEqual(response.context["stock_totals"]["unplaced"], 1)
         token = response.context["stock_page"][0].token
@@ -652,7 +715,10 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         session = PawnPhysicalVerificationSession.objects.get()
         self.assertEqual(session.scope_label, "Whole workspace")
         self.assertEqual(session.expectations.count(), 2)
-        self.assertContains(self.client.get(started.url), "Packet reconciliation")
+        detail = self.client.get(started.url)
+        self.assertContains(detail, "Packet reconciliation")
+        self.assertContains(detail, f'href="{guide}"')
+        self.assertFalse(session.observations.exists())
         scan = {"scan": self.loan.loan_number}
         self.assertEqual(self.client.post(started.url, scan).status_code, 302)
         self.assertEqual(session.observations.filter(sealed_packet=1).count(), 2)
