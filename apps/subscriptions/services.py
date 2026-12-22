@@ -148,14 +148,6 @@ def ensure_entitlements_for_subscription(subscription: Any, dry_run: bool = Fals
     return created_entities
 
 
-def _parse_positive_int(value: Any) -> Optional[int]:
-    try:
-        parsed = int(value)
-    except (TypeError, ValueError):
-        return None
-    return parsed if parsed > 0 else None
-
-
 def resolve_workspace_max_users_limit(*, workspace: Any, subscription: Optional[Any] = None) -> Optional[int]:
     """Resolve the effective member limit through the canonical entitlement API."""
     if workspace is None or not apps.is_installed("apps.subscriptions"):

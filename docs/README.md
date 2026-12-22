@@ -27,6 +27,6 @@ tags: [docs, navigation, architecture]
 
 ## Progress and retained references
 
-- [Status](STATUS.md) records source, deployment and recovery evidence. The [simplification roadmap](plans/pawn-product-simplification.md) tracks active milestones. [Future work](plans/future-work.md) records deferred work and conditions for resuming it.
+- [Status](STATUS.md) records source, deployment and recovery evidence. Start with [active work](plans/active.md) for the current task and [future work](plans/future-work.md) for deferred decisions. The [simplification roadmap](plans/pawn-product-simplification.md) preserves the Phase 1 engineering sequence.
 - [Accepted pawn MVP](rokkad-mvp-unified-goal.md), [completed work](plans/completed.md), [ADRs](adr/README.md) and the [archive](archive/README.md) preserve earlier decisions and delivery evidence.
 - [Khata workflow](flows/khata-account-workflow.md) covers the separate account and custody capability. [Rebuild handovers](plans/loan-rebuild-handover-20261108/README.md) contain retained Django and Android specifications.
