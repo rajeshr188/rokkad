@@ -15,6 +15,12 @@ For the next release, Vault & Storage and the verification session link to
 the [printable PDF](../static/guides/rokkad-vault-count.pdf) in a new tab.
 Update the PDF alongside the owner guide when the workflow changes.
 
+The all-register count could fail when held collateral belonged to a cancelled
+loan without a ticket. The failed session rolled back. The correction stores
+an empty ticket snapshot and identifies the article for review. It leaves
+the loan, original ticket and custody unchanged. Local PostgreSQL passed 50
+tests covering verification, storage, access and owner copies.
+
 ### Phase 1 pilot deployment, 22 December 2026
 
 [PR #81](https://github.com/rajeshr188/rokkad/pull/81) passed the

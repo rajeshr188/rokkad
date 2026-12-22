@@ -27,7 +27,7 @@
         <tbody>
         {% for item in stock_page %}
           <tr>
-            <td><label><input type="checkbox" name="packets" value="{{ item.token }}" {% if selected %}checked{% endif %}> {{ item.loan.loan_number }} &middot; Packet {{ item.packet_number }}</label>
+            <td><label><input type="checkbox" name="packets" value="{{ item.token }}" {% if selected %}checked{% endif %}> {% if item.loan.loan_number %}{{ item.loan.loan_number }}{% else %}No ticket ({{ item.loan.get_state_display }}, article #{{ item.pk }}){% endif %} &middot; Packet {{ item.packet_number }}</label>
             <div class="small">{{ item.loan.license.license_number }} / {{ item.loan.series.code }}</div>
             {% if item.paid_held %}<span class="badge text-bg-info">Paid and held</span>{% endif %}</td>
             <td>{% for article in item.articles %}<div>{{ article.description }}</div>{% endfor %}</td>

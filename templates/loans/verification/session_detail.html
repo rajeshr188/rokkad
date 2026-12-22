@@ -39,7 +39,7 @@
       <div class="col-md-3"><label for="actual_location">Observed location</label><select id="actual_location" class="form-select" name="actual_location"><option value="">No override</option>{% for loc in locations %}<option value="{{ loc.pk }}" {% if request.POST.actual_location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc }}</option>{% endfor %}</select></div>
       <div class="col-md-3 align-self-end"><button class="btn btn-primary">Record packet</button></div>
     </div>
-    {% if choices|length > 1 %}{% for item in choices %}<button name="choose" value="{{ item.pk }}" class="btn btn-outline-primary mt-2">{{ item.loan.license.license_number }} / {{ item.loan.series.code }} / {{ item.loan.loan_number }} / Packet {{ item.packet_number }} / {{ item.current_storage_location.code|default:"No location" }}</button> {% endfor %}{% endif %}
+    {% if choices|length > 1 %}{% for item in choices %}<button name="choose" value="{{ item.pk }}" class="btn btn-outline-primary mt-2">{{ item.loan.license.license_number }} / {{ item.loan.series.code }} / {% if item.loan.loan_number %}{{ item.loan.loan_number }}{% else %}No ticket ({{ item.loan.get_state_display }}, article #{{ item.pk }}){% endif %} / Packet {{ item.packet_number }} / {{ item.current_storage_location.code|default:"No location" }}</button> {% endfor %}{% endif %}
   </form>
   {% endif %}
 </section>
@@ -69,7 +69,7 @@
       <tbody>
       {% for expectation in detail.expectations %}
         <tr>
-          <td>{{ expectation.loan_number_snapshot }} &middot; #{{ expectation.collateral_item_id }} &middot; {{ expectation.item_description_snapshot }}</td>
+          <td>{% if expectation.loan_number_snapshot %}{{ expectation.loan_number_snapshot }}{% else %}<strong>No ticket at start</strong> &middot; {{ expectation.collateral_item.loan.get_state_display }}<div class="small">Check the article against custody records before recording a result.</div>{% endif %} &middot; #{{ expectation.collateral_item_id }} &middot; {{ expectation.item_description_snapshot }}</td>
           <td>{{ expectation.expected_location.path_label|default:"No location" }}
             {% if not expectation.observation and expectation.custody_changed %}
               <div class="text-danger">Custody changed since counting began. Check movements before recording.
@@ -145,7 +145,7 @@
       {% for row in detail.observation_rows %}
         {% with observation=row.observation %}
         <tr>
-          <td>{{ observation.collateral_item.loan.loan_number }} &middot; {{ observation.collateral_item.description }}</td>
+          <td>{% if observation.collateral_item.loan.loan_number %}{{ observation.collateral_item.loan.loan_number }}{% else %}No ticket (article #{{ observation.collateral_item_id }}){% endif %} &middot; {{ observation.collateral_item.description }}</td>
           <td>
             {{ observation.get_classification_display }}{% if observation.sealed_packet %} &middot; Packet {{ observation.sealed_packet }} only, contents unchecked{% endif %}
             {% if row.blocks_operations %}<div><span class="badge text-bg-danger">Blocks operations</span></div>{% endif %}

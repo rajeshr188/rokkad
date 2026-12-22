@@ -49,7 +49,9 @@ Choose the result in step 4. For a match, leave **Found** and **No override**, t
 
 ## 5. Handle exceptions and breaks
 
-**Unclear or unmatched ticket** - Keep the packet secure. Note where you found it and compare the writing with the register and loan record. Never guess a ticket or attach an unidentified packet to another loan.
+**Unclear or unmatched ticket** - Secure the packet, note its location and check the register. Never guess a ticket.
+
+**No ticket at start** - Check the article reference and custody history. A cancelled loan or absent ticket alone does not prove loss. Leave the item pending until you have evidence.
 
 **Already checked or custody changed** - Check the saved observations and movement history. A repeated entry does not count twice. If membership or custody changed, review **Article records** and use **Record another result** only for evidence you can confirm.
 
