@@ -13,11 +13,10 @@ the verified Phase 10 cleanup. The [pawn product simplification roadmap](pawn-pr
 tracks Phase 1 product completion and pilot readiness. [Status](../STATUS.md)
 records source, release and recovery evidence.
 
-Phase 1A is frozen at `1a386950` following PR #82. Use the
-[operations acceptance gates](nanode-production-deployment.md#phase-1a-acceptance)
-for closure. Keep the main branch on the deployed revision and batch
-documentation separately. The operating checkout is `.worktrees/m1` on
-`work/independent-settlements`. Preserve the dirty primary checkout,
+[Phase 1A](completed.md#phase-1a-pawnlending) is closed at current capacity.
+The deployed baseline is `1a386950` following PR #82. The operations review
+covers backup scripts, regression tests and documentation only. See
+[future work](future-work.md#phase-1a-follow-up) for deferred items. Preserve the dirty primary checkout,
 the Form E operations note, the loan validation drafts and recovery refs.
 The retired November checkout can be recreated from the retained branch
 `work/release-recovery-compatibility-20261113` at `7f0721aa`.

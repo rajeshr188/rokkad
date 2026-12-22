@@ -9,10 +9,11 @@ tags: [status, release, housekeeping]
 
 ### Phase 1A operational baseline
 
-Pawnlending functionality and architecture are frozen at deployed main
-`1a386950`. The [operations plan](plans/nanode-production-deployment.md#phase-1a-acceptance)
-tracks the remaining capacity and recovery gates. No functional release,
-schema change, server resize or new product work is part of this checkpoint.
+The owner accepted Phase 1A as functionally closed and operationally stable
+at current capacity on 22 December 2026. The deployed pawnlending baseline
+remains `1a386950`. Routine monitoring continues. The
+[future work register](plans/future-work.md#phase-1a-follow-up) records the
+deferred reviews and separate decision required for any downgrade.
 
 The incident-window checks found no recorded issuance, payment, release,
 renewal or custody changes in the examined intervals. They cannot prove the
