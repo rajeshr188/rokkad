@@ -28,17 +28,23 @@ A first rotation under the
 [revised retention rule](adr/2026-11-16-lean-four-hour-backups.md) passed.
 The new dump and the point leaving the local pair passed full remote
 verification. One covered local copy rotated out, with no net increase in
-local dump count and no remote expiry. The existing backlog remains protected.
+local dump count and no remote expiry.
 The legacy host operator now streams verification and keeps its original
 timer, health cadence and runtime paths. The application image did not change.
 All 65 focused Linux backup tests passed, including the real age roundtrip,
 tamper rejection and a simulated fortnight of rolling coverage.
 
-All 54 isolated mail regressions passed, including expired deliveries. The
-installed mail timers still need a recurrence repair. Do not replay expired
-requests. Existing protected history, a historical image receipt discrepancy
-and a representative small-host test remain open. Keep detailed operating
-evidence outside the public repository.
+All 54 isolated mail regressions passed, including expired deliveries. Recurring
+mail timers ran successfully and expired requests were cancelled without
+replay. This does not establish end-to-end mail delivery.
+
+The historical dump backlog passed encrypted remote readback, decryption,
+digest and catalogue checks. An isolated restore of one matching source
+passed before releasing verified redundant local copies. The newest two
+local dumps remain. The missing historical runtime archive was recovered
+from an exact encrypted copy and verified against its existing receipt.
+The representative 1 GB test is deferred. Keep the current server size and
+keep detailed evidence outside the public repository.
 
 ### Phase 1 operational release
 
