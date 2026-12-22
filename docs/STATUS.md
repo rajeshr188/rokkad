@@ -22,8 +22,12 @@ covers this change, the vault fix and independent settlements. Forty local
 PostgreSQL and browser checks passed, including mobile, concurrency, packet
 placement, renewal and owner-copy restore. No migration files changed.
 [PR #82](https://github.com/rajeshr188/rokkad/pull/82) passed its earlier
-gate at `af0edf13`. Check the final revision separately. Hold production
-until explicit cutover authorization.
+gate at `af0edf13`. [Run 338](https://github.com/rajeshr188/rokkad/actions/runs/50982510799)
+at `d01c6fd9` failed a JavaScript assertion expecting the retired opening
+message. The revised check preserves the actual date, reviewed payout and
+duplicate-submit protection. All 69 local JS checks passed. Require the
+corrected hosted gate, tested main image, preflight, verified checkpoint
+and owner authorization before production.
 
 ### Simplified release and bulk settlement (pilot branch)
 
