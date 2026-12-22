@@ -1,19 +1,37 @@
 {% extends 'base_tenant.html' %}
-{% block title %}Workbook status{% endblock %}
+{% block title %}Business Data status{% endblock %}
 {% block workspace_content %}
 <div class="container py-3" style="max-width: 900px">
-  <h1 class="h3 mb-3">Workbook {{ job.get_operation_display|lower }}</h1>
+  <h1 class="h3 mb-3">Business Data &middot; {{ job.get_operation_display }}</h1>
   {% if job.status == "QUEUED" %}
     <p role="status">Your request is queued or processing. You can leave this page and return later.</p>
     <a class="btn btn-outline-primary" href="{% url 'workspace_portability:simple_business_status' request.workspace.slug job.public_id %}">Refresh status</a>
   {% elif job.status == "FAILED" %}
     <div class="alert alert-danger" role="alert">{{ job.message }}</div>
+  {% elif job.operation == "COPY" %}
+    <a class="btn btn-primary" href="{% url 'workspace_portability:download_copy' request.workspace.slug job.public_id %}">Download encrypted business copy</a>
+    <p>Keep your copy and password safe. This download expires {{ job.expires_at }}.</p>
+  {% elif job.operation == "CHECK" or job.operation == "RESTORE" %}
+    {% if job.operation == "CHECK" %}<p>The copy was checked. Nothing has been saved. Review the counts for {{ request.workspace.name }}.</p>{% else %}<p>Business copy restored into {{ request.workspace.name }}.</p>{% endif %}
+    <ul>{% for name, count in job.counts.items %}<li>{{ name }} &middot; {{ count }}</li>{% endfor %}</ul>
+    {% if job.operation == "CHECK" %}
+      <form method="post" action="{% url 'workspace_portability:restore_copy' request.workspace.slug %}">
+        {% csrf_token %}
+        <input type="hidden" name="review" value="{{ job.public_id }}">
+        <button class="btn btn-primary" name="operation" value="RESTORE">Confirm restore into {{ request.workspace.name }}</button>
+      </form>
+    {% endif %}
   {% elif job.operation == "EXPORT" %}
     <a class="btn btn-primary" href="{% url 'workspace_portability:simple_business_download' request.workspace.slug job.public_id %}">Download Excel workbook</a>
   {% else %}
-    <p role="status">{% if job.operation == "PREVIEW" %}Historical workbook and series boundary checked.{% else %}Business data imported.{% endif %}</p>
+    <p role="status">{% if job.operation == "PREVIEW" %}{% if job.parameters.historical %}Historical workbook and series boundary checked.{% else %}Workbook checked. No records were saved.{% endif %}{% else %}Business data imported.{% endif %}</p>
     <ul>{% for name, count in job.counts.items %}<li>{{ name }} {{ count }}</li>{% endfor %}</ul>
-    {% if job.operation == "PREVIEW" %}<p>Select the workbook again to apply it. Rokkad checks the rows again before saving.</p>{% endif %}
+    {% if job.operation == "PREVIEW" %}<form method="post" action="{% url 'workspace_portability:simple_business_exchange' request.workspace.slug %}">
+      {% csrf_token %}
+      <input type="hidden" name="review" value="{{ job.public_id }}">
+      <p>Rokkad will check these same rows again before saving.</p>
+      <button name="action" value="confirm" class="btn btn-primary">Confirm Excel import into {{ request.workspace.name }}</button>
+    </form>{% endif %}
   {% endif %}
   <p class="mt-3"><a href="{% url 'workspace_portability:simple_business_exchange' request.workspace.slug %}">Back to Business Data</a></p>
 </div>

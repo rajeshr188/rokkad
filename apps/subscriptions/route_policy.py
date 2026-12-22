@@ -1,6 +1,10 @@
 """Reviewed read routes. GET alone is not evidence that an action is read-only."""
 
 READ_ROUTES = {
+    "workspace_portability:simple_business_exchange",
+    "workspace_portability:simple_business_status",
+    "workspace_portability:simple_business_download",
+    "workspace_portability:download_copy",
     "workspace_loans:loan_report_status",
     "workspace_loans:loan_report_download",
     "workspace_loans:pledge_book_preview",
@@ -67,6 +71,8 @@ READ_ROUTES = {
 def read_route_allowed(view_name, method):
     # These exports intentionally require POST + CSRF, but do not mutate business data.
     if method == "POST" and view_name in {
+        "workspace_portability:business_copy",
+        "workspace_portability:simple_business_export",
         "workspace_loans:loan_report_prepare",  # Temporary read-only summary preparation.
         "workspace_loans:pledge_book_prepare",  # Temporary export preparation only.
         "workspace_portability:loan_export",

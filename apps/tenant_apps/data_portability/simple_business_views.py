@@ -1,18 +1,28 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponse
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.storage import default_storage
+from django.db import IntegrityError
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
 
 from .access import require_access
+from .copy_file import CopyError, copy_path
 from .models import SimpleBusinessWorkbookJob
 from .simple_business_forms import SimpleBusinessImportForm
 from .simple_business_import import MAX_FILE_BYTES, SimpleBusinessImportConfig
-from .simple_business_jobs import queue_workbook, require_workbook_access
+from .simple_business_jobs import (
+    confirm_preview,
+    queue_copy,
+    queue_workbook,
+    require_workbook_access,
+)
 
 
 def _require_enabled():
@@ -43,11 +53,34 @@ def exchange(request):
     _require_enabled()
     if not workspace_uses_current_lending(request.workspace):
         raise Http404("Current-state servicing is not enabled for this Workspace.")
-    require_access(request.workspace.pk, request.user, "commit")
-    form = SimpleBusinessImportForm(
-        request.POST if request.method == "POST" else None,
-        request.FILES if request.method == "POST" else None,
-        workspace=request.workspace,
+    can_import = True
+    try:
+        require_access(request.workspace.pk, request.user, "commit")
+    except PermissionDenied:
+        if request.method == "POST":
+            raise
+        require_access(request.workspace.pk, request.user, "export")
+        can_import = False
+    if request.method == "POST" and request.POST.get("action") == "confirm":
+        try:
+            job = confirm_preview(
+                request.workspace.pk, request.user, request.POST.get("review"), "IMPORT"
+            )
+        except CopyError, IntegrityError, ValidationError:
+            return HttpResponse(
+                "Check the latest preview before applying.",
+                status=409,
+                content_type="text/plain",
+            )
+        return _status_redirect(request, job)
+    form = (
+        SimpleBusinessImportForm(
+            request.POST if request.method == "POST" else None,
+            request.FILES if request.method == "POST" else None,
+            workspace=request.workspace,
+        )
+        if can_import
+        else None
     )
     if request.method == "POST" and form.is_valid():
         config = SimpleBusinessImportConfig(
@@ -59,35 +92,25 @@ def exchange(request):
             ),
             historical=form.cleaned_data["import_mode"] == "historical",
         )
-        preview = request.POST.get("action") == "preview"
-        if preview and not config.historical:
-            form.add_error(None, "Choose historical import to preview a workbook.")
+        try:
+            job = queue_workbook(
+                workspace_id=request.workspace.pk,
+                actor=request.user,
+                operation=SimpleBusinessWorkbookJob.Operation.PREVIEW,
+                config=config,
+                content=form.cleaned_data["file"].read(MAX_FILE_BYTES + 1),
+            )
+        except ValueError as exc:
+            form.add_error(None, str(exc))
         else:
-            try:
-                job = queue_workbook(
-                    workspace_id=request.workspace.pk,
-                    actor=request.user,
-                    operation=(
-                        SimpleBusinessWorkbookJob.Operation.PREVIEW
-                        if preview
-                        else SimpleBusinessWorkbookJob.Operation.IMPORT
-                    ),
-                    config=config,
-                    content=form.cleaned_data["file"].read(MAX_FILE_BYTES + 1),
-                )
-            except ValueError as exc:
-                form.add_error(None, str(exc))
-            else:
-                return _status_redirect(request, job)
+            return _status_redirect(request, job)
     return render(
         request,
         "data_portability/simple_business_exchange.html",
         {
             "form": form,
-            "latest_job": _owned_jobs(request)
-            .defer("workbook")
-            .order_by("-pk")
-            .first(),
+            "owner": request.workspace.owner_id == request.user.pk,
+            "jobs": _owned_jobs(request).defer("workbook").order_by("-pk")[:8],
         },
     )
 
@@ -143,3 +166,56 @@ def download(request, job_id):
     )
     response["Content-Disposition"] = 'attachment; filename="rokkad-business-data.xlsx"'
     return response
+
+
+@login_required
+@never_cache
+@sensitive_post_parameters("copy_password")
+@require_POST
+def business_copy(request, restoring=False):
+    _require_enabled()
+    operation = request.POST.get("operation")
+    if operation not in (("CHECK", "RESTORE") if restoring else ("COPY",)):
+        return HttpResponse("Invalid copy request.", status=400)
+    try:
+        job = queue_copy(
+            workspace_id=request.workspace.pk,
+            actor=request.user,
+            operation=operation,
+            password=request.POST.get("copy_password", ""),
+            upload=request.FILES.get("copy_file"),
+            job_id=request.POST.get("review"),
+        )
+    except CopyError as exc:
+        return HttpResponse(str(exc), status=400, content_type="text/plain")
+    except ValidationError, IntegrityError:
+        return HttpResponse(
+            "Check the latest Business Data request and try again.",
+            status=409,
+            content_type="text/plain",
+        )
+    return _status_redirect(request, job)
+
+
+@login_required
+@never_cache
+@require_GET
+def download_copy(request, job_id):
+    _require_enabled()
+    job = get_object_or_404(
+        _owned_jobs(request).defer("workbook"),
+        public_id=job_id,
+        operation=SimpleBusinessWorkbookJob.Operation.COPY,
+        status=SimpleBusinessWorkbookJob.Status.READY,
+    )
+    require_workbook_access(request.workspace.pk, request.user, job.operation)
+    try:
+        stream = default_storage.open(copy_path(job), "rb")
+    except FileNotFoundError as exc:
+        raise Http404("Request another business copy.") from exc
+    return FileResponse(
+        stream,
+        as_attachment=True,
+        filename=f"rokkad-{job.created_at:%Y%m%d-%H%M}.rokkad",
+        content_type="application/octet-stream",
+    )

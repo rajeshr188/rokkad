@@ -42,6 +42,22 @@ def legacy_import_view(view, *, entry=False):
 app_name = "workspace_portability"
 urlpatterns = [
     path(
+        "business-data/restore/",
+        workspace_view(simple_business_views.business_copy),
+        {"restoring": True},
+        name="restore_copy",
+    ),
+    path(
+        "business-data/copy/",
+        workspace_view(simple_business_views.business_copy),
+        name="business_copy",
+    ),
+    path(
+        "business-data/jobs/<uuid:job_id>/download.rokkad",
+        workspace_view(simple_business_views.download_copy),
+        name="download_copy",
+    ),
+    path(
         "business-data/",
         workspace_view(simple_business_views.exchange),
         name="simple_business_exchange",

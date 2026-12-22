@@ -1,11 +1,116 @@
 ---
 status: active
 owner: project
-updated: 2026-12-21
+updated: 2026-12-22
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+### Final Phase 1 checkpoints
+
+Continue on the open Business Data PR branch. Local checkpoints use scoped
+tests. Batch the sanitized changes for one final hosted gate. No production
+deployment is authorized. The working [Phase 1 matrix](plans/pawn-product-simplification.md#final-phase-1)
+tracks packet handling, exchange and runtime acceptance.
+
+Storage and verification checkpoint 7199a641 passed 160 local PostgreSQL
+tests. The [interoperability handover](implementation/phase1-business-facts.md)
+covers the Cloud and legacy extraction contract. The Excel, owner copy and
+legacy suites passed 84 tests including shared fictional facts and duplicate
+confirmation. The two runs overlap. Even an old direct upload now queues a
+preview. Only an authorized confirmation can apply that saved file.
+
+Nine owner-copy tests passed after a039e70d. The [capped workload](plans/pawn-product-simplification.md#capped-workload-22-december)
+covers authenticated counter and packet actions, Excel, owner restore,
+independent database readback and resource limits. Follow the single PR
+gate for hosted results. Physical storage, scanner and document acceptance
+remain with the owner.
+
+[First integration run](https://github.com/rajeshr188/rokkad/actions/runs/50923867687)
+at 92a9fb00 failed boundary and all three loan jobs on a stale test import
+after storage permission consolidation. Portability, foundation, rates,
+billing and Python quality passed. The correction moves the cached access
+assertion to the shared owner permission test. Nine local access tests and
+discovery of 3,227 loan tests passed. Check the corrected PR head separately.
+
+### Business Data candidate
+
+[DP1 and DP2](adr/2026-12-21-business-data-ownership.md) bring owner copies
+and named-column Excel exchange to the existing page and worker. The
+[acceptance map](plans/pawn-product-simplification.md#phase-1-business-ownership)
+links the synthetic local tests. Migration 0036 extends receipt validation for
+owner packages while retaining older origin checks. Keep the existing restricted
+report worker and private storage. Verify upload limits, space and memory on a
+representative host before release. No production changes are part of this work.
+
+Local PostgreSQL passed 129 tests across Excel, signed copies, older package
+and setup contracts, snapshots, concurrency, tenancy and lifecycle. After
+limiting repeatable-read snapshots to export jobs, the 12 affected copy and
+Excel worker journeys passed again. The latter run overlaps the former.
+Migration drift, Python checks, documentation links and app boundaries passed.
+Hosted status belongs to the exact PR head.
+
+The [Excel benchmark](implementation/simple-business-xlsx-20261121.md#excel-export-benchmark)
+covers both variants under a restricted role. Streaming XML and skipping
+empty cells brought the combined synthetic export under 64 MiB expanded.
+The existing report batches and transaction snapshot remain in effect.
+The Excel, compact report, report job and closed admission suites passed
+119 local PostgreSQL tests. The 49 Excel tests passed after the legacy
+balance change, including one new comparison and overlapping prior coverage.
+Three additional Excel checks passed for cancellation, release correction
+and auction shortfall.
+
+### Forward-only ticket activation
+
+After deployment, the owner confirmed the business register boundaries
+and cross-register evidence. Eligible series now use forward-only issuance
+from 21 December 2026. A live issue advanced one counter during review.
+Its saved ticket and origination record were verified before refreshing
+that boundary. The existing service checked each review digest under
+lock. No historical identities or dates changed. Separate read-only
+checks confirmed the audit entries, next tickets and date bounds, rejection
+of skipped numbers and earlier dates, and licence-wide printed uniqueness.
+Existing locks and ceilings remain in effect. Keep register-specific
+evidence in the private audit records.
+
+### Phase 1 production pilot
+
+[PR 80](https://github.com/rajeshr188/rokkad/pull/80) merged as
+`b86a49aa` with the same tree as `2a6b06be`.
+[Attempt one](https://github.com/rajeshr188/rokkad/actions/runs/50768579608/attempts/1)
+passed the PDF regression but PostgreSQL deadlocked with autovacuum
+during Khata recovery and corrected historical agreement exports.
+Both modules passed locally (14 tests).
+[Failed-job rerun](https://github.com/rajeshr188/rokkad/actions/runs/50768579608/attempts/2)
+passed unchanged. The [main run](https://github.com/rajeshr188/rokkad/actions/runs/50775895775)
+passed every selected job. The intermittent lock conflict remains recorded.
+
+The original CI archive retained an OCI attestation alongside the runnable
+image. The release verifier rejected that layout. For this release the
+operator preserved the original archive and packaged only its existing
+linux/amd64 manifest, config and ordered layers. Both local and production
+verification passed without a rebuild or any change to the verifier.
+Future releases should export the runnable platform separately from provenance.
+
+The exact image passed a synthetic authenticated payment, ticket preview
+and statement PDF check. Production moved to `b86a49aa` after readback of
+a fresh encrypted database and private-media pair. Migrations 0135 through
+0137 completed. Before and after comparisons matched the business tables,
+issued identities, sequences, custody, saved terms, documents and isolation
+policies. Restricted payoff and workspace checks passed. All three readers
+use the release image. External verified HTTPS returned 200. The deployment itself did
+not activate registers, change charging or reduce capacity. Keep private evidence
+and recovery receipts outside Git.
+
+The encrypted release image passed remote readback, decryption and
+exact-image loading. The recovery record retained the existing database
+restore, owner key custody and retention evidence. Only the verified runtime
+ID changed. The normal post-release backup succeeded and backup health
+returned OK. All scheduled timers resumed. No replacement reader restarted
+or reported a memory kill during initial monitoring.
+
+### Earlier consolidation history
 
 The owner closed the consolidation implementation checkpoints. The
 [Phase 1 roadmap](plans/pawn-product-simplification.md#phase-1-product-completion-and-pilot-readiness)
@@ -67,7 +172,7 @@ and ticket identity in a separate position review table. Events appear
 once. CSV, XLSX and financial calculations are unchanged. The local
 transaction review and export run passed 94 tests. Six focused checks
 passed again after restricting padding changes to statements and adding
-PDF identity, amount and event assertions. Hosted acceptance remains pending.
+PDF identity, amount and event assertions. See the hosted results above.
 
 ### Pilot follow-up
 

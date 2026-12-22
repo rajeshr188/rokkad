@@ -26,6 +26,7 @@ from apps.tenant_apps.loans.filters import (
 from apps.tenant_apps.loans.web.custody_forms import (
     PawnPhysicalVerificationObservationForm,
     PawnPhysicalVerificationStartForm,
+    PawnStorageTransferForm,
 )
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
@@ -263,13 +264,57 @@ def pawn_storage_location_scan(request, public_id):
 
 @loans_owner_required
 def pawn_physical_verification_list(request):
+    from ..services.storage_operations import (
+        packet_token,
+        update_packets,
+        PawnStorageError,
+    )
+
+    operation = request.POST.get("operation")
+    transfer = PawnStorageTransferForm(
+        request.POST if operation == "place" else None,
+        workspace=request.loans_workspace,
+    )
+    if operation in ("place", "group"):
+        try:
+            grouping = operation == "group"
+            if grouping or transfer.is_valid():
+                update_packets(
+                    workspace=request.loans_workspace,
+                    actor=request.user,
+                    tokens=request.POST.getlist("packets"),
+                    destination_id=(
+                        None if grouping else transfer.cleaned_data["destination"].pk
+                    ),
+                    reason="" if grouping else transfer.cleaned_data["reason"],
+                    assignments=(
+                        {
+                            int(k[6:]): int(v)
+                            for k, v in request.POST.items()
+                            if k.startswith("group_")
+                        }
+                        if grouping
+                        else None
+                    ),
+                )
+                messages.success(request, "Packet details saved.")
+                return redirect(
+                    "workspace_loans:pawn_physical_verification_list",
+                    workspace_slug=request.loans_workspace.slug,
+                )
+        except (ValueError, ValidationError, PawnStorageError) as exc:
+            messages.error(request, str(exc))
     form = PawnPhysicalVerificationStartForm(
-        request.POST or None, workspace=request.loans_workspace
+        None if operation else request.POST or None, workspace=request.loans_workspace
     )
     if request.method == "POST" and form.is_valid():
         try:
             session = start_physical_verification(
-                scope_location_id=form.cleaned_data["scope_location"].pk,
+                scope_location_id=getattr(
+                    form.cleaned_data["scope_location"], "pk", None
+                ),
+                license_id=getattr(form.cleaned_data["license"], "pk", None),
+                series_id=getattr(form.cleaned_data["series"], "pk", None),
                 actor=request.user,
             )
         except (PawnPhysicalVerificationError, ValidationError, ValueError) as exc:
@@ -287,6 +332,8 @@ def pawn_physical_verification_list(request):
         )
         .select_related(
             "scope_location",
+            "scope_series",
+            "scope_license",
             "scope_location__parent",
             "scope_location__parent__parent",
             "scope_location__parent__parent__parent",
@@ -310,6 +357,34 @@ def pawn_physical_verification_list(request):
     totals, stock = vault_stock(
         request.loans_workspace, group=request.GET.get("stock"), ticket=ticket
     )
+    selected = request.GET.get("loan", "")
+    if selected:
+        stock = (
+            stock.filter(loan_id=int(selected))
+            if selected.isdecimal() and len(selected) < 19
+            else stock.none()
+        )
+    representatives = stock.order_by("loan_id", "packet_number", "pk").distinct(
+        "loan_id", "packet_number"
+    )
+    page = Paginator(representatives, 25).get_page(request.GET.get("stock_page"))
+    packets = {(item.loan_id, item.packet_number): item for item in page}
+    for item in packets.values():
+        item.articles = []
+    for article in (
+        PawnCollateralItem.objects.filter(
+            workspace=request.loans_workspace,
+            loan_id__in={key[0] for key in packets},
+            custody_state="IN_VAULT",
+        )
+        .select_related("current_storage_location")
+        .order_by("pk")
+    ):
+        packet = packets.get((article.loan_id, article.packet_number))
+        if packet:
+            packet.articles.append(article)
+    for item in packets.values():
+        item.token = packet_token(item.articles)
     return render(
         request,
         "loans/verification/session_list.html",
@@ -317,12 +392,52 @@ def pawn_physical_verification_list(request):
             "form": form,
             "session_filter": session_filter,
             "stock_totals": totals,
-            "stock_page": Paginator(stock, 25).get_page(request.GET.get("stock_page")),
+            "stock_page": page,
+            "transfer": transfer,
+            "selected": selected,
             "ticket": ticket,
             "sessions": page_obj.object_list,
             "page_obj": page_obj,
         },
     )
+
+
+def _scan_packets(request, session):
+    from urllib.parse import urlsplit
+    from django.urls import Resolver404, resolve
+
+    code = request.POST.get("scan", "").strip()
+    items = PawnCollateralItem.objects.filter(
+        workspace=request.loans_workspace, custody_state="IN_VAULT"
+    ).select_related("loan__license", "loan__series", "current_storage_location")
+    if code.startswith(("/", "https://", "http://")):
+        url = urlsplit(code)
+        if url.netloc and url.netloc != request.get_host():
+            raise ValueError("Use a label from this site.")
+        try:
+            match = resolve(url.path)
+        except Resolver404:
+            raise ValueError("Unrecognized label.") from None
+        if match.kwargs.get("workspace_slug") != request.loans_workspace.slug:
+            raise ValueError("Use a label for this workspace.")
+        if match.url_name == "pawn_collateral_scan":
+            items = items.filter(public_id=match.kwargs["public_id"])
+        elif match.url_name == "pawn_loan_detail":
+            items = items.filter(loan_id=match.kwargs["pk"])
+        else:
+            raise ValueError("Scan a loan or article label.")
+    else:
+        if not code or len(code) > 96:
+            raise ValueError("Enter an exact ticket.")
+        items = items.filter(loan__loan_number__iexact=code)
+    choices = list(
+        items.order_by("loan_id", "packet_number", "pk").distinct(
+            "loan_id", "packet_number"
+        )[:51]
+    )
+    if not choices or len(choices) > 50:
+        raise ValueError("Check the ticket and register. No unique stock match.")
+    return choices
 
 
 @loans_owner_required
@@ -332,6 +447,50 @@ def pawn_physical_verification_detail(request, pk):
         pk=pk,
         workspace=request.loans_workspace,
     )
+    from ..selectors.physical_verification import packet_counts
+    from ..services.physical_verification import observe_packet
+
+    choices = []
+    scanning = request.method == "POST" and "scan" in request.POST
+    if scanning:
+        try:
+            choices = _scan_packets(request, session)
+            selected = request.POST.get("choose")
+            item = next((item for item in choices if str(item.pk) == selected), None)
+            if not selected and len(choices) == 1:
+                item = choices[0]
+            if item is not None:
+                location = request.POST.get("actual_location")
+                if (
+                    location
+                    and not PawnStorageLocation.objects.filter(
+                        pk=int(location),
+                        workspace=request.loans_workspace,
+                        is_active=True,
+                        level__in=["BOX", "SLOT"],
+                    ).exists()
+                ):
+                    raise ValueError("Choose an active location.")
+                observe_packet(
+                    session.pk,
+                    actor=request.user,
+                    item_id=item.pk,
+                    classification=request.POST.get("result", "FOUND"),
+                    observed_location_id=int(location) if location else None,
+                )
+                messages.success(
+                    request,
+                    f"{item.loan.loan_number} packet {item.packet_number} recorded. Contents not inspected.",
+                )
+                return redirect(request.path)
+            messages.info(request, "Choose the correct licence, register and packet.")
+        except (
+            ValueError,
+            ValidationError,
+            PawnCollateralItem.DoesNotExist,
+            PawnStorageLocation.DoesNotExist,
+        ) as exc:
+            messages.error(request, str(exc))
     initial = {}
     if request.method == "GET":
         if request.GET.get("item"):
@@ -343,7 +502,7 @@ def pawn_physical_verification_detail(request, pk):
         ):
             initial["classification"] = request.GET["classification"]
     form = PawnPhysicalVerificationObservationForm(
-        request.POST or None,
+        None if scanning else request.POST or None,
         workspace=request.loans_workspace,
         initial=initial,
         ticket=request.GET.get("ticket", "").strip(),
@@ -381,5 +540,12 @@ def pawn_physical_verification_detail(request, pk):
     return render(
         request,
         "loans/verification/session_detail.html",
-        {"session": session, "detail": detail, "form": form},
+        {
+            "session": session,
+            "detail": detail,
+            "form": form,
+            "packet_counts": packet_counts(session),
+            "choices": choices,
+            "locations": form.fields["observed_location"].queryset,
+        },
     )

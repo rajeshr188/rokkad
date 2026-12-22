@@ -465,6 +465,9 @@ class SimpleBusinessWorkbookJob(WorkspaceOwnedModel):
         EXPORT = "EXPORT", "Export"
         IMPORT = "IMPORT", "Import"
         PREVIEW = "PREVIEW", "Preview"
+        COPY = "COPY", "Business copy"
+        CHECK = "CHECK", "Check copy"
+        RESTORE = "RESTORE", "Restore copy"
 
     class Status(models.TextChoices):
         QUEUED = "QUEUED", "Queued"
