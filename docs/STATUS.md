@@ -7,6 +7,27 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Phase 1A operational baseline
+
+Pawnlending functionality and architecture are frozen at deployed main
+`1a386950`. The [operations plan](plans/nanode-production-deployment.md#phase-1a-acceptance)
+tracks the remaining capacity and recovery gates. No functional release,
+schema change, server resize or new product work is part of this checkpoint.
+
+The incident-window checks found no recorded issuance, payment, release,
+renewal or custody changes in the examined intervals. They cannot prove the
+absence of an uncommitted attempt. Reconcile any reported interruption
+against the issued ticket, receipt and physical packet before attempting
+another entry. Do not replay a payment or handover based on a timeout.
+
+Both current media inventories matched every distinct registered reference.
+Unclassified objects and historical recovery exceptions remain protected.
+The immediate disk warning cleared after removing regenerable caches and
+one superseded loaded image copy. The exact archive remains available.
+Recurring retention growth, mail scheduling, historical recovery coverage
+and a representative small-host test remain open. Keep detailed operating
+evidence outside the public repository.
+
 ### Phase 1 operational release
 
 The [counter entry rule](flows/unified-loan-recording.md#phase-1-counter-entry)
@@ -75,7 +96,7 @@ latency and database memory. No production or Nanode capacity claim.
 
 The [physical vault count guide](flows/physical-vault-count.md) covers manual
 entry, barcode and QR scanning, sealed packets, article checks and exceptions.
-For the next release, Vault & Storage and the verification session link to
+In the deployed release, Vault & Storage and the verification session link to
 the [printable PDF](../static/guides/rokkad-vault-count.pdf) in a new tab.
 Update the PDF alongside the owner guide when the workflow changes.
 

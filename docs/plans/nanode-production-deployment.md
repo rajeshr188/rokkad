@@ -1,5 +1,50 @@
 # Nanode production deployment plan
 
+## Phase 1A acceptance
+
+The following gates supersede earlier planning assumptions below. The
+production host stays at its existing size. Keep application changes frozen.
+
+- Verify the running revision, restricted access, service availability,
+  timer next runs, failures, restarts and memory events. An enabled timer
+  without a future run does not establish worker health. Review expired
+  messages without replaying them.
+- Keep active and immediate rollback images ready. Before unloading another
+  copy, check running and stopped users, configuration pins, verified local
+  reload materials and full private remote readback. Preserve release anchors,
+  static assets, media and named checkpoints. Never run broad pruning.
+- Account for the largest temporary dump, encrypted staging, verification,
+  database growth and the warning reserve together. Keep container log
+  rotation bounded. Preserve historical journals until archived and verified.
+- Review the installed selector and actual backup schedule independently
+  of repository defaults. A local point can become stranded when it leaves
+  both the newest two local and newest two remote sets on the same run.
+  Preview an extra remote point before changing policy. Require an exact
+  retained match by timestamp, bytes and digest plus full remote verification
+  before local expiry. Keep every uncovered dump. Resolve existing holds
+  separately with owner authorization. Do not shorten recovery history.
+- Reconcile file fields and archive receipts with the corresponding storage
+  scopes. Unreferenced files, other prefixes and incomplete uploads are
+  investigation candidates only. Preserve failed or ambiguous evidence.
+- The exact release passed five fictional entry, saved-term, selection,
+  settlement and custody scenarios in offline containers. Application and
+  PostgreSQL limits were 330 and 300 MiB with 0.6 and 0.4 CPU, swap disabled.
+  Initial database setup took 316 seconds and the five tests took 13 seconds.
+  A small independent synthetic restore matched 285 applied migrations,
+  169 forced-RLS tables and 169 policies. These are component checks.
+- Before a downgrade, use an authorized isolated 1 GB host with a representative
+  encrypted checkpoint and private media. Measure authenticated traffic,
+  exports, background jobs, backups and restore under a single host budget.
+  Require stable memory, acceptable counter latency, disk headroom, working
+  schedules and matching financial, custody and recovery checks. Remove the
+  temporary environment and verify billing. A downgrade needs separate approval.
+
+## Historical proposal
+
+The registry, backup schedule and retention examples below are historical
+proposals. They do not describe the installed configuration or grant permission
+to publish an image, change retention or move production.
+
 The Nanode will run one production Compose stack. GitHub Actions will build
 the application off-host and publish the tested image to a private GitHub
 Container Registry package. Compose will use a single pinned registry digest
