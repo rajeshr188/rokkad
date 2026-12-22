@@ -628,6 +628,8 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         self.assertFalse(PawnCollateralLabelIssue.objects.exists())
 
     def test_packet_count_placement_and_unassigned_workspace(self):
+        from django.templatetags.static import static
+
         from apps.tenant_apps.loans.models import PawnPhysicalVerificationSession
         from apps.tenant_apps.loans.services.storage_operations import packet_token
 
@@ -644,6 +646,9 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         )
         response = self.client.get(listing)
         self.assertContains(response, "Vault &amp; Storage")
+        guide = static("guides/rokkad-vault-count.pdf")
+        self.assertContains(response, f'href="{guide}"')
+        self.assertFalse(PawnPhysicalVerificationSession.objects.exists())
         self.assertEqual(response.context["stock_totals"]["held"], 1)
         self.assertEqual(response.context["stock_totals"]["unplaced"], 1)
         token = response.context["stock_page"][0].token
@@ -652,7 +657,10 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         session = PawnPhysicalVerificationSession.objects.get()
         self.assertEqual(session.scope_label, "Whole workspace")
         self.assertEqual(session.expectations.count(), 2)
-        self.assertContains(self.client.get(started.url), "Packet reconciliation")
+        detail = self.client.get(started.url)
+        self.assertContains(detail, "Packet reconciliation")
+        self.assertContains(detail, f'href="{guide}"')
+        self.assertFalse(session.observations.exists())
         scan = {"scan": self.loan.loan_number}
         self.assertEqual(self.client.post(started.url, scan).status_code, 302)
         self.assertEqual(session.observations.filter(sealed_packet=1).count(), 2)

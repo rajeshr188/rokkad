@@ -1,7 +1,9 @@
 {% extends "base_tenant.html" %}
 {% block title %}Physical verification{% endblock %}
 {% block workspace_content %}
-<div class="mb-4"><a class="small text-decoration-none" href="{% url 'workspace_slug_settings_numbering' request.workspace.slug %}">&larr; Loans setup</a><h1 class="h3 mt-2">Vault &amp; Storage</h1><p class="text-muted"><a href="{% url 'workspace_loans:pawn_storage_location_list' request.workspace.slug %}">Storage locations</a> &middot; <a href="{% url 'workspace_loans:pawn_storage_location_create' request.workspace.slug %}">Add box, tray or locker</a> &middot; <a href="#count">Start physical verification</a></p></div>
+<div class="mb-4"><a class="small text-decoration-none" href="{% url 'workspace_slug_settings_numbering' request.workspace.slug %}">&larr; Loans setup</a><h1 class="h3 mt-2">Vault &amp; Storage</h1>
+  <p class="mb-2">{% include "loans/verification/_guide_link.html" %}</p>
+  <p class="text-muted"><a href="{% url 'workspace_loans:pawn_storage_location_list' request.workspace.slug %}">Storage locations</a> &middot; <a href="{% url 'workspace_loans:pawn_storage_location_create' request.workspace.slug %}">Add box, tray or locker</a> &middot; <a href="#count">Start physical verification</a></p></div>
 <section class="card mb-4" id="stock">
   <div class="card-body">
     <h2 class="h5">Vault stock</h2>
