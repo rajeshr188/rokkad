@@ -1,11 +1,42 @@
 ---
 status: accepted-design
 owner: project
-updated: 2026-10-20
+updated: 2026-12-22
 tags: [loans, paper-entry, workflow, historical-evidence, risk]
 ---
 
 # Record business when it happens or enter it afterward
+
+## Phase 1 counter entry
+
+Use **Loans > New loan** for a pledge made today or entered later. Select
+the actual pledge and payout date and the correct licence and register.
+For a chronological register, check the printed number against the book.
+An unavailable number or an invalid date order needs reconciliation. Never
+substitute today's date, another register or a different issued identity.
+
+Enter the original articles and agreed principal. Check each monthly percentage
+(enter 2 for 2%), tenure, calculation rules, deductions and net cash against
+the agreement. The displayed defaults are suggestions for this entry.
+Use the permitted rate override where needed. If the evidence or the terms
+do not match, stop before saving. Confirm the original payout once. Do not
+hand out cash again for a delayed entry.
+
+Saving makes the loan Active. The balance starts at the agreed principal on
+the pledge date. Interest uses the saved terms and pledge date. The entry
+timestamp remains separate. Check the printed ticket and packet location.
+Enter any actual later receipts separately on their real dates. For a retry
+check the saved loan first, especially if the browser lost its response.
+
+Existing imported openings retain their original checkpoints and evidence.
+Use Business Data for reviewed openings. Never enter an outstanding amount
+as a smaller original principal. See the [release guide](multiple-loan-release.md)
+and [vault guide](physical-vault-count.md) for later custody decisions.
+
+## Earlier preparation and compatibility workflows
+
+The following notes describe earlier workflows and supported historical
+records. They do not add steps to current New loan.
 
 The local [unified entry presentation](../implementation/unified-loan-entry-ui-20261020.md)
 groups Customer and loan, Collateral and principal, Agreed terms and Loan amounts.

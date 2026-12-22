@@ -7,7 +7,25 @@ tags: [status, release, housekeeping]
 
 # Status
 
-### Simplified release and bulk settlement (local pilot branch)
+### Phase 1 operational release candidate
+
+The [counter entry rule](flows/unified-loan-recording.md#phase-1-counter-entry)
+uses the pledge date for agreement, interest and one confirmed payout.
+The creation timestamp remains independent. A delayed date previously selected
+an earlier-agreement form requiring four opening fields. A separate invalid
+monthly rate could also block saving. Both were reproduced with fictional
+records. Current and delayed entries now share review, validation and activation.
+Stale opening forms must be reopened. Imported balances are unchanged.
+
+The combined [acceptance and cutover checklist](plans/pawn-product-simplification.md#pilot-operational-release)
+covers this change, the vault fix and independent settlements. Forty local
+PostgreSQL and browser checks passed, including mobile, concurrency, packet
+placement, renewal and owner-copy restore. No migration files changed.
+[PR #82](https://github.com/rajeshr188/rokkad/pull/82) passed its earlier
+gate at `af0edf13`. Check the final revision separately. Hold production
+until explicit cutover authorization.
+
+### Simplified release and bulk settlement (pilot branch)
 
 The [owner workflow](flows/multiple-loan-release.md) adds independent current
 settlements with per-ticket review, explicit interest differences and physical
