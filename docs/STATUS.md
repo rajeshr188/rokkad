@@ -7,12 +7,37 @@ tags: [status, release, housekeeping]
 
 # Status
 
-### Final Phase 1 checkpoints
+### Phase 1 pilot deployment, 22 December 2026
 
-Continue on the open Business Data PR branch. Local checkpoints use scoped
-tests. Batch the sanitized changes for one final hosted gate. No production
-deployment is authorized. The working [Phase 1 matrix](plans/pawn-product-simplification.md#final-phase-1)
-tracks packet handling, exchange and runtime acceptance.
+[PR #81](https://github.com/rajeshr188/rokkad/pull/81) passed the
+[corrected PR gate](https://github.com/rajeshr188/rokkad/actions/runs/50926880367)
+at `131c4648`. The identical tree merged as `b33925a9` and passed the
+[main gate](https://github.com/rajeshr188/rokkad/actions/runs/50951155133).
+The owner authorized production deployment. The original CI archive was
+retained. Its Linux manifest, image configuration and ordered layers passed
+verification without a rebuild.
+
+The first preflight media reader shared the live web memory limit. One
+Gunicorn worker was killed and replaced. An interrupted request cannot
+be ruled out. Use isolated containers for media reads and Django checks
+on a small host. The new checkpoint passed encrypted database, referenced
+media and receipt readback before migration. Portability 0036 and loans
+0138-0140 applied. Existing business rows, agreements, ticket sequences,
+custody, document references and isolation policies reconciled. All three
+readers run the new image. Restricted payoff, vault totals, workspace
+isolation, static assets and external HTTPS passed. The encrypted runtime
+was recovered and verified. The normal post-deployment backup completed
+with healthy local and remote evidence. All scheduled timers resumed.
+No replacement reader restarted or reported an OOM kill through the
+first backup cycle. Existing register activation, subscription
+permissions and server capacity remain unchanged.
+
+The [Phase 1 matrix](plans/pawn-product-simplification.md#final-phase-1)
+tracks packet handling, exchange and runtime acceptance. Owner checks cover
+actual packets, scanners, printed labels and documents. Keep recovery
+receipts and infrastructure details private.
+
+### Final Phase 1 checkpoints
 
 Storage and verification checkpoint 7199a641 passed 160 local PostgreSQL
 tests. The [interoperability handover](implementation/phase1-business-facts.md)
@@ -23,26 +48,23 @@ preview. Only an authorized confirmation can apply that saved file.
 
 Nine owner-copy tests passed after a039e70d. The [capped workload](plans/pawn-product-simplification.md#capped-workload-22-december)
 covers authenticated counter and packet actions, Excel, owner restore,
-independent database readback and resource limits. Follow the single PR
-gate for hosted results. Physical storage, scanner and document acceptance
-remain with the owner.
+independent database readback and resource limits. Hosted results are linked above.
 
 [First integration run](https://github.com/rajeshr188/rokkad/actions/runs/50923867687)
 at 92a9fb00 failed boundary and all three loan jobs on a stale test import
 after storage permission consolidation. Portability, foundation, rates,
 billing and Python quality passed. The correction moves the cached access
 assertion to the shared owner permission test. Nine local access tests and
-discovery of 3,227 loan tests passed. Check the corrected PR head separately.
+discovery of 3,227 loan tests passed. The corrected run passed.
 
-### Business Data candidate
+### Earlier Business Data candidate
 
 [DP1 and DP2](adr/2026-12-21-business-data-ownership.md) bring owner copies
 and named-column Excel exchange to the existing page and worker. The
 [acceptance map](plans/pawn-product-simplification.md#phase-1-business-ownership)
 links the synthetic local tests. Migration 0036 extends receipt validation for
 owner packages while retaining older origin checks. Keep the existing restricted
-report worker and private storage. Verify upload limits, space and memory on a
-representative host before release. No production changes are part of this work.
+report worker and private storage. Monitor large uploads, storage and memory during the pilot.
 
 Local PostgreSQL passed 129 tests across Excel, signed copies, older package
 and setup contracts, snapshots, concurrency, tenancy and lifecycle. After
