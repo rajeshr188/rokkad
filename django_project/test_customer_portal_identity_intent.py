@@ -10,7 +10,6 @@ from apps.tenant_apps.party.portal_access import (
     resolve_portal_identity,
 )
 
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DOCS_UI_ROOT = PROJECT_ROOT / "docs" / "ui"
 
@@ -77,7 +76,9 @@ class CustomerPortalIdentityIntentTests(SimpleTestCase):
 
         self.assertEqual(resolved, identity)
 
-    def test_phase122_portal_access_helper_rejects_incomplete_or_inactive_identity(self):
+    def test_phase122_portal_access_helper_rejects_incomplete_or_inactive_identity(
+        self,
+    ):
         user = SimpleNamespace(is_authenticated=True)
         request = SimpleNamespace(user=user)
 
