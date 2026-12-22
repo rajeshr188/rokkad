@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-12-22
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -18,6 +18,22 @@ designs and decisions stay in their linked plans and ADRs. The older
 [backlog](backlog.md) is historical input to review, not a second current idea queue.
 Release requirements such as production media verification stay in their acceptance
 plans; shelving an idea must not hide a release blocker.
+
+## Phase 1A follow-up
+
+The owner closed Phase 1A on 22 December 2026. Keep scheduled backups,
+monitoring and alert response active. These follow-ups can be reviewed
+independently of closure.
+
+- Review the next unattended rotation for retained coverage, successful
+  readback and free space. Compare memory pressure, swap activity and
+  counter latency during peak business traffic.
+- Reconcile unclassified R2 objects and incomplete uploads against recovery
+  receipts, media references and protected history before proposing any
+  deletion. Preserve uncertain objects pending explicit authorization.
+- Keep the isolated 1 GB Nanode trial on hold. If resumed, follow the
+  [capacity checks](nanode-production-deployment.md#phase-1a-acceptance).
+  Even a successful trial requires a separate owner decision to downsize.
 
 ## Current review: 15 November 2026
 

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-15
+updated: 2026-12-22
 tags: [plans, completed]
 related: [../STATUS.md, ../archive/]
 ---
@@ -11,6 +11,14 @@ related: [../STATUS.md, ../archive/]
 Dated entries record their own delivery checkpoint. Current production versus
 merged/unreleased work is reconciled in [Status](../STATUS.md) and the
 [current register](future-work.md#current-review-24-october-2026).
+
+## Phase 1A pawnlending
+
+On 22 December 2026 the owner accepted the deployed application at
+`1a386950` as functionally closed and operationally stable at current
+capacity. [Status](../STATUS.md) records recovery checks, backup rotation
+and timer verification. A smaller server requires a separate decision.
+See the [deferred reviews](future-work.md#phase-1a-follow-up).
 
 ## Verified operational optimization and shared 4 GB resize (2026-11-15)
 
