@@ -12,16 +12,41 @@
   {% if is_count_owner and session.status == 'OPEN' %}
     <form method="post" action="{% url 'workspace_loans:pawn_physical_verification_complete' request.workspace.slug session.pk %}">
       {% csrf_token %}
-      <button class="btn btn-success" {% if not detail.can_complete %}disabled{% endif %}>Complete and freeze</button>
+      <button class="btn btn-success" {% if not detail.can_complete or session.blind_active or needs_recount %}disabled{% endif %}>Complete and freeze</button>
+      <div class="small text-muted mt-1">Completion approves and signs the report.</div>
       {% if detail.pending_count %}<div class="small text-danger mt-1">Observe {{ detail.pending_count }} pending item{{ detail.pending_count|pluralize }} first.</div>{% endif %}
     </form>
   {% endif %}
 </div>
 
+{% if session.signed_report and is_count_owner %}
+  <a href="?report=print" class="btn btn-primary mb-3">View signed completion report</a>
+{% endif %}
+{% if zone %}<div class="alert alert-info">Assigned area &middot; {{ zone.name }}. Totals below cover your area only.</div>{% endif %}
+{% if session.blind_active and is_count_owner %}
+<form method="post" class="alert alert-warning">{% csrf_token %}
+  <strong>Blind counting in progress</strong>
+  <p>Only you see the full inventory. Confirm everyone has finished scanning before revealing their lists. This cannot be undone.</p>
+  <button class="btn btn-dark" name="count_action" value="reveal">End blind count and reveal lists</button>
+</form>
+{% endif %}
+{% if needs_recount and is_count_owner %}<p class="alert alert-warning">Finish assigned recounts before completing this count. Review discrepancies below to reassign pending work.</p>{% endif %}
+{% for task in tasks %}
+<form method="post" class="card card-body mb-3 gap-2">{% csrf_token %}
+  <h2 class="h5">Independent recount &middot; {{ task.collateral_item.loan.loan_number }} / #{{ task.collateral_item_id }}</h2>
+  <p>{{ task.collateral_item.description }} &middot; Inspect this article independently. Your result preserves the original evidence.</p>
+  <input type="hidden" name="observation" value="{{ task.pk }}">
+  <label>Result<select class="form-select" name="result" required><option value="">Choose result</option><option value="PRESENT">Present</option><option value="ABSENT">Absent</option></select></label>
+  <label>Observed location<select class="form-select" name="location"><option value="">None</option>{% for loc in locations %}<option value="{{ loc.pk }}">{{ loc }}</option>{% endfor %}</select></label>
+  <label>Recount note<input class="form-control" name="notes" maxlength="500" required></label>
+  <button class="btn btn-primary" name="count_action" value="recount">Save independent result</button>
+</form>
+{% endfor %}
 {% if session.counter_membership_ids and session.status == 'OPEN' %}
 <section class="card card-body mb-3 border-primary">
   <h2 class="h5">Team count</h2>
   {% if is_count_owner %}
+    {% for area in session.count_policy.zones.values %}<div>{{ area.member }} &middot; {{ area.name }}</div>{% empty %}<p>{{ session.count_policy.roster|join:", " }}</p>{% endfor %}
     <label for="count-link">Share this link with the {{ session.counter_membership_ids|length }} selected teammate{{ session.counter_membership_ids|length|pluralize }}</label>
     <input id="count-link" class="form-control my-2" readonly value="{{ count_link }}">
   {% else %}
@@ -172,6 +197,30 @@
             {% if observation.expectation_id %}<div class="small text-muted">Expected: {{ observation.expectation.expected_location.path_label }}</div>{% endif %}
           </td>
           <td>
+            {% if observation.recount.kind == "recount" %}
+              <div><strong>Recount &middot; {{ observation.recount.result }}</strong> {{ observation.recount.location }} by {{ observation.recount.name }} at {{ observation.recount.at }}</div>
+              <p>{{ observation.recount.notes }}</p>
+            {% elif observation.can_waive %}
+              <form method="post" class="mb-2">{% csrf_token %}
+                <input type="hidden" name="observation" value="{{ observation.pk }}">
+                <label>No independent auditor remains. Record why the recount cannot proceed.
+                  <input class="form-control" name="notes" required maxlength="500">
+                </label>
+                <button class="btn btn-sm btn-outline-danger" name="count_action" value="waive">Record exception without recount</button>
+              </form>
+            {% elif observation.recount.kind == "waive" %}
+              <p>Recount unavailable &middot; {{ observation.recount.notes }}</p>
+            {% elif reviewers and not session.blind_active and observation.classification != "FOUND" %}
+              {% if observation.recount %}<div>Assigned to {{ observation.recount.reviewer_name }}</div>{% endif %}
+              <form method="post" class="mb-2">{% csrf_token %}
+                <input type="hidden" name="observation" value="{{ observation.pk }}">
+                <select name="reviewer" aria-label="Second auditor" required class="form-select form-select-sm">
+                  <option value="">Second auditor</option>
+                  {% for uid,name in reviewers %}{% if uid != observation.recorded_by_id %}<option value="{{ uid }}">{{ name }}</option>{% endif %}{% endfor %}
+                </select>
+                <button class="btn btn-sm btn-outline-primary mt-1" name="count_action" value="assign">Assign recount</button>
+              </form>
+            {% endif %}
             {% if observation.resolution %}
               <strong>{{ observation.resolution.get_outcome_display }}</strong>
               <div class="small">{{ observation.resolution.reason }}</div>

@@ -1,0 +1,27 @@
+{% extends "base_tenant.html" %}
+{% block title %}Blind packet count{% endblock %}
+{% block workspace_content %}
+<div class="mx-auto" style="max-width:42rem">
+  <h1 class="h3">Blind packet count</h1>
+  <p class="text-muted">{{ zone.name|default:session.scope_label }}</p>
+  <p>Scan only packets you physically hold. Choose the location where you found each packet. The owner will open the expected list for review after everyone finishes.</p>
+  <form method="post" class="card card-body gap-3">{% csrf_token %}
+    <label for="actual_location">Physical location</label>
+    <select class="form-select" id="actual_location" name="actual_location" required>
+      <option value="">Choose location</option>
+      <option value="unassigned" {% if request.POST.actual_location == "unassigned" %}selected{% endif %}>No assigned location</option>
+      {% for loc in locations %}<option value="{{ loc.pk }}" {% if request.POST.actual_location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc }}</option>{% endfor %}
+    </select>
+    <label for="scan">Ticket, barcode or label QR</label>
+    <input class="form-control" id="scan" name="scan" required maxlength="500" autocomplete="off" {% if choices %}value="{{ request.POST.scan }}"{% endif %}>
+    {% if choices|length > 1 %}
+      <p>Confirm the packet you are holding.</p>
+      {% for item in choices %}<button class="btn btn-outline-primary" name="choose" value="{{ item.pk }}">{{ item.loan.license.license_number }} / {{ item.loan.series.code }} / {{ item.loan.loan_number }} / Packet {{ item.packet_number }}</button>{% endfor %}
+    {% else %}
+      <button class="btn btn-primary">Record sealed packet</button>
+    {% endif %}
+  </form>
+  <p class="mt-3">Set aside unmatched packets for the owner. A packet scan does not verify its contents.</p>
+  <a href="?">Check whether review has started</a>
+</div>
+{% endblock %}

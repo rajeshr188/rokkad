@@ -1,0 +1,35 @@
+<!doctype html>
+{% load static %}
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault count {{ report.session }}</title>
+<style>
+body{max-width:74rem;margin:2rem auto;padding:0 1rem;font:15px/1.5 system-ui;color:#183344}
+table{border-collapse:collapse;width:100%;font-size:.9em}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #ccd7de;padding:.55rem;overflow-wrap:anywhere}
+small{display:block}strong{color:#00664a}tr{break-inside:avoid}h2{break-after:avoid}
+@media print{nav{display:none}body{font-size:10pt;margin:0;padding:0}}
+</style></head><body>
+<nav><a href="?">Back to count</a> &middot; <a href="?report=download">Download signed record</a> &middot; Use Print to save a PDF</nav>
+<h1>{{ report.business }} &middot; Vault reconciliation</h1>
+<p>{{ report.scope }} &middot; {{ report.session }}<br>Started {{ report.started }}{% if report.policy.blind %} &middot; Blind count{% endif %}</p>
+<p><strong>Application signature verified</strong><br>Approved by {{ report.owner }} on {{ report.approved }}</p>
+<small>Signed record SHA-256 &middot; <code style="overflow-wrap:anywhere">{{ fingerprint }}</code></small>
+<nav>
+  <p><label>Check a saved signed record on this device <input type="file" id="signed-copy" data-fingerprint="{{ fingerprint }}"></label></p>
+  <p role="status" id="copy-result"></p>
+</nav>
+<script defer src="{% static 'loans/verify-count.js' %}"></script>
+{% for area in report.policy.zones.values %}<div>{{ area.member }} &middot; {{ area.name }}</div>{% endfor %}
+<h2>Results at completion</h2>
+<p>{% for key,value in report.totals.items %}{{ key }} {{ value }} &nbsp; {% endfor %}</p>
+<p>Expected packets {{ report.packets.expected|default:0 }} &middot; Verified {{ report.packets.verified|default:0 }} &middot; Missing {{ report.packets.missing|default:0 }} &middot; Misplaced {{ report.packets.misplaced|default:0 }} &middot; Unexpected {{ report.packets.unexpected|default:0 }}</p>
+<h2>Articles recorded by auditor</h2>
+{% for name,total in report.contributions.items %}<div>{{ name }} &middot; {{ total }}</div>{% endfor %}
+<h2>Article evidence</h2>
+<p>Packet checks confirm sealed presence only. Recounts preserve the first observation. Subsequent resolutions are recorded separately.</p>
+<table><thead><tr><th>Record</th><th>Ticket and article</th><th>Expected / observed</th><th>Result</th><th>Auditor</th></tr></thead><tbody>
+{% for row in report.rows %}<tr><td>#{{ row.id }}</td><td>{{ row.ticket|default:"No ticket" }} / #{{ row.item }}<small>{{ row.description }}</small></td><td>{{ row.expected|default:"None" }} / {{ row.actual|default:"None" }}</td><td>{{ row.result }}{% if row.packet %} &middot; Packet {{ row.packet }}{% endif %}<small>{{ row.notes }}</small></td><td>{{ row.user }}<small>{{ row.time }}</small></td></tr>{% endfor %}
+</tbody></table>
+{% if report.events %}<h2>Review history</h2>{% for event in report.events %}
+<p>{{ event.at }} &middot; {{ event.name }} &middot; {% if event.kind == "reveal" %}Ended blind counting{% elif event.kind == "assign" %}Assigned #{{ event.observation }} to {{ event.reviewer_name }}{% elif event.kind == "waive" %}Recount unavailable #{{ event.observation }} &middot; {{ event.notes }}{% else %}Recount #{{ event.observation }} &middot; {{ event.result }} {{ event.location }} &middot; {{ event.notes }}{% endif %}</p>
+{% endfor %}{% endif %}
+</body></html>

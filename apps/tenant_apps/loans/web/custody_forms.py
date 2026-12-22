@@ -92,6 +92,11 @@ class PawnPhysicalVerificationStartForm(forms.Form):
         help_text="The expected item list and locations are frozen when the session starts.",
     )
 
+    blind = forms.BooleanField(
+        required=False,
+        label="Blind packet count",
+        help_text="Hide the expected list and totals from teammates until the owner ends blind counting.",
+    )
     counters = forms.TypedMultipleChoiceField(
         label="Count with teammates (optional)",
         coerce=int,
@@ -128,6 +133,27 @@ class PawnPhysicalVerificationStartForm(forms.Form):
             ),
         ).order_by("level", "code")
         self.fields["scope_location"].widget.attrs["class"] = "form-select"
+        areas = [("", "Shared scope")] + [
+            (loc.pk, loc.path_label)
+            for loc in self.fields["scope_location"].queryset.select_related(
+                "parent__parent__parent__parent"
+            )
+        ]
+        for member_id, username in self.fields["counters"].choices:
+            self.fields[f"zone_{member_id}"] = forms.TypedChoiceField(
+                required=False,
+                coerce=int,
+                choices=areas,
+                label=f"Area for {username}",
+                widget=forms.Select(attrs={"class": "form-select"}),
+            )
+
+    def selected_zones(self):
+        return {
+            member: self.cleaned_data[f"zone_{member}"]
+            for member in self.cleaned_data["counters"]
+            if self.cleaned_data[f"zone_{member}"]
+        }
 
 
 class PawnPhysicalVerificationObservationForm(forms.Form):
@@ -142,15 +168,13 @@ class PawnPhysicalVerificationObservationForm(forms.Form):
         required=False, max_length=500, widget=forms.Textarea(attrs={"rows": 2})
     )
 
-    def __init__(self, *args, workspace, ticket="", counter_session=None, **kwargs):
+    def __init__(self, *args, workspace, ticket="", counter_rows=None, **kwargs):
         super().__init__(*args, **kwargs)
         items = PawnCollateralItem.objects.filter(
             loan__workspace=workspace
         ).select_related("loan")
-        if counter_session is not None:
-            items = items.filter(
-                pk__in=counter_session.expectations.values("collateral_item_id")
-            )
+        if counter_rows is not None:
+            items = items.filter(pk__in=counter_rows.values("collateral_item_id"))
             self.fields["classification"].choices = [
                 pair
                 for pair in self.fields["classification"].choices

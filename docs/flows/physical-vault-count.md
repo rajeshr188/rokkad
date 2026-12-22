@@ -23,13 +23,19 @@ Select **Start physical verification**. For a first count, choose one manageable
 
 For a team count, select **Count with teammates**. Only active workspace members with data view and edit rights are eligible. Leave the boxes empty for a private count. Check your selection before starting because the team is fixed for this session.
 
+**Assign areas** by choosing a vault, cabinet, box or slot for each selected person. An area includes everything beneath it. Choose separate areas that do not overlap. Leave all areas at **Shared scope** to work on the same list. The owner covers articles outside the assigned areas, including unplaced stock.
+
+Select **Blind packet count** to keep the expected lists, locations per article and totals off the team?s count screens during the first pass. The owner still sees the full list. This setting applies within the count and leaves existing loan access unchanged.
+
 Choose **Freeze scope and start**. Rokkad saves the expected stock and locations at that moment. Business activity can continue. Note any movements or handovers during the count.
 
 ### Count together
 
-Share the **Team count** link with the selected teammates. Each person signs in with their own account. Agree who covers each box or shelf. Everyone on the team can count anywhere in the frozen scope. Keep the owner account private.
+Share the **Team count** link with the selected teammates. Each person signs in with their own account. Check the area shown on the count screen. If you chose shared scope, agree who covers each shelf. Keep the owner account private.
 
-The team panel updates about every ten seconds while visible. Totals are per expected article, so one packet can add several articles. Use **Refresh records** after saving any work to update the tables. If two people scan the same packet, the first saved result stands. Review the recorded name and time together if you disagree.
+During a blind count, select the physical location, then scan a packet. Set unreadable, unexpected or ambiguous stock aside for the owner. Wait until everyone finishes the physical pass. The owner chooses **End blind count and reveal lists** once. Teammates reopen the link to see their lists and check pending articles. This step is irreversible.
+
+The team panel updates about every ten seconds while visible outside the blind pass. Assigned counters see their area totals. The owner sees the whole count. Totals are per expected article, so one packet can add several articles. Use **Refresh records** after saving any work to update the tables. If two people scan the same packet, the first saved result stands. Review the recorded name and time together if you disagree.
 
 Ask the owner to record unexpected stock. Check with all teammates before marking anything missing because discrepancies can immediately block release. The owner refreshes the records, reviews exceptions, completes the count and resolves discrepancies. Team access ends at completion. Removing membership or edit access also stops counting.
 
@@ -71,6 +77,16 @@ Choose the result in step 4. For a match, leave **Found** and **No override**, t
 
 ## 6. Review and close
 
-Check **Packet reconciliation** for packet totals. **Article records** counts individual items, so one packet can have several rows. Use **Pending only** and review every page. When every expected article has an observation, choose **Complete and freeze**.
+Check **Packet reconciliation** for packet totals. **Article records** counts individual items, so one packet can have several rows. Use **Pending only** and review every page. For any discrepancy, the owner can select a different **Second auditor** and choose **Assign recount**. The reviewer reopens the same link and records presence or absence, location if applicable and a note. An explicit assignment allows that single task outside the reviewer?s normal area. It never grants general access to another area.
+
+The owner can reassign unfinished work. If the assigned reviewer loses access and no independent reviewer remains, record the reason using **Record exception without recount**. The report identifies this as an exception. All original evidence and release blocks remain in place.
+
+When every expected article has an observation and no recount remains pending, choose **Complete and freeze**. This approves and signs the completion snapshot.
 
 Completion preserves outstanding discrepancies. Use **Resolve discrepancy** on each affected observation with the true outcome and reason. Open discrepancies can block transfers, release and renewal. Never record a payment, release or movement just to clear a difference.
+
+## 7. Retain the report
+
+The owner opens **View signed completion report** for a newly completed count. Check the approval, article totals, individual contributions and review history. Print the page or save it as a PDF. Keep **Download signed record** with the printout in secure business storage. Use **Check a saved signed record on this device** to compare a saved file with the verified copy. The file stays on the device. The downloaded file contains sensitive inventory details.
+
+Rokkad verifies the application signature when opening the stored report. The signature covers the completion snapshot. The printout is a readable copy. Later resolutions stay in the session. Previously completed counts have no retroactive signature.

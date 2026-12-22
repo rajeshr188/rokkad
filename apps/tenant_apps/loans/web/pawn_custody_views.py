@@ -317,6 +317,8 @@ def pawn_physical_verification_list(request):
                 license_id=getattr(form.cleaned_data["license"], "pk", None),
                 series_id=getattr(form.cleaned_data["series"], "pk", None),
                 counter_ids=form.cleaned_data["counters"],
+                blind=form.cleaned_data["blind"],
+                zones=form.selected_zones(),
                 actor=request.user,
             )
         except (PawnPhysicalVerificationError, ValidationError, ValueError) as exc:
@@ -343,6 +345,7 @@ def pawn_physical_verification_list(request):
             "started_by",
             "completed_by",
         )
+        .defer("signed_report", "count_events", "count_policy")
         .annotate(expected_item_count=Count("expectations"))
         .order_by(
             "-started_at",
@@ -404,7 +407,7 @@ def pawn_physical_verification_list(request):
     )
 
 
-def _scan_packets(request, session):
+def _scan_packets(request, rows):
     from urllib.parse import urlsplit
     from django.urls import Resolver404, resolve
 
@@ -412,8 +415,8 @@ def _scan_packets(request, session):
     items = PawnCollateralItem.objects.filter(
         workspace=request.loans_workspace, custody_state="IN_VAULT"
     ).select_related("loan__license", "loan__series", "current_storage_location")
-    if not request.loans_workspace_access.can(LOANS_OWNER_ACTION):
-        items = items.filter(pk__in=session.expectations.values("collateral_item_id"))
+    if rows is not None:
+        items = items.filter(pk__in=rows.values("collateral_item_id"))
     if code.startswith(("/", "https://", "http://")):
         url = urlsplit(code)
         if url.netloc and url.netloc != request.get_host():
@@ -444,6 +447,44 @@ def _scan_packets(request, session):
     return choices
 
 
+def _count_report(request, session):
+    from hashlib import sha256
+    from django.core.signing import BadSignature
+    from ..services.verification_report import verified_count
+
+    if session.status != "COMPLETED" or not session.signed_report:
+        raise PermissionDenied
+    try:
+        report = verified_count(session)
+    except BadSignature:
+        return HttpResponse("Report signature could not be verified.", status=409)
+    if request.GET["report"] == "download":
+        response = HttpResponse(session.signed_report, content_type="text/plain")
+        response["Content-Disposition"] = content_disposition_header(
+            True, f"vault-count-{session.public_id}.signed.txt"
+        )
+        return response
+    return render(
+        request,
+        "loans/verification/report.html",
+        {
+            "report": report,
+            "fingerprint": sha256(session.signed_report.encode("ascii")).hexdigest(),
+        },
+    )
+
+
+def _count_tasks(session, actor):
+    pending = {
+        pk: event
+        for pk, event in session.recounts.items()
+        if event["kind"] == "assign" and event["reviewer"] == actor.pk
+    }
+    return session.observations.filter(pk__in=pending).select_related(
+        "collateral_item__loan"
+    )
+
+
 @never_cache
 @loans_workspace_required
 def pawn_physical_verification_detail(request, pk):
@@ -453,20 +494,51 @@ def pawn_physical_verification_detail(request, pk):
         workspace=request.loans_workspace,
     )
     from ..selectors.physical_verification import count_contributions, packet_counts
-    from ..services.physical_verification import can_count, observe_packet
+    from ..services.physical_verification import (
+        assigned_expectations,
+        can_count,
+        count_action,
+        observe_packet,
+        recount_candidates,
+    )
 
     access = request.loans_workspace_access
     if not can_count(session, access):
         raise PermissionDenied
     owner = access.can(LOANS_OWNER_ACTION)
+    rows = None if owner else assigned_expectations(session, access)
+    blind = session.blind_active and not owner
+    if request.method == "GET" and "report" in request.GET:
+        if not owner:
+            raise PermissionDenied
+        return _count_report(request, session)
+    if request.method == "POST" and "count_action" in request.POST:
+        try:
+            count_action(
+                pk,
+                actor=request.user,
+                action=request.POST["count_action"],
+                observation_id=int(request.POST.get("observation") or 0),
+                reviewer=int(request.POST.get("reviewer") or 0),
+                result=request.POST.get("result"),
+                notes=request.POST.get("notes", ""),
+                location_id=int(request.POST.get("location") or 0) or None,
+            )
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Count updated.")
+        return redirect(request.path)
     if request.method == "GET" and request.GET.get("progress") == "1":
+        if blind:
+            return JsonResponse({"status": "BLIND"})
         return JsonResponse(
             {
                 "status": session.status,
-                "pending": session.expectations.filter(
-                    observation__isnull=True
-                ).count(),
-                "contributions": count_contributions(session),
+                "pending": (session.expectations if owner else rows)
+                .filter(observation__isnull=True)
+                .count(),
+                "contributions": count_contributions(session, rows),
             }
         )
 
@@ -474,13 +546,17 @@ def pawn_physical_verification_detail(request, pk):
     scanning = request.method == "POST" and "scan" in request.POST
     if scanning:
         try:
-            choices = _scan_packets(request, session)
+            choices = _scan_packets(request, rows)
             selected = request.POST.get("choose")
             item = next((item for item in choices if str(item.pk) == selected), None)
             if not selected and len(choices) == 1:
                 item = choices[0]
             if item is not None:
                 location = request.POST.get("actual_location")
+                if blind and not location:
+                    raise ValueError("Choose the physical location.")
+                if blind and location == "unassigned":
+                    location = None
                 if (
                     location
                     and not PawnStorageLocation.objects.filter(
@@ -495,7 +571,9 @@ def pawn_physical_verification_detail(request, pk):
                     session.pk,
                     actor=request.user,
                     item_id=item.pk,
-                    classification=request.POST.get("result", "FOUND"),
+                    classification="PRESENT"
+                    if blind
+                    else request.POST.get("result", "FOUND"),
                     observed_location_id=int(location) if location else None,
                 )
                 messages.success(
@@ -511,6 +589,26 @@ def pawn_physical_verification_detail(request, pk):
             PawnStorageLocation.DoesNotExist,
         ) as exc:
             messages.error(request, str(exc))
+    zone = (
+        None
+        if owner
+        else session.count_policy.get("zones", {}).get(str(access.membership.pk))
+    )
+    if blind:
+        return render(
+            request,
+            "loans/verification/blind.html",
+            {
+                "session": session,
+                "choices": choices,
+                "zone": zone,
+                "locations": PawnStorageLocation.objects.filter(
+                    workspace=request.loans_workspace,
+                    is_active=True,
+                    level__in=["BOX", "SLOT"],
+                ).order_by("code"),
+            },
+        )
     initial = {}
     if request.method == "GET":
         if request.GET.get("item"):
@@ -526,7 +624,7 @@ def pawn_physical_verification_detail(request, pk):
         workspace=request.loans_workspace,
         initial=initial,
         ticket=request.GET.get("ticket", "").strip(),
-        counter_session=None if owner else session,
+        counter_rows=rows,
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -557,7 +655,21 @@ def pawn_physical_verification_detail(request, pk):
         results=request.GET.get("results"),
         pending=request.GET.get("pending") == "1",
         discrepancies=request.GET.get("issues") == "1",
+        rows=rows,
     )
+    recounts = session.recounts
+    reviewers = (
+        recount_candidates(session)
+        if owner and session.status == "OPEN" and session.counter_membership_ids
+        else {}
+    )
+    for row in detail.observation_rows:
+        row.observation.can_waive = bool(
+            recounts.get(row.observation.pk, {}).get("kind") == "assign"
+            and owner
+            and not (set(reviewers) - {row.observation.recorded_by_id})
+        )
+        row.observation.recount = recounts.get(row.observation.pk)
     return render(
         request,
         "loans/verification/session_detail.html",
@@ -566,11 +678,17 @@ def pawn_physical_verification_detail(request, pk):
             "detail": detail,
             "form": form,
             "is_count_owner": owner,
-            "contributions": count_contributions(session)
+            "zone": zone,
+            "tasks": _count_tasks(session, request.user),
+            "reviewers": reviewers.items(),
+            "needs_recount": any(
+                event["kind"] == "assign" for event in recounts.values()
+            ),
+            "contributions": count_contributions(session, rows)
             if session.counter_membership_ids
             else [],
             "count_link": request.build_absolute_uri(request.path),
-            "packet_counts": packet_counts(session),
+            "packet_counts": packet_counts(session, rows),
             "choices": choices,
             "locations": form.fields["observed_location"].queryset,
         },

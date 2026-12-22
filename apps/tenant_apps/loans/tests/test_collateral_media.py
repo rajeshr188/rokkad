@@ -699,6 +699,7 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
                 completed_by=self.owner,
                 completed_at=timezone.now(),
                 counter_membership_ids=[outsider.pk],
+                signed_report="attempted change during completion",
             )
         with self.assertRaises(PawnPhysicalVerificationError):
             complete_physical_verification(session.pk, actor=member.user)
@@ -761,6 +762,264 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         self.assertEqual(
             self.client.post(url, {"scan": self.loan.loan_number}).status_code, 403
         )
+
+    def test_blind_zones_and_owner_reveal(self):
+        from apps.tenant_apps.loans.models import PawnPhysicalVerificationSession
+        from apps.tenant_apps.loans.services.physical_verification import (
+            count_action,
+            observe_packet,
+        )
+
+        east = create_counter(self.tenant, "east")
+        west = create_counter(self.tenant, "west")
+        branch = self._location("BRANCH", "AREAS", None)
+        vault = self._location("VAULT", "VA", branch)
+        cabinet = self._location("CABINET", "CA", vault)
+        box = self._location("BOX", "EA", cabinet)
+        other = self._location("BOX", "WE", cabinet)
+        place_or_transfer_collateral(
+            self.item.pk, destination_id=box.pk, reason="", actor=self.owner
+        )
+        with self.assertRaisesMessage(PawnPhysicalVerificationError, "overlap"):
+            start_physical_verification(
+                actor=self.owner,
+                counter_ids=[east.pk, west.pk],
+                zones={east.pk: vault.pk, west.pk: box.pk},
+            )
+        listing = reverse(
+            "workspace_loans:pawn_physical_verification_list", args=[self.tenant.slug]
+        )
+        started = self.client.post(
+            listing,
+            {
+                "begin": "1",
+                "counters": [east.pk, west.pk],
+                "blind": "on",
+                f"zone_{east.pk}": box.pk,
+                f"zone_{west.pk}": other.pk,
+            },
+        )
+        self.assertEqual(started.status_code, 302)
+        session = PawnPhysicalVerificationSession.objects.latest("pk")
+        url = started.url
+        self.client.force_login(west.user)
+        self.assertNotContains(
+            self.client.get(url, {"item": self.item.pk}), self.loan.loan_number
+        )
+        with self.assertRaisesMessage(
+            PawnPhysicalVerificationError, "Outside your area"
+        ):
+            observe_packet(
+                session.pk,
+                actor=west.user,
+                item_id=self.item.pk,
+                classification="PRESENT",
+                observed_location_id=box.pk,
+            )
+        self.client.force_login(east.user)
+        self.assertEqual(
+            self.client.get(url, {"progress": "1"}).json(), {"status": "BLIND"}
+        )
+        blind = self.client.get(url, {"ticket": self.loan.loan_number})
+        self.assertContains(blind, "Blind packet count")
+        self.assertNotContains(blind, self.item.description)
+        with self.assertRaises(PawnPhysicalVerificationError):
+            count_action(session.pk, actor=east.user, action="reveal")
+        with self.assertRaises(PawnPhysicalVerificationError):
+            record_physical_verification_observation(
+                session.pk,
+                actor=east.user,
+                collateral_item_id=self.item.pk,
+                classification="FOUND",
+            )
+        self.assertEqual(
+            self.client.post(
+                url, {"scan": self.loan.loan_number, "actual_location": other.pk}
+            ).status_code,
+            302,
+        )
+        self.assertEqual(session.observations.get().classification, "MISPLACED")
+        with self.assertRaisesMessage(PawnPhysicalVerificationError, "End blind"):
+            complete_physical_verification(session.pk, actor=self.owner)
+        self.client.force_login(self.owner)
+        self.assertEqual(
+            self.client.post(url, {"count_action": "reveal"}).status_code, 302
+        )
+        self.client.force_login(west.user)
+        self.assertNotContains(self.client.get(url), self.item.description)
+        self.assertEqual(
+            self.client.get(url, {"progress": "1"}).json()["contributions"], []
+        )
+        self.client.force_login(east.user)
+        self.assertContains(self.client.get(url), self.item.description)
+        obs = session.observations.get()
+        count_action(
+            session.pk,
+            actor=self.owner,
+            action="assign",
+            reviewer=west.user_id,
+            observation_id=obs.pk,
+        )
+        self.client.force_login(west.user)
+        task = self.client.get(url)
+        self.assertContains(task, "Independent recount")
+        self.assertEqual(task.context["detail"].expected_count, 0)
+        self.assertEqual(task.context["detail"].observation_page.paginator.count, 0)
+        with self.assertRaisesMessage(
+            PawnPhysicalVerificationError, "Outside your area"
+        ):
+            record_physical_verification_observation(
+                session.pk,
+                actor=west.user,
+                collateral_item_id=self.item.pk,
+                classification="FOUND",
+            )
+        count_action(
+            session.pk,
+            actor=west.user,
+            action="recount",
+            observation_id=obs.pk,
+            result="PRESENT",
+            location_id=other.pk,
+            notes="Checked the other box",
+        )
+        self.assertNotContains(self.client.get(url), self.item.description)
+        with self.assertRaises(DatabaseError), transaction.atomic():
+            PawnPhysicalVerificationSession.objects.filter(pk=session.pk).update(
+                count_events=[]
+            )
+
+    def test_recount_exception_only_when_no_independent_reviewer_remains(self):
+        from apps.tenant_apps.loans.services.physical_verification import count_action
+
+        member = create_counter(self.tenant)
+        session = start_physical_verification(actor=self.owner, counter_ids=[member.pk])
+        obs = record_physical_verification_observation(
+            session.pk,
+            actor=self.owner,
+            collateral_item_id=self.item.pk,
+            classification="MISSING",
+        )
+        count_action(
+            session.pk,
+            actor=self.owner,
+            action="assign",
+            reviewer=member.user_id,
+            observation_id=obs.pk,
+        )
+        with self.assertRaises(PawnPhysicalVerificationError):
+            count_action(
+                session.pk,
+                actor=self.owner,
+                action="waive",
+                observation_id=obs.pk,
+                notes="Skip",
+            )
+        member.delete()
+        count_action(
+            session.pk,
+            actor=self.owner,
+            action="waive",
+            observation_id=obs.pk,
+            notes="Sole counter left",
+        )
+        completed = complete_physical_verification(session.pk, actor=self.owner)
+        self.assertEqual(completed.recounts[obs.pk]["kind"], "waive")
+        with self.assertRaises(PawnPhysicalVerificationBlockerError):
+            assert_physical_verification_clear([self.item.pk], operation="Release")
+
+    def test_independent_recount_and_signed_completion(self):
+        from django.core.signing import BadSignature
+        from apps.tenant_apps.loans.services.physical_verification import count_action
+        from apps.tenant_apps.loans.services.verification_report import verified_count
+
+        first = create_counter(self.tenant, "first")
+        second = create_counter(self.tenant, "second")
+        session = start_physical_verification(
+            actor=self.owner, counter_ids=[first.pk, second.pk]
+        )
+        url = reverse(
+            "workspace_loans:pawn_physical_verification_detail",
+            args=[self.tenant.slug, session.pk],
+        )
+        obs = record_physical_verification_observation(
+            session.pk,
+            actor=first.user,
+            collateral_item_id=self.item.pk,
+            classification="MISSING",
+        )
+        with self.assertRaises(PawnPhysicalVerificationError):
+            count_action(
+                session.pk,
+                actor=self.owner,
+                action="assign",
+                observation_id=obs.pk,
+                reviewer=first.user_id,
+            )
+        self.assertContains(self.client.get(url), "Assign recount")
+        self.client.post(
+            url,
+            {
+                "count_action": "assign",
+                "observation": obs.pk,
+                "reviewer": second.user_id,
+            },
+        )
+        with self.assertRaisesMessage(PawnPhysicalVerificationError, "recounts"):
+            complete_physical_verification(session.pk, actor=self.owner)
+        with self.assertRaises(PawnPhysicalVerificationError):
+            count_action(
+                session.pk,
+                actor=first.user,
+                action="recount",
+                observation_id=obs.pk,
+                result="PRESENT",
+                notes="Wrong actor",
+            )
+        self.client.force_login(second.user)
+        self.assertContains(self.client.get(url), "Independent recount")
+        self.assertEqual(self.client.get(url, {"report": "print"}).status_code, 403)
+        self.client.post(
+            url,
+            {
+                "count_action": "recount",
+                "observation": obs.pk,
+                "result": "PRESENT",
+                "notes": "Located under tray",
+            },
+        )
+        with self.assertRaises(PawnPhysicalVerificationError):
+            count_action(
+                session.pk,
+                actor=second.user,
+                action="recount",
+                observation_id=obs.pk,
+                result="ABSENT",
+                notes="Changed",
+            )
+        completed = complete_physical_verification(session.pk, actor=self.owner)
+        obs.refresh_from_db()
+        self.assertEqual(obs.classification, "MISSING")
+        with self.assertRaises(PawnPhysicalVerificationBlockerError):
+            assert_physical_verification_clear([self.item.pk], operation="Release")
+        self.assertEqual(verified_count(completed)["contributions"], {"first": 1})
+        self.assertEqual(self.client.get(url, {"report": "download"}).status_code, 403)
+        self.client.force_login(self.owner)
+        report = self.client.get(url, {"report": "print"})
+        from hashlib import sha256
+
+        self.assertContains(report, "Application signature verified")
+        self.assertContains(
+            report, sha256(completed.signed_report.encode("ascii")).hexdigest()
+        )
+        self.assertContains(report, "Located under tray")
+        self.assertEqual(
+            self.client.get(url, {"report": "download"}).content.decode(),
+            completed.signed_report,
+        )
+        completed.signed_report += "modified"
+        with self.assertRaises(BadSignature):
+            verified_count(completed)
 
     def test_packet_count_placement_and_unassigned_workspace(self):
         from django.templatetags.static import static
