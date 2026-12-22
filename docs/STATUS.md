@@ -7,6 +7,11 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Owner guidance
+
+The [physical vault count guide](flows/physical-vault-count.md) covers manual
+entry, barcode and QR scanning, sealed packets, article checks and exceptions.
+
 ### Phase 1 pilot deployment, 22 December 2026
 
 [PR #81](https://github.com/rajeshr188/rokkad/pull/81) passed the
