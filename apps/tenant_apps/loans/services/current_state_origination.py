@@ -117,6 +117,7 @@ def _activate_new_current_state_loan(
         raise CurrentStateOriginationError(
             "Enter the accepted principal, interest, fees and balance date."
         )
+    custom_balance = accepted_principal is not None or accepted_balance_date is not None
     paid_at_issue = None
     advance = loan.advance_interest_deducted
     withheld_fees = loan.fees_deducted_at_payout
@@ -145,14 +146,13 @@ def _activate_new_current_state_loan(
     elif (
         record_payout
         and not recorded_terms
-        and loan.loan_date == timezone.localdate()
+        and (not custom_balance or loan.loan_date == timezone.localdate())
         and advance is not None
         and withheld_fees is not None
     ):
         paid_at_issue = loan.principal_amount - advance - withheld_fees
     interest = _money(0 if interest is None else interest, "Interest outstanding")
     fees = _money(0 if fees is None else fees, "Fees outstanding")
-    custom_balance = accepted_principal is not None or accepted_balance_date is not None
     principal, balance_date = loan.principal_amount, loan.loan_date
     if custom_balance:
         principal = _money(accepted_principal, "Accepted principal")
@@ -225,7 +225,7 @@ def _activate_new_current_state_loan(
     balance.save()
 
     original_appraisals = {}
-    if not recorded_terms and loan.loan_date == timezone.localdate():
+    if not recorded_terms and not custom_balance:
         original_appraisals = {
             str(item_id): str(value)
             for item_id, value in loan.collateral_items.filter(

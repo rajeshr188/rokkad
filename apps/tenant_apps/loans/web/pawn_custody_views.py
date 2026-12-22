@@ -480,7 +480,7 @@ def pawn_physical_verification_detail(request, pk):
                 )
                 messages.success(
                     request,
-                    f"{item.loan.loan_number} packet {item.packet_number} recorded. Contents not inspected.",
+                    f"{item.loan.loan_number or 'No ticket'} packet {item.packet_number} recorded. Contents not inspected.",
                 )
                 return redirect(request.path)
             messages.info(request, "Choose the correct licence, register and packet.")

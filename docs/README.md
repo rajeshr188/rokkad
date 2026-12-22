@@ -1,7 +1,7 @@
 ﻿---
 status: active
 owner: project
-updated: 2026-11-29
+updated: 2026-12-22
 tags: [docs, navigation, architecture]
 ---
 
@@ -12,6 +12,7 @@ tags: [docs, navigation, architecture]
 - The [glossary](GLOSSARY.md) defines the register, loan, custody and balance terms used in these guides.
 - [Business setup](flows/business-setup.md) and [first loan](flows/first-loan-setup.md) guide the owner from Workspace configuration to issue.
 - [Pawn workflows](domain/pawn-mvp-workflows.md) covers counter operations, calculations, corrections, renewal, custody, monitoring and auctions.
+- [Physical vault count](flows/physical-vault-count.md) guides owners through manual ticket entry, scanning, reconciliation and discrepancy resolution.
 - [Collateral and releases](flows/collateral-and-release-browsing.md), [bulk release](flows/multiple-loan-release.md), [document printing](flows/document-printing-workflows.md) and [Loan health](flows/loan-health-monitoring.md) explain the corresponding screens.
 - [Tamil Nadu statutory traceability](domain/pawn-mvp-statutory-traceability.md) records supported books and documents, external operating steps and unresolved requirements.
 - [Business Data](implementation/simple-business-xlsx-20261121.md) defines workbook export and import. [Release and recovery](flows/development-to-production.md) covers complete backup and restore.

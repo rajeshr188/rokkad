@@ -247,7 +247,7 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
 
 
 def resolve_entry_current_defaults(*, as_of_date, current_settings, **scope):
-    if current_settings and as_of_date == timezone.localdate():
+    if current_settings:
         return resolve_current_lending_defaults(**scope)
     return None
 
@@ -270,7 +270,7 @@ def resolve_entry_lending_context(*, as_of_date, current_settings, **scope):
 
 
 def resolve_entry_lending_terms(*, as_of_date, current_settings, **scope):
-    """Return lending terms for form guidance, preserving earlier-date lookup."""
+    """Use current entry defaults for ordinary pledges and dated terms for legacy workflows."""
     terms, _ = resolve_entry_lending_context(
         as_of_date=as_of_date, current_settings=current_settings, **scope
     )

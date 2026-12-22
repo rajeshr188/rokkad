@@ -189,6 +189,7 @@ def pawn_loan_list(request):
                 row["display_balance"] = row["collection_position"].balance
             except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
                 row["collection_error"] = str(exc)
+    from apps.tenant_apps.loans.services.independent_settlements import MAX_SELECTION
     from apps.tenant_apps.loans.services.directory_actions import (
         MAX_SELECTED_LOANS,
         loan_selection_actions,
@@ -224,6 +225,13 @@ def pawn_loan_list(request):
         "selection_scope": sha256(selection_filters.encode()).hexdigest(),
         "selection_storage_key": f"loan-selection:{request.loans_workspace.pk}:{request.user.pk}",
         "max_selected_loans": MAX_SELECTED_LOANS,
+        "settlement_limit": (
+            MAX_SELECTION
+            if can_write
+            and request.loans_workspace_access.can("workspace.transfer")
+            and request.loans_workspace_access.can("loan.release")
+            else None
+        ),
         "selection_return_to": counter_return(request, from_page=True),
         "can_release_selected": can_write
         and request.loans_workspace_access.can("loan.release"),

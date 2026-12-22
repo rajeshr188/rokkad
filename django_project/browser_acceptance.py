@@ -624,6 +624,111 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
     def test_historical_entry_and_selected_release_on_desktop(self):
         self._historical_entry_and_selected_release(1440, 1000)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_independent_settlements_and_later_pickup(self):
+        from decimal import Decimal
+
+        from playwright.sync_api import expect, sync_playwright
+
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.models import (
+            LoanEntryPreference,
+            PawnLoan,
+        )
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.pawn_drafts import (
+            CollateralDraftInput,
+            CreatePawnDraftCommand,
+        )
+        from apps.tenant_apps.party.models import Party
+
+        with workspace_context(self.workspace.pk):
+            LoanEntryPreference.objects.update_or_create(
+                workspace=self.workspace,
+                license=None,
+                series=None,
+                defaults={"purpose": "DIRECT"},
+            )
+            enable_chronological_tickets(self.series, minimum=1, actor=self.owner)
+            other = Party.objects.create(display_name="Second release customer")
+            command = CreatePawnDraftCommand(
+                workspace_id=self.workspace.pk,
+                borrower_id=other.pk,
+                license_id=self.series.license_id,
+                series_id=self.series.pk,
+                product_version_id=self.product.pk,
+                loan_date=self.today,
+                principal_amount=Decimal("500"),
+                monthly_interest_rate=Decimal("2"),
+                tenure_months=6,
+                collateral=(
+                    CollateralDraftInput(
+                        description="Fictional bracelet",
+                        metal="GOLD",
+                        gross_weight=Decimal("10"),
+                        net_weight=Decimal("9"),
+                        purity_percentage=Decimal("90"),
+                        latest_appraised_value=Decimal("1000"),
+                        allocated_principal=Decimal("500"),
+                    ),
+                ),
+            )
+            for _ in range(2):
+                originate_current_state_loan(
+                    command, actor=self.owner, initial_interest=20
+                )
+        with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            context = browser.new_context(viewport={"width": 1440, "height": 1000})
+            _use_offline_bootstrap(context)
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": self.client.cookies["sessionid"].value,
+                        "url": self.live_server_url,
+                    }
+                ]
+            )
+            page = context.new_page()
+
+            page.goto(self.live_server_url + self._loan_url("pawn_loan_list"))
+            page.locator("[data-loan-select]").first.check()
+            page.locator("[data-loan-select]").nth(1).check()
+            page.get_by_role("button", name="Settle independently").click()
+            page.locator("#select-page").check()
+            page.locator("#mark-return").click()
+            page.locator(".returned").last.uncheck()
+            page.locator(".actual").first.fill("15")
+            page.locator("#confirm-rows").check()
+            expect(page.locator("#submit-rows")).to_be_disabled()
+            page.locator(".actual").first.press("Enter")
+            expect(page.locator(".actual").last).to_be_focused()
+            page.locator(".adjust select").first.select_option("concession")
+            page.locator("#confirm-rows").check()
+            expect(page.locator("#totals")).to_contain_text("1035.00")
+            page.locator("#submit-rows").click()
+            expect(page.locator("#progress")).to_contain_text(
+                "2 of 2 saved", timeout=15000
+            )
+            page.reload()
+            expect(page.locator(".outcome")).to_have_text("Paid, still held")
+            page.locator("#select-page").check()
+            page.locator("#mark-return").click()
+            page.locator("#confirm-rows").check()
+            page.locator("#submit-rows").click()
+            expect(page.locator("#progress")).to_contain_text(
+                "1 of 1 saved", timeout=15000
+            )
+        with workspace_context(self.workspace.pk):
+            self.assertEqual(PawnLoan.objects.filter(state="CLOSED").count(), 2)
+
     def _historical_entry_and_selected_release(self, width, height):
         from decimal import Decimal
 
@@ -758,61 +863,39 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             loan_date = page.locator('[name="loan_date"]')
             expect(loan_date).to_be_visible()
             loan_date.fill(earlier_date.isoformat())
-            expect(page.locator("[data-recorded-terms]")).to_be_visible()
-            expect(
-                page.locator('[name="collateral-0-agreed_monthly_rate"]')
-            ).to_be_visible()
-            expect(borrower_balance).to_be_visible()
-            expect(description).to_have_value("Original ring")
-            accepted = page.locator('[name="accepted_principal"]')
-            accepted.fill("320")
-            with page.expect_response(
-                lambda response: (
-                    response.request.method == "POST"
-                    and response.url.split("?", 1)[0] == create_url
-                )
-            ):
-                page.get_by_role("button", name="Check ticket and date").click()
             expect(page.locator("#new-loan-form")).not_to_have_attribute(
                 "data-entry-changing", "true"
             )
-            expect(accepted).to_have_value("320")
-            expect(page.locator("[data-valuation-preflight]")).to_have_count(0)
+            expect(page.locator('[name="accepted_principal"]')).to_have_count(0)
+            expect(page.locator('[name="initial_interest"]')).to_have_count(0)
             expect(borrower_balance).to_be_visible()
-            expect(page.get_by_text("Earlier loan.", exact=True)).to_be_visible()
+            expect(description).to_have_value("Original ring")
+            expect(page.locator('[name="loan_date"]')).to_have_value(
+                earlier_date.isoformat()
+            )
             for field, value in {
                 "collateral-0-gross_weight": "10",
                 "collateral-0-net_weight": "9",
                 "collateral-0-purity_percentage": "90",
                 "collateral-0-allocated_principal": "500",
-                "collateral-0-agreed_monthly_rate": "1.5",
-                "initial_interest": "0",
-                "initial_fees": "0",
-                "accepted_balance_date": self.today.isoformat(),
+                "collateral-0-latest_appraised_value": "1000",
             }.items():
                 page.locator(f'[name="{field}"]').fill(value)
             capture("01-earlier-loan")
-            page.get_by_text("Original payout", exact=True).click()
-            rules = page.locator("details").filter(
-                has=page.get_by_text("Original interest calculation rules", exact=True)
-            )
-            self.assertFalse(rules.evaluate("details => details.open"))
-            page.locator('[name="advance_interest_deducted"]').fill("15")
-            page.locator('[name="fees_deducted_at_payout"]').fill("5")
-            page.get_by_label("Actual cash paid at issue (INR)").fill("480")
+            expect(page.locator('[name="payout_review"]')).not_to_have_value("")
             page.locator('[name="confirmed"]').check()
             page.get_by_role("button", name="Save Loan").click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
             self.assertIn("PL-A-00007", pdf_text(ticket.get_attribute("href")))
             total_due = page.get_by_role("region", name="Total recorded due")
-            expect(total_due.get_by_role("paragraph")).to_have_text("₹320")
+            expect(total_due.get_by_role("paragraph")).to_have_text("₹500")
             page.get_by_text("Original payout", exact=True).click()
             expect(
                 page.get_by_text("Actual cash paid at issue", exact=True)
             ).to_be_visible()
             expect(
-                page.get_by_role("definition").filter(has_text="₹480")
+                page.get_by_role("definition").filter(has_text="₹490")
             ).to_be_visible()
             capture("02-saved-earlier-loan")
             directory_url = (
@@ -858,16 +941,16 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 "checkbox", name=f"Select loan {later.loan_number}"
             ).check()
             page.get_by_role("button", name="Close / release selected").click()
-            total = page.get_by_role("heading", name="Total to collect: INR 720")
+            total = page.get_by_role("heading", name="Total to collect: INR 900")
             expect(total).to_be_visible()
             capture("03-bulk-review")
             page.locator('[name="payment_and_handover_confirmed"]').check()
             page.get_by_role("button", name="Complete selected releases").click()
             expect(
-                page.get_by_role("heading", name="Recorded collection: INR 720")
+                page.get_by_role("heading", name="Recorded collection: INR 900")
             ).to_be_visible()
             capture("04-saved-batch")
-            for number, amount in (("PL-A-00007", 220), (later.loan_number, 500)):
+            for number, amount in (("PL-A-00007", 400), (later.loan_number, 500)):
                 line = page.get_by_role(
                     "region", name=re.compile(rf"^{re.escape(number)}")
                 )
@@ -910,8 +993,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         with workspace_context(self.workspace.pk):
             historical = PawnLoan.objects.get(borrower=borrower)
             self.assertIsNone(historical.product_version_id)
-            self.assertIsNone(historical.agreed_interest_terms)
-            self.assertEqual(historical.unknown_rules_recorded_on, self.today)
+            self.assertEqual(
+                historical.agreed_interest_terms["interest_method"], "SIMPLE"
+            )
+            self.assertIsNone(historical.unknown_rules_recorded_on)
             self.assertEqual(
                 (historical.loan_date, historical.principal_amount), (earlier_date, 500)
             )
@@ -920,9 +1005,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     historical.advance_interest_deducted,
                     historical.fees_deducted_at_payout,
                 ),
-                (15, 5),
+                (10, 0),
             )
-            self.assertEqual(PawnReleaseBatch.objects.get().total_amount, 720)
+            self.assertEqual(PawnReleaseBatch.objects.get().total_amount, 900)
             self.assertEqual(historical.state, "CLOSED")
             self.assertEqual(
                 historical.collateral_items.get().custody_state, "WITH_CUSTOMER"

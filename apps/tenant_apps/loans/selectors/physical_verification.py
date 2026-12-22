@@ -90,6 +90,7 @@ def get_physical_verification_detail(
             "expected_location__parent__parent__parent__parent",
             "observation",
             "collateral_item__current_storage_location",
+            "collateral_item__loan",
         ).order_by("expected_location__code", "collateral_item_id"),
         40,
     ).get_page(page)

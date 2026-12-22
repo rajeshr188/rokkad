@@ -18,7 +18,8 @@
     catch (_) { /* In-memory selection still works when storage is unavailable. */ }
   };
   const available = action => {
-    const eligible = {close: closing, labels, reminders, second_reminder: reminders}[action];
+    if (action !== 'settle' && selected.size > Number(root()?.dataset.groupMax || 20)) return false;
+    const eligible = {settle: closing, close: closing, labels, reminders, second_reminder: reminders}[action];
     if (!eligible) return false;
     return !!selected.size && [...selected].every(id => eligible.has(id));
   };
@@ -47,9 +48,10 @@
     const hint = document.getElementById('loan-selection-eligibility');
     if (hint) {
       const reasons = [];
-      if (selected.size && result.querySelector('[data-selected-action][value="close"]') && !available('close')) reasons.push('Closing needs active loans with outstanding collateral.');
-      if (selected.size && !available('labels')) reasons.push('Labels need an issued number and recorded collateral.');
-      hint.textContent = reasons.join(' ') + (reasons.length ? ' Remove ineligible loans or clear the selection.' : '');
+      if (selected.size > Number(result.dataset.groupMax || 20)) reasons.push(available('settle') ? 'Use independent settlements for larger selections.' : 'Only select active loans with collateral.');
+      else if (selected.size && result.querySelector('[data-selected-action][value="close"]') && !available('close')) reasons.push('Closing needs active loans with outstanding collateral.');
+      if (selected.size && selected.size <= Number(result.dataset.groupMax || 20) && !available('labels')) reasons.push('Labels need an issued number and recorded collateral.');
+      hint.textContent = reasons.join(' ') + (reasons.length && !available('settle') ? ' Remove ineligible loans or clear the selection.' : '');
     }
     const clear = result.querySelector('[data-selection-clear]');
     if (clear) clear.hidden = !selected.size;

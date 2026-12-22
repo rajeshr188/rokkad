@@ -144,7 +144,7 @@ def search(request):
     )
     if query:
         loans = loans.filter(loan_number__icontains=query)
-    page = Paginator(loans, 20).get_page(request.GET.get("page", 1))
+    page = Paginator(loans, 50).get_page(request.GET.get("page", 1))
     return JsonResponse(
         {
             "results": [
