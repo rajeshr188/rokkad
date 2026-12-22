@@ -624,6 +624,111 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
     def test_historical_entry_and_selected_release_on_desktop(self):
         self._historical_entry_and_selected_release(1440, 1000)
 
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_independent_settlements_and_later_pickup(self):
+        from decimal import Decimal
+
+        from playwright.sync_api import expect, sync_playwright
+
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.models import (
+            LoanEntryPreference,
+            PawnLoan,
+        )
+        from apps.tenant_apps.loans.services.chronological_issuance import (
+            enable_chronological_tickets,
+        )
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.pawn_drafts import (
+            CollateralDraftInput,
+            CreatePawnDraftCommand,
+        )
+        from apps.tenant_apps.party.models import Party
+
+        with workspace_context(self.workspace.pk):
+            LoanEntryPreference.objects.update_or_create(
+                workspace=self.workspace,
+                license=None,
+                series=None,
+                defaults={"purpose": "DIRECT"},
+            )
+            enable_chronological_tickets(self.series, minimum=1, actor=self.owner)
+            other = Party.objects.create(display_name="Second release customer")
+            command = CreatePawnDraftCommand(
+                workspace_id=self.workspace.pk,
+                borrower_id=other.pk,
+                license_id=self.series.license_id,
+                series_id=self.series.pk,
+                product_version_id=self.product.pk,
+                loan_date=self.today,
+                principal_amount=Decimal("500"),
+                monthly_interest_rate=Decimal("2"),
+                tenure_months=6,
+                collateral=(
+                    CollateralDraftInput(
+                        description="Fictional bracelet",
+                        metal="GOLD",
+                        gross_weight=Decimal("10"),
+                        net_weight=Decimal("9"),
+                        purity_percentage=Decimal("90"),
+                        latest_appraised_value=Decimal("1000"),
+                        allocated_principal=Decimal("500"),
+                    ),
+                ),
+            )
+            for _ in range(2):
+                originate_current_state_loan(
+                    command, actor=self.owner, initial_interest=20
+                )
+        with sync_playwright() as playwright, playwright.chromium.launch() as browser:
+            context = browser.new_context(viewport={"width": 1440, "height": 1000})
+            _use_offline_bootstrap(context)
+            context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": self.client.cookies["sessionid"].value,
+                        "url": self.live_server_url,
+                    }
+                ]
+            )
+            page = context.new_page()
+
+            page.goto(self.live_server_url + self._loan_url("pawn_loan_list"))
+            page.locator("[data-loan-select]").first.check()
+            page.locator("[data-loan-select]").nth(1).check()
+            page.get_by_role("button", name="Settle independently").click()
+            page.locator("#select-page").check()
+            page.locator("#mark-return").click()
+            page.locator(".returned").last.uncheck()
+            page.locator(".actual").first.fill("15")
+            page.locator("#confirm-rows").check()
+            expect(page.locator("#submit-rows")).to_be_disabled()
+            page.locator(".actual").first.press("Enter")
+            expect(page.locator(".actual").last).to_be_focused()
+            page.locator(".adjust select").first.select_option("concession")
+            page.locator("#confirm-rows").check()
+            expect(page.locator("#totals")).to_contain_text("1035.00")
+            page.locator("#submit-rows").click()
+            expect(page.locator("#progress")).to_contain_text(
+                "2 of 2 saved", timeout=15000
+            )
+            page.reload()
+            expect(page.locator(".outcome")).to_have_text("Paid, still held")
+            page.locator("#select-page").check()
+            page.locator("#mark-return").click()
+            page.locator("#confirm-rows").check()
+            page.locator("#submit-rows").click()
+            expect(page.locator("#progress")).to_contain_text(
+                "1 of 1 saved", timeout=15000
+            )
+        with workspace_context(self.workspace.pk):
+            self.assertEqual(PawnLoan.objects.filter(state="CLOSED").count(), 2)
+
     def _historical_entry_and_selected_release(self, width, height):
         from decimal import Decimal
 

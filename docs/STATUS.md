@@ -7,6 +7,26 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Simplified release and bulk settlement (local pilot branch)
+
+The [owner workflow](flows/multiple-loan-release.md) adds independent current
+settlements with per-ticket review, explicit interest differences and physical
+return decisions. It reuses payment, interest confirmation and custody commands.
+Each ticket commits independently. The combined payment and legacy paper limits
+remain 20 and 50 respectively. Earlier returns with unknown amounts use the
+existing closed-position admission and duplicate protection for missing tickets.
+No schema, numbering or deployment change. Based on the pending vault fix.
+
+Local PostgreSQL 16 and Chromium acceptance covers the larger selection,
+interest decisions, date overrides, missing-packet blocking, physical location,
+paid-held pickup, duplicate attempts, workbook preview and encrypted owner-copy
+restore. The synthetic Windows test-client exercise used 200 one-item loans
+and a tab-separated ticket, amount and date paste. First review took 0.41 s,
+ten 20-row requests took 0.14 to 0.18 s each, maximum response 64,253 bytes.
+Twenty sequential return requests took 1.71 s. Test process working set went
+from 196 MiB after seeding to a 206 MiB peak. These exclude browser/network
+latency and database memory. No production or Nanode capacity claim.
+
 ### Owner guidance
 
 The [physical vault count guide](flows/physical-vault-count.md) covers manual

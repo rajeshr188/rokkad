@@ -41,7 +41,7 @@
   {% include "components/search_feedback.html#feedback" with prefix="loan" only %}
   {% partialdef results inline %}
   {% uses_single_loan_entry request.workspace as single_loan_entry %}
-  <section id="loan-results" aria-labelledby="loan-results-title" tabindex="-1" data-search-feedback="loan" data-focus-on-submit data-selection-scope="{{ selection_scope }}" data-selection-key="{{ selection_storage_key }}" data-selection-max="{{ max_selected_loans }}">
+  <section id="loan-results" aria-labelledby="loan-results-title" tabindex="-1" data-search-feedback="loan" data-focus-on-submit data-selection-scope="{{ selection_scope }}" data-selection-key="{{ selection_storage_key }}" data-selection-max="{{ settlement_limit|default:max_selected_loans }}" data-group-max="{{ max_selected_loans }}">
   <nav class="directory-views" aria-label="Loan quick views">
     {% for view in quick_views %}{% querystring state=view.value page=None as view_url %}<a class="btn btn-sm {% if view.active %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if view.active %}aria-current="page"{% endif %} href="{{ view_url }}">{{ view.label }}</a>{% endfor %}
   </nav>
@@ -65,17 +65,18 @@
         {% csrf_token %}<input type="hidden" name="return_to" value="{{ selection_return_to }}">
         <div class="d-flex flex-wrap align-items-center gap-2">
           <strong id="loan-selection-count" role="status" aria-live="polite">Select loans for actions</strong>
+          {% if settlement_limit %}<button type="submit" name="action" value="settle" class="btn btn-sm btn-primary" data-selected-action>Settle independently</button>{% endif %}
           {% if can_release_selected %}<button type="submit" name="action" value="close" class="btn btn-sm btn-outline-primary" data-selected-action>Close / release selected</button>{% endif %}
           <button type="submit" name="action" value="labels" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print collateral labels</button>
           <button type="submit" name="action" value="reminders" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print reminders</button>
           <button type="submit" name="action" value="second_reminder" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>{% translate "Print second reminders" %}</button>
           <button type="button" class="btn btn-sm btn-link" data-selection-clear hidden>Clear selection</button>
         </div>
-        <p class="small text-body-secondary mt-1 mb-0" id="loan-selection-help">Up to {{ max_selected_loans }} loans, across pages. Filters clear selection. Closing opens a review.</p>
+        <p class="small text-body-secondary mt-1 mb-0" id="loan-selection-help">{% if settlement_limit %}Select up to {{ settlement_limit }} for independent settlements. Other actions allow {{ max_selected_loans }}.{% else %}Up to {{ max_selected_loans }} loans, across pages.{% endif %} Filters clear selection. Closing opens a review.</p>
         <p class="small mb-0" id="loan-selection-eligibility" role="status"></p>
         <span data-selection-inputs></span>
       </form>
-      <div class="directory-page-selection"><label class="form-check mb-0" data-selection-page-control hidden><input class="form-check-input" type="checkbox" data-selection-page><span class="form-check-label small">Select eligible loans on this page (up to {{ max_selected_loans }})</span></label><p class="small mb-0" id="loan-selection-notice" role="status"></p></div>
+      <div class="directory-page-selection"><label class="form-check mb-0" data-selection-page-control hidden><input class="form-check-input" type="checkbox" data-selection-page><span class="form-check-label small">Select eligible loans on this page (up to {{ settlement_limit|default:max_selected_loans }})</span></label><p class="small mb-0" id="loan-selection-notice" role="status"></p></div>
       <ul class="list-unstyled directory-records">
       {% for row in directory_rows %}{% if row.kind == 'ordinary' %}{% include "loans/pawn/_directory_loan.html" with loan=row.loan %}{% else %}
       <li class="card p-3" data-historical-record>
