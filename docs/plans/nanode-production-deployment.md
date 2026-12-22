@@ -39,6 +39,23 @@ production host stays at its existing size. Keep application changes frozen.
   schedules and matching financial, custody and recovery checks. Remove the
   temporary environment and verify billing. A downgrade needs separate approval.
 
+### Protected historical database copies
+
+Keep the private archive index and completion markers outside rolling
+expiry. Each protected object contains an age-encrypted PostgreSQL custom
+dump. It is a database point only. For recovery, match the marker to the
+requested source and trusted index, verify ciphertext size and SHA-256,
+then decrypt with the owner identity in an isolated environment. Verify
+the plaintext length, SHA-256 and pg_restore catalogue before restoring
+into an empty database. Reconcile roles, grants, application version and
+matching private media separately before use. A readable catalogue alone
+does not demonstrate a successful restore.
+
+The approved backlog passed per-object verification. One matching source
+also passed an isolated database restore and structural checks. Keep the
+two recent local copies and the remote overlap. The representative 1 GB
+host test is on hold and current capacity remains unchanged.
+
 ## Historical proposal
 
 The registry, backup schedule and retention examples below are historical
