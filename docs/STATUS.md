@@ -25,7 +25,12 @@ placement, renewal and owner-copy restore. No migration files changed.
 gate at `af0edf13`. [Run 338](https://github.com/rajeshr188/rokkad/actions/runs/50982510799)
 at `d01c6fd9` failed a JavaScript assertion expecting the retired opening
 message. The revised check preserves the actual date, reviewed payout and
-duplicate-submit protection. All 69 local JS checks passed. Require the
+duplicate-submit protection. All 69 local JS checks passed.
+[Run 339](https://github.com/rajeshr188/rokkad/actions/runs/50983519896)
+at `704c832a` caught a test expecting a dated policy suggestion for a delayed
+ordinary pledge. Both dates use the series default when blank. Regression
+coverage also checks an explicit tenure and the dated compatibility path.
+Require the
 corrected hosted gate, tested main image, preflight, verified checkpoint
 and owner authorization before production.
 

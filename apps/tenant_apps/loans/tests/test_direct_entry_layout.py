@@ -102,20 +102,24 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
             overrides={"default_tenure_months": 12},
             updated_by=self.owner,
         )
-        for enabled, day, expected in (
-            (False, "2026-07-18", "6"),
-            (True, "2026-07-18", "12"),
-            (True, "2026-07-17", "6"),
+        for enabled, day, entered, expected in (
+            (False, "2026-07-18", "", "6"),
+            (False, "2026-07-17", "", "6"),
+            (True, "2026-07-18", "", "12"),
+            (True, "2026-07-17", "", "12"),
+            (True, "2026-07-17", "9", "9"),
         ):
             with (
-                self.subTest(enabled=enabled, day=day),
+                self.subTest(enabled=enabled, day=day, entered=entered),
                 override_settings(
                     CURRENT_STATE_LENDING_ENABLED=enabled,
                     CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[self.tenant.slug],
                 ),
             ):
                 facts = self._payload(self.license, self.series)
-                facts.update(action="entry_change", loan_date=day, tenure_months="")
+                facts.update(
+                    action="entry_change", loan_date=day, tenure_months=entered
+                )
                 facts.pop("collateral-0-photograph")
                 with patch.object(
                     current_lending_settings,
