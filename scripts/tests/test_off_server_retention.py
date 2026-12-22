@@ -105,22 +105,21 @@ class RemoteRetentionTests(unittest.TestCase):
         self.assertIn(key, self.store.objects)
         self.assertEqual(self.store.deleted, [])
 
-    def test_hourly_daily_union_and_exact_expiry_scope(self):
+    def test_latest_three_and_seven_daily_points_define_exact_expiry_scope(self):
         for hour in range(35 * 24, -1, -1):
             self.create(self.now - timedelta(hours=hour))
         release = finisher.p.RELEASE_PREFIX + "protected.age"
         orphan = finisher.p.PREFIX + "orphan.age"
         self.store.objects[release] = self.store.objects[orphan] = b"protected"
         plan = self.plan()
-        self.assertTrue(
-            {row["key"] for row in plan["records"][-24:]} <= plan["retained"]
-        )
-        for day in range(30):
+        expected = {row["key"] for row in plan["records"][-3:]}
+        for day in range(7):
             date = self.now.date() - timedelta(days=day)
             newest = max(
                 row["key"] for row in plan["records"] if row["stamp"].date() == date
             )
-            self.assertIn(newest, plan["retained"])
+            expected.add(newest)
+        self.assertEqual(plan["retained"], expected)
         finisher.apply_remote(self.store, plan)
         self.assertEqual(self.store.objects[release], b"protected")
         self.assertEqual(self.store.objects[orphan], b"protected")
@@ -163,15 +162,44 @@ class RemoteRetentionTests(unittest.TestCase):
             self.plan()
         self.assertEqual(self.store.deleted, [])
 
-    def test_manual_burst_does_not_displace_a_point_within_24_hours(self):
+    def test_manual_burst_preserves_previous_days_latest_point(self):
         older, _ = self.create(self.now - timedelta(hours=25))
         recent, _ = self.create(self.now - timedelta(hours=23))
-        self.create(self.now - timedelta(hours=14))
+        previous_daily, _ = self.create(self.now - timedelta(hours=14))
         for minute in range(60):
             self.create(self.now - timedelta(minutes=minute))
         plan = self.plan()
-        self.assertIn(recent, plan["retained"])
+        self.assertIn(previous_daily, plan["retained"])
+        self.assertIn(recent, {row["key"] for row in plan["removed"]})
         self.assertIn(older, {row["key"] for row in plan["removed"]})
+
+    def test_local_rotation_keeps_coverage_when_a_point_leaves_the_pair(self):
+        # Include a third same-day backup and cross several daily boundaries.
+        copies = []
+        digests = {}
+        fingerprints = {}
+        for day in range(14):
+            for hour in (8, 12, 16):
+                self.now = self.now.replace(hour=hour)
+                _, marker = self.create(self.now)
+                path = Path("production-" + marker["created_utc"] + ".dump")
+                copies.append(path)
+                digests[path] = marker["dump_sha256"]
+                fingerprints[path] = (0, 0, marker["dump_bytes"], 0)
+                remote = self.plan()
+                local = finisher.covered_local_plan(
+                    dict(copies=copies, digests=digests, fingerprints=fingerprints),
+                    remote,
+                    lambda _: None,
+                )
+                self.assertEqual(local["retained"], set(copies[-2:]))
+                self.assertFalse(local["uncovered"])
+                self.assertEqual(set(local["coverage"]), set(copies[:-2]))
+                finisher.apply_remote(self.store, remote)
+                for row in local["coverage"].values():
+                    self.assertIn(row["marker"]["artifact_key"], self.store.objects)
+                copies = copies[-2:]
+            self.now += timedelta(days=1)
 
     def test_four_hour_old_backup_is_fresh_for_the_selected_schedule(self):
         key, _ = self.create(self.now - timedelta(hours=4))
@@ -241,12 +269,21 @@ class RemoteRetentionTests(unittest.TestCase):
             protected = original["copies"][0]
             checked = []
             result = finisher.covered_local_plan(original, remote, checked.append)
-            self.assertEqual(
-                result["retained"], set(original["copies"][-2:]) | {protected}
+            expected = set(original["copies"][-2:])
+            retained_stamps = {
+                row["marker"]["created_utc"]
+                for row in remote["records"]
+                if row["key"] in remote["retained"]
+            }
+            expected.update(
+                path
+                for path in original["copies"]
+                if finisher.local.NAME.fullmatch(path.name)[1] not in retained_stamps
             )
+            self.assertEqual(result["retained"], expected)
             self.assertIn(protected, result["uncovered"])
             self.assertEqual(checked, sorted(result["retained"]))
-            self.assertEqual(len(result["removed"]), 18)
+            self.assertEqual(set(result["removed"]), set(original["copies"]) - expected)
             finisher.local.apply_plan(folder, result)
             self.assertTrue(protected.exists())
             self.assertTrue(original["latest"].exists())

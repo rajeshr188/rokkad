@@ -24,7 +24,19 @@ Both current media inventories matched every distinct registered reference.
 Unclassified objects and historical recovery exceptions remain protected.
 The immediate disk warning cleared after removing regenerable caches and
 one superseded loaded image copy. The exact archive remains available.
-Recurring retention growth, mail scheduling, historical recovery coverage
+A first rotation under the
+[revised retention rule](adr/2026-11-16-lean-four-hour-backups.md) passed.
+The new dump and the point leaving the local pair passed full remote
+verification. One covered local copy rotated out, with no net increase in
+local dump count and no remote expiry. The existing backlog remains protected.
+The legacy host operator now streams verification and keeps its original
+timer, health cadence and runtime paths. The application image did not change.
+All 65 focused Linux backup tests passed, including the real age roundtrip,
+tamper rejection and a simulated fortnight of rolling coverage.
+
+All 54 isolated mail regressions passed, including expired deliveries. The
+installed mail timers still need a recurrence repair. Do not replay expired
+requests. Existing protected history, a historical image receipt discrepancy
 and a representative small-host test remain open. Keep detailed operating
 evidence outside the public repository.
 

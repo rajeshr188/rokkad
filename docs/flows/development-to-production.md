@@ -154,10 +154,11 @@ replication slots, archive failures and open transactions. Never delete WAL
 files manually. Review the database container's Docker logging configuration
 separately from the app Compose settings.
 
-Follow the [owner-selected four-hour backup policy](../adr/2026-11-16-lean-four-hour-backups.md):
-one consistent compressed full DB snapshot every four hours, all completed remote
-points within 24 hours plus the latest available UTC-daily point for 30 days,
-and two recent local snapshots plus uncovered points. Use gzip level 1 and low
+Follow the [verified backup rotation policy](../adr/2026-11-16-lean-four-hour-backups.md).
+Preserve the installed schedule. Keep the newest three remote points plus
+the latest available point on each of seven UTC dates. Keep two recent local
+snapshots plus all uncovered points. Never apply an expiry plan to historical
+archives or private media. Use gzip level 1 and low
 priority for the dump client inside the DB container. The versioned
 [timer drop-in](../../deploy/systemd/rokkad-production-backup.timer.d/70-four-hourly.conf)
 selects the cadence; install it together with the matching operator/health policy
