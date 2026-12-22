@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-20
+updated: 2026-12-22
 tags: [implementation, testing, migrations]
 ---
 
@@ -27,14 +27,22 @@ their own explicit Workspace/actor boundaries; do not silently mix data planes.
 
 ## Relevant checks
 
+For local tests use a fresh PowerShell session with the development
+PostgreSQL host set to loopback. The test settings inherit the migration
+database name. Setting only `DB_NAME` can still select the shared test
+database. Give the run a unique name and stop if Django prompts to replace
+an existing database. Close the session before running migrations.
+
 ```powershell
+$env:DB_HOST = '127.0.0.1'
+$env:DB_MIGRATION_NAME = 'rokkad_check_' + [Guid]::NewGuid().ToString('N')
 python manage.py check
 python scripts/check_current_docs.py
 python scripts/check_app_boundaries.py
 python -m unittest scripts.test_app_boundaries
-python manage.py test apps.subscriptions.tests apps.subscriptions.test_phase4_billing apps.subscriptions.test_checkout apps.subscriptions.test_recovery apps.subscriptions.test_reviews --settings django_project.settings.test --noinput
-python manage.py test django_project.test_control_plane_contract_gate django_project.test_phase9_app_conformance_gate --settings django_project.settings.test --noinput
-python manage.py test apps.tenant_apps.loans.tests --settings django_project.settings.test --noinput
+python manage.py test apps.subscriptions.tests apps.subscriptions.test_phase4_billing apps.subscriptions.test_checkout apps.subscriptions.test_recovery apps.subscriptions.test_reviews --settings django_project.settings.test
+python manage.py test django_project.test_control_plane_contract_gate django_project.test_phase9_app_conformance_gate --settings django_project.settings.test
+python manage.py test apps.tenant_apps.loans.tests --settings django_project.settings.test
 ```
 
 Select affected modules for routine increments. Boundary/lifecycle changes need

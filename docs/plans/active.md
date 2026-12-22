@@ -7,20 +7,24 @@ tags: [plans, housekeeping, release, simplification]
 
 # Active work
 
-The owner accepted the deployed MVP after reviewing JCL on 28 November 2026.
-The [unified Rokkad Cloud MVP roadmap](../rokkad-mvp-unified-goal.md) records
-the verified Phase 10 cleanup. The [pawn product simplification roadmap](pawn-product-simplification.md)
-tracks Phase 1 product completion and pilot readiness. [Status](../STATUS.md)
-records source, release and recovery evidence.
-
 [Phase 1A](completed.md#phase-1a-pawnlending) is closed at current capacity.
-The deployed baseline is `1a386950` following PR #82. The operations review
-covers backup scripts, regression tests and documentation only. See
-[future work](future-work.md#phase-1a-follow-up) for deferred items. Preserve the dirty primary checkout,
-the Form E operations note, the loan validation drafts and recovery refs.
-The retired November checkout can be recreated from the retained branch
-`work/release-recovery-compatibility-20261113` at `7f0721aa`.
-Jewellery, cashbook and accounting remain outside this work.
+See [Status](../STATUS.md) for the distinction between merged source and
+the deployed application. Keep [deferred operations](future-work.md#phase-1a-follow-up)
+separate from development housekeeping. Jewellery, cashbook and accounting
+remain outside this work.
+
+Use the repository root for development. Start a task branch from verified
+main and follow [the working-set rules](../../AGENTS.md). The former Form E,
+loan validation and pilot checkouts have been retired. Their local files
+and the original root drafts were reconstructed against their base commits
+in private storage. Do not publish those copies or reapply superseded loan
+entry instructions.
+
+## Historical checkpoints
+
+The [unified MVP roadmap](../rokkad-mvp-unified-goal.md) records the November
+cleanup. The [pawn product roadmap](pawn-product-simplification.md) preserves
+the subsequent consolidation sequence.
 
 The preceding MVP sequence is preserved at `1d3275fb` and in the
 [17 November context archive](../archive/context/2026-11-17/INDEX.md).
