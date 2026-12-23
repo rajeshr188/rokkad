@@ -25,6 +25,16 @@ page shows the amounts at release, excluding earlier payments. Two focused
 Django tests and two Chromium scenarios passed, including a simulated
 rejection, retry and later pickup. See the [completion review](product-refinement/phase-1a/10-product-design-review.md#settlement-completion).
 
+Business Data Excel exports still use the restricted report worker for
+a consistent snapshot. The status page checks every three seconds for
+the first minute, then points to Recent requests. Manual refresh remains
+available. The local practice web process on 8766 had no worker. Started
+a companion worker for practice-onboarding only, polling every five seconds.
+Restart it alongside the practice server after shutdown. The existing
+request reached Ready. Verified a second export in Chromium and opened
+the downloaded workbook with two loan rows. The targeted export/import
+route test passed. Production worker availability was not checked.
+
 Local owner follow-up on work/phase-1a-product-refinement (23 December).
 Independent settlements again supports active multi-selection by ticket
 or borrower alongside scanning and paste. Each ticket keeps its own

@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -139,7 +141,18 @@ def status(request, job_id):
     _require_enabled()
     job = get_object_or_404(_owned_jobs(request).defer("workbook"), public_id=job_id)
     require_workbook_access(request.workspace.pk, request.user, job.operation)
-    return render(request, "data_portability/simple_business_status.html", {"job": job})
+    checking = (
+        job.operation == job.Operation.EXPORT
+        and job.status == job.Status.QUEUED
+        and timezone.now() < job.created_at + timedelta(minutes=1)
+    )
+    if checking and request.headers.get("HX-Trigger") == "export-progress":
+        return HttpResponse(status=204)
+    return render(
+        request,
+        "data_portability/simple_business_status.html",
+        {"job": job, "checking": checking},
+    )
 
 
 @login_required

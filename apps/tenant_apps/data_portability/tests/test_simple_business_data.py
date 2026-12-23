@@ -2555,13 +2555,25 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         self.assertEqual(
             export_job.parameters, {"auction_evidence": True, "form_e_review": True}
         )
-        self.assertContains(client.get(response.url), "queued or processing")
+        status_url = response.url
+        self.assertContains(client.get(status_url), 'hx-trigger="every 3s"')
+        poll = {"HTTP_HX_TRIGGER": "export-progress"}
+        self.assertEqual(client.get(status_url, **poll).status_code, 204)
+        SimpleBusinessWorkbookJob.objects.filter(pk=export_job.pk).update(
+            created_at=export_job.created_at - timedelta(minutes=2)
+        )
+        pending = client.get(status_url, **poll)
+        self.assertContains(pending, "still pending")
+        self.assertNotContains(pending, 'hx-trigger="every 3s"')
         download_url = reverse(
             "workspace_portability:simple_business_download",
             args=[self.tenant.slug, export_job.public_id],
         )
         self.assertEqual(client.get(download_url).status_code, 404)
         self._process_workbook()
+        ready = client.get(status_url, **poll)
+        self.assertContains(ready, "Download Excel workbook")
+        self.assertNotContains(ready, 'hx-trigger="every 3s"')
         download = client.get(download_url)
         self.assertEqual(download.status_code, 200)
         workbook = load_workbook(BytesIO(download.content))
