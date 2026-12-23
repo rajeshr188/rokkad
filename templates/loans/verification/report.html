@@ -11,6 +11,7 @@ small{display:block}strong{color:#00664a}tr{break-inside:avoid}h2{break-after:av
 <nav><a href="?">Back to count</a> &middot; <a href="?report=download">Download signed record</a> &middot; Use Print to save a PDF</nav>
 <h1>{{ report.business }} &middot; Vault reconciliation</h1>
 <p>{{ report.scope }} &middot; {{ report.session }}<br>Started {{ report.started }}{% if report.policy.blind %} &middot; Blind count{% endif %}</p>
+{% if restored %}<p>Restored evidence from original workspace {{ report.workspace }}. Identifiers and operators below belong to the original signed count.</p>{% endif %}
 <p><strong>Application signature verified</strong><br>Approved by {{ report.owner }} on {{ report.approved }}</p>
 <small>Signed record SHA-256 &middot; <code style="overflow-wrap:anywhere">{{ fingerprint }}</code></small>
 <nav>

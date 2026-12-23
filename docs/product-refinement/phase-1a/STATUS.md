@@ -11,7 +11,7 @@ Integration branch `work/phase-1a-product-refinement` starts at [audit](../../pr
 
 |Milestone|Findings and work|State|
 |---|---|---|
-|1A.1|F03 pickup, F01 exposure, F02 recovery, F04 terms, F05 coverage|First F03/F01 guard implemented. Next F02 signed copy round trip, then F04/F05 and remaining custody surfaces.|
+|1A.1|F03 pickup, F01 exposure, F02 recovery, F04 terms, F05 coverage|F03/F01 initial guard db66abc7. F02 restored signed counts verified. Next F05 coverage and remaining custody surfaces.|
 |Continuous|F08 performance|Baseline from audit 05. Restricted browser risk read 12,540 then 572 and 543 ms. Two grouped metal reads consumed 5.3 and 6.3 seconds. Trace plans before dashboard expansion.|
 |1A.2|F07, F15 navigation and register|Pending|
 |1A.3|F06 independent settlements|Pending full 20/50/100/200 saves and recovery|
@@ -27,3 +27,9 @@ Keep existing interest semantics pending the owner's F04 agreement decision. Phy
 [Original prompt](../../product-review/phase-1a/evidence/perf-hold.png) and [new guard](evidence/held-pickup.png) on the synthetic BOX9 ticket. Chromium confirmed the message and absent confirmation. The scale probe had an unrelated placement selector timeout and blocked external hyperscript. Recheck both during acceptance. Four focused Django tests passed including late submission, resolution, and two 520-rupee debts. Another 87 tests passed across collateral media, owner reports, dashboard health and current interest. Remaining checks include other release paths and concurrent browsers.
 
 Risk snapshot V14 requires a refresh of earlier derivative assessments to avoid trusting pre-fix coverage. Do not rewrite saved terms or count history. Live impact keeps known excluded debt visible even while a later count is open.
+
+## Recovery evidence
+
+F02 reproduced Wrong verification session on encrypted copy restore. The signed payload binds both original workspace and public count ID. The restore allocates both anew. The original bytes and download remain unchanged. A separately authenticated restoration receipt binds the verified digest to the new session, mapped item and observation IDs, policy and event references. Historical team names carry no membership authority. Preview and restore both check read-back. The full owner-copy module passed 11 tests including blind team history, recount, resolution, substitution and tampering. Chromium on two fictional workspaces returned 200 for the restored printable report (formerly 409). The same browser run showed one comparable loan and 1,040 known dues including 520 outside comparison.
+
+Keep the original workspace for unsigned historical completions, missing signing keys or unfinished team counts. Preview refuses unsupported evidence. Complete shared counts in the source before export. Do not deploy until legacy recovery compatibility and rollback have been reviewed.

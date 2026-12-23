@@ -469,6 +469,7 @@ def _count_report(request, session):
         "loans/verification/report.html",
         {
             "report": report,
+            "restored": bool(session.count_policy.get("restore")),
             "fingerprint": sha256(session.signed_report.encode("ascii")).hexdigest(),
         },
     )
