@@ -786,7 +786,7 @@ def _restore_auctions(auctions, *, config, actor, loans, items, payments):
 def _worksheet_interest_terms(row):
     terms = {
         name: row[name]
-        for name in INTEREST_TERM_FIELDS
+        for name in (*INTEREST_TERM_FIELDS, "interest_basis")
         if row.get(name) not in (None, "")
     }
     if not terms:

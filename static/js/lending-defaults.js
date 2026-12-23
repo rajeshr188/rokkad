@@ -3,6 +3,19 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!form) return;
 
   const field = name => form.elements.namedItem(name);
+  const example = form.querySelector('[data-interest-example]');
+  if (example) {
+    const compare = () => {
+      const basis = field('interest_basis').value;
+      if (!basis) return;
+      example.querySelector('[data-comparison]').hidden = true;
+      example.querySelector('output').textContent = basis === 'ORIGINAL'
+        ? 'Next full month: INR 2,000 (outstanding method: INR 1,400).'
+        : 'Next full month: INR 1,400 (original method: INR 2,000).';
+    };
+    example.addEventListener('change', compare);
+    compare();
+  }
   const resetButtons = form.querySelectorAll('[data-reset-default]');
   const resetField = button => field(button.closest('[data-default-field]').dataset.defaultField);
   const unsetTenure = field('no_standard_tenure');

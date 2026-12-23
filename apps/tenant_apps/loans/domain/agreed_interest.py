@@ -67,7 +67,9 @@ def normalize_agreed_interest_terms(values):
     """Validate and normalize known terms. None means the rules are unavailable."""
     if values is None:
         return None
-    if not isinstance(values, dict) or values.keys() - set(INTEREST_TERM_FIELDS):
+    if not isinstance(values, dict) or values.keys() - set(INTEREST_TERM_FIELDS) - {
+        "interest_basis"
+    }:
         raise ValueError("Choose supported interest calculation fields.")
     try:
         method = InterestMethod(values.get("interest_method"))
@@ -99,6 +101,13 @@ def normalize_agreed_interest_terms(values):
             maximum=12,
         ),
     }
+    if "interest_basis" in values:
+        if method != InterestMethod.SIMPLE or values["interest_basis"] not in (
+            "ORIGINAL",
+            "OUTSTANDING",
+        ):
+            raise ValueError("Choose a supported simple interest basis.")
+        terms["interest_basis"] = values["interest_basis"]
     if partial == PartialMonthMethod.SLAB:
         terms["partial_month_cutoff_days"] = _integer(
             values.get("partial_month_cutoff_days"),

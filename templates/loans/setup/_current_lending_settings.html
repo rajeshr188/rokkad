@@ -12,6 +12,26 @@
   <p class="text-body-secondary">For first-time setup, complete the calculation fields under More lending defaults and enter a rate for at least one metal.</p>
   {% endif %}
   {% include "components/forms/accessible.html#errors" with form=current_defaults_form %}
+  {% if current_defaults_form.interest_basis %}
+  <fieldset class="mb-3 border-bottom pb-2" data-interest-example>
+    <legend class="h6 mb-1">Interest after partial principal payments</legend>
+    <p class="small mb-2">For new simple loans across all registers. Existing agreements stay unchanged.</p>
+    <div class="row g-2">
+      {% for radio in current_defaults_form.interest_basis %}
+      <div class="col-md-6">
+        <label class="border rounded p-2 w-100">{{ radio.tag }} <strong>{{ radio.choice_label }}</strong>
+          <span class="d-block small">{% if radio.data.value == 'ORIGINAL' %}Keep the original base until principal is fully paid.{% else %}Use the lower balance from the next interest period.{% endif %}</span>
+        </label>
+      </div>
+      {% endfor %}
+    </div>
+    {{ current_defaults_form.interest_basis.errors }}
+    <p class="small mt-2 mb-0">Example at 2% monthly on &#8377;1,00,000 after repaying &#8377;30,000. Principal left &#8377;70,000.
+      <span data-comparison>Next full month costs &#8377;1,400 on outstanding or &#8377;2,000 on original principal.</span>
+      <output aria-live="polite" class="fw-semibold"></output>
+    </p>
+  </fieldset>
+  {% endif %}
   <div class="row g-3">
     {% for row in common_defaults %}
     {% partial default_field %}
