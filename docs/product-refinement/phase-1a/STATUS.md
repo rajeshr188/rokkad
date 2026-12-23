@@ -7,6 +7,18 @@ tags: [loans, phase-1a]
 
 # Phase 1A refinement
 
+## Final acceptance v2
+
+[Review](11-final-acceptance.md) / [Product Design](10-product-design-review.md) / [Practice worksheet](12-practice-shop.md)
+
+- A and B. Both simple bases and agreement preservation implemented. C48 retained. Individual article release deferred.
+- C and D. Chromium review, register changes, settlement review and HTMX sort verified. See screenshot comparisons.
+- E. Application 53a8232e and test revisions through d2cd23f2. All 3,869 loan and portability cases passed across two groups plus 318 cross-app, 72 JavaScript and 20 browser and recovery checks. Require exact-head CI before integration.
+- F. Recovery and local 1 GiB measurements recorded. Target capacity and original signing material remain release gates.
+- G. Isolated practice logins checked. Owner sign-off and physical rehearsal pending.
+
+## Earlier candidate
+
 Integration branch `work/phase-1a-product-refinement` starts at [audit](../../product-review/phase-1a/00-executive-summary.md) checkpoint f59275b4 on df62c73f. Local and remote main matched 9edc7273 at kickoff. The candidate includes e693eb2d and df62c73f with migrations 0141 and 0142. F02 depends on those signed reports. F03 and F01 affect paths unchanged from main. Keep jewellery work separate. No production changes.
 
 |Milestone|Findings and work|State|
@@ -20,7 +32,7 @@ Integration branch `work/phase-1a-product-refinement` starts at [audit](../../pr
 |1A.6|F11, F12, F14 setup, data ownership, reports and print|Workbook dependencies, download expiry, restore rehearsal and Form E scope clarified. 97 checks passed. [Rendered second page](evidence/pledge-page-2.png). Shop paper pending.|
 |1A.7|Cross-screen consistency, regression, browser and handover evidence|Verified locally across runs. See [summary](01-implementation-summary.md), [checks](07-browser-verification.md) and [release gates](09-integration-and-release-readiness.md).|
 
-Keep existing interest semantics pending the owner's F04 agreement decision. Physical paper, actual operator timing, two-person shop rehearsal and release approval remain with the owner. No release while custody and recovery checks are open.
+The v2 decision above supersedes the earlier F04 hold. Physical paper, actual operator timing, two-person shop rehearsal and release approval remain with the owner. No release while custody and recovery checks are open.
 
 ## Initial evidence
 

@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # Trace from audit to candidate
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 All rows use the [preserved findings](../../product-review/phase-1a/09-prioritised-findings.md) at df62c73f. Shared count features including the signed source reports in F02 came through the vault branch. Do not infer deployed behaviour from this table. Commit IDs below are local checkpoints. Verify the whole chain at the packaged revision.
 
 |ID and original issue|Disposition and change|Evidence|Residual risk and owner check|

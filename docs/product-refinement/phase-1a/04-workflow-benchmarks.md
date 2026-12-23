@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # Counter measurements
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 Compare the [audit](../../product-review/phase-1a/05-workflow-efficiency-benchmarks.md). Same synthetic 3,002 active records, 25 results per page. Windows Chromium with offline Bootstrap and the pinned Hyperscript asset. Heights are CSS pixels. Machine timings exclude real reading, decision and physical handling time.
 
 |Viewport|Before|After|First row starts at|

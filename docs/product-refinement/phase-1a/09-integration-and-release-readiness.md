@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # Integration and release gates
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 **Local review only.** The integration branch is `work/phase-1a-product-refinement`. The handover README records the exact packaged commit. The audit branch `docs/phase-1a-owner-audit` points to f59275b4657dbb32123955ef8d3bd7b9be6d5197. It documents df62c73f01df96301a33744e7c096da2d2a30b70. At kickoff, main and the remote main matched 9edc7273. This comparison is historical. Verify current refs before integration.
 
 ## Run locally

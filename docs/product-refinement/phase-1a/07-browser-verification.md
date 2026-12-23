@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # Browser verification and visual evidence
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 Chromium 151 via Playwright on a local Django live server, restricted requests and disposable PostgreSQL databases. Names, phones, account identifiers, rates, balances and media were invented. No real messaging provider or shop was involved. Pinned Bootstrap and Hyperscript were served locally for the counter probes. External traffic was blocked. The full automation harness is development material and is excluded from the handover.
 
 ## Compare the same work
