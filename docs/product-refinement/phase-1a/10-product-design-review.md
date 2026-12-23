@@ -1,13 +1,32 @@
 ---
 status: active
 owner: project
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [loans, usability]
 ---
 
 # Product Design review
 
 Used the OpenAI Product Design index, user-context preflight (no saved references) and audit skill for screenshot-led review and follow-up. The ideate skill produced three ImageGen explorations of mobile settlements after the Chromium comparison. Product Design is a skill-guided review, with no independent human reviewer.
+
+## Loan ticket printing
+
+The [offline comparison](../../product-review/printing/rokkad-ticket-printing-usability-review.html)
+pairs the original assessment with P0 and P1 Chromium screens. Product Design
+index, user-context preflight and audit were used for the follow-up. The earlier
+ideate explorations informed the current-settings dashboard, guided setup and
+advanced alignment path. The review rejected editable loan facts in setup and
+extra headings or logos on preprinted stock. Keeping PDF previews on demand
+avoids a render on every keystroke.
+
+At 1280 x 820 the paper selector and sample now share the first viewport.
+At 390 x 820 the setup page fell from 2,347 to 1,655 px. The first iteration
+clipped the selected paper wording. Shorter labels now show the sheet count.
+Mobile still needs scrolling for the sample. Changing register hides the
+old sample until Show settings loads the chosen register. Rechecked the
+loan document actions, artwork, guide suppression, cancellation and earlier
+published pair restoration. Physical alignment and screen-reader acceptance
+remain pending.
 
 ## Loan register
 

@@ -1,19 +1,22 @@
 ---
 status: active
 owner: project
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [status, release, housekeeping]
 ---
 
 # Status
 
-The 23 December [loan ticket printing assessment](product-review/printing/rokkad-ticket-printing-usability-review.html)
-reviews `715e872e` and the JCL and JSK production configuration metadata.
-Open the standalone HTML locally for the Product Design walkthrough and
-acceptance checklist. All 155 focused tests passed. The paper selection
-can leave a stale sample, and the profile fallback can misdescribe Classic
-A4. Changes await owner review. Exact visual and physical printer parity
-remain unverified. No application or production settings changed.
+The [printing acceptance walkthrough](product-review/printing/rokkad-ticket-printing-usability-review.html)
+covers the P0 and P1 implementation at `82ba6959` and retains the assessment
+of `715e872e` committed at `f0415a28`. Open locally for the comparison and
+embedded [plain A4](product-review/printing/synthetic-plain-a4.pdf) and
+[preprinted A5](product-review/printing/synthetic-preprinted-a5.pdf) examples.
+The 267 selected Django tests passed, plus the Chromium regression covering
+three viewport and scripting combinations. Existing production metadata
+informed synthetic references. No live settings, loan data or PDFs were
+changed. Physical printer acceptance and exact private artwork parity remain
+open. No migration or deployment. P2 branding and editor work remain deferred.
 
 [Bulk Settlement](flows/multiple-loan-release.md) is the current owner
 entry for separate collections and an optional single payment. For 2 to 20
