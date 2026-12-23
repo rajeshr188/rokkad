@@ -6,7 +6,12 @@ from django.db.models import BooleanField, Case, Count, Min, Q, Sum, Value, When
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import current_tenant_workspace_id
-from .risk_portfolio import _active_portfolio
+from .risk_portfolio import (
+    _active_portfolio,
+    recorded_balances,
+    settled_loan_ids,
+    register_exposure,
+)
 from .assessment_evidence import (
     with_assessment_amounts,
     usable_financial_assessment,
@@ -22,6 +27,16 @@ def get_dashboard_health_summary(*, workspace):
     financial = usable_financial_assessment()
     coverage = usable_coverage_assessment()
     flags = dict(
+        settled=Q(pk__in=settled_loan_ids(workspace.pk, today)),
+        open_debt=Q(
+            pk__in=recorded_balances(workspace.pk, today)
+            .filter(
+                Q(principal_outstanding__gt=0)
+                | Q(interest_outstanding__gt=0)
+                | Q(fees_outstanding__gt=0)
+            )
+            .values("loan_id")
+        ),
         transaction=Q(risk_snapshot__source_provenance__transactions__complete=True),
         book_reviewed=Q(
             risk_snapshot__source_provenance__transactions__book_review__complete=True,
@@ -45,7 +60,7 @@ def get_dashboard_health_summary(*, workspace):
     # GROUP BY evaluates the shared eligibility predicates once per group key,
     # instead of repeating their JSON/amount checks in every aggregate FILTER.
     # One SQL statement retains a consistent source snapshot. Four statuses and
-    # six Boolean keys bound the result to 256 groups, independent of loan count.
+    # eight Boolean keys bound the result to 1024 groups, independent of loan count.
     groups = (
         rows.order_by()
         .annotate(
@@ -106,12 +121,19 @@ def get_dashboard_health_summary(*, workspace):
     )
     totals.update(dict.fromkeys(amounts))
     totals["oldest_assessed_at"] = None
+    totals.update(settled_count=0, open_debt_count=0, active_records=0)
     # PostgreSQL sums are exact. Preserve that precision when combining the
     # bounded groups, including values beyond Decimal's default 28 digits.
     with localcontext() as context:
         context.prec = max(context.prec, 64)
         for group in groups:
             count = group["loan_count"]
+            totals["active_records"] += count
+            if group["settled"]:
+                totals["settled_count"] += count
+                continue
+            if group["open_debt"]:
+                totals["open_debt_count"] += count
             totals["loan_count"] += count
             totals["unknown_coverage_count"] += group["unknown_coverage_count"]
             status = group["assessment_status"].lower()
@@ -172,6 +194,8 @@ def get_dashboard_health_summary(*, workspace):
     for field in ("collateral_value", "full_shortfall"):
         if totals["loan_count"] == 0:
             totals[field] = Decimal("0")
+    totals["other_positions"] = totals["loan_count"] - totals["open_debt_count"]
+    totals["unassessed_financial"] = totals["loan_count"] - totals["financial_count"]
     return {"as_of_date": today, **totals}
 
 
@@ -186,16 +210,16 @@ RISK_WORK = {
         None,
         None,
     ),
-    "dpd1": ("1–29 days past due", "financial", 1, 29),
-    "dpd30": ("30–59 days past due", "financial", 30, 59),
-    "dpd60": ("60–89 days past due", "financial", 60, 89),
+    "dpd1": ("1â€“29 days past due", "financial", 1, 29),
+    "dpd30": ("30â€“59 days past due", "financial", 30, 59),
+    "dpd60": ("60â€“89 days past due", "financial", 60, 89),
     "dpd90": ("90+ days past due", "financial", 90, None),
 }
 
 
 def get_dashboard_risk_context(*, workspace, work="measured", page=1):
     """Bounded read-only worklist and existing summaries, not a new risk engine."""
-    from .risk_portfolio import get_risk_portfolio, get_risk_portfolio_summary
+    from .risk_portfolio import get_risk_portfolio
 
     if current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Dashboard risk requires the matching Workspace context.")
@@ -207,7 +231,15 @@ def get_dashboard_risk_context(*, workspace, work="measured", page=1):
         "dashboard_health": health,
         # Preserve the existing financial-health partial's context contract.
         "business_overview": {"health": health},
-        "risk_summary": get_risk_portfolio_summary(),
+        "risk_summary": {
+            "by_register": register_exposure(
+                with_assessment_amounts(_active_portfolio(health["as_of_date"]))
+                .exclude(pk__in=settled_loan_ids(workspace.pk, health["as_of_date"]))
+                .filter(usable_financial_assessment())
+            )
+            if health["financial_count"]
+            else ()
+        },
         "risk_work": work,
         "risk_work_title": title,
         "risk_work_choices": tuple(
@@ -216,6 +248,7 @@ def get_dashboard_risk_context(*, workspace, work="measured", page=1):
         "risk_page": get_risk_portfolio(
             page=page,
             page_size=25,
+            exclude_settled=True,
             attention=attention,
             min_dpd=min_dpd,
             max_dpd=max_dpd,
