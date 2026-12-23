@@ -42,6 +42,21 @@ def get_monitoring_readiness(*, workspace, environ=None):
             workspace_id=workspace.pk, pk__in=active.values("license_id")
         )
     }
+    # One workspace-scoped join instead of repeating a loan subquery for
+    # each licence. Keep both sides scoped under the runtime role.
+    by_license = {}
+    for row in (
+        m.PawnCollateralItem.objects.filter(
+            workspace_id=workspace.pk,
+            loan__workspace_id=workspace.pk,
+            loan__state="ACTIVE",
+            custody_state__in=("IN_VAULT", "WITH_FUNDING_LENDER"),
+        )
+        .values("loan__license_id", "metal")
+        .annotate(count=Count("pk"))
+        .order_by("loan__license_id", "metal")
+    ):
+        by_license.setdefault(row["loan__license_id"], []).append(row)
     quotes = {}
     for group in (
         active.values("license_id").annotate(count=Count("pk")).order_by("license_id")
@@ -66,17 +81,7 @@ def get_monitoring_readiness(*, workspace, environ=None):
         needs_rate = any(method != "LATEST_APPRAISAL" for method in methods)
         needs_appraisal = any(method != "CALCULATED_METAL_VALUE" for method in methods)
         metal_rows = []
-        metals = (
-            m.PawnCollateralItem.objects.filter(
-                workspace_id=workspace.pk,
-                loan__in=active.filter(license_id=license_id),
-                custody_state__in=("IN_VAULT", "WITH_FUNDING_LENDER"),
-            )
-            .values("metal")
-            .annotate(count=Count("pk"))
-            .order_by("metal")
-        )
-        for metal in metals:
+        for metal in by_license.get(license_id, ()):
             if metal["metal"] not in quotes:
                 quotes[metal["metal"]] = get_latest_commodity_valuation_rate(
                     commodity_code=metal["metal"], as_of=now
