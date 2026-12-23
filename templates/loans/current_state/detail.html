@@ -374,6 +374,7 @@
     {% if request.workspace.owner_id == request.user.pk %}<a class="m-2" href="{% url 'workspace_loans:settlements' request.workspace.slug %}?ids={{ loan.pk }}">Review actual interest or settle and keep packets</a>{% endif %}
     <div class="card-body">
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
+      {% if collateral_rows|length > 1 %}<p class="small text-warning-emphasis">This closes the whole ticket and returns all {{ collateral_rows|length }} articles. If any article will stay, stop and review the agreement with the owner before handover.</p>{% endif %}
       {% for item,item_form in collateral_rows %}<div>{{ item.description }} &middot; Packet {{ item.packet_number }} &middot; {{ item.current_storage_location.code|default:"No location" }}</div>{% endfor %}
       {% if open_auction %}<p class="alert alert-warning">Auction {{ open_auction.auction_number }} is open. Before taking payment or returning collateral, confirm the pledge is unsold and has been removed from sale.</p>{% endif %}
       <p class="mb-2">Principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>

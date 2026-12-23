@@ -679,6 +679,11 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             start_physical_verification(actor=self.owner, counter_ids=[-1])
         self.client.force_login(member.user)
         self.assertEqual(self.client.get(private).status_code, 403)
+        missing = reverse(
+            "workspace_loans:pawn_physical_verification_detail",
+            args=[self.tenant.slug, session.pk + 10000],
+        )
+        self.assertEqual(self.client.get(missing).status_code, 403)
         self.assertEqual(self.client.post(listing, {"begin": "1"}).status_code, 403)
         self.assertNotContains(self.client.get(shared), "Complete and freeze")
         self.assertEqual(

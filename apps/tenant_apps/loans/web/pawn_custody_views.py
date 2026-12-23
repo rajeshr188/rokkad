@@ -498,11 +498,18 @@ def _count_tasks(session, actor):
 @never_cache
 @loans_workspace_required
 def pawn_physical_verification_detail(request, pk):
-    session = get_object_or_404(
-        PawnPhysicalVerificationSession.objects.select_related("scope_location"),
-        pk=pk,
-        workspace=request.loans_workspace,
-    )
+    access = request.loans_workspace_access
+    owner = access.can(LOANS_OWNER_ACTION)
+    sessions = PawnPhysicalVerificationSession.objects.select_related(
+        "scope_location"
+    ).filter(workspace=request.loans_workspace)
+    if owner:
+        session = get_object_or_404(sessions, pk=pk)
+    else:
+        # Missing and unassigned counts must look identical to a counter.
+        session = sessions.filter(pk=pk).first()
+        if session is None:
+            raise PermissionDenied
     from ..selectors.physical_verification import count_contributions, packet_counts
     from ..services.physical_verification import (
         assigned_expectations,
@@ -512,10 +519,8 @@ def pawn_physical_verification_detail(request, pk):
         recount_candidates,
     )
 
-    access = request.loans_workspace_access
     if not can_count(session, access):
         raise PermissionDenied
-    owner = access.can(LOANS_OWNER_ACTION)
     rows = None if owner else assigned_expectations(session, access)
     blind = session.blind_active and not owner
     if request.method == "GET" and "report" in request.GET:
