@@ -7,6 +7,8 @@ tags: [status, release, housekeeping]
 
 # Status
 
+Final acceptance v2 is in progress on the refinement branch. See the [Product Design review](product-refinement/phase-1a/10-product-design-review.md). Individual partial-article release is deferred. The prior checkpoint follows.
+
 [Phase 1A refinement](product-refinement/phase-1a/STATUS.md) is ready for [local owner review](product-refinement/phase-1a/01-implementation-summary.md) at application revision 32e1240a. The original audit remains the baseline. Release awaits agreement review, historical recovery checks, physical scanner and paper trials, and 1 GB staging verification.
 
 ### Phase 1A owner review

@@ -255,3 +255,23 @@
 @media (min-width: 768px) {
   .loan-directory #loan-search-form:not(:has(details[open])) { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
 }
+
+/* Keep the register actions outside the loan amounts and row menus. */
+body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: auto; width: fit-content; margin: 1rem 2rem 1rem auto; }
+.loan-directory .directory-heading { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.loan-directory .directory-heading .nav { margin: 0 auto 0 8px !important; }
+.loan-directory .directory-results-toolbar { gap: 4px 10px; }
+.loan-directory .directory-results-toolbar .directory-pagination { margin: 0; }
+@media (max-width: 767px) {
+  .loan-directory .directory-heading .nav { order: 3; width: 100%; margin-left: 0 !important; }
+  .loan-directory .directory-heading h1 { font-size: 21px; }
+  .loan-directory .directory-heading > .d-flex { width: auto; }
+  .loan-directory .directory-heading .btn { padding-inline: 8px; font-size: 14px; }
+  .loan-directory .directory-results-toolbar .directory-pagination { width: 100%; }
+}
+@media (min-width: 1200px) {
+  .loan-directory .directory-views { float: inline-start; margin-inline-end: 12px; }
+  .loan-directory .directory-results-toolbar { min-height: 48px; }
+  .loan-directory .directory-results-toolbar h2 { font-size: 14px; }
+  .loan-directory #loan-results::after { display: block; clear: both; content: ""; }
+}
