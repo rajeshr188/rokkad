@@ -159,3 +159,18 @@ test('server validation and unexpected authentication responses never display a 
   h.context.initPawnDraftAmounts();
   assert.equal(h.pending.length, 0, 'entry initialization is idempotent');
 });
+
+test('slow price check coalesces automatic preview and uses the latest amount', () => {
+  const h = harness();
+  h.form.dataset.rateCheckPending = 'true';
+  h.tick();
+  h.fields.allocated_principal.value = '9000';
+  h.change();
+  h.tick();
+  assert.equal(h.pending.length, 0);
+  delete h.form.dataset.rateCheckPending;
+  h.form.events['loan-valuation:checked']();
+  h.tick();
+  assert.equal(h.pending.length, 1);
+  assert.equal(h.pending[0].options.body.get('collateral-0-allocated_principal'), '9000');
+});

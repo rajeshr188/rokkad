@@ -2492,6 +2492,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         selected_series = page.locator("#id_series").input_value()
                         description = page.locator('[name="collateral-0-description"]')
                         description.fill("")
+                        expect(
+                            page.locator(
+                                '[data-amounts-result][data-state="calculated"]'
+                            )
+                        ).to_be_visible(timeout=15000)
                         page.get_by_role(
                             "button", name="Save draft", exact=True
                         ).click()
@@ -2539,6 +2544,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         expect(page.locator("[data-summary-items]")).to_contain_text(
                             "Photo selected"
                         )
+                        expect(
+                            page.locator(
+                                '[data-amounts-result][data-state="calculated"]'
+                            )
+                        ).to_be_visible(timeout=15000)
                         page.get_by_role(
                             "button", name="Save draft", exact=True
                         ).click()
