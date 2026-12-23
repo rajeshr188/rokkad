@@ -29,6 +29,14 @@ from . import test_release_batches as fixtures
 
 
 class DirectoryActionTests(fixtures.ReleaseBatchFixture):
+    def test_sort_orders_the_filtered_register_before_pagination(self):
+        url = reverse("loans:pawn_loan_list")
+        response = self.client.get(url, {"sort": "oldest", "state": "ACTIVE"})
+        self.assertEqual(response.status_code, 200)
+        dates = [row["loan"].loan_date for row in response.context["directory_rows"]]
+        self.assertEqual(dates, sorted(dates))
+        self.assertContains(response, "sort=oldest")
+
     def test_default_list_is_active_and_skips_historical_admission_checks(self):
         draft = self.draft()
         url = reverse("loans:pawn_loan_list")

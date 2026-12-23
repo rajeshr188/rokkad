@@ -7,6 +7,7 @@ from django.urls import resolve, reverse, Resolver404
 
 FILTERS = {
     "q",
+    "sort",
     "borrower",
     "borrower_q",
     "state",

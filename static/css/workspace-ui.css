@@ -224,3 +224,34 @@
 @media print{
   .workspace-quick-actions,.directory-quick-toggle{display:none!important}
 }
+
+/* Loan register: keep ticket, borrower and recorded money together. */
+.loan-directory .directory-records { gap: 4px; }
+.loan-directory .directory-loan { padding: 8px 12px; }
+.loan-directory .directory-loan-collateral { margin-top: 3px; padding-top: 0; border: 0; }
+.directory-loan .register-money { text-align: right; font-variant-numeric: tabular-nums; }
+.directory-loan .directory-borrower { overflow-wrap: anywhere; }
+.directory-loan .directory-identity { min-width: 0; }
+@media (min-width: 992px) {
+  .loan-directory .directory-loan-grid { grid-template-columns: minmax(0,1fr) minmax(310px,1.1fr) 165px; gap: 12px; }
+  .directory-loan .directory-loan-person { display: flex; align-items: baseline; gap: 2px 10px; flex-wrap: wrap; }
+  .loan-directory .directory-loan-collateral > summary { margin-left: 44px; }
+}
+@media (max-width: 575.98px) {
+  .loan-directory .directory-loan { padding: 8px; }
+  .loan-directory .directory-loan-grid { gap: 4px; }
+  .loan-directory .directory-loan-actions { flex-direction: column; align-items: stretch; }
+  .loan-directory .directory-loan-facts { gap: 4px; }
+}
+
+.loan-directory #loan-search-form { padding: 8px; margin-bottom: 6px; }
+.loan-directory #loan-filters > summary { padding: 4px 8px; min-height: 32px; }
+.loan-directory .directory-results-toolbar { margin-block: 4px; }
+.loan-directory .directory-views { margin-block: 4px; }
+.loan-directory .directory-page-selection { margin-block: 4px; }
+.loan-directory .directory-results-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.loan-directory .register-export summary { padding: 6px; }
+.loan-directory .directory-loan .directory-loan-collateral > summary { padding: 0; min-height: 22px; }
+@media (min-width: 768px) {
+  .loan-directory #loan-search-form:not(:has(details[open])) { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+}

@@ -13,8 +13,8 @@ Integration branch `work/phase-1a-product-refinement` starts at [audit](../../pr
 |---|---|---|
 |1A.1|F03 pickup, F01 exposure, F02 recovery, F04 terms, F05 coverage|F03/F01 initial guard db66abc7. F02 restored signed counts verified in 46f2b3a9. [F04 decision](03-owner-decisions.md) documented with 10 passing interest tests. F05 dashboard reconciled. Remaining selected-release and multi-session browser checks in 1A.4.|
 |Continuous|F08 performance|Baseline from audit 05. Restricted browser risk read 12,540 then 572 and 543 ms. Two grouped metal reads consumed 5.3 and 6.3 seconds. [Grouped query and plan](05-performance-results.md) measured. Next analyse vault and Form E.|
-|1A.2|F07, F15 navigation and register|In progress. Compact results and shorten first-screen controls.|
-|1A.3|F06 independent settlements|Pending full 20/50/100/200 saves and recovery|
+|1A.2|F07, F15 navigation and register|Compact register and navigation verified in Chromium and 65 directory tests. See [benchmarks](04-workflow-benchmarks.md). Repeat zoom, long names and navigation at acceptance.|
+|1A.3|F06 independent settlements|Numbering preflight and bulk saves under test. Next verify 20/50/100/200 and interrupted retry.|
 |1A.4|F10, F13 borrower, loan, correction and custody flows|Pending|
 |1A.5|F09 dashboard, portfolio, price simulations and recovery priorities|Pending|
 |1A.6|F11, F12, F14 setup, data ownership, reports and print|Pending|
