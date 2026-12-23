@@ -1,7 +1,7 @@
 {% extends 'base_tenant.html' %}
-{% block title %}Earlier return with unknown amount{% endblock %}
+{% block title %}Record historical closure{% endblock %}
 {% block workspace_content %}
-<h1 class="h3">Earlier return with unknown amount</h1>
+<h1 class="h3">Record historical closure</h1>
 <p>Only for a missing historical ticket where the books confirm zero remaining debt and all packets returned to the borrower on the closing date. This records no receipt, invented interest or new vault movement. For existing loans open the original ticket. Use Business Data when earlier terms or payments are known.</p>
 <form method="post" class="card card-body">
 {% csrf_token %}

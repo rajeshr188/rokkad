@@ -287,3 +287,14 @@ body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: 
   #settlements input:not([type=checkbox]), #settlements select { max-width: 100%; min-height: 38px; }
   #settlements input[type=checkbox] { width: 20px; height: 20px; }
 }
+
+/* Keep the ticket, borrower and register legible on narrow settlement forms. */
+#settlement-picker .select2-selection__choice {
+  max-width: calc(100% - 0.75rem);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#settlement-picker .select2-selection__rendered {
+  max-height: 12rem;
+  overflow-y: auto;
+}

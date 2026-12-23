@@ -9,7 +9,7 @@
     <h1 id="loan-directory-title">{% translate "Loans" %}</h1>
     {% if single_loan_entry %}{% include "loans/_record_navigation.html" %}{% endif %}
     <div class="d-flex flex-wrap gap-2">
-    {% if settlement_limit %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:settlements' request.workspace.slug %}">Bulk settlements</a>{% endif %}
+    {% if settlement_limit %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:settlements' request.workspace.slug %}">Bulk Settlement</a>{% endif %}
     {% if can_create_loans %}<a class="btn btn-primary" href="{% counter_url 'workspace_loans:pawn_loan_create' request.workspace.slug from_page=True %}"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>{% translate "New loan" %}</a>{% endif %}
     </div>
   </div>
@@ -63,14 +63,14 @@
         {% csrf_token %}<input type="hidden" name="return_to" value="{{ selection_return_to }}">
         <div class="d-flex flex-wrap align-items-center gap-2">
           <strong id="loan-selection-count" role="status" aria-live="polite">Select loans for actions</strong>
-          {% if settlement_limit %}<button type="submit" name="action" value="settle" class="btn btn-sm btn-primary" data-selected-action>Settle independently</button>{% endif %}
-          {% if can_release_selected %}<button type="submit" name="action" value="close" class="btn btn-sm btn-outline-primary" data-selected-action>Close / release selected</button>{% endif %}
+          {% if settlement_limit %}<button type="submit" name="action" value="settle" class="btn btn-sm btn-primary" data-selected-action>Bulk Settlement</button>{% endif %}
+          {% if can_release_selected %}{% if not settlement_limit or not single_loan_entry %}<button type="submit" name="action" value="close" class="btn btn-sm btn-outline-primary" data-selected-action>Close / release selected</button>{% endif %}{% endif %}
           <button type="submit" name="action" value="labels" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print collateral labels</button>
           <button type="submit" name="action" value="reminders" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>Print reminders</button>
           <button type="submit" name="action" value="second_reminder" formtarget="_blank" class="btn btn-sm btn-outline-secondary" data-selected-action>{% translate "Print second reminders" %}</button>
           <button type="button" class="btn btn-sm btn-link" data-selection-clear hidden>Clear selection</button>
         </div>
-        <p class="small text-body-secondary mt-1 mb-0" id="loan-selection-help">{% if settlement_limit %}Select up to {{ settlement_limit }} for independent settlements. Other actions allow {{ max_selected_loans }}.{% else %}Up to {{ max_selected_loans }} loans, across pages.{% endif %} Filters clear selection. Closing opens a review.</p>
+        <p class="small text-body-secondary mt-1 mb-0" id="loan-selection-help">{% if settlement_limit %}Select up to {{ settlement_limit }} for bulk settlement. Other actions allow {{ max_selected_loans }}.{% else %}Up to {{ max_selected_loans }} loans, across pages.{% endif %} Filters clear selection. Closing opens a review.</p>
         <p class="small mb-0" id="loan-selection-eligibility" role="status"></p>
         <span data-selection-inputs></span>
       </form>
@@ -116,7 +116,7 @@
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}">{% translate "Reports & reconciliation" %}</a>
     {% if can_create_loans %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_loan_create' request.workspace.slug %}?entry=paper">Record completed loan</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_portability:archive_list' workspace_slug=request.workspace.slug %}">Retained source documents &amp; snapshots</a>
-    {% if 'loan.release' in batch_actions %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:loan_closing_create' request.workspace.slug %}">{% translate "Close / release loans" %}</a>{% endif %}
+    {% if 'loan.release' in batch_actions %}{% if not settlement_limit or not single_loan_entry %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:loan_closing_create' request.workspace.slug %}">{% translate "Close / release loans" %}</a>{% endif %}{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_release_list' request.workspace.slug %}">{% translate "All releases" %}</a>
     {% if can_manage_loan_setup %}<a class="btn btn-outline-secondary" data-loan-setup-link href="{% url 'workspace_slug_settings_numbering' workspace_slug=request.workspace.slug %}">{% translate "Loan setup" %}</a>{% endif %}
   </div><p class="small mt-2 mb-0">Imported loans and retained source records can also be found by their original number, source customer name or source ID.</p></details>

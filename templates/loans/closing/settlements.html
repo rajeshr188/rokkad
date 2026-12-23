@@ -1,29 +1,60 @@
 {% extends 'base_tenant.html' %}
-{% load static l10n %}
-{% block title %}Independent settlements{% endblock %}
+{% load static l10n loans_display %}
+{% block title %}Bulk Settlement{% endblock %}
 {% block workspace_content %}
 {% localize off %}
-<h1 class="h3">Independent settlements</h1>
+<h1 class="h3">Bulk Settlement</h1>
+{% if rows or closed %}
+<section id="settlement-result" class="card card-body mb-3" aria-labelledby="result-title" {% if not closed %}hidden{% endif %}>
+  <h2 id="result-title" class="h4" tabindex="-1">{% if closed %}{{ closed|length }} ticket{{ closed|length|pluralize }} closed{% endif %}</h2>
+  <p id="result-amount" class="fs-4 fw-bold mb-1">{% if closed %}&#8377;{{ collected|indian_money }} collected at release{% endif %}</p>
+  <p id="result-custody">{% if closed %}Collateral returned. Earlier payments are excluded from this total.{% endif %}</p>
+  <div id="group-links" class="mb-2"></div>
+  <details class="mb-3"><summary>View saved tickets</summary>
+    <ul id="result-tickets" class="mt-2 mb-0">
+      {% for loan in closed.values %}<li><a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">{{ loan.loan_number }}</a> &middot; {{ loan.series }}</li>{% endfor %}
+    </ul>
+  </details>
+  <div id="result-actions" class="d-flex flex-wrap gap-2 align-items-center">
+    {% if page.has_next %}<a class="btn btn-primary" href="?ids={{ ids }}&amp;day={{ day|date:'Y-m-d' }}&amp;page={{ page.next_page_number }}">Review next page</a>{% endif %}
+    <a class="btn {% if page.has_next %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{{ request.path }}">New bulk settlement</a>
+    <a id="review-held" class="btn btn-outline-primary" hidden>Review pending pickups</a>
+    <a class="btn btn-link" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}">Back to loans</a>
+  </div>
+  {% if page.has_other_pages %}<p class="small mb-0 mt-2">Page {{ page.number }} of {{ page.paginator.num_pages }}. Check other pages separately.
+    {% if page.has_previous %}<a href="?ids={{ ids }}&amp;day={{ day|date:'Y-m-d' }}&amp;page={{ page.previous_page_number }}">Previous page</a>{% endif %}</p>{% endif %}
+</section>
+{% endif %}
+{% if not closed %}
+<div id="settlement-work">
 <p>One receipt per paid ticket. Record only full settlements and ordinary returns to the named borrower.
-<a href="{% url 'workspace_loans:loan_closing_create' request.workspace.slug %}">One combined payment</a> &middot;
 <a href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}">Select from Loans</a> &middot;
-<a href="{% url 'workspace_loans:earlier_return' request.workspace.slug %}">Earlier return with unknown amount</a></p>
+<a href="{% url 'workspace_loans:earlier_return' request.workspace.slug %}">Record historical closure</a></p>
 {% for error in errors %}<p class="alert alert-warning">{{ error }}</p>{% endfor %}
 {% if not sheet %}{% if rows %}<details class="mb-2" {% if errors %}open{% endif %}><summary>Add more tickets or start over</summary>{% endif %}<form method="post" class="card card-body mb-3">
   {% csrf_token %}
   <input type="hidden" name="ids" value="{{ ids }}">
-  <label for="tickets">Type, scan or paste exact ticket numbers, one per line or separated by commas (up to {{ limit }})</label>
-  <p class="small">Or start a new list with Excel columns in this order &mdash; ticket, actual interest, date. No header. Use plain amounts and YYYY-MM-DD or DD/MM/YYYY. Blank cells use the suggestion and default date. Keep ticket numbers as text.</p>
-  <textarea class="form-control my-2" name="tickets" id="tickets" rows="2" required>{{ request.POST.tickets }}</textarea>
+  {% if remaining %}
+  <div id="settlement-picker" class="mb-3" hidden>
+    <label for="settlement-loans" class="form-label">Search and select active loans</label>
+    <select class="form-select" multiple name="loans" id="settlement-loans" data-search-url="{% url 'workspace_loans:release_batch_search' request.workspace.slug %}" data-max="{{ remaining }}">
+      {% for loan in picked %}<option value="{{ loan.pk }}" selected>{{ loan.loan_number }} &mdash; {{ loan.borrower.display_name }} &mdash; {{ loan.series.pawn_display_name }}</option>{% endfor %}
+    </select>
+    <div class="form-text" id="settlement-search-help">Search by ticket number or borrower. Select multiple loans, then Add and review. For one payment, select the single payment option at review.</div>
+  </div>
+  {% endif %}
+  <label for="tickets">Or type, scan or paste exact ticket numbers, one per line or separated by commas (up to {{ limit }})</label>
+  <details class="small"><summary>Paste from Excel</summary>Start a new list with Excel columns in this order &mdash; ticket, actual interest, date. No header. Use plain amounts and YYYY-MM-DD or DD/MM/YYYY. Blank cells use the suggestion and default date. Keep ticket numbers as text.</details>
+  <textarea class="form-control my-2" name="tickets" id="tickets" rows="2">{{ request.POST.tickets }}</textarea>
   <div class="d-flex flex-wrap gap-2 align-items-end">
-    <label>Match in<select class="form-select" name="register"><option value="">All registers</option>{% for s in series %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select></label>
+    <label>Match typed tickets in<select class="form-select" name="register"><option value="">All registers</option>{% for s in series %}<option value="{{ s.pk }}" {% if request.POST.register == s.pk|stringformat:"s" %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
     <label>Actual date<input type="date" class="form-control" name="day" max="{{ today|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}" required></label>
     <button class="btn btn-outline-primary">Add and review</button>
     <a class="btn btn-link" href="{{ request.path }}">Start over</a>
   </div>
 </form>{% if rows %}</details>{% endif %}{% endif %}
 {% if rows %}
-<p>{{ page.paginator.count }} tickets. <a href="{{ resume_url }}">Resume saved results</a> (bookmark this link). Pasted amounts and overrides are excluded from the bookmark. Unsaved entries apply only on this page.</p>
+<p>{{ page.paginator.count }} ticket{{ page.paginator.count|pluralize }} in original list. <a href="{{ resume_url }}">Resume saved results</a> (bookmark this link). Pasted amounts and overrides are excluded from the bookmark. Unsaved entries apply only on this page.</p>
 <form method="{% if sheet %}post{% else %}get{% endif %}" id="dates" class="d-flex flex-wrap gap-3 align-items-center mb-2">
   {% if sheet %}{% csrf_token %}<textarea hidden name="tickets">{{ request.POST.tickets }}</textarea><input type="hidden" name="register" value="{{ request.POST.register }}"><a href="{{ request.path }}">Start over</a>{% else %}<input type="hidden" name="ids" value="{{ ids }}">{% endif %}
   <label>Default date <input type="date" name="day" max="{{ today|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}" required></label>
@@ -34,10 +65,10 @@
 </form>
 <details class="small mb-2"><summary>Dates, corrections and keyboard shortcuts</summary><p>Leave individual dates blank to use the default. For different payment and pickup dates, record payment first and return later.
 Enter moves down actual interest, Shift+Enter moves up. Only use a historical correction for a verified earlier calculation error. Use the ticket link for partial payments, agent collections, lost tickets or other exceptions.</p></details>
-<noscript>JavaScript is required for independent submissions. You can still open each ticket.</noscript>
+<noscript>JavaScript is required to submit settlements. You can still open each ticket.</noscript>
 <div id="settlements">
 <div class="d-flex gap-3 flex-wrap mb-2">
-  <label><input type="checkbox" id="select-page" disabled> Select eligible rows on this page ({{ page.object_list|length }} tickets)</label>
+  <label><input type="checkbox" id="select-page" disabled> Select eligible rows on this page (<span id="eligible-count">{{ page.object_list|length }}</span>)</label>
   <a href="#totals">Review totals</a>
   <button type="button" id="mark-return" disabled class="btn btn-sm btn-outline-primary">Mark all selected as returned</button>
 </div>
@@ -45,7 +76,7 @@ Enter moves down actual interest, Shift+Enter moves up. Only use a historical co
 <thead><tr><th>Include</th><th>Ticket and packets</th><th>Individual date</th><th>Principal / fees</th><th>Saved / suggested interest</th><th>Actual interest</th><th>Collect</th><th>Physical return</th></tr></thead>
 <tbody>
 {% for row in rows %}
-<tr {% if row.numbering_error %}data-payment-only="1"{% endif %} data-id="{{ row.loan.pk }}" data-token="{{ row.token }}" data-date="{{ row.day|date:'Y-m-d' }}" data-interest="{{ row.interest|floatformat:'2u' }}" data-fixed="{{ row.fixed|floatformat:'2u' }}">
+<tr {% if row.numbering_error %}data-payment-only="1"{% endif %} data-id="{{ row.loan.pk }}" data-token="{{ row.token }}" data-date="{{ row.day|date:'Y-m-d' }}" data-interest="{{ row.interest|floatformat:'2u' }}" data-principal="{{ row.balance.principal_outstanding|floatformat:'2u' }}" data-fixed="{{ row.fixed|floatformat:'2u' }}">
 <td>{% if not row.error %}<input type="checkbox" class="include" aria-label="Include {{ row.loan.loan_number }}">{% endif %}</td>
 <td><a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug row.loan.pk %}" target="_blank" rel="noopener">{{ row.loan.loan_number }}</a> &middot; {{ row.loan.series }}<br>{{ row.loan.borrower.display_name }}
 {% for item in row.items %}<div class="small">#{{ item.packet_number }} {{ item.description }} {{ item.current_storage_location.path_label }}</div>{% endfor %}</td>
@@ -66,11 +97,28 @@ Enter moves down actual interest, Shift+Enter moves up. Only use a historical co
 </tr>
 {% endfor %}
 </tbody></table></div>
-<p id="totals" class="fw-bold" aria-live="polite"></p>
+<h2 class="h5 mt-3">Settlement summary</h2>
+<div id="totals" aria-live="polite" class="mb-3">
+  <div id="breakdown" class="small mb-1"></div>
+  <strong id="collection-total" class="fs-5"></strong>
+  <div id="adjustments" class="small"></div>
+</div>
+<div class="border rounded p-3 mb-3">
+  <label class="fw-semibold"><input type="checkbox" id="single-payment" data-limit="{{ group_limit }}" aria-describedby="group-help" aria-controls="group-fields"> Received as a single payment</label>
+  <div id="group-help" class="form-text">Leave unchecked for separate payments.</div>
+  <div id="group-fields" hidden>
+    <div class="row g-2 mt-1">
+      <label class="col-sm-6">Payment reference (optional)<input class="form-control" id="group-reference" maxlength="100" autocomplete="off"></label>
+      <label class="col-sm-6">Paid by (optional)<input class="form-control" id="group-payer" maxlength="255" autocomplete="off"></label>
+    </div>
+  </div>
+</div>
 <label><input type="checkbox" id="confirm-rows"> I confirm the amounts actually collected and each marked return of all packets to the named borrower on the dates shown.</label>
-<div class="my-3"><button class="btn btn-primary" type="button" id="submit-rows" disabled>Save selected settlements</button>
+<div class="my-3"><button class="btn btn-primary" type="button" id="submit-rows" disabled>Complete settlements</button>
 <a href="{{ resume_url }}">Refresh saved progress</a></div>
 <p id="progress" tabindex="-1" role="status"></p>
+</div>
+{% endif %}
 </div>
 <script src="{% static 'js/independent-settlements.js' %}" defer></script>
 {% endif %}

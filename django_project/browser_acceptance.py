@@ -674,10 +674,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     ),
                 ),
             )
+            numbers = []
             for _ in range(2):
-                originate_current_state_loan(
+                last = originate_current_state_loan(
                     command, actor=self.owner, initial_interest=20
                 )
+                numbers.append(last.loan_number)
         with sync_playwright() as playwright, playwright.chromium.launch() as browser:
             context = browser.new_context(viewport={"width": 1440, "height": 1000})
             _use_offline_bootstrap(context)
@@ -692,10 +694,57 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             )
             page = context.new_page()
 
+            edit_url = reverse(
+                "workspace_loans:current_state_edit",
+                args=[self.workspace.slug, last.pk],
+            )
+            page.goto(self.live_server_url + edit_url)
+            expect(page.locator("#loan-details")).not_to_contain_text("Product:")
+            page.locator("#add-collateral").click()
+            page.locator("#add-collateral").click()
+            page.locator("[data-remove-article]").first.click()
+            expect(page.locator("[data-new-article]")).to_have_count(1)
+            for key, value in {
+                "description": "Omitted coin",
+                "quantity": "1",
+                "gross_weight": "2",
+                "net_weight": "2",
+                "purity_percentage": "90",
+                "allocated_principal": "100",
+                "monthly_interest_rate": "3",
+            }.items():
+                page.locator(f'[name="collateral-1-{key}"]').fill(value)
+            page.locator('[name="collateral-1-metal"]').select_option("SILVER")
+            expect(page.locator('[name="principal_outstanding"]')).to_have_value(
+                "600.00"
+            )
+            page.locator('[name="collateral-0-allocated_principal"]').fill("400")
+            expect(page.locator('[name="principal_outstanding"]')).to_have_value(
+                "500.00"
+            )
+            page.locator('[name="reason"]').fill(
+                "Omitted from original ticket, no extra advance"
+            )
+            page.get_by_role("button", name="Save Changes").click()
+            expect(page.locator("body")).to_contain_text(
+                "Loan changes saved.", timeout=10000
+            )
+            page.goto(self.live_server_url + self._loan_url("settlements"))
+            search = page.locator("#settlement-picker .select2-search__field")
+            for number in numbers:
+                search.fill("Second release")
+                page.locator(".select2-results__option").filter(
+                    has_text=number
+                ).last.click()
+            expect(
+                page.locator("#settlement-picker .select2-selection__choice")
+            ).to_have_count(2)
+            page.get_by_role("button", name="Add and review").click()
+            expect(page.locator(".actual")).to_have_count(2)
             page.goto(self.live_server_url + self._loan_url("pawn_loan_list"))
             page.locator("[data-loan-select]").first.check()
             page.locator("[data-loan-select]").nth(1).check()
-            page.get_by_role("button", name="Settle independently").click()
+            page.get_by_role("button", name="Bulk Settlement").click()
             page.locator("#select-page").check()
             page.locator("#mark-return").click()
             page.locator(".returned").last.uncheck()
@@ -708,18 +757,25 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             page.locator("#confirm-rows").check()
             expect(page.locator("#totals")).to_contain_text("1035.00")
             page.locator("#submit-rows").click()
-            expect(page.locator("#progress")).to_contain_text(
-                "2 of 2 saved", timeout=15000
-            )
-            page.reload()
+            result = page.locator("#settlement-result")
+            expect(result).to_be_visible(timeout=15000)
+            expect(result).to_contain_text("2 settlements saved")
+            expect(result).to_contain_text("\u20b91,035.00 collected")
+            expect(result).to_contain_text("1 paid and awaiting pickup")
+            expect(page.locator("#settlements")).to_be_hidden()
+            page.get_by_text("Review pending pickups").click()
             expect(page.locator(".outcome")).to_have_text("Paid, still held")
             page.locator("#select-page").check()
             page.locator("#mark-return").click()
             page.locator("#confirm-rows").check()
             page.locator("#submit-rows").click()
-            expect(page.locator("#progress")).to_contain_text(
-                "1 of 1 saved", timeout=15000
-            )
+            expect(result).to_contain_text("1 settlement saved", timeout=15000)
+            expect(result).to_contain_text("No additional payment collected")
+            page.reload()
+            expect(result).to_contain_text("closed")
+            page.get_by_text("New bulk settlement").click()
+            expect(page.locator("#settlement-picker")).to_be_visible()
+            expect(page.locator("#settlements")).to_have_count(0)
         with workspace_context(self.workspace.pk):
             self.assertEqual(PawnLoan.objects.filter(state="CLOSED").count(), 2)
 
@@ -908,7 +964,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             ).to_be_visible()
             expect(
                 page.locator(".workspace-quick-actions").get_by_role(
-                    "link", name="Close / release loans"
+                    "link", name="Bulk Settlement"
                 )
             ).to_be_visible()
             page.keyboard.press("Escape")
@@ -936,12 +992,23 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             page.get_by_role(
                 "checkbox", name=f"Select loan {later.loan_number}"
             ).check()
-            page.get_by_role("button", name="Close / release selected").click()
-            total = page.get_by_role("heading", name="Total to collect: INR 900")
-            expect(total).to_be_visible()
+            page.get_by_role("button", name="Bulk Settlement").click()
+            page.locator("#select-page").check()
+            page.locator("#single-payment").check()
+            page.locator("#confirm-rows").check()
+            expect(page.locator("#submit-rows")).to_be_disabled()
+            page.locator("#mark-return").click()
+            page.locator("#group-reference").fill("Counter-900")
+            page.locator("#group-payer").fill(borrower.display_name)
+            expect(page.locator("#totals")).to_contain_text("900.00")
             capture("03-bulk-review")
-            page.locator('[name="payment_and_handover_confirmed"]').check()
-            page.get_by_role("button", name="Complete selected releases").click()
+            page.set_viewport_size({"width": 390, "height": 844})
+            capture("03-bulk-phone")
+            page.set_viewport_size({"width": width, "height": height})
+            page.locator("#confirm-rows").check()
+            page.get_by_role("button", name="Complete settlements").click()
+            expect(page.locator("#result-amount")).to_contain_text("900.00 collected")
+            page.get_by_text("View single payment and receipts").click()
             expect(
                 page.get_by_role("heading", name="Recorded collection: INR 900")
             ).to_be_visible()
@@ -956,11 +1023,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 receipt_text = pdf_text(receipt.get_attribute("href"))
                 self.assertIn(number, receipt_text)
                 self.assertIn(f"Amount received\nINR {amount}", receipt_text)
-            page.get_by_role("link", name="Start another bulk release").click()
-            expect(
-                page.get_by_role("heading", name="Close / release loans")
-            ).to_be_visible()
-            expect(page.locator("#closing-loans option")).to_have_count(0)
+            page.get_by_role("link", name="New bulk settlement").click()
+            expect(page.locator("#settlement-picker")).to_be_visible()
+            expect(page.locator("#settlements")).to_have_count(0)
             release_results = (
                 self.live_server_url
                 + self._loan_url("pawn_release_list")
