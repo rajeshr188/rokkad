@@ -69,6 +69,10 @@ def counter_return(request, *, from_page=False):
             ]
         )
         return urlunsplit(("", "", parts.path, query, ""))
+    if parts.path == reverse("workspace_loans:live_rate_impact", args=[workspace.slug]):
+        fields = {"gold", "silver", "decline", "metal", "band", "above", "page"}
+        query = urlencode([(k, v) for k, v in parse_qsl(parts.query) if k in fields])
+        return urlunsplit(("", "", parts.path, query, ""))
     if parts.path not in allowed:
         return _register_review_return(parts, workspace.slug)
     query = urlencode(

@@ -35,11 +35,34 @@ class RateImpactForm(forms.Form):
         required=False,
         widget=forms.NumberInput(attrs={"class": "form-control", "step": "0.01"}),
     )
+    decline = forms.ChoiceField(
+        label="Price fall",
+        required=False,
+        choices=[("", "Use prices above")]
+        + [(str(n), f"{n}%") for n in (5, 10, 15, 20, 25)],
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    metal = forms.ChoiceField(
+        label="Apply fall to",
+        required=False,
+        choices=(("", "Both metals"), ("GOLD", "Gold"), ("SILVER", "Silver")),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    def clean(self):
+        data = super().clean()
+        if data.get("decline") and (data.get("gold") or data.get("silver")):
+            self.add_error(
+                "decline", "Clear trial prices before applying a percentage fall."
+            )
+        return data
+
     band = forms.ChoiceField(
         label="Show loans",
         required=False,
         choices=(
             ("", "All comparable"),
+            ("short", "Individual shortfall"),
             ("higher", "Moved to a higher band"),
             ("lower", "Moved to a lower band"),
         ),
@@ -59,17 +82,30 @@ def live_rate_impact(request):
             for name in ("gold", "silver")
             if form.cleaned_data[name] is not None
         }
-        impact = get_live_rate_impact(trial_rates=trial_rates)
+        impact = get_live_rate_impact(
+            trial_rates=trial_rates,
+            decline=form.cleaned_data["decline"],
+            metal=form.cleaned_data["metal"],
+        )
+        trial_rates = impact.trial_rates
+        comparisons = [impact.comparison(trial=False)] if impact.rows else []
+        if trial_rates and impact.rows:
+            comparisons.append(impact.comparison(trial=True))
+        if form.cleaned_data["decline"] and not trial_rates:
+            form.add_error(
+                "decline", "No matching price. Only current values are shown."
+            )
         band = form.cleaned_data["band"]
         above = form.cleaned_data["above"]
         filtered = [
             row
             for row in impact.rows
-            if (not band or row.movement == band)
+            if (not band or row.movement == band or (band == "short" and row.shortfall))
             and (above is None or row.trial_ltv * 100 > above)
         ]
         context.update(
             impact=impact,
+            comparisons=comparisons,
             other_unavailable=impact.unavailable_count - impact.stale_count,
             trial_rates=trial_rates,
             active_count=len(impact.rows)
