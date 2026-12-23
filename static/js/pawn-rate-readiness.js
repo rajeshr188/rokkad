@@ -49,6 +49,7 @@ function initPawnRateReadiness() {
   async function check({forSubmit = false} = {}) {
     const data = values();
     const requestKey = ++key;
+    delete form.dataset.rateCheckPending;
     htmx.trigger(content, 'htmx:abort');
     rows.querySelectorAll('[data-appraisal-basis]').forEach(basis => { basis.hidden = true; });
     rows.querySelectorAll('[data-item-policy-rate]').forEach(hint => {
@@ -63,6 +64,7 @@ function initPawnRateReadiness() {
     }
     content.textContent = 'Checking metal prices…';
     showStatus('Checking…');
+    if (!forSubmit) form.dataset.rateCheckPending = 'true';
     try {
       await htmx.ajax('GET', form.dataset.valuationPreflight, {
         source: content, target: content, swap: 'innerHTML',
@@ -104,7 +106,6 @@ function initPawnRateReadiness() {
           hint.textContent = 'Policy default: ' + display;
           input.placeholder = rate ? 'Policy: ' + display : 'Use policy';
         });
-        if (!forSubmit) form.dispatchEvent(new Event('loan-valuation:checked'));
       }
       if (!result && requestKey === key) {
         content.textContent = 'Price check unavailable. Your form and photos are retained. Check your access or connection and try again.';
@@ -118,6 +119,11 @@ function initPawnRateReadiness() {
         showStatus('Price check unavailable — please retry', true);
       }
       return false;
+    } finally {
+      if (requestKey === key && !forSubmit) {
+        delete form.dataset.rateCheckPending;
+        form.dispatchEvent(new Event('loan-valuation:checked'));
+      }
     }
   }
 
