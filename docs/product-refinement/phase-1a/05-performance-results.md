@@ -20,3 +20,18 @@ Two nested loan subqueries for metal counts consumed 5.304 and 6.336 seconds on 
 ### Dashboard and vault
 
 On the same restricted browser fixture, the deferred health response took 4,630 ms with a second full summary and balance join. Selecting the register breakdown only when assessed and using balance membership subqueries brought this request to 278 ms. The business fragment still took 4,220 ms including a 3,314 ms current-balance read. The paid packet page took 18,613 ms even after paging keys before joined data. Using the same Boolean membership test as the stock totals brought it to 409 ms for 20 paid packets. All-stock took 352 ms. Fresh statistics and overlapping load need separate checks.
+
+## Live price comparison on the audit fixture
+
+[Both metals down 25%](evidence/comparison.png). The six Chromium GETs used 55-56 queries and roughly 2.8-3.4 s server time locally. Gold-only and silver-only also returned 200. The loan link and explicit return restored the 25% decline and shortfall filter. Prices are read-only. A regression with 84,000 in security against 70,000 due still shows a 6,000 deficit on one ticket. One borrower's surplus cannot cover another.
+
+|Fall|Comparable metal value INR|Principal LTV|Below dues|Affected principal INR|Sum of gaps INR|
+|---|---:|---:|---:|---:|---:|
+|0%|122385600|69.82%|1043|40155500|17059700|
+|5%|116266320|73.50%|1043|40155500|18239780|
+|10%|110147040|77.58%|1192|46104500|19665140|
+|15%|104027760|82.15%|1341|51681500|21347680|
+|20%|97908480|87.28%|1341|51681500|23171440|
+|25%|91789200|93.10%|1483|56289500|25104200|
+
+Against [audit 06](../../product-review/phase-1a/06-portfolio-and-decision-support.md), 2981 of 3002 qualify. Twenty are settled. One disputed ticket contributes 7600 to 87101640 known dues but its 7500 principal, 7600 dues and 43200 base security leave the matched comparison. It previously had surplus at every price, so affected counts and deficits match. Dues LTV moves from 71.16% to 94.88%. Excluded value is uncertain. No sale haircut or accrued quote is implied.

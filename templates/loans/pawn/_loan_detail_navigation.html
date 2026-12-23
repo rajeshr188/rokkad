@@ -2,6 +2,8 @@
 {% translate "Loans in this series" as navigation_label %}
 {% counter_back as origin %}
 {% counter_loan_list as back_url %}
+{% url 'workspace_loans:live_rate_impact' request.workspace.slug as impact_url %}
+{% if origin == impact_url or impact_url|add:"?" in origin %}{% translate "Back to price comparison" as alternate_back_text %}{% endif %}
 {% if back_url %}
   {% translate "Back to results" as back_text %}
 {% else %}
