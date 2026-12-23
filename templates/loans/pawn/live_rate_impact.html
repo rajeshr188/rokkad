@@ -46,6 +46,11 @@
       <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Unavailable for comparison</dt><dd class="h5 mb-0">{{ impact.unavailable_count }}</dd></div></div>
       <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Higher / lower LTV band</dt><dd class="h5 mb-0">{{ higher_count }} / {{ lower_count }}</dd></div></div>
     </dl>
+    <p>Known recorded dues &#8377;{{ impact.known_due|indian_money }} including &#8377;{{ impact.excluded_due|indian_money }} outside comparison.</p>
+    {% if impact.custody_count %}
+      <p class="alert alert-warning">Unresolved physical verification on {{ impact.custody_count }} loan{{ impact.custody_count|pluralize }}.
+        Known dues &#8377;{{ impact.custody_due|indian_money }} remain outstanding. Security is uncertain until resolved. This is not a confirmed loss.</p>
+    {% endif %}
     {% if impact.rows %}
       <p>Portfolio LTV across all comparable balances including recorded interest and fees
         <strong>{{ impact.current_ltv|ratio_percent:2 }}%</strong>{% if trial_rates %} at latest prices and <strong>{{ impact.trial_ltv|ratio_percent:2 }}%</strong> at trial prices{% endif %}.

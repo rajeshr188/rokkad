@@ -700,6 +700,8 @@ class OwnerReportTests(WorkspaceTestCase):
         self,
     ):
         loan, _, _ = self.admit()
+        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+
         snapshot = m.LoanRiskSnapshot.objects.create(
             loan=loan,
             workspace=self.tenant,
@@ -710,7 +712,7 @@ class OwnerReportTests(WorkspaceTestCase):
             collateral_value=20000,
             ltv_ratio="0.5",
             source_provenance=dict(
-                calculation_contract="LOAN_RISK_SNAPSHOT_V13",
+                calculation_contract=SNAPSHOT_CONTRACT,
                 financial=dict(
                     recorded_total_due="10000",
                     projected_interest="0",

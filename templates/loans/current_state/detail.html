@@ -47,6 +47,15 @@
   {% if auction_shortfall and balance.total_due %}
   <p class="alert alert-warning">Collateral sold at auction. Remaining debt ₹{{ balance.total_due|indian_money }} can be recorded through Payments.</p>
   {% endif %}
+  {% if blocked_ids %}
+    <section class="alert alert-danger" role="alert">
+      <strong>Pickup blocked</strong> &mdash; unresolved physical verification.
+      {% for item,item_form in collateral_rows %}
+        {% if item.pk in blocked_ids %}<div>Packet {{ item.packet_number }} &middot; {{ item.description }} &middot; {{ item.current_storage_location.code|default:"No location" }}</div>{% endif %}
+      {% endfor %}
+      Ask the owner to review and resolve the discrepancy in Vault &amp; Storage before handover or renewal.
+    </section>
+  {% endif %}
   {% if balance.release_hold_reference %}
     <div class="alert alert-warning">Collateral release and renewal are on hold.
       {% if can_manage_release_hold %}
@@ -91,7 +100,7 @@
     </div>
   </details>
   {% endif %}
-  {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
+  {% if action_error %}<div class="alert alert-danger" role="alert" tabindex="-1" autofocus>{{ action_error }}</div>{% endif %}
   {% if show_saved_confirmation %}
   <section class="alert alert-success mb-4" aria-labelledby="loan-saved-heading">
     <h2 class="h5" id="loan-saved-heading">Loan recorded</h2>
@@ -475,6 +484,7 @@
     </div>
     {% for item,item_form in collateral_rows %}
     <article class="card mb-3" id="collateral-{{ item.public_id }}">
+      {% if item.pk in blocked_ids %}<strong class="text-danger">Pickup blocked &mdash; unresolved physical verification</strong>{% endif %}
       <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="h6 mb-0">{{ item.description }} <span class="badge text-bg-secondary">{{ item.get_custody_state_display }}</span></h3>
         <div class="d-flex flex-wrap gap-2">

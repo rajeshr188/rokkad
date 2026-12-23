@@ -1,11 +1,14 @@
 ---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+[Phase 1A refinement](product-refinement/phase-1a/STATUS.md) is underway locally
+on the shared vault candidate. The original audit remains the baseline.
 
 ### Phase 1A owner review
 

@@ -39,7 +39,7 @@ from .assessment_evidence import (
 )
 from .transaction_completeness import latest_transaction_review
 
-SNAPSHOT_CONTRACT = "LOAN_RISK_SNAPSHOT_V13"
+SNAPSHOT_CONTRACT = "LOAN_RISK_SNAPSHOT_V14"
 EVIDENCE_DEADLINE_FORMAT = (
     r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
     r"(\.[0-9]{1,6})?(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])$"
