@@ -104,6 +104,7 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             },
         )
         self.loan = SimpleNamespace(
+            agreed_interest_terms={},
             change_log=_Manager(),
             policy_snapshot_id=None,
             pk=19,
@@ -126,6 +127,21 @@ class PawnLoanDocumentServiceTests(SimpleTestCase):
             approval_snapshots=_Manager(approval),
             get_state_display=lambda: "Active",
         )
+
+    def test_current_state_ticket_discloses_only_the_saved_interest_basis(self):
+        self.loan.collateral_items.first().quantity = 1
+        ticket = PawnLoanDocumentProjectionBuilder._current_state_ticket
+        self.assertNotIn("Interest basis", dict(ticket(self.loan).details))
+        for basis, label in (
+            ("ORIGINAL", "Original principal until repaid"),
+            ("OUTSTANDING", "Outstanding principal at period start"),
+        ):
+            with self.subTest(basis=basis):
+                self.loan.agreed_interest_terms = {"interest_basis": basis}
+                payload = ticket(self.loan)
+                self.assertEqual(dict(payload.details)["Interest basis"], label)
+                fields = {field.key: field.value for field in payload.fields}
+                self.assertEqual(fields["loan.interest_basis"], label)
 
     def test_current_state_ticket_uses_actual_source_fields_in_precision_rendering(
         self,
