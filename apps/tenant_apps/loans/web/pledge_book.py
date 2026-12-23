@@ -11,8 +11,16 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.tenant_apps.loans.access import loans_workspace_required
-from apps.tenant_apps.loans.models import LoanLicense, LoanSeries, PledgeBookReportJob
-from apps.tenant_apps.loans.services.pledge_book_snapshot import snapshot_export
+from apps.tenant_apps.loans.models import (
+    LoanLicense,
+    LoanSeries,
+    PawnLoan,
+    PledgeBookReportJob,
+)
+from apps.tenant_apps.loans.services.pledge_book_snapshot import (
+    MAX_FORM_E_EXCEL_ENTRIES_PER_LICENCE,
+    snapshot_export,
+)
 from apps.tenant_apps.loans.services.pledge_book_reports import (
     IMMEDIATE_REPORT_LIMIT,
     request_report,
@@ -263,12 +271,23 @@ def _preview(request):
 @require_GET
 def preview(request):
     if not request.GET:
+        can_export = request.loans_workspace_access.can("data.export")
         return _private(
             render(
                 request,
                 "loans/statutory/pledge_book_snapshot.html",
                 {
-                    "can_export": request.loans_workspace_access.can("data.export"),
+                    "can_export": can_export,
+                    "summary_count": (
+                        PawnLoan.objects.filter(
+                            workspace=request.loans_workspace,
+                            state__in=("ACTIVE", "CLOSED"),
+                        ).count()
+                        if can_export
+                        else None
+                    ),
+                    "excel_limit": MAX_FORM_E_EXCEL_ENTRIES_PER_LICENCE,
+                    "today": timezone.localdate(),
                 },
             )
         )

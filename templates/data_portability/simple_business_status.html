@@ -9,10 +9,13 @@
   {% elif job.status == "FAILED" %}
     <div class="alert alert-danger" role="alert">{{ job.message }}</div>
   {% elif job.operation == "COPY" %}
+    <p>Prepared. Save the encrypted file on your device. A download alone does not verify recovery.</p>
     <a class="btn btn-primary" href="{% url 'workspace_portability:download_copy' request.workspace.slug job.public_id %}">Download encrypted business copy</a>
     <p>Keep your copy and password safe. This download expires {{ job.expires_at }}.</p>
   {% elif job.operation == "CHECK" or job.operation == "RESTORE" %}
     {% if job.operation == "CHECK" %}<p>The copy was checked. Nothing has been saved. Review the counts for {{ request.workspace.name }}.</p>{% else %}<p>Business copy restored into {{ request.workspace.name }}.</p>{% endif %}
+    {% if job.operation == "CHECK" %}<p>Preview expires {{ job.expires_at }}. To check again after expiry, upload the saved copy. Confirm only in the intended empty workspace.</p>
+    {% else %}<p>Verify the restored records against the source. Compare balances and custody, open a ticket and attachment, and check signed count reports before relying on this copy.</p>{% endif %}
     <ul>{% for name, count in job.counts.items %}<li>{{ name }} &middot; {{ count }}</li>{% endfor %}</ul>
     {% if job.operation == "CHECK" %}
       <form method="post" action="{% url 'workspace_portability:restore_copy' request.workspace.slug %}">
