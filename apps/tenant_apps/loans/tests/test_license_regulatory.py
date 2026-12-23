@@ -183,7 +183,11 @@ class LoanLicenseRegulatoryTests(WorkspaceTestCase):
         by_id = {row.license.pk: row for row in rows}
         self.assertEqual(by_id[ready.pk].status, "READY")
         self.assertEqual(by_id[missing.pk].status, "EXPIRED")
-        self.assertIn("Current license document is missing.", by_id[missing.pk].blockers)
+        self.assertEqual(by_id[missing.pk].blockers, ("License is expired.",))
+        valid = get_loan_license_register(self.tenant.pk, as_of_date=date(2025, 6, 1))
+        optional = next(row for row in valid if row.license.pk == missing.pk)
+        self.assertEqual(optional.status, "READY")
+        self.assertFalse(optional.blockers)
 
         pdf = render_loan_license_register_pdf(
             workspace=self.tenant,

@@ -103,6 +103,7 @@ class RateReferenceUiTests(WorkspaceTestCase):
         self.assertContains(with_source, "Confirm gold price unchanged for today")
         self.assertContains(with_source, "No usable price recorded")
         entry = self.client.get(self.url("rate_create"), {"metal": "Gold"})
+        self.assertNotContains(entry, 'name="reason"')
         self.assertEqual(entry.context["form"].initial["rate_source"], self.source.pk)
         self.assertEqual(entry.context["form"].initial["metal"], "Gold")
         self.assertIsNone(entry.context["form"]["buying_rate"].value())

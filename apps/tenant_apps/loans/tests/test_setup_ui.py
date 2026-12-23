@@ -270,15 +270,14 @@ class LoansSetupUiTests(WorkspaceTestCase):
         series.refresh_from_db()
         self.assertEqual(series.name, old_name)
 
-    def test_setup_forms_hindi_labels_and_document_reselection(self):
+    def test_new_license_hindi_validation_without_document_upload(self):
         self.client.cookies["django_language"] = "hi"
         response = self.tenant_post(
             reverse("loans:license_create"), {"name": "Retained name"}
         )
         self.assertContains(response, "Retained name")
         self.assertContains(response, "लाइसेंस विवरण")
-        self.assertContains(response, "सहायक दस्तावेज़")
-        self.assertContains(response, 'id="id_supporting_document_helptext"')
+        self.assertNotContains(response, "id_supporting_document")
         self.assertContains(response, 'aria-invalid="true"')
 
     def test_owner_can_seed_review_activate_and_retire_loan_products(self):
@@ -653,11 +652,6 @@ class LoansSetupUiTests(WorkspaceTestCase):
                 "issued_on": "2026-01-01",
                 "expires_on": "2027-01-01",
                 "notes": "",
-                "supporting_document": SimpleUploadedFile(
-                    "license.pdf",
-                    b"%PDF-1.4\n%%EOF",
-                    content_type="application/pdf",
-                ),
             },
         )
         license = LoanLicense.objects.get(license_number="PBL-UI-1")
@@ -1056,7 +1050,12 @@ class LoansSetupUiTests(WorkspaceTestCase):
             self.assertNotContains(page, 'href="/loans/')
             if target in (create, edit, renew):
                 self.assertContains(page, f'action="{target}"')
+            if target == create:
+                self.assertNotContains(page, 'name="supporting_document"')
+            elif target in (edit, renew):
+                self.assertContains(page, 'name="supporting_document"')
         invalid = self.client.post(create, {"name": "Incomplete license"})
+        self.assertNotContains(invalid, "Choose the supporting file again")
         self.assertTrue(invalid.context["form"].errors)
         self.assertFalse(LoanLicense.objects.filter(name="Incomplete license").exists())
         self.assertContains(self.client.get(edit), 'name="business_name"')

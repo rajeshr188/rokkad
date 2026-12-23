@@ -122,6 +122,12 @@ class DirectoryActionTests(fixtures.ReleaseBatchFixture):
         rows = {r["loan"].pk: r for r in response.context["directory_rows"]}
         self.assertTrue(rows[self.loans[0].pk]["select_close"])
         self.assertTrue(rows[self.loans[0].pk]["select_labels"])
+        label = reverse(
+            "workspace_loans:loan_collateral_label",
+            args=[self.tenant.slug, self.loans[0].pk],
+        )
+        self.assertContains(response, f'href="{label}?action=PRINT"')
+        self.assertContains(response, "Print collateral label</a>")
         self.assertFalse(rows[approved.pk]["select_close"])
         self.assertTrue(rows[approved.pk]["select_labels"])
         self.assertFalse(rows[draft.pk]["selectable"])

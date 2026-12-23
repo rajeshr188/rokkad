@@ -22,9 +22,7 @@ LICENSE_LABELS = {
 class LoanLicenseForm(forms.ModelForm):
     supporting_document = forms.FileField(
         required=False,
-        help_text=_(
-            "PDF, PNG, or JPEG up to 10 MB. Required for a new license; optional when amending one."
-        ),
+        help_text=_("Optional. PDF, PNG, or JPEG up to 10 MB."),
         widget=forms.ClearableFileInput(attrs={"accept": ".pdf,.png,.jpg,.jpeg"}),
     )
 
@@ -53,7 +51,7 @@ class LoanLicenseForm(forms.ModelForm):
         self.fields["issued_on"].required = True
         self.fields["expires_on"].required = True
         if not self.instance.pk:
-            self.fields["supporting_document"].required = True
+            del self.fields["supporting_document"]
         self.fields["name"].help_text = _(
             "A short name staff can recognize, such as Main branch license."
         )

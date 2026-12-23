@@ -17,25 +17,22 @@
       </section>
 
       <section class="card mb-4"><div class="card-body">
-        <h2 class="h5">Collateral and principal</h2>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <h2 class="h5 mb-0">Collateral and principal</h2>
+          {% if can_add_article %}<button type="submit" name="action" value="add_collateral" formnovalidate class="btn btn-outline-primary" id="add-collateral">+ Add collateral</button>{% endif %}
+        </div>
         {{ formset.management_form }}
         {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
         <div id="collateral-formset">
           {% for item_form in formset %}
-            <div class="border rounded p-3 mb-3" data-edit-collateral data-collateral-form
-                 data-original-metal="{{ item_form.initial.metal }}"
-                 data-original-amount="{{ item_form.initial.allocated_principal|default_if_none:''|unlocalize }}"
-                 data-original-rate="{{ item_form.initial.monthly_interest_rate|default_if_none:''|unlocalize }}">
-              <div class="d-flex justify-content-between align-items-center mb-3">
-                <h3 class="h6 mb-0">Existing collateral: {{ item_form.initial.description }}</h3>
-              </div>
-              {{ item_form.item_id }}{{ item_form.item_id.errors }}
-              {% include "loans/pawn/_direct_collateral_fields.html" %}
-            </div>
-          {% empty %}
-            <p class="mb-0">No collateral entries.</p>
+            {% include "loans/pawn/_edit_collateral_row.html" %}
           {% endfor %}
         </div>
+        {% if can_add_article %}
+        <template id="edit-article-template">{% include "loans/pawn/_edit_collateral_row.html" with item_form=formset.empty_form %}</template>
+        <p class="form-text mb-0">Only add articles already received when this loan was issued. For a later pledge, <a href="{% url 'workspace_slug_loan_create' request.workspace.slug %}?party={{ loan.borrower_id }}">start a new loan</a>.</p>
+        {% endif %}
+        <p class="small mt-2 mb-0" data-addition-note {% if not formset.extra_forms %}hidden{% endif %}>Enter the original allocation and rate. If the total stays the same, split the original principal across all articles. Each added article needs a positive allocation. Explain the omission in the edit note. Saving corrects the original principal and carries forward payments. No new cash is paid. Changing article allocations after a payment may require manual interest confirmation. Check the new packet in Vault after saving.</p>
       </div></section>
 
       {% include "loans/pawn/_direct_agreed_terms.html" %}
@@ -48,6 +45,7 @@
             <dt class="col-7">Effective monthly rate</dt><dd class="col-5 text-end" data-summary="rate"></dd>
             <dt class="col-7">Suggested principal outstanding</dt><dd class="col-5 text-end" data-summary="outstanding"></dd>
             <dt class="col-7">Estimated interest per full month</dt><dd class="col-5 text-end" data-summary="monthly"></dd>
+            <dt class="col-7">Outstanding / staff appraisal (LTV)</dt><dd class="col-5 text-end" data-summary="ltv"></dd>
           </dl>
           {{ form.principal_amount.as_hidden }}
           <p class="small text-body-secondary mb-3">

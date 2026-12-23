@@ -151,13 +151,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     "expires_on": (self.today + timedelta(days=365)).isoformat(),
                 }
             )
-            page.locator('[name="supporting_document"]').set_input_files(
-                {
-                    "name": "fixture-licence.pdf",
-                    "mimeType": "application/pdf",
-                    "buffer": b"%PDF-1.4\n%%EOF",
-                }
-            )
+            expect(page.locator('[name="supporting_document"]')).to_have_count(0)
             page.get_by_role("button", name="Save and continue", exact=True).click()
             expect(page.locator('[name="supporting_document"]')).to_have_count(0)
 
@@ -318,7 +312,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 }
             )
             expect(page.locator('[name="payout_review"]')).not_to_have_value("")
-            page.locator('[name="confirmed"]').check()
+            expect(page.locator('[name="confirmed"]')).to_have_count(0)
             page.get_by_role("button", name="Save Loan", exact=True).click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
@@ -883,7 +877,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.locator(f'[name="{field}"]').fill(value)
             capture("01-earlier-loan")
             expect(page.locator('[name="payout_review"]')).not_to_have_value("")
-            page.locator('[name="confirmed"]').check()
+            expect(page.locator('[name="confirmed"]')).to_have_count(0)
             page.get_by_role("button", name="Save Loan").click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
@@ -1138,7 +1132,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     }
                 )
                 expect(page.locator('[name="payout_review"]')).not_to_have_value("")
-                page.locator('[name="confirmed"]').check()
+                expect(page.locator('[name="confirmed"]')).to_have_count(0)
                 capture("01-review-payout")
                 page.get_by_role("button", name="Save Loan", exact=True).click()
                 ticket = page.get_by_role("link", name="Print loan ticket")
@@ -2165,6 +2159,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         ).click()
                         page.wait_for_load_state("networkidle")
                         visit("workspace_rates:rate_create")
+                        expect(page.locator('[name="reason"]')).to_have_count(0)
                         page.locator('[name="rate_source"]').select_option(
                             label=f"UX Source {width}"
                         )

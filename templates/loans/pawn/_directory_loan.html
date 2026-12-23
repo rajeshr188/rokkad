@@ -47,6 +47,9 @@
       </button>
       <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="loan-actions-{{ loan.pk }}">
         <li><a class="dropdown-item" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}" aria-label="Open {{ loan.display_reference }}">{% if loan.state == 'DRAFT' or loan.state == 'APPROVED' %}{% translate "Review loan" %}{% else %}{% translate "Open loan" %}{% endif %}</a></li>
+        {% if row.select_labels %}
+          <li><a class="dropdown-item" href="{% url 'workspace_loans:loan_collateral_label' request.workspace.slug loan.pk %}?action=PRINT" target="_blank" rel="noopener">{% translate "Print collateral label" %}</a></li>
+        {% endif %}
         {% if row.accepted_balance %}{% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as current_detail %}{% endif %}
       {% if loan.state == 'ACTIVE' and can_collect %}
         {% if row.accepted_balance %}
