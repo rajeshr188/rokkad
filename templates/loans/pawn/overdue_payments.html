@@ -21,6 +21,7 @@
     <a class="btn btn-outline-secondary" href="{% url 'workspace_slug_dashboard' workspace_slug=workspace.slug %}{% if dashboard_query %}?{{ dashboard_query }}{% endif %}">Back to {% if single_loan_entry %}Home{% else %}dashboard{% endif %}</a>
   </div>
 </div>
+<p class="small">Review the oldest unpaid dates first. Open a ticket to check receipts before contact. For collateral gaps, <a href="{% url 'workspace_loans:live_rate_impact' workspace.slug %}?band=short">inspect individual shortfalls</a>. Check missing packets separately in Vault &amp; Storage.</p>
 {% if counter_work.queues.review.count %}
 <div class="alert alert-warning" role="status">
   Payment queues are incomplete: {{ counter_work.queues.review.count }} active loan{{ counter_work.queues.review.count|pluralize }} need a balance or schedule review.
