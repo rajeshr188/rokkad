@@ -3,8 +3,18 @@
 {% block workspace_content %}
 <div class="container py-3" style="max-width: 900px">
   <h1 class="h3 mb-3">Business Data &middot; {{ job.get_operation_display }}</h1>
+  <div id="business-result" aria-live="polite">
   {% if job.status == "QUEUED" %}
+    {% if checking %}
+      <p id="export-progress" hx-get="{{ request.path }}" hx-trigger="every 3s"
+         hx-target="#business-result" hx-select="#business-result" hx-swap="outerHTML">
+        Preparing your Excel workbook. The download link will appear here when ready.
+      </p>
+    {% elif job.operation == "EXPORT" %}
+      <p>Your workbook is still pending. Check Recent requests in Business Data later. You do not need to submit another export.</p>
+    {% else %}
     <p role="status">Your request is queued or processing. You can leave this page and return later.</p>
+    {% endif %}
     <a class="btn btn-outline-primary" href="{% url 'workspace_portability:simple_business_status' request.workspace.slug job.public_id %}">Refresh status</a>
   {% elif job.status == "FAILED" %}
     <div class="alert alert-danger" role="alert">{{ job.message }}</div>
@@ -36,6 +46,7 @@
       <button name="action" value="confirm" class="btn btn-primary">Confirm Excel import into {{ request.workspace.name }}</button>
     </form>{% endif %}
   {% endif %}
+  </div>
   <p class="mt-3"><a href="{% url 'workspace_portability:simple_business_exchange' request.workspace.slug %}">Back to Business Data</a></p>
 </div>
 {% endblock %}
