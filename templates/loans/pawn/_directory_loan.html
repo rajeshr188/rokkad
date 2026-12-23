@@ -83,8 +83,10 @@
       {% endif %}
       &middot; Articles{% if row.accepted_balance %} and original principal{% endif %}
     </summary>
-    {% if row.accepted_balance %}<p class="small mb-0">Principal at entry &#8377;{{ loan.principal_amount|indian_money }}
-      {% if row.directory_ltv != None %} &middot; LTV {{ row.directory_ltv|ratio_percent:2 }}%{% endif %}</p>{% endif %}
+    {% if row.accepted_balance %}<dl class="small mb-0 d-flex flex-wrap gap-2">
+      <dt>Principal at entry</dt><dd>&#8377;{{ loan.principal_amount|indian_money }}</dd>
+      <dt>LTV</dt><dd>{% if row.directory_ltv != None %}{{ row.directory_ltv|ratio_percent:2 }}%{% else %}{% translate "Unavailable" %}{% endif %}</dd>
+    </dl>{% endif %}
     {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}
     {% if loan.is_imported_closed_position %}<p class="small text-body-secondary mb-0 mt-1">Accepted closed position. Earlier financial transactions are unavailable; retained source documents remain available.</p>{% endif %}
   </details>

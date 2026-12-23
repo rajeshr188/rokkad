@@ -43,6 +43,19 @@
       </div>
     </div>
   </header>
+  <details class="small mb-2">
+    <summary>Correct a mistake</summary>
+    <ul class="mt-2">
+      {% if loan.state == 'ACTIVE' and can_confirm_interest %}
+        <li><a href="{% counter_url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Review loan and article details</a> for principal, date, weight or purity. Check the borrower and ticket against the original. Numbering and date checks still apply.</li>
+      {% endif %}
+      {% if can_cancel_issuance %}<li>If no money or articles changed hands, <a href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">review cancellation</a>. The ticket number stays reserved.</li>{% endif %}
+      {% if can_correct_payments %}<li><a href="{% counter_link '?tab=payments&action=correct-payment#payments' %}">Review a payment or settlement</a>. Check the receipt before voiding. Check the revised balance before recording a replacement.</li>{% endif %}
+      {% if releases %}<li><a href="{% counter_link '?tab=documents#release-records' %}">Check release records</a> before correcting a handover. Confirm physical possession first. A payment correction cannot return articles.</li>{% endif %}
+      <li>For a wrong location, verify the packet in Vault &amp; Storage and record the move. Resolve any count discrepancy separately.</li>
+      <li>If a correction is unavailable, ask the owner to review the original documents and <a href="{% counter_link '?tab=documents&action=history#change-history' %}">change history</a> before entering another transaction.</li>
+    </ul>
+  </details>
   {% if issuance_cancellation %}<p class="alert alert-warning">This issuance was cancelled. No payout or pledge took place. The ticket number remains reserved. {{ issuance_cancellation.reason }}</p>{% endif %}
   {% if auction_shortfall and balance.total_due %}
   <p class="alert alert-warning">Collateral sold at auction. Remaining debt ₹{{ balance.total_due|indian_money }} can be recorded through Payments.</p>
@@ -467,6 +480,14 @@
                 <td>
                   {% if can_void_payment and payment.status == 'RECORDED' and payment.pk not in auction_payment_ids %}
                     <a href="{% counter_url 'workspace_loans:current_state_payment_void' request.workspace.slug loan.pk payment.pk %}">Review correction</a>
+                  {% elif payment.status == 'VOID' %}
+                    Original retained. Check later receipts before replacing.
+                  {% elif payment.pk in auction_payment_ids %}
+                    Review the auction record with the owner.
+                  {% elif loan.state != 'ACTIVE' %}
+                    Review closure and release records first.
+                  {% else %}
+                    Ask the owner to review this receipt.
                   {% endif %}
                 </td>
               </tr>
