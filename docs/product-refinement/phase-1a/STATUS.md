@@ -11,8 +11,8 @@ Integration branch `work/phase-1a-product-refinement` starts at [audit](../../pr
 
 |Milestone|Findings and work|State|
 |---|---|---|
-|1A.1|F03 pickup, F01 exposure, F02 recovery, F04 terms, F05 coverage|F03/F01 initial guard db66abc7. F02 restored signed counts verified. Next F05 coverage and remaining custody surfaces.|
-|Continuous|F08 performance|Baseline from audit 05. Restricted browser risk read 12,540 then 572 and 543 ms. Two grouped metal reads consumed 5.3 and 6.3 seconds. Trace plans before dashboard expansion.|
+|1A.1|F03 pickup, F01 exposure, F02 recovery, F04 terms, F05 coverage|F03/F01 initial guard db66abc7. F02 restored signed counts verified in 46f2b3a9. [F04 decision](03-owner-decisions.md) documented with 10 passing interest tests. Next F05 coverage and remaining custody surfaces.|
+|Continuous|F08 performance|Baseline from audit 05. Restricted browser risk read 12,540 then 572 and 543 ms. Two grouped metal reads consumed 5.3 and 6.3 seconds. [Grouped query and plan](05-performance-results.md) measured. Next analyse vault and Form E.|
 |1A.2|F07, F15 navigation and register|Pending|
 |1A.3|F06 independent settlements|Pending full 20/50/100/200 saves and recovery|
 |1A.4|F10, F13 borrower, loan, correction and custody flows|Pending|

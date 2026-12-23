@@ -44,6 +44,28 @@ class CurrentStateInterestTests(SimpleTestCase):
         )
         self.assertEqual(amount, Decimal("800"))
 
+    def test_partial_payments_reduce_only_following_periods(self):
+        issued = date(2026, 1, 10)
+        principal = Decimal("100000")
+        opening = InterestTranche(principal, Decimal("2"), principal, Decimal("0"))
+        position = SimpleInterestPosition(None, (opening,))
+        for month, expected, remaining in (
+            (3, 4000, 70000),
+            (5, 2800, 50000),
+            (6, 1000, 50000),
+        ):
+            amount, position = project_simple_interest(
+                loan_date=issued,
+                payoff_date=date(2026, month, 10),
+                terms=self.terms,
+                position=position,
+            )
+            self.assertEqual(amount, Decimal(expected))
+            position = replace(
+                position,
+                tranches=(replace(position.tranches[0], principal=Decimal(remaining)),),
+            )
+
     def opening(self, *, advance=False):
         gold = InterestTranche(
             Decimal("300"),
