@@ -7,6 +7,14 @@ tags: [status, release, housekeeping]
 
 # Status
 
+### Phase 1A owner review
+
+[Local audit](product-review/phase-1a/00-executive-summary.md) at df62c73f
+found missing collateral still valued in Live rate impact, a late pickup
+warning and a signed report verification failure after synthetic restore.
+Treat these as candidate release checks. Production was not tested.
+No application changes were made in the review.
+
 ### Shared vault count in development
 
 [Team count](flows/physical-vault-count.md) adds optional named editors to one
