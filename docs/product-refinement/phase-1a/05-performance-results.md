@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # F08 · Restricted local measurements
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 Windows Chromium live-server test, same synthetic 3,002 active and 500 closed loans as [audit benchmarks](../../product-review/phase-1a/05-workflow-efficiency-benchmarks.md). Elapsed milliseconds from Django request start to finish. The first request followed population, later ones reused the fixture. No database restart or controlled cache eviction. Runtime role, offline Bootstrap. Browser and database processes excluded from Python working set.
 
 |Risk administration|Pass 1|Pass 2|Pass 3|SQL executions|

@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # Phase 1A owner review
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 **Review locally. Release is on hold.** Start with [business decisions](03-owner-decisions.md) and the [physical shop checklist](08-owner-acceptance-checklist.md). This is an engineering candidate for a decision about the next step. No production action has taken place.
 
 ## What to try first

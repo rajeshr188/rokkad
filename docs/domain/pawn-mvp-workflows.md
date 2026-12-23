@@ -216,6 +216,15 @@ and fees belong in Accepted balance.
 
 ### Estimate interest after a part-payment
 
+Phase 1A update, 23 December 2026. Check the saved simple agreement first.
+The example below uses outstanding principal, including the convention for
+known older simple terms without a basis. For original principal, each item
+keeps its original interest base until all principal is repaid. In the example
+below the next full month would still cost 14 rupees. The actual principal
+balance falls immediately under both methods. Changing the workspace default
+only affects new agreements. Never infer unknown historical rules from it.
+See the [comparison and limitations](../product-refinement/phase-1a/11-final-acceptance.md).
+
 Use the original loan date to anchor the monthly periods. The issue date
 through the first anniversary is the first period, inclusive. A payment
 reduces principal immediately and changes the interest basis from the next

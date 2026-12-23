@@ -7,7 +7,7 @@ tags: [loans, usability]
 
 # Product Design review
 
-In progress. Used the OpenAI Product Design index, user-context preflight (no saved references) and audit skill for screenshot-led review and follow-up. Consulted the ideate brief. No generated concepts or independent reviewer. The alternatives below are layout options within the existing Bootstrap register.
+Used the OpenAI Product Design index, user-context preflight (no saved references) and audit skill for screenshot-led review and follow-up. The ideate skill produced three ImageGen explorations of mobile settlements after the Chromium comparison. Product Design is a skill-guided review, with no independent human reviewer.
 
 ## Loan register
 
@@ -33,3 +33,27 @@ In progress. Used the OpenAI Product Design index, user-context preflight (no sa
 ## Register HTMX
 
 The date sort now refreshes the results fragment, retaining the filter form. Chromium changed order by keyboard, checked focus and fragment headers, reloaded the sorted URL and paged to the next set. Same request replacement group as search. Ordinary Apply filters remains available.
+
+## Additional counter review
+
+The screenshots use synthetic data. For unchanged layouts the two captures check continuity, with record IDs and times allowed to differ.
+
+|Task|Laptop before / after|Phone before / after|Review and decision|
+|---|---|---|---|
+|Open shop|[Before](evidence/dashboard-screensbefore-1366.png) / [After](evidence/dashboard-screensafter-1366.png)|[Before](evidence/dashboard-screensbefore-390.png) / [After](evidence/dashboard-screensafter-390.png)|Keep search and daily queues visible. Automatic full portfolio calculation would compete with counter lookups. Setup reminder is dismissible.|
+|Identify debt|[Before](evidence/detail-screensbefore-1366.png) / [After](evidence/detail-screensafter-1366.png)|[Before](evidence/detail-screensbefore-390.png) / [After](evidence/detail-screensafter-390.png)|Original issue and remaining debt have different meanings. Label principal left and recorded interest and show the calculation convention near the quote.|
+|Settle or retain|[Before](evidence/close-screensbefore-1366.png) / [After](evidence/close-screensafter-1366.png)|[Before](evidence/close-screensbefore-390.png) / [After](evidence/close-screensafter-390.png)|Keep separate dated quote, collection and release choices. The phone action area needs a physical keyboard and thumb test.|
+|Place and count|[Before](evidence/vault-screensbefore-1366.png) / [After](evidence/vault-screensafter-1366.png)|[Before](evidence/vault-screensbefore-390.png) / [After](evidence/vault-screensafter-390.png)|Keep paid stock and no-location filters visible. Collapsing them would obscure custody exceptions. Check long ticket wrapping on devices.|
+|Simulate prices|[Before](evidence/risk-screensbefore-1366.png) / [After](evidence/risk-screensafter-1366.png)|[Before](evidence/risk-screensbefore-390.png) / [After](evidence/risk-screensafter-390.png)|Keep Compare explicit. Six inputs fill a phone viewport and some long choices truncate on desktop. Avoid requests per keystroke and keep the scenario on return.|
+
+For issuance the original scale fixture correctly showed the setup gate due to mixed chronology. After separating historical records, [desktop borrower search](evidence/practice-new.png) and [phone exposure](evidence/practice-newphone.png) showed the party code, register, suggested number and exposure. Keep exposure in the same page so staff can cross-check identity. These two images are different steps, not a height comparison. The signed payout review now describes the basis.
+
+## Product Design ideation and critique
+
+The three mobile explorations used the current synthetic phone screenshot, the existing teal Bootstrap language and the 390 by 844 target. They were design hypotheses, separate from observed browser evidence.
+
+1. Keep the stacked ledger with visible collection and a separate unchecked return. Reject the fixed footer, which could cover controls on small screens.
+2. A one-ticket queue would expose less at once but require repeated navigation. Reject its wording about returning money. The borrower hands money to the lender.
+3. Exception filtering might help long lists. Defer it because editing or submitting hidden selected rows is risky. Reject any second money-return control. Preserve the named borrower's physical return decision.
+
+Screen observations do not establish WCAG compliance. Test screen reader announcement order, focus, scanning, zoom and the on-screen keyboard during acceptance.

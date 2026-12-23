@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # Physical shop rehearsal
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 Use an isolated training workspace and invented identities. Keep production printers, messaging destinations and live collections disconnected until authorised. Have one owner and two named counters sign in separately. Capture build, device, browser, paper, time, errors, assistance and outcome per step. Stop on a wrong balance, cross-workspace record, duplicate, missing proof or unsafe release.
 
 ## Before opening

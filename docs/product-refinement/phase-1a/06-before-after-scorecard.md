@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # Owner review scorecard
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 Use the [original scale](../../product-review/phase-1a/01-product-scorecard.md). Each cell gives functionality, implementation, usability and release readiness out of ten. U means insufficient evidence. These are engineering judgements for the local candidate. A score of eight means reliable in sampled use. The owner has yet to time or rate the revised journeys. No average overrides a release gate.
 
 |Area|Audit|Candidate|Reason and remaining test|
@@ -36,3 +38,7 @@ Use the [original scale](../../product-review/phase-1a/01-product-scorecard.md).
 |Simplicity|7/7/6/5|8/8/7/6|Common actions closer to record. Owner review pending.|
 
 Compare [workflow measurements](04-workflow-benchmarks.md) and [performance](05-performance-results.md).
+
+## v2 usability reassessment
+
+Engineering estimates on the same ten-point scale. These are pending owner ratings. Bulk usability rises from 7 to 8 for four review pages instead of ten. Desktop stays at 8 with four full laptop rows. Phone register earns 8 for visible totals and unobstructed actions. Phone bulk is 7 due to the long list. Lending setup earns 8 for a worked choice and preserved agreements. No release score increases until shop and deployment checks pass.

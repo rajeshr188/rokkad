@@ -7,6 +7,8 @@ tags: [loans, phase-1a]
 
 # F04 · Which principal earns interest?
 
+> Earlier candidate evidence. For the current interest decision, measurements and release conditions see [final acceptance v2](11-final-acceptance.md).
+
 **Decision requested for future tickets only.** Keep the existing reducing convention until a new agreement explicitly authorises interest on the original base. If adopted, give new simple agreements a dated contractual version printed on the ticket, quote and renewal. Specify separately whether a released article stops earning interest and whether every started month is full. Do not infer consent from a payment, import date or current settings. No calculation change in this checkpoint.
 
 ## What is charged
