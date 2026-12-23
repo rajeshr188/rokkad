@@ -32,12 +32,12 @@
   Page {{ page.number }} of {{ page.paginator.num_pages }}
   {% if page.has_next %}<button class="btn btn-link" name="page" value="{{ page.next_page_number }}">Next</button>{% endif %}
 </form>
-<p>Leave individual dates blank to use the default. For different payment and pickup dates, record payment first and return later.
-Enter moves down actual interest, Shift+Enter moves up. Only use a historical correction for a verified earlier calculation error. Use the ticket link for partial payments, agent collections, lost tickets or other exceptions.</p>
+<details class="small mb-2"><summary>Dates, corrections and keyboard shortcuts</summary><p>Leave individual dates blank to use the default. For different payment and pickup dates, record payment first and return later.
+Enter moves down actual interest, Shift+Enter moves up. Only use a historical correction for a verified earlier calculation error. Use the ticket link for partial payments, agent collections, lost tickets or other exceptions.</p></details>
 <noscript>JavaScript is required for independent submissions. You can still open each ticket.</noscript>
 <div id="settlements">
 <div class="d-flex gap-3 flex-wrap mb-2">
-  <label><input type="checkbox" id="select-page" disabled> Select eligible rows on this page</label>
+  <label><input type="checkbox" id="select-page" disabled> Select eligible rows on this page ({{ page.object_list|length }} tickets)</label>
   <a href="#totals">Review totals</a>
   <button type="button" id="mark-return" disabled class="btn btn-sm btn-outline-primary">Mark all selected as returned</button>
 </div>
@@ -49,13 +49,13 @@ Enter moves down actual interest, Shift+Enter moves up. Only use a historical co
 <td>{% if not row.error %}<input type="checkbox" class="include" aria-label="Include {{ row.loan.loan_number }}">{% endif %}</td>
 <td><a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug row.loan.pk %}" target="_blank" rel="noopener">{{ row.loan.loan_number }}</a> &middot; {{ row.loan.series }}<br>{{ row.loan.borrower.display_name }}
 {% for item in row.items %}<div class="small">#{{ item.packet_number }} {{ item.description }} {{ item.current_storage_location.path_label }}</div>{% endfor %}</td>
-<td><input form="dates" type="date" name="d{{ row.loan.pk }}" max="{{ today|date:'Y-m-d' }}" {% if row.day != day %}value="{{ row.day|date:'Y-m-d' }}"{% endif %} aria-label="Override date for {{ row.loan.loan_number }}"></td>
+<td data-label="Individual date"><input form="dates" type="date" name="d{{ row.loan.pk }}" max="{{ today|date:'Y-m-d' }}" {% if row.day != day %}value="{{ row.day|date:'Y-m-d' }}"{% endif %} aria-label="Override date for {{ row.loan.loan_number }}"></td>
 {% if row.error %}<td colspan="5">{{ row.loan.get_state_display }} &middot; {{ row.error }}</td>{% else %}
-<td>{{ row.balance.principal_outstanding }} / {{ row.balance.fees_outstanding }}</td>
-<td>{{ row.balance.interest_outstanding }} / {{ row.interest|floatformat:'2u' }}</td>
-<td><input class="actual" style="width:9em" type="number" min="0" step="0.01" required value="{{ row.actual|floatformat:'2u' }}" aria-label="Actual interest for {{ row.loan.loan_number }}" {% if not row.balance.total_due %}readonly{% endif %}>
+<td data-label="Principal / fees">{{ row.balance.principal_outstanding }} / {{ row.balance.fees_outstanding }}</td>
+<td data-label="Saved / suggested">{{ row.balance.interest_outstanding }} / {{ row.interest|floatformat:'2u' }}</td>
+<td data-label="Actual interest"><input class="actual" style="width:9em" type="number" min="0" step="0.01" required value="{{ row.actual|floatformat:'2u' }}" aria-label="Actual interest for {{ row.loan.loan_number }}" {% if not row.balance.total_due %}readonly{% endif %}>
 <label class="adjust" hidden>Difference <span></span><select aria-label="Interest difference for {{ row.loan.loan_number }}"><option value="">Choose why</option><option value="concession">Agreed concession</option><option value="correction">Historical calculation correction</option></select></label></td>
-<td class="total"></td>
+<td data-label="Collect" class="total"></td>
 <td>{% if row.numbering_error %}
 <strong class="text-danger">Release numbering required for {{ row.loan.series.code }}</strong>
 <div class="small">{{ row.numbering_error }} Check the register in Setup. Keep the packet until numbered.</div>
