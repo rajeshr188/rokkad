@@ -19,7 +19,7 @@ from .current_state_payoff import suggest_current_state_interest
 from .pawn_auctions import open_pawn_loan_auction
 
 MAX_SELECTION = 200
-PAGE_SIZE = 20
+PAGE_SIZE = 50
 SALT = "loans.independent-settlement.v1"
 
 

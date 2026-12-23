@@ -275,3 +275,15 @@ body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: 
   .loan-directory .directory-results-toolbar h2 { font-size: 14px; }
   .loan-directory #loan-results::after { display: block; clear: both; content: ""; }
 }
+
+/* Keep each payment and physical handover together at phone widths. */
+@media (max-width: 767px) {
+  #settlements table, #settlements tbody { display: block; }
+  #settlements thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #settlements tr { display: grid; grid-template-columns: 36px minmax(0,1fr); border: 1px solid var(--rk-control-border); margin-bottom: 12px; }
+  #settlements td { min-width: 0; overflow-wrap: anywhere; padding: 8px; }
+  #settlements td:nth-child(n+3) { grid-column: 1 / -1; }
+  #settlements td[data-label]::before { content: attr(data-label); display: inline-block; width: 48%; color: var(--rk-muted); }
+  #settlements input:not([type=checkbox]), #settlements select { max-width: 100%; min-height: 38px; }
+  #settlements input[type=checkbox] { width: 20px; height: 20px; }
+}

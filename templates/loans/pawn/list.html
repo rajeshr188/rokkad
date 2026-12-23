@@ -21,7 +21,7 @@
 
   <form id="loan-search-form" method="get" action="{{ request.path }}" class="app-filter-panel"
     hx-get="{{ request.path }}" hx-target="#loan-results" hx-swap="outerHTML" hx-push-url="true"
-    hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#id_state, change from:#id_records, change from:#id_performance, change[event.target.id == 'directory-amounts'] from:body"
+    hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#id_state, change from:#id_records, change from:#id_performance, change from:#id_sort, change[event.target.id == 'directory-amounts'] from:body"
     hx-sync="#loan-search-form:replace" hx-indicator="#loan-loading">
     <label class="visually-hidden" for="{{ loan_filter.form.q.id_for_label }}">{{ loan_filter.form.q.label }}</label>
     <div class="d-flex gap-2">{{ loan_filter.form.q }}<a class="btn btn-outline-secondary" href="{{ request.path }}" aria-label="Clear search and filters">Clear</a><button class="btn btn-primary" type="submit">{% translate "Search" %}</button></div>
@@ -48,7 +48,7 @@
       <div class="alert alert-danger" role="alert"><ul class="mb-0">{% for field in loan_filter.form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}" data-filter-error>{{ field.label }}: {{ error }}</a></li>{% endfor %}{% endfor %}{% for error in loan_filter.form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
     {% else %}
       <div class="directory-results-toolbar">
-        <div><h2 id="loan-results-title" class="h6 mb-0{% if page_obj.has_other_pages %} visually-hidden{% endif %}" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} loan record found{% plural %}{{ total }} loan records found{% endblocktranslate %}</h2></div>
+        <div><h2 id="loan-results-title" class="h6 mb-0{% if page_obj.has_other_pages %} visually-hidden-focusable{% endif %}" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} loan record found{% plural %}{{ total }} loan records found{% endblocktranslate %}</h2></div>
       {% include "loans/pawn/_directory_pagination.html" with position="top" %}
         <div class="directory-results-options">
           <div class="form-check mb-0"><input class="form-check-input" form="loan-search-form" type="checkbox" name="amounts" value="1" id="directory-amounts" {% if show_amounts %}checked{% endif %}><label class="form-check-label small" for="directory-amounts">Show current balances</label><noscript><button class="btn btn-sm btn-outline-primary" form="loan-search-form">Apply</button></noscript></div>
