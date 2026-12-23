@@ -3171,6 +3171,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         self.assertEqual(borrower["totals"]["total"], Decimal("336.00"))
         self.assertEqual(borrower["unavailable"], 0)
+        self.assertEqual(borrower["custody_count"], 0)
+        self.assertEqual(borrower["past_due"], 0)
         history = get_party_pawn_loan_history_summary(loan.borrower)
         self.assertEqual(history["counts"]["active_outstanding"], Decimal("336.00"))
         self.assertEqual(history["active_loans"][0].principal_due, Decimal("321.00"))
