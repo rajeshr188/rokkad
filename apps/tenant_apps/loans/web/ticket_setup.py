@@ -63,14 +63,11 @@ class TicketSetupForm(forms.Form):
         workflow = self.data.get("workflow") or self.initial.get(
             "workflow", "ready_made"
         )
-        design = self.data.get("ready_made_design") or self.initial.get(
-            "ready_made_design", "compact_a5"
-        )
+        design = self.data.get("ready_made_design") or self.initial.get("ready_made_design")
         if workflow != "ready_made":
             self.fields["ready_made_design"].widget = forms.HiddenInput()
         elif design == "classic_a4":
             for name in ("name", "preset"):
-                self.fields[name].widget = forms.HiddenInput()
                 self.fields[name].required = False
         for field in self.fields.values():
             field.widget.attrs["class"] = (
@@ -134,7 +131,9 @@ def ticket_setup(request):
     preset = "A5_BOTH_SIMPLEX" if workflow == "preprinted" else "A4_SIDE_BY_SIDE"
     form = TicketSetupForm(
         (
-            request.POST
+            {**request.POST.dict(), "name": "Sample"}
+            if request.POST.get("action") in {"sample", "alignment"}
+            else request.POST
             if request.method == "POST"
             else (
                 request.GET
@@ -148,7 +147,21 @@ def ticket_setup(request):
         preset = form.cleaned_data["preset"]
         workflow = form.cleaned_data["workflow"]
         design = form.cleaned_data["ready_made_design"]
-        if request.method == "POST" and request.POST.get("action") != "preview":
+        action = request.POST.get("action")
+        if action in {"sample", "alignment"}:
+            params = {"workflow": workflow, "ready_made_design": design}
+            endpoint = "ticket_setup_sample"
+            if design != "classic_a4":
+                params["preset"] = preset
+                if action == "alignment":
+                    endpoint = "ticket_alignment"
+                    params = {"preset": preset}
+            url = reverse(
+                f"workspace_loans:{endpoint}",
+                kwargs={"workspace_slug": request.workspace.slug},
+            )
+            return redirect(f"{url}?{urlencode(params)}")
+        if request.method == "POST" and action != "preview":
             if workflow == "ready_made" and design == "classic_a4":
                 if LoanDocumentLayoutAssignment.objects.filter(
                     workspace=request.loans_workspace,

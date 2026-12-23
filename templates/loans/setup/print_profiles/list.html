@@ -5,7 +5,7 @@
 <div class="d-flex justify-content-between align-items-start mb-4">
   <div>
     <h1 class="h3 mb-1">Loan-ticket print profiles</h1>
-    <p class="text-muted mb-0">Profiles package one immutable logical ticket as A5 or A4 output. Published revisions are frozen.</p>
+    <p class="text-muted mb-0">Choose paper and copies for editable loan tickets. To change published settings, make a copy.</p>
   </div>
   <div class="d-flex gap-2">
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_issue_list' request.workspace.slug %}">Issued documents</a>
@@ -26,5 +26,5 @@
     {% endfor %}
   </div>
 </div>
-{% empty %}<div class="alert alert-secondary">No custom print profiles. New tickets currently use the built-in A5 Original + Duplicate profile.</div>{% endfor %}
+{% empty %}<div class="alert alert-secondary">No saved paper settings. Classic A4 uses portrait A4 pages. Editable tickets without an assigned paper setting use two A5 sheets, Original then Duplicate.</div>{% endfor %}
 {% endblock %}

@@ -4046,6 +4046,24 @@ class LoansSetupUiTests(WorkspaceTestCase):
         revision.refresh_from_db()
         self.assertEqual(revision.state, "DRAFT")
 
+    def test_sample_follows_submitted_paper_without_saving_a_draft(self):
+        before = LoanDocumentLayoutRevision.objects.count()
+        for design, preset, count, width in (
+            ("compact_a5", "A5_BOTH_SIMPLEX", 2, 148),
+            ("compact_a5", "A4_SIDE_BY_SIDE", 1, 297),
+            ("classic_a4", "A5_BOTH_SIMPLEX", 2, 210),
+        ):
+            result = self.tenant_post(reverse("loans:ticket_setup"), {
+                "action": "sample", "ready_made_design": design, "preset": preset,
+                "name": "", "workflow": "ready_made",
+            })
+            self.assertEqual(result.status_code, 302)
+            sample = self.tenant_get(result.url)
+            with fitz.open(stream=sample.content, filetype="pdf") as doc:
+                self.assertEqual(len(doc), count)
+                self.assertAlmostEqual(doc[0].rect.width * 25.4 / 72, width, places=1)
+        self.assertEqual(LoanDocumentLayoutRevision.objects.count(), before)
+
     def test_empty_workspace_can_try_ticket_setup_without_business_writes(self):
         from apps.tenant_apps.loans.models import (
             LoanDocumentIssue,

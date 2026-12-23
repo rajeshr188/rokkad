@@ -38,7 +38,6 @@ from apps.tenant_apps.loans.documents import (
     PawnLoanDocumentProjectionBuilder,
     PrintProfileValidator,
     built_in_print_profile,
-    legacy_print_profile,
     starter_layout,
 )
 from apps.tenant_apps.loans.documents.integrity import get_document_integrity_findings
@@ -68,7 +67,6 @@ from apps.tenant_apps.party.document_selectors import DocumentAddressSelectionRe
 from .document_selection import address_selection_response
 from apps.tenant_apps.loans.services.print_profiles import (
     LoanDocumentPrintProfileService,
-    ResolvedPrintProfile,
 )
 from apps.tenant_apps.loans.documents.ticket_setup import (
     sample_ticket_payload,
@@ -152,13 +150,6 @@ def document_layout_list(request):
         document_type="loan_ticket",
         series=series,
     )
-    if active_layout and active_layout.definition.get("schema_version", 1) < 3:
-        active_profile = ResolvedPrintProfile(
-            source_scope="LEGACY_LAYOUT",
-            definition=legacy_print_profile(
-                DocumentLayoutValidator.load(active_layout.definition)
-            ),
-        )
     return render(
         request,
         "loans/setup/documents/list.html",
@@ -894,7 +885,7 @@ def document_layout_preview(request, revision_pk):
             )
         layout = DocumentLayoutValidator.load(revision.definition)
         assets = _revision_assets(revision)
-        if layout.schema_version >= 3 and payload.document_type == "loan_ticket":
+        if payload.document_type == "loan_ticket":
             profile = built_in_print_profile()
             loan = None
             if not sample:
