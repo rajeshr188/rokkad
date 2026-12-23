@@ -54,7 +54,10 @@ class TicketSetupForm(forms.Form):
     name = forms.CharField(label="Ticket name", max_length=120, initial="Loan ticket")
     preset = forms.ChoiceField(
         label="Paper and copies",
-        choices=TICKET_PAPER_PRESETS,
+        choices=(
+            ("A4_SIDE_BY_SIDE", "A4 landscape - one sheet"),
+            ("A5_BOTH_SIMPLEX", "A5 portrait - two sheets"),
+        ),
         initial="A4_SIDE_BY_SIDE",
     )
 
@@ -63,7 +66,9 @@ class TicketSetupForm(forms.Form):
         workflow = self.data.get("workflow") or self.initial.get(
             "workflow", "ready_made"
         )
-        design = self.data.get("ready_made_design") or self.initial.get("ready_made_design")
+        design = self.data.get("ready_made_design") or self.initial.get(
+            "ready_made_design"
+        )
         if workflow != "ready_made":
             self.fields["ready_made_design"].widget = forms.HiddenInput()
         elif design == "classic_a4":
@@ -233,6 +238,8 @@ def _prepare_ticket_draft(request, form, workflow, preset):
             if workflow == "ready_made"
             else {"workflow": workflow, "paper": preset}
         )
+        if request.GET.get("series"):
+            params["series"] = request.GET["series"]
         return redirect(url + "?" + urlencode(params))
     except (ValueError, ValidationError) as exc:
         error = str(exc)

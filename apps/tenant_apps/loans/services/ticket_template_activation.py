@@ -18,6 +18,7 @@ from apps.tenant_apps.loans.models import (
 from .action_access import require_setup_administration
 from .document_layouts import DocumentLayoutServiceError, LoanDocumentLayoutService
 from .print_profiles import LoanDocumentPrintProfileService
+from .ticket_scope_review import assignment_review_key
 
 
 @transaction.atomic
@@ -29,6 +30,7 @@ def use_ticket_template(
     actor,
     layout_hash,
     profile_hash,
+    review_key=None,
     series=None,
     request=None,
 ):
@@ -37,6 +39,12 @@ def use_ticket_template(
     # Serialize paired activations without blocking audit/configuration FK checks.
     # FOR UPDATE can deadlock with a draft operation already holding its revision.
     Company.objects.select_for_update(no_key=True).get(pk=workspace.pk)
+    if review_key is not None and review_key != assignment_review_key(
+        workspace, series, revision, str(profile_revision.pk)
+    ):
+        raise DocumentLayoutServiceError(
+            "Register settings changed. Review the selection again before activating."
+        )
     revision = (
         LoanDocumentLayoutRevision.objects.select_for_update()
         .select_related("layout")
@@ -156,6 +164,7 @@ def use_ticket_template_preset(
     actor,
     layout_hash,
     profile_hash,
+    review_key=None,
     series=None,
     request=None,
 ):
@@ -164,6 +173,12 @@ def use_ticket_template_preset(
 
     require_setup_administration(workspace.pk, actor)
     Company.objects.select_for_update(no_key=True).get(pk=workspace.pk)
+    if review_key is not None and review_key != assignment_review_key(
+        workspace, series, revision, f"preset:{preset}"
+    ):
+        raise DocumentLayoutServiceError(
+            "Register settings changed. Review the selection again before activating."
+        )
     profile = ticket_paper_preset(preset)
     if profile_hash != profile.content_hash:
         raise DocumentLayoutServiceError(

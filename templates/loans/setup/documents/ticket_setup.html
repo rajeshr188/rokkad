@@ -5,27 +5,9 @@
 {% include "loans/setup/_navigation.html" %}
 {% if request.GET.setup_step == "review" %}<a href="{% url 'workspace_slug_settings_setup' request.workspace.slug %}?step=review&amp;path={{ request.GET.setup_path|urlencode }}">{% translate "Back to first loan setup" %}</a>{% endif %}
 <h1 class="h3">{% translate "Set up loan-ticket printing" %}</h1>
-<p class="text-muted">{% if classic %}{% translate "Compare samples → Test print → Use the built-in ticket" %}{% else %}{% translate "Choose a ticket → Paper and copies → Test print → Activate" %}{% endif %}</p>
+<p class="text-muted mb-2">{% translate "Choose paper and design, test both copies, then choose registers and activate." %}</p>
 {% include "loans/setup/documents/_workflow_choices.html" %}
-<p><a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}">{% translate "Detailed guide to every supported printing workflow" %}</a></p>
-{% if workflow == 'ready_made' %}
-<section class="card card-body mb-4" aria-labelledby="ready-made-samples">
-  <h2 class="h5" id="ready-made-samples">{% translate "Two ready-made designs to start from" %}</h2>
-  <div class="row g-3">
-    <div class="col-md-6"><h3 class="h6">{% translate "Classic A4 — original built-in ticket" %}</h3><p>{% translate "The original detailed design, with source references, verification, collateral and signature spaces. A4 portrait; Original then Duplicate, with extra pages when needed. Available without a custom template." %}</p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_setup_sample' request.workspace.slug %}?ready_made_design=classic_a4">{% translate "Preview Classic A4 sample" %}</a></div>
-    <div class="col-md-6"><h3 class="h6">{% translate "Compact A5 — editable ticket" %}</h3><p>{% translate "The compact customer-facing design with separate signature spaces. Start an editable draft and choose A4 side-by-side or two A5 pages." %}</p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_setup_sample' request.workspace.slug %}?ready_made_design=compact_a5&amp;preset=A4_SIDE_BY_SIDE">{% translate "Preview Compact A5 sample" %}</a></div>
-  </div>
-  <p class="small text-muted mt-3 mb-0">{% translate "Both samples use fictional details. Preview both, then select your ready-made design below." %}</p>
-</section>
-{% endif %}
-{% if workflow != 'ready_made' %}
-<section class="card card-body mb-4 border-primary">
-  <h2 class="h5">{% translate "Start from a complete example" %}</h2>
-  <p>{% translate "Try a neutral form with artwork, positioned fields and matching paper settings already included. Make an editable copy, then adapt it to your business." %}</p>
-  <p class="mb-0"><a class="btn btn-primary" href="{% url 'workspace_loans:ticket_starter_library' request.workspace.slug %}#{% if workflow == 'preprinted' %}stationery_v1{% else %}plain_form_v1{% endif %}">{% translate "Browse printing examples" %}</a> <span class="small text-muted">{% translate "Or continue below to start with your own artwork." %}</span></p>
-</section>
-{% endif %}
-<div class="row g-4">
+<div class="row g-3">
   <section class="col-lg-6" aria-labelledby="ticket-choice">
     <div class="card card-body h-100">
       <h2 class="h5" id="ticket-choice">{% if workflow == 'ready_made' %}{% translate "1. Start with a ready-made ticket" %}{% elif workflow == 'own_form' %}{% translate "1. Prepare your own blank-paper form" %}{% else %}{% translate "1. Prepare your preprinted stationery" %}{% endif %}</h2>
@@ -36,7 +18,7 @@
       {% else %}
       <p>{% translate "Add an optional scan next. Check each copy against your stationery. Guides stay off the print." %}</p>
       {% endif %}
-      <p class="small">{% translate "Samples use fictional data. No loan or official ticket is created." %}</p>
+
       <form method="post" id="ticket-options">
         {% csrf_token %}
         {{ form.non_field_errors }}
@@ -49,6 +31,7 @@
           <p>{{ form.name.label_tag }} {{ form.name }} {{ form.name.errors }}</p>
         </div>
         <button class="btn btn-primary" name="action" value="prepare">{% translate "Continue" %}</button>
+        <a class="btn btn-link" href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}{% if request.GET.series %}?series={{ request.GET.series|urlencode }}{% endif %}">{% translate "Cancel" %}</a>
       </form>
       <p class="small text-muted mt-3 mb-0">{% translate "Editable designs save as drafts. Classic A4 keeps existing assignments. Nothing changes until you activate a new setup." %}</p>
     </div>
@@ -62,6 +45,7 @@
         <p hidden data-paper="A4_SIDE_BY_SIDE">{% translate "One landscape A4 sheet. Original on the left, Duplicate on the right. Print one-sided." %}</p>
       </div>
       <noscript><p>{% translate "The sample uses the selected paper and copies. Classic A4 always uses portrait A4 and ignores the paper and name fields." %}</p></noscript>
+      <p class="small">{% translate "Samples use fictional data. No loan or official ticket is created." %}</p>
       <p><button form="ticket-options" formtarget="_blank" formnovalidate class="btn btn-outline-primary" name="action" value="sample">{% translate "Open fictional sample PDF" %}</button></p>
       <p><button form="ticket-options" formtarget="_blank" formnovalidate class="btn btn-link p-0" name="action" value="alignment" id="grid-link">{% translate "Printer alignment ruler and grid" %}</button></p>
       <p>{% translate "Use the matching paper size and Actual size / 100% in your PDF viewer. Check both copies, readability and clipping on your intended printer." %}</p>
@@ -69,7 +53,27 @@
     </div>
   </section>
 </div>
-<p class="mt-4"><a href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}">{% translate "Back to documents and existing templates" %}</a> · <a href="{% url 'workspace_loans:document_layout_create' request.workspace.slug %}">{% translate "Customize a layout or use preprinted paper" %}</a></p>
+<details class="mt-3"><summary>{% translate "Compare examples and read the printing guide" %}</summary>
+<p><a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}">{% translate "Detailed guide to every supported printing workflow" %}</a></p>
+{% if workflow == 'ready_made' %}
+<section class="card card-body mb-4" aria-labelledby="ready-made-samples">
+  <h2 class="h5" id="ready-made-samples">{% translate "Two ready-made designs to start from" %}</h2>
+  <div class="row g-3">
+    <div class="col-md-6"><h3 class="h6">{% translate "Classic A4 — original built-in ticket" %}</h3><p>{% translate "The original detailed design, with source references, verification, collateral and signature spaces. A4 portrait; Original then Duplicate, with extra pages when needed. Available without a custom template." %}</p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_setup_sample' request.workspace.slug %}?ready_made_design=classic_a4">{% translate "Preview Classic A4 sample" %}</a></div>
+    <div class="col-md-6"><h3 class="h6">{% translate "Compact A5 — editable ticket" %}</h3><p>{% translate "The compact customer-facing design with separate signature spaces. Start an editable draft and choose A4 side-by-side or two A5 pages." %}</p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_setup_sample' request.workspace.slug %}?ready_made_design=compact_a5&amp;preset=A4_SIDE_BY_SIDE">{% translate "Preview Compact A5 sample" %}</a></div>
+  </div>
+  <p class="small text-muted mt-3 mb-0">{% translate "Both samples use fictional details. Compare before choosing a design." %}</p>
+</section>
+{% endif %}
+{% if workflow != 'ready_made' %}
+<section class="card card-body mb-4 border-primary">
+  <h2 class="h5">{% translate "Start from a complete example" %}</h2>
+  <p>{% translate "Try a neutral form with artwork, positioned fields and matching paper settings already included. Make an editable copy, then adapt it to your business." %}</p>
+  <p class="mb-0"><a class="btn btn-primary" href="{% url 'workspace_loans:ticket_starter_library' request.workspace.slug %}#{% if workflow == 'preprinted' %}stationery_v1{% else %}plain_form_v1{% endif %}">{% translate "Browse printing examples" %}</a> <span class="small text-muted">{% translate "Or continue below to start with your own artwork." %}</span></p>
+</section>
+{% endif %}
+</details>
+<p class="mt-4"><a href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}{% if request.GET.series %}?series={{ request.GET.series|urlencode }}{% endif %}">{% translate "Back to documents and existing templates" %}</a> · <a href="{% url 'workspace_loans:document_layout_create' request.workspace.slug %}">{% translate "Customize a layout or use preprinted paper" %}</a></p>
 <script>
 (() => {
   const form = document.getElementById("ticket-options");

@@ -3,7 +3,7 @@
 {% block title %}{% translate "Customize loan-ticket printing" %}{% endblock %}
 {% block workspace_content %}
 {% include "loans/setup/_navigation.html" %}
-<h1 class="h3">{% if workflow == 'preprinted' %}{% translate "Fill my preprinted stationery — like JSK" %}{% else %}{% translate "Print my own form on blank paper — like JCL" %}{% endif %}</h1>
+<h1 class="h3">{% if workflow == 'preprinted' %}{% translate "Fill my preprinted stationery" %}{% else %}{% translate "Print my own form on blank paper" %}{% endif %}</h1>
 <p>{{ revision.layout.name }} · {% translate "Revision" %} {{ revision.version }} · {{ revision.get_state_display }}</p>
 <p><a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}#{% if workflow == 'preprinted' %}workflow-preprinted{% else %}workflow-own-form{% endif %}">{% translate "Open the detailed workflow guide" %}</a></p>
 <div class="alert alert-info">{% translate "Keep this setup page open. The visual editor opens in a separate tab; save your changes there, then return here for preview and activation. Starting positions are examples and must be aligned to your form." %}</div>
@@ -19,7 +19,7 @@
   <section class="card card-body">
     <h2 class="h5">{% translate "2. Position fields and review printed content" %}</h2>
     <p>{% translate "Use the Original and Duplicate tabs. Each frame can apply to one copy or both; moving a Both frame affects both copies. Save each change. The canvas is an editing aid; verify exact output in the PDF." %}</p>
-    <p>{% translate "Add or remove registered fields, photographs, a loan-number QR, principal in words and collateral details as needed. For a JSK-style Duplicate summary, add Loan summary label and apply it to Duplicate only." %}</p>
+    <p>{% translate "Add or remove registered fields, photographs, a loan-number QR, principal in words and collateral details as needed. For a Duplicate summary, add Loan summary label and apply it to Duplicate only." %}</p>
     <p>{% translate "Review signature areas for each copy: editable frames, already in background artwork, or already on preprinted paper. Confirm both signing areas only when they actually exist. Business name already on stationery is a separate confirmation. Remove unwanted extra frames after reviewing these choices." %}</p>
     <p>{% translate "The printed interest-rate field is optional only through the explicit editor setting; the agreed rate remains in the loan evidence. Do not replace it with an unverified rate printed in artwork." %}</p>
     <p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_overlay_designer' request.workspace.slug revision.pk %}">{% translate "Open visual editor in a new tab" %}</a></p>
@@ -40,10 +40,11 @@
   <p class="small text-muted">{% translate "Photos marked sample are fictional placeholders. Real printing uses authorized photos; unavailable required files still block official output. PDF checks cannot verify physical alignment." %}</p>
 </section>
 <section class="card card-body"><h2 class="h5">{% translate "4. Review and activate together" %}</h2>
-  <p>{% translate "After checking both copies, review paper settings and choose the Workspace default or intended series. Existing overrides remain. Previously issued PDFs do not change." %}</p>
-  <a class="btn btn-primary" href="{% url 'workspace_loans:ticket_template_use' request.workspace.slug revision.pk %}?profile=preset:{{ preset }}">{% translate "Continue to paper and activation review" %}</a>
+  <p>{% translate "After checking both copies, review paper settings and choose the Workspace default or intended register. Existing overrides remain. Previously issued PDFs do not change." %}</p>
+  <a class="btn btn-primary" href="{% url 'workspace_loans:ticket_template_use' request.workspace.slug revision.pk %}?profile=preset:{{ preset }}{% if request.GET.series %}&amp;series={{ request.GET.series|urlencode }}{% endif %}">{% translate "Continue to paper and activation review" %}</a>
   <p class="small text-muted mt-3 mb-0">{% translate "After approval, staff use Print loan ticket on the loan page. Custom setup does not approve a loan or confirm legal compliance." %}</p>
 </section></div>
 </div>
+<p><a href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}{% if request.GET.series %}?series={{ request.GET.series|urlencode }}{% endif %}">{% translate "Cancel and keep draft" %}</a></p>
 <p class="mt-4"><a href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug revision.pk %}">{% translate "Layout revision, clone and advanced settings" %}</a></p>
 {% endblock %}

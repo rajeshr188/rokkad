@@ -1,5 +1,7 @@
 """Bounded configuration-only impact preview; activation rechecks all series."""
 
+from hashlib import sha256
+
 from django.db.models import Q
 
 from apps.tenant_apps.loans.documents import (
@@ -93,3 +95,78 @@ def ticket_scope_review(*, workspace, revision, profile, series=None):
             }
         )
     return {"rows": rows, "total": total, "truncated": total > len(rows)}
+
+
+def ticket_registers(workspace, registers):
+    """List effective assignment sources with two queries, including mixed overrides."""
+    active = dict(
+        workspace=workspace,
+        document_type="loan_ticket",
+        is_active=True,
+        revision__state="PUBLISHED",
+    )
+    designs = {
+        (a.license_id, a.series_id): a.revision
+        for a in LoanDocumentLayoutAssignment.objects.filter(**active).select_related(
+            "revision__layout"
+        )
+    }
+    papers = {
+        a.series_id: a.revision
+        for a in LoanDocumentPrintProfileAssignment.objects.filter(
+            **active
+        ).select_related("revision__profile")
+    }
+    for register in registers:
+        pk = register.pk if register else None
+        choices = [((None, None), "Workspace default")]
+        if register:
+            choices = [
+                ((register.license_id, pk), "Register"),
+                ((register.license_id, None), "Licence"),
+                *choices,
+            ]
+        design, source = next(
+            ((designs[key], label) for key, label in choices if key in designs),
+            (None, "Built-in"),
+        )
+        paper = papers.get(pk, papers.get(None)) if design else None
+        yield {
+            "register": register,
+            "design": design,
+            "design_source": source,
+            "paper": paper,
+            "paper_source": (
+                "Built-in"
+                if not paper
+                else "Register"
+                if pk and pk in papers
+                else "Workspace default"
+            ),
+        }
+
+
+def assignment_review_key(workspace, series, revision, paper_value):
+    """Bind the browser review to the selected scope and its current assignments."""
+    active = dict(workspace=workspace, document_type="loan_ticket", is_active=True)
+    registers = LoanSeries.objects.filter(workspace=workspace)
+    designs = LoanDocumentLayoutAssignment.objects.filter(**active)
+    papers = LoanDocumentPrintProfileAssignment.objects.filter(**active)
+    if series:
+        registers = registers.filter(pk=series.pk)
+        designs = designs.filter(
+            Q(series=series)
+            | Q(series=None, license=series.license)
+            | Q(series=None, license=None)
+        )
+        papers = papers.filter(Q(series=series) | Q(series=None))
+    state = (
+        workspace.pk,
+        revision.pk,
+        paper_value,
+        series.pk if series else None,
+        list(registers.order_by("pk").values_list("pk", "license_id")),
+        list(designs.order_by("pk").values_list("pk", "revision_id")),
+        list(papers.order_by("pk").values_list("pk", "revision_id")),
+    )
+    return sha256(repr(state).encode()).hexdigest()
