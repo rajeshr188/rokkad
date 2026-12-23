@@ -56,6 +56,7 @@ class CollateralItemValuation:
             "APPRAISAL_BEFORE_CORRECTION": "Earlier appraisals describe the uncorrected collateral details. Record a fresh appraisal.",
             "SAVED_VALUATION_METHOD_UNAVAILABLE": "Choose a current monitoring method; no saved loan method is available.",
             "MONITORING_POLICY_UNAVAILABLE": "Configure a monitoring policy to assess freshness.",
+            "VERIFICATION_HOLD": "Resolve the physical verification discrepancy before relying on this collateral.",
             "CUSTODY_NOT_ELIGIBLE": "This collateral's custody state is excluded from coverage.",
             "INCOMPLETE_LOWER_OF_EVIDENCE": "Both a metal price and approved appraisal are required.",
         }
@@ -188,10 +189,18 @@ def get_pawn_loan_collateral_observation(
         invalidated_appraisal_versions,
     )
 
+    from apps.tenant_apps.loans.services.physical_verification import (
+        unresolved_physical_verification_item_ids,
+    )
+
+    blocked = unresolved_physical_verification_item_ids(item.pk for item in items)
     invalidated = invalidated_appraisal_versions(loan)
     for item in items:
         eligible = monitoring_custody_eligible(item.custody_state, None)
         blockers = [] if eligible else ["CUSTODY_NOT_ELIGIBLE"]
+        if item.pk in blocked:
+            eligible = False
+            blockers.append("VERIFICATION_HOLD")
         if method is None:
             blockers.append("SAVED_VALUATION_METHOD_UNAVAILABLE")
         if policy is None:

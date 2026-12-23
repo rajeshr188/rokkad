@@ -36,24 +36,27 @@ class PawnPhysicalVerificationBlockerError(PawnPhysicalVerificationError):
     pass
 
 
+def unresolved_verifications():
+    return PawnPhysicalVerificationObservation.objects.filter(
+        classification__in=("MISSING", "MISPLACED", "UNEXPECTED"),
+    ).filter(Q(resolution__isnull=True) | Q(resolution__outcome="DAMAGED"))
+
+
 def unresolved_physical_verification_item_ids(item_ids):
-    item_ids = tuple(int(value) for value in item_ids)
-    if not item_ids:
-        return ()
     rows = (
-        PawnPhysicalVerificationObservation.objects.filter(
-            collateral_item_id__in=item_ids,
-            classification__in=(
-                PawnPhysicalVerificationObservation.Classification.MISSING,
-                PawnPhysicalVerificationObservation.Classification.MISPLACED,
-                PawnPhysicalVerificationObservation.Classification.UNEXPECTED,
-            ),
-        )
-        .filter(Q(resolution__isnull=True) | Q(resolution__outcome="DAMAGED"))
+        unresolved_verifications()
+        .filter(collateral_item_id__in=tuple(int(value) for value in item_ids))
         .values_list("collateral_item_id", flat=True)
-        .distinct()
     )
-    return tuple(sorted(rows))
+    return tuple(sorted(set(rows)))
+
+
+def _refresh_custody_coverage(item):
+    from .risk_scheduling import invalidate_loan_monitoring
+
+    invalidate_loan_monitoring(
+        item.loan, message="Physical verification changed. Refresh coverage."
+    )
 
 
 def assert_physical_verification_clear(item_ids, *, operation):
@@ -373,6 +376,8 @@ def _record_observation(
                 raise PawnPhysicalVerificationError(
                     "Misplaced evidence requires a different observed location."
                 )
+    if classification != "FOUND":
+        _refresh_custody_coverage(item)
     return PawnPhysicalVerificationObservation.objects.create(
         session=session,
         expectation=expectation,
@@ -690,6 +695,7 @@ def resolve_physical_verification_discrepancy(
             source_reference=str(observation.pk),
             actor=actor,
         )
+    _refresh_custody_coverage(observation.collateral_item)
     return PawnPhysicalVerificationResolution.objects.create(
         observation=observation,
         outcome=outcome,

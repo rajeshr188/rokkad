@@ -507,6 +507,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 if r["loan_id"] == origin["loan_id"]
             ]
             self.assertEqual(payments, [interest])
+        pickup_url = reverse(
+            "workspace_loans:current_state_detail", args=[self.tenant.slug, first.pk]
+        )
+        available = client.get(pickup_url, {"tab": "payments", "action": "close"})
+        self.assertContains(available, "borrower_handover_confirmed")
+        payload = {
+            f"close-{field}": value
+            for field, value in available.context["closure_form"].initial.items()
+        } | {"action": "close", "close-borrower_handover_confirmed": "on"}
         session = start_physical_verification(
             scope_location_id=location.pk, actor=self.actor
         )
@@ -520,6 +529,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             actor=self.actor,
         )
         complete_physical_verification(session.pk, actor=self.actor)
+        late = client.post(pickup_url, payload)
+        self.assertContains(late, "Release is blocked")
+        self.assertNotContains(late, "borrower_handover_confirmed")
+        self.assertFalse(first.releases.exists())
+        pickup = client.get(pickup_url, {"tab": "payments", "action": "close"})
+        self.assertContains(pickup, "Pickup blocked")
+        self.assertNotContains(pickup, "borrower_handover_confirmed")
         blocked = client.get(url, {"ids": first.pk}).context["rows"][0]
         self.assertIn("error", blocked)
         resolve_physical_verification_discrepancy(
@@ -528,6 +544,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             reason="Packet located and verified",
             actor=self.actor,
         )
+        ready = client.get(pickup_url, {"tab": "payments", "action": "close"})
+        self.assertContains(ready, "borrower_handover_confirmed")
         page = client.get(url, {"ids": f"{first.pk},{second.pk}"})
         self.assertContains(page, "Paid, still held")
         data.update(
@@ -4306,6 +4324,53 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(len(report.rows), 5000)
         self.assertEqual(report.rows[0].loan_id, loans[-1].pk)
         self.assertLess(len(queries), 25)
+
+    def test_missing_security_retains_both_debts_until_explicit_resolution(self):
+        from apps.tenant_apps.loans.selectors.rate_impact import get_live_rate_impact
+        from apps.tenant_apps.loans.services import physical_verification as vault
+
+        loans = [
+            originate_current_state_loan(
+                self.command(), actor=self.actor, initial_interest=20
+            )
+            for _ in range(2)
+        ]
+        missing, held = loans
+        item = missing.collateral_items.get()
+        baseline = get_live_rate_impact(trial_rates={})
+        self.assertEqual(
+            {row.loan_id for row in baseline.rows}, {loan.pk for loan in loans}
+        )
+        self.assertEqual(sum(row.exposure for row in baseline.rows), 1040)
+        session = vault.start_physical_verification(actor=self.actor)
+        for expected in session.expectations.all():
+            absent = expected.collateral_item_id == item.pk
+            observation = vault.record_physical_verification_observation(
+                session.pk,
+                collateral_item_id=expected.collateral_item_id,
+                classification="MISSING" if absent else "FOUND",
+                actor=self.actor,
+            )
+            if absent:
+                discrepancy = observation
+        vault.complete_physical_verification(session.pk, actor=self.actor)
+        vault.start_physical_verification(actor=self.actor)
+        impact = get_live_rate_impact(trial_rates={"GOLD": Decimal("625")})
+        self.assertEqual([row.loan_id for row in impact.rows], [held.pk])
+        self.assertEqual(impact.known_due, baseline.known_due)
+        self.assertEqual(impact.excluded_due, baseline.excluded_due + 520)
+        self.assertEqual((impact.custody_count, impact.custody_due), (1, 520))
+        vault.resolve_physical_verification_discrepancy(
+            discrepancy.pk,
+            outcome="CONFIRMED_FOUND",
+            reason="Owner verified packet",
+            actor=self.actor,
+        )
+        restored = get_live_rate_impact(trial_rates={})
+        self.assertEqual(restored.rows, baseline.rows)
+        self.assertEqual(restored.custody_count, 0)
+        discrepancy.refresh_from_db()
+        self.assertEqual(discrepancy.classification, "MISSING")
 
     def test_f15_live_rate_impact_weights_known_values_and_keeps_missing_separate(self):
         from dataclasses import replace

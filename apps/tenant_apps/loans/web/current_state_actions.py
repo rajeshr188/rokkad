@@ -35,6 +35,9 @@ from apps.tenant_apps.loans.selectors.loan_cash import (
     current_release_payment,
 )
 from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+from apps.tenant_apps.loans.services.physical_verification import (
+    unresolved_physical_verification_item_ids,
+)
 from apps.tenant_apps.loans.selectors.monitoring_inputs import (
     resolve_monitoring_valuation_inputs,
 )
@@ -635,8 +638,26 @@ def detail(request, pk):
         ) == policy_id and valuation.get("method", "") == (
             monitoring_inputs.method or ""
         )
+    blocked_ids = unresolved_physical_verification_item_ids(
+        item.pk for item in forms["items"]
+    )
+    forms["blocked_ids"] = blocked_ids
+    if request.method == "POST" and request.POST.get("action", "").startswith("close"):
+        # Every unsuccessful handover needs a fresh physical confirmation.
+        for key, bound in forms.items():
+            if key.endswith("closure_form") and bound.is_bound:
+                data = bound.data.copy()
+                for name in bound.fields:
+                    if name.endswith("_handover_confirmed"):
+                        data.pop(bound.add_prefix(name), None)
+                bound.data = data
+                if bound.errors:
+                    forms.setdefault(
+                        "action_error", "Check the handover details and confirm again."
+                    )
     can_close = (
-        access.can("loan.release")
+        not blocked_ids
+        and access.can("loan.release")
         and not balance.release_hold_reference
         and (balance.total_due == 0 or access.can("loan.repay"))
         and bool(forms["items"])
@@ -753,7 +774,9 @@ def detail(request, pk):
             "risk_is_current": risk_is_current,
             "risk_financial_usable": risk_is_current
             and snapshot_financial_usable(risk),
-            "risk_coverage_usable": risk_is_current and snapshot_coverage_usable(risk),
+            "risk_coverage_usable": not blocked_ids
+            and risk_is_current
+            and snapshot_coverage_usable(risk),
             "monitoring_inputs": monitoring_inputs,
             "can_record_payment": (
                 access.can("loan.repay")
@@ -786,6 +809,7 @@ def detail(request, pk):
                 loan.state == "ACTIVE"
                 and balance.principal_outstanding > 0
                 and not balance.release_hold_reference
+                and not blocked_ids
                 and current_state_lending_enabled(request.loans_workspace)
                 and all(
                     access.can(action)
