@@ -34,3 +34,22 @@ Earlier evidence stopped at review for the larger sizes. Each page now returned 
 The separate mixed 20 included one hold, six tickets in register B without release numbering and 13 ready. All 13 saved. Reload left six payment-only choices, each requiring explicit selection. No release sequence was allocated in review. Unit tests also removed numbering eligibility between review and POST and verified rollback. A sequence may still exhaust after review. The locked allocator remains authoritative.
 
 After compacting the sheet and distinguishing an unknown last result from confirmed saves, repeated the mixed case, 20-ticket save (10.17 seconds) and lost-response test. [Retry result](evidence/retry.png) shows the first ticket already closed and only two additional saves. The timings for larger lists precede this presentation adjustment.
+
+## Repeated counter actions
+
+Desktop Chromium action sums from the same case boundaries as audit 05. These include automation waits inside calls and exclude separate expectations, page settling after the last action, screenshots and real operator decisions. The candidate ran alongside regression workloads. Do not interpret a difference of milliseconds as a user improvement.
+
+|Flow|Audit seconds|Candidate seconds|Clicks including checks / selections / fills and characters|Transitions and recovery|
+|---|---:|---:|---|---|
+|Dated quote|2.42|2.005|2 / 0 / 1 x 10|Overview to dated form to estimate.|
+|Partial payment|4.81|4.059|3 / 0 / 3 x 30 plus two keys|One excess amount rejected, then corrected.|
+|Payment correction|Unmeasured|5.068|6 / 0 / 3 x 62|Menu, review, reason, void, record replacement and save.|
+|Collect and release|4.06|3.436|3 / 0 / 0|Inspect ticket, confirm physical handover, submit.|
+|Repeat borrower|0.237|0.228|2 / 0 / 6 x 34 plus upload|Borrower and series already supplied. No re-entry.|
+|First new borrower|3.17|3.631|6 / 1 / 7 x 58|Setup, list, create, profile, loan and saved record.|
+
+The main gain is visible information and earlier rejection, not fewer required confirmations. The counters above do not measure human typing or scroll gestures. Browser automation scrolls into view. Use the 13 targets in the original audit with a stopwatch, including borrower search, interest only, daily prices, top risk, overdue, ticket reprint and physical location. No human target is marked achieved.
+
+## Repeat under competing load
+
+The 20, 50, 100 and 200 ticket runs took 16.91, 47.66, 92.96 and 161.58 seconds respectively. The same outcomes held for 373 distinct payments and releases including three interrupted cases. The separate mixed run had 13 ready, six payment only and one hold. Measure human handling separately.

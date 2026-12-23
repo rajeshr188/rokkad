@@ -7,8 +7,7 @@ tags: [status, release, housekeeping]
 
 # Status
 
-[Phase 1A refinement](product-refinement/phase-1a/STATUS.md) is underway locally
-on the shared vault candidate. The original audit remains the baseline.
+[Phase 1A refinement](product-refinement/phase-1a/STATUS.md) is ready for [local owner review](product-refinement/phase-1a/01-implementation-summary.md) at application revision 32e1240a. The original audit remains the baseline. Release awaits agreement review, historical recovery checks, physical scanner and paper trials, and 1 GB staging verification.
 
 ### Phase 1A owner review
 
