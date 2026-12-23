@@ -3,6 +3,7 @@
 from django import forms
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.urls import reverse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.cache import never_cache
@@ -31,16 +32,19 @@ from apps.tenant_apps.loans.services.ticket_template_activation import (
     use_ticket_template,
     use_ticket_template_preset,
 )
-from apps.tenant_apps.loans.services.ticket_scope_review import ticket_scope_review
+from apps.tenant_apps.loans.services.ticket_scope_review import (
+    assignment_review_key,
+    ticket_scope_review,
+)
 
 
 class TicketScopeForm(forms.Form):
     series = forms.ModelChoiceField(
         queryset=LoanSeries.objects.none(),
         required=False,
-        label=gettext_lazy("Use for"),
+        label=gettext_lazy("Register"),
         empty_label=gettext_lazy("Workspace default"),
-        help_text=gettext_lazy("Choose a series to see its effective ticket settings."),
+        help_text=gettext_lazy("Choose a register to see what will print."),
     )
 
     def __init__(self, *args, workspace, **kwargs):
@@ -62,7 +66,7 @@ class TicketTemplateSelectionForm(TicketScopeForm):
         super().__init__(*args, workspace=workspace, **kwargs)
         self.order_fields(["profile", "series"])
         self.fields["series"].help_text = gettext_lazy(
-            "Existing licence and series overrides remain in effect. Select a series to replace its own assignment."
+            "Choose a register to change only that register. Workspace defaults keep existing exceptions."
         )
         self.profile_revisions = (
             LoanDocumentPrintProfileRevision.objects.filter(
@@ -157,6 +161,7 @@ def ticket_template_use(request, revision_pk):
                     series=series,
                     actor=request.user,
                     request=request,
+                    review_key=request.POST.get("review_key", ""),
                     layout_hash=request.POST.get("layout_hash"),
                     profile_hash=request.POST.get("profile_hash"),
                 )
@@ -170,11 +175,11 @@ def ticket_template_use(request, revision_pk):
                         "Template and paper settings are now assigned together. Previously issued PDFs are unchanged."
                     ),
                 )
-                return redirect(
-                    "workspace_loans:document_layout_detail",
-                    workspace_slug=request.workspace.slug,
-                    revision_pk=revision.pk,
+                url = reverse(
+                    "workspace_loans:document_layout_list",
+                    kwargs={"workspace_slug": request.workspace.slug},
                 )
+                return redirect(url + (f"?series={series.pk}" if series else ""))
         except (ValueError, ValidationError, ObjectDoesNotExist) as exc:
             profile = None
             form.add_error(
@@ -203,10 +208,16 @@ def ticket_template_use(request, revision_pk):
         {
             "revision": revision,
             "form": form,
+            "editing_selection": request.GET.get("change") == "1",
             "profile_revision": profile_revision,
             "profile": profile,
             "series": series,
             "profile_value": profile_value,
+            "review_key": assignment_review_key(
+                request.loans_workspace, series, revision, profile_value
+            )
+            if profile
+            else "",
             "preset": preset,
             "sample_cases": TICKET_SAMPLE_CASES,
             "scope_review": (

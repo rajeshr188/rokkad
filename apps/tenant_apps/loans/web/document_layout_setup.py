@@ -1,6 +1,7 @@
 """Document layout setup; existing services own business rules."""
 
 from copy import deepcopy
+from urllib.parse import urlencode
 import fitz
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -9,6 +10,7 @@ from django.http import (
     HttpResponse,
     HttpResponseGone,
 )
+from django.urls import reverse
 from django.shortcuts import (
     get_object_or_404,
     redirect,
@@ -72,6 +74,7 @@ from apps.tenant_apps.loans.documents.ticket_setup import (
     sample_ticket_payload,
     ticket_paper_preset,
 )
+from apps.tenant_apps.loans.services.ticket_scope_review import ticket_registers
 from apps.tenant_apps.loans.web.ticket_template_activation import TicketScopeForm
 from .document_revision_management import review_revision_action
 from apps.tenant_apps.loans.services.document_revision_management import (
@@ -150,11 +153,32 @@ def document_layout_list(request):
         document_type="loan_ticket",
         series=series,
     )
+    registers = list(ticket_registers(
+        request.loans_workspace, [None, *scope_form.fields["series"].queryset]
+    ))
+    current = next(row for row in registers if row["register"] == series)
+    paper_value = ""
+    if active_layout:
+        paper = active_profile.revision
+        paper_value = str(paper.pk) if paper else "preset:A5_BOTH_SIMPLEX"
+        sample_url = reverse(
+            "workspace_loans:document_layout_preview",
+            kwargs={"workspace_slug": request.workspace.slug, "revision_pk": active_layout.pk},
+        ) + "?sample=1&mode=print&" + (f"profile={paper.pk}" if paper else "preset=A5_BOTH_SIMPLEX")
+    else:
+        sample_url = reverse(
+            "workspace_loans:ticket_setup_sample",
+            kwargs={"workspace_slug": request.workspace.slug},
+        ) + "?ready_made_design=classic_a4"
     return render(
         request,
         "loans/setup/documents/list.html",
         {
             "layouts": layouts,
+            "registers": registers[1:],
+            "current": current,
+            "paper_value": paper_value,
+            "sample_url": sample_url,
             "scope_form": scope_form,
             "series": series,
             "active_layout": active_layout,
@@ -779,6 +803,18 @@ def document_layout_clone(request, revision_pk):
         revision=revision, actor=request.user, request=request
     )
     messages.success(request, f"Created draft revision {clone.version}.")
+    if (
+        request.POST.get("profile")
+        and revision.layout.document_type == "loan_ticket"
+        and revision.definition.get("schema_version", 1) >= 3
+    ):
+        url = reverse(
+            "workspace_loans:ticket_template_use",
+            kwargs={"workspace_slug": request.workspace.slug, "revision_pk": clone.pk},
+        )
+        return redirect(url + "?" + urlencode({
+            "profile": request.POST["profile"], "series": request.POST.get("series", "")
+        }))
     return redirect(
         "workspace_loans:document_layout_detail",
         revision_pk=clone.pk,

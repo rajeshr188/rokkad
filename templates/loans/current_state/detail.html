@@ -253,9 +253,20 @@
         </div>
       </section>
       {% endif %}
+      {% if loan.loan_number and not issuance_cancellation %}
+      <section class="card card-body mb-3" aria-labelledby="ticket-actions">
+        <h3 class="h6" id="ticket-actions">{% translate "Loan ticket" %}</h3>
+        <div class="d-flex flex-wrap gap-2" hx-boost="false">
+          <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:pawn_loan_ticket_preview' request.workspace.slug loan.pk %}">{% translate "Preview without issuing" %}</a>
+          <a class="btn btn-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% translate "Open ticket to print" %}</a>
+          <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}?download=1">{% translate "Download ticket" %}</a>
+        </div>
+        <p class="small mt-2 mb-0">{% translate "Preview shows the saved ticket when available. Printing or downloading saves the first official PDF. If the printer fails, reopen the ticket without repeating the payout." %}</p>
+      </section>
+      {% endif %}
       {% if issued_tickets %}
       <details class="mt-3">
-        <summary>Previously issued loan tickets</summary>
+        <summary>Previously issued loan tickets &middot; {% translate "Reprint a saved copy" %}</summary>
         <ul class="mb-0 mt-2">
           {% for issue in issued_tickets %}
           <li><a href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}?issued={{ issue.pk }}">Ticket issued {{ issue.issued_at|date:'d/m/Y H:i' }}</a>{% if ':correction:' in issue.source_fingerprint %} · Corrected copy{% endif %}</li>

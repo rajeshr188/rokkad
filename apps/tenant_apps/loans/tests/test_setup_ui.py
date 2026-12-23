@@ -2562,7 +2562,11 @@ class LoansSetupUiTests(WorkspaceTestCase):
         )
         self.assertEqual(preview.status_code, 200)
         self.assertEqual(preview["X-Rokkad-Preview"], "true")
-        self.assertIn(b"PREVIEW / NOT AN OFFICIAL ISSUE", preview.content)
+        with fitz.open(stream=preview.content, filetype="pdf") as preview_pdf:
+            self.assertEqual(len(preview_pdf), 2)
+            for page in preview_pdf:
+                self.assertIn("PREVIEW / NOT AN OFFICIAL ISSUE", page.get_text())
+                self.assertAlmostEqual(page.rect.width * 25.4 / 72, 148, places=1)
         self.assertTrue(test_print["Content-Disposition"].startswith("attachment"))
 
         url = reverse("loans:pawn_loan_ticket_pdf", args=[loan.pk])
@@ -2571,6 +2575,14 @@ class LoansSetupUiTests(WorkspaceTestCase):
 
         self.assertEqual(first.status_code, 200)
         self.assertTrue(first.content.startswith(b"%PDF"))
+        download = self.tenant_get(url + "?download=1")
+        self.assertTrue(download["Content-Disposition"].startswith("attachment"))
+        self.assertEqual(download.content, first.content)
+        with fitz.open(stream=first.content, filetype="pdf") as issued_pdf:
+            self.assertEqual(len(issued_pdf), 2)
+            for page in issued_pdf:
+                self.assertNotIn("PREVIEW / NOT AN OFFICIAL ISSUE", page.get_text())
+                self.assertAlmostEqual(page.rect.width * 25.4 / 72, 148, places=1)
         self.assertEqual(
             first["X-Rokkad-Document-Issue"], second["X-Rokkad-Document-Issue"]
         )
@@ -2592,6 +2604,27 @@ class LoansSetupUiTests(WorkspaceTestCase):
             reverse("loans:document_issue_artifact", args=[issue.pk])
         )
         self.assertEqual(artifact.content, first.content)
+        from apps.tenant_apps.loans.services import DocumentLayoutServiceError
+
+        with patch.object(
+            LoanDocumentLayoutService,
+            "read_verified_artifact",
+            side_effect=DocumentLayoutServiceError("Temporary read failure"),
+        ):
+            failure = self.client.get(
+                reverse(
+                    "workspace_loans:pawn_loan_ticket_pdf",
+                    args=[self.tenant.slug, loan.pk],
+                ),
+                HTTP_ACCEPT="text/html",
+            )
+            self.assertContains(failure, "Return to loan", status_code=409)
+            self.assertContains(failure, "Try this PDF again", status_code=409)
+            self.assertIn("no-store", failure["Cache-Control"])
+        self.assertEqual(self.tenant_get(url).content, first.content)
+        self.assertEqual(
+            LoanDocumentIssue.objects.filter(source_id=str(loan.pk)).count(), 1
+        )
         self.assertEqual(artifact["X-Rokkad-PDF-Hash"], issue.pdf_hash)
 
         profile_definition = built_in_print_profile("A4_SIDE_BY_SIDE").canonical_dict()
@@ -3090,8 +3123,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
         background = reverse(
             "loans:document_layout_overlay_background", args=[revision.pk]
         )
-        original, duplicate = self.tenant_get(background), self.tenant_get(
-            background + "?copy=DUPLICATE"
+        original, duplicate = (
+            self.tenant_get(background),
+            self.tenant_get(background + "?copy=DUPLICATE"),
         )
         self.assertEqual(original.status_code, 200)
         self.assertEqual(duplicate.status_code, 200)
@@ -3695,7 +3729,14 @@ class LoansSetupUiTests(WorkspaceTestCase):
         return revision, profile
 
     def _activate_pair(self, revision, profile, series=None, **changes):
+        from apps.tenant_apps.loans.services.ticket_scope_review import (
+            assignment_review_key,
+        )
+
         data = {
+            "review_key": assignment_review_key(
+                self.tenant, series, revision, str(profile.pk)
+            ),
             "profile": profile.pk,
             "series": series.pk if series else "",
             "layout_hash": revision.content_hash,
@@ -3705,6 +3746,52 @@ class LoansSetupUiTests(WorkspaceTestCase):
         return self.tenant_post(
             reverse("loans:ticket_template_use", args=[revision.pk]), data
         )
+
+    def test_guided_setup_keeps_register_on_all_three_paths(self):
+        _, series = self._configured_setup()
+        for workflow in ("ready_made", "own_form", "preprinted"):
+            result = self.tenant_post(
+                reverse("loans:ticket_setup")
+                + f"?workflow={workflow}&series={series.pk}",
+                {
+                    "workflow": workflow,
+                    "action": "prepare",
+                    "name": f"Sample {workflow}",
+                    "preset": "A5_BOTH_SIMPLEX",
+                },
+            )
+            self.assertEqual(result.status_code, 302)
+            self.assertIn(f"series={series.pk}", result.url)
+            page = self.client.get(result.url)
+            if workflow == "ready_made":
+                self.assertEqual(page.context["series"], series)
+            else:
+                self.assertContains(
+                    page, f"preset:{page.context['preset']}&amp;series={series.pk}"
+                )
+
+    def test_register_settings_and_stale_activation_review(self):
+        license, series = self._configured_setup()
+        revision, paper = self._activation_pair()
+        url = reverse("loans:ticket_template_use", args=[revision.pk])
+        review = self.tenant_get(f"{url}?profile={paper.pk}")
+        old_key = review.context["review_key"]
+        self.assertTrue(old_key)
+        self.assertEqual(self._activate_pair(revision, paper, series).status_code, 302)
+        stale = self._activate_pair(revision, paper, review_key=old_key)
+        self.assertContains(stale, "Register settings changed")
+        page = self.tenant_get(
+            reverse("loans:document_layout_list") + f"?series={series.pk}"
+        )
+        self.assertEqual(page.context["current"]["design_source"], "Register")
+        self.assertEqual(page.context["current"]["paper_source"], "Register")
+        self.assertEqual(page.context["active_layout"], revision)
+        self.assertIn(f"profile={paper.pk}", page.context["sample_url"])
+        self.assertContains(page, "Preview & print sample")
+        self.assertContains(page, "Manage paper and registers")
+        default = self.tenant_get(reverse("loans:document_layout_list"))
+        self.assertIsNone(default.context["active_layout"])
+        self.assertContains(default, "Classic A4")
 
     def test_use_template_publishes_pair_once_and_get_is_read_only(self):
         from apps.tenant_apps.loans.models import (
@@ -4053,12 +4140,22 @@ class LoansSetupUiTests(WorkspaceTestCase):
             ("compact_a5", "A4_SIDE_BY_SIDE", 1, 297),
             ("classic_a4", "A5_BOTH_SIMPLEX", 2, 210),
         ):
-            result = self.tenant_post(reverse("loans:ticket_setup"), {
-                "action": "sample", "ready_made_design": design, "preset": preset,
-                "name": "", "workflow": "ready_made",
-            })
+            result = self.tenant_post(
+                reverse("loans:ticket_setup"),
+                {
+                    "action": "sample",
+                    "ready_made_design": design,
+                    "preset": preset,
+                    "name": "",
+                    "workflow": "ready_made",
+                },
+            )
             self.assertEqual(result.status_code, 302)
-            sample = self.tenant_get(result.url)
+            self.assertIn("ready_made_design=" + design, result.url)
+            if design != "classic_a4":
+                self.assertIn("preset=" + preset, result.url)
+            sample = self.client.get(result.url)
+            self.assertEqual(sample.status_code, 200)
             with fitz.open(stream=sample.content, filetype="pdf") as doc:
                 self.assertEqual(len(doc), count)
                 self.assertAlmostEqual(doc[0].rect.width * 25.4 / 72, width, places=1)
@@ -4143,6 +4240,11 @@ class LoansSetupUiTests(WorkspaceTestCase):
             "profile_hash": built_in_print_profile("A4_SIDE_BY_SIDE").content_hash,
         }
         for _attempt in range(2):
+            review = self.tenant_get(
+                reverse("loans:ticket_template_use", args=[revision.pk])
+                + "?profile=preset:A4_SIDE_BY_SIDE"
+            )
+            data["review_key"] = review.context["review_key"]
             self.assertEqual(
                 self.tenant_post(
                     reverse("loans:ticket_template_use", args=[revision.pk]), data
@@ -4191,6 +4293,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
             "profile_hash": built_in_print_profile("A4_SIDE_BY_SIDE").content_hash,
         }
         url = reverse("loans:ticket_template_use", args=[revision.pk])
+        data["review_key"] = self.tenant_get(
+            url + "?profile=preset:A4_SIDE_BY_SIDE"
+        ).context["review_key"]
         audit_count = AuditLog.objects.count()
         for changed in ({"layout_hash": "stale"}, {"profile_hash": "stale"}):
             self.assertEqual(
@@ -4354,6 +4459,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
             review_url,
             {
                 "profile": "preset:PREPRINTED_A5_BOTH_SIMPLEX",
+                "review_key": self.tenant_get(
+                    review_url + "?profile=preset:PREPRINTED_A5_BOTH_SIMPLEX"
+                ).context["review_key"],
                 "layout_hash": revision.content_hash,
                 "profile_hash": ticket_paper_preset(
                     "PREPRINTED_A5_BOTH_SIMPLEX"
@@ -5686,6 +5794,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
             result.url,
             {
                 "profile": str(paper.pk),
+                "review_key": review.context["review_key"],
                 "series": "",
                 "layout_hash": revision.content_hash,
                 "profile_hash": paper.content_hash,

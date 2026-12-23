@@ -67,6 +67,63 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         self.workspace = self._workspace("Browser Counter")
         self._setup_loans()
 
+    def test_ticket_setup_uses_current_paper_with_and_without_script(self):
+        """Keyboard changes and retry never require an owner to save a draft."""
+        import fitz
+        from playwright.sync_api import expect, sync_playwright
+
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            try:
+                for width, scripted in ((1280, True), (390, True), (390, False)):
+                    with self.subTest(width=width, scripted=scripted):
+                        context = browser.new_context(
+                            viewport={"width": width, "height": 820},
+                            java_script_enabled=scripted,
+                        )
+                        _use_offline_bootstrap(context)
+                        context.add_cookies([{
+                            "name": "sessionid",
+                            "value": self.client.cookies["sessionid"].value,
+                            "url": self.live_server_url,
+                        }])
+                        page = context.new_page()
+                        home = self.live_server_url + self._loan_url("document_layout_list")
+                        page.goto(home)
+                        expect(page.locator("#current-ticket")).to_have_text("Classic A4")
+                        page.get_by_text("Change setup", exact=True).click()
+                        name = page.locator("#id_name")
+                        name.fill("Fictional counter")
+                        paper = page.locator("#id_preset")
+                        for key in ("End", "Home", "End"):
+                            paper.press(key)
+                        expect(paper).to_have_value("A5_BOTH_SIMPLEX")
+                        if scripted:
+                            expect(page.locator("#paper-result")).to_contain_text("Two A5")
+                        sample = page.locator('button[value="sample"]')
+                        endpoint = self.live_server_url + self._loan_url("ticket_setup")
+                        context.route(endpoint, lambda route: route.fulfill(status=503), times=1)
+                        with context.expect_event(
+                            "response", predicate=lambda r: r.status == 503, timeout=10000
+                        ):
+                            sample.press("Enter")
+                        expect(name).to_have_value("Fictional counter")
+                        with context.expect_event(
+                            "response", predicate=lambda r: "sample.pdf?" in r.url and r.status == 200,
+                            timeout=10000,
+                        ) as response:
+                            sample.press("Enter")
+                        self.assertIn("preset=A5_BOTH_SIMPLEX", response.value.url)
+                        pdf = page.request.get(response.value.url)
+                        with fitz.open(stream=pdf.body(), filetype="pdf") as doc:
+                            self.assertEqual(len(doc), 2)
+                            self.assertAlmostEqual(doc[0].rect.width * 25.4 / 72, 148, places=1)
+                        page.get_by_text("Cancel", exact=True).click()
+                        expect(page.locator("#current-ticket")).to_have_text("Classic A4")
+                        context.close()
+            finally:
+                browser.close()
+
     def test_first_time_lending_setup_and_ticket(self):
         self._first_time_lending_setup_and_ticket(1440, 1000)
 
