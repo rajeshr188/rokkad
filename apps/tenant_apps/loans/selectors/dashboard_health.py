@@ -232,13 +232,17 @@ def get_dashboard_risk_context(*, workspace, work="measured", page=1):
         # Preserve the existing financial-health partial's context contract.
         "business_overview": {"health": health},
         "risk_summary": {
-            "by_register": register_exposure(
-                with_assessment_amounts(_active_portfolio(health["as_of_date"]))
-                .exclude(pk__in=settled_loan_ids(workspace.pk, health["as_of_date"]))
-                .filter(usable_financial_assessment())
+            "by_register": (
+                register_exposure(
+                    with_assessment_amounts(_active_portfolio(health["as_of_date"]))
+                    .exclude(
+                        pk__in=settled_loan_ids(workspace.pk, health["as_of_date"])
+                    )
+                    .filter(usable_financial_assessment())
+                )
+                if health["financial_count"]
+                else ()
             )
-            if health["financial_count"]
-            else ()
         },
         "risk_work": work,
         "risk_work_title": title,
