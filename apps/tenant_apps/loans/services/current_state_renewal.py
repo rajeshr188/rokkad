@@ -47,6 +47,7 @@ class RenewalReview:
     opening_fees: Decimal
     item_values: tuple
     revision: str
+    interest_basis: str | None
 
     @property
     def net_payout(self):
@@ -193,6 +194,7 @@ def _review(loan, balance, items, *, top_up, series_id, tenure_months):
         opening_fees,
         tuple(t.selected_value for t in amounts.tranches),
         revision,
+        resolved.policy_terms.get("interest_basis"),
     )
 
 
@@ -259,6 +261,10 @@ def renew_current_state_loan(
         require_loan_action(loan, actor, "loan.repay")
 
     successor = prepare_pawn_loan_for_issue(review.command, actor=actor)
+    if (successor.agreed_interest_terms or {}).get(
+        "interest_basis"
+    ) != review.interest_basis:
+        raise ValueError("Interest settings changed. Review the renewal again.")
     successor_items = tuple(successor.collateral_items.order_by("pk"))
     for old, new in zip(items, successor_items, strict=True):
         new.renewed_from = old

@@ -1434,6 +1434,42 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             loan.collateral_items.get().allocated_principal, loan.principal_amount
         )
 
+    def test_workspace_interest_preference_is_frozen_at_issue(self):
+        from apps.tenant_apps.loans.services.current_lending_settings import (
+            resolve_current_lending_defaults,
+            save_current_lending_defaults,
+        )
+
+        def choose(basis):
+            defaults = resolve_current_lending_defaults(workspace_id=self.tenant.pk)
+            effective = resolve_current_lending_defaults(
+                workspace_id=self.tenant.pk,
+                license_id=self.loan.license_id,
+                series_id=self.loan.series_id,
+            )
+            save_current_lending_defaults(
+                workspace=self.tenant,
+                license_id=None,
+                series_id=None,
+                actor=self.actor,
+                overrides=dict(effective.values, interest_basis=basis),
+                expected_revision=defaults.revision,
+            )
+
+        self.start_active_trial()
+        first = originate_current_state_loan(self.command(), actor=self.actor)
+        choose("ORIGINAL")
+        second = originate_current_state_loan(self.command(), actor=self.actor)
+        choose("OUTSTANDING")
+        third = originate_current_state_loan(self.command(), actor=self.actor)
+        for loan, expected in (
+            (first, "OUTSTANDING"),
+            (second, "ORIGINAL"),
+            (third, "OUTSTANDING"),
+        ):
+            loan.refresh_from_db()
+            self.assertEqual(loan.agreed_interest_terms["interest_basis"], expected)
+
     def test_product_free_partial_payment_has_one_recorded_position(self):
         from dataclasses import replace
         from django.db import connection

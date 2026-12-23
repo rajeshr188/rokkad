@@ -160,6 +160,7 @@ SHEETS = {
         *LOAN_DESTINATION_COLUMNS,
         *LOAN_RELEASE_COLUMNS,
         *INTEREST_TERM_FIELDS,
+        "interest_basis",
         *LOAN_PAYOUT_COLUMNS,
         *LOAN_INTEREST_POSITION_COLUMNS,
         *LOAN_RELEASE_HOLD_COLUMNS,
@@ -641,6 +642,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
                 for field in LOAN_RELEASE_FIELDS[1:]
             ),
             *(terms.get(field) for field in INTEREST_TERM_FIELDS),
+            terms.get("interest_basis"),
             advance,
             deducted,
             interest_position.get("through"),

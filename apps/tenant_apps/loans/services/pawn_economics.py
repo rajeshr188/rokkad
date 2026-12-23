@@ -114,6 +114,10 @@ def resolve_pawn_draft_economics(
         if current_terms is not None
         else {name: getattr(policy, name) for name in POLICY_FIELDS}
     )
+    if defaults is not None and policy_terms["interest_method"] == "SIMPLE":
+        policy_terms["interest_basis"] = defaults.values.get(
+            "interest_basis", "OUTSTANDING"
+        )
     from .ltv_exceptions import effective_ltv
 
     if historical_context is not None and ltv_override_ratio is not None:

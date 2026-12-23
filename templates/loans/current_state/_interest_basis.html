@@ -1,0 +1,11 @@
+{% load loans_display %}
+{% if loan.agreed_interest_terms.interest_method == "SIMPLE" %}
+<p class="small mb-2">
+  {% if not balance.principal_outstanding %}No principal left.
+  {% elif loan.agreed_interest_terms.interest_basis == "ORIGINAL" %}
+    Interest base <strong>&#8377;{{ loan.principal_amount|indian_money }}</strong> (original principal until paid off).
+  {% else %}
+    Interest uses the opening principal each period. Principal payments reduce the base next period.
+  {% endif %}
+</p>
+{% endif %}

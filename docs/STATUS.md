@@ -7,7 +7,7 @@ tags: [status, release, housekeeping]
 
 # Status
 
-Final acceptance v2 is in progress on the refinement branch. See the [Product Design review](product-refinement/phase-1a/10-product-design-review.md). Individual partial-article release is deferred. The prior checkpoint follows.
+Final acceptance v2 is in progress on the refinement branch. See the [Product Design review](product-refinement/phase-1a/10-product-design-review.md). Individual partial-article release is deferred. New simple loans capture the workspace interest choice in agreed terms. Missing basis retains the existing reducing calculation. The original method keeps each opening item base until all principal is paid. No backfill. Local calculation, preference, ticket and recovery tests are underway. The prior checkpoint follows.
 
 [Phase 1A refinement](product-refinement/phase-1a/STATUS.md) is ready for [local owner review](product-refinement/phase-1a/01-implementation-summary.md) at application revision 32e1240a. The original audit remains the baseline. Release awaits agreement review, historical recovery checks, physical scanner and paper trials, and 1 GB staging verification.
 

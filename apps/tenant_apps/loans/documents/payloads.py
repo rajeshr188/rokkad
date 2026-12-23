@@ -128,6 +128,7 @@ class PawnLoanDocumentProjectionBuilder:
         "Lifecycle state": "loan.lifecycle_state",
         "Principal": "loan.principal",
         "Monthly interest rate": "loan.monthly_interest_rate",
+        "Interest basis": "loan.interest_basis",
         "Tenure": "loan.tenure",
         "Borrower": "borrower.display",
         "Borrower source ID": "borrower.source_id",
@@ -458,6 +459,18 @@ class PawnLoanDocumentProjectionBuilder:
             ("Monthly interest rate", f"{loan.monthly_interest_rate}%"),
             ("Tenure", f"{loan.tenure_months} months"),
         )
+        basis = (loan.agreed_interest_terms or {}).get("interest_basis")
+        if basis:
+            details += (
+                (
+                    "Interest basis",
+                    (
+                        "Original principal until repaid"
+                        if basis == "ORIGINAL"
+                        else "Outstanding principal at period start"
+                    ),
+                ),
+            )
         rows = [
             (
                 "Item ID",

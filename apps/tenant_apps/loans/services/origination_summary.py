@@ -108,6 +108,18 @@ def calculation_terms(
             ),
         ),
     ]
+    if values.get("interest_basis") in ("ORIGINAL", "OUTSTANDING"):
+        result.insert(
+            1,
+            (
+                "Interest basis",
+                (
+                    "Original principal until fully repaid"
+                    if values["interest_basis"] == "ORIGINAL"
+                    else "Outstanding principal at the start of each period"
+                ),
+            ),
+        )
     if recorded or values.get("policy_version") == 2:
         result.append(
             (

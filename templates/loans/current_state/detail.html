@@ -158,11 +158,12 @@
       <h2 class="h6 text-body-secondary" id="amount-due-heading">Total recorded due</h2>
       <p class="fs-3 fw-semibold mb-3">&#8377;{{ balance.total_due|indian_money }}</p>
       <dl class="row row-cols-2 mb-0">
-        <div class="col"><dt>Principal</dt><dd>&#8377;{{ balance.principal_outstanding|indian_money }}</dd></div>
-        <div class="col"><dt>Interest</dt><dd>&#8377;{{ balance.interest_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Principal left</dt><dd>&#8377;{{ balance.principal_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Recorded interest</dt><dd>&#8377;{{ balance.interest_outstanding|indian_money }}</dd></div>
         <div class="col"><dt>Fees</dt><dd>&#8377;{{ balance.fees_outstanding|indian_money }}</dd></div>
         <div class="col"><dt>Balance recorded on</dt><dd>{{ balance.position_date|date:'d/m/Y' }}</dd></div>
       </dl>
+      {% include "loans/current_state/_interest_basis.html" %}
       {% if loan.state == 'ACTIVE' and balance.total_due %}<a href="{% counter_link '?tab=payments&action=payoff#payoff-action' %}">Check payoff for a date</a>
       {% elif loan.state == 'ACTIVE' and can_close %}<p class="small mb-0">Balance cleared. Collateral is still in the vault.</p>{% endif %}
     </div></section>
@@ -307,6 +308,7 @@
   <details class="card mb-4" {% if selected_action == 'payoff' or payoff_form.is_bound or posted_action == 'confirm-interest' %}open{% endif %}>
     <summary id="payoff-action" class="card-header fw-semibold">Check payoff</summary>
     <div class="card-body">
+      {% include "loans/current_state/_interest_basis.html" %}
       <h2 class="h5">Estimate payoff</h2>
       <p class="text-body-secondary">Preview the amount for a date before recording interest or a payment.</p>
       <form method="get">
@@ -355,6 +357,7 @@
   <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}>
     <summary id="payment-action" class="card-header fw-semibold">Record payment</summary>
     <div class="card-body">
+      {% include "loans/current_state/_interest_basis.html" %}
       <p class="small text-muted">{% if auction_shortfall %}Record what the customer paid toward the remaining auction debt.{% else %}<a href="{% counter_link '?tab=payments&action=payoff#payoff-action' %}">Check interest for the payment date</a> before collecting. Enter what the customer paid toward each amount.{% endif %}</p>
       {% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as payment_target %}
       <form method="post" action="{% counter_link payment_target %}">
@@ -373,6 +376,7 @@
     <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
     {% if request.workspace.owner_id == request.user.pk %}<a class="m-2" href="{% url 'workspace_loans:settlements' request.workspace.slug %}?ids={{ loan.pk }}">Review actual interest or settle and keep packets</a>{% endif %}
     <div class="card-body">
+      {% include "loans/current_state/_interest_basis.html" %}
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
       {% if collateral_rows|length > 1 %}<p class="small text-warning-emphasis">This closes the whole ticket and returns all {{ collateral_rows|length }} articles. If any article will stay, stop and review the agreement with the owner before handover.</p>{% endif %}
       {% for item,item_form in collateral_rows %}<div>{{ item.description }} &middot; Packet {{ item.packet_number }} &middot; {{ item.current_storage_location.code|default:"No location" }}</div>{% endfor %}

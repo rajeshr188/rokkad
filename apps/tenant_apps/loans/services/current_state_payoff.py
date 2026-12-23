@@ -92,7 +92,11 @@ def accepted_opening_interest_position(loan, balance, *, through, item_amounts):
             valid = (
                 all(value.is_finite() for value in (principal, basis, advance))
                 and 0 <= principal <= basis <= tranche.principal
-                and (not first_period or basis == tranche.principal)
+                and (
+                    not first_period
+                    and loan.agreed_interest_terms.get("interest_basis") != "ORIGINAL"
+                    or basis == tranche.principal
+                )
                 and 0 <= advance <= tranche.advance_remaining
                 and principal == principal.quantize(Decimal("0.01"))
                 and basis == basis.quantize(Decimal("0.01"))

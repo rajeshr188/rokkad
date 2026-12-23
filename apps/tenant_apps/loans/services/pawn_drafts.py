@@ -335,6 +335,8 @@ def _build_pawn_loan(command: CreatePawnDraftCommand, *, actor, submission_id=No
         interest_terms = {
             name: resolved.policy_terms[name] for name in INTEREST_TERM_FIELDS
         }
+        if "interest_basis" in resolved.policy_terms:
+            interest_terms["interest_basis"] = resolved.policy_terms["interest_basis"]
         advance_interest_deducted = resolved.economics.advance_interest
         fees_deducted_at_payout = resolved.economics.deducted_fees
     if command.use_recorded_terms:
