@@ -142,5 +142,6 @@
     datesChanged ||= uncertain;
     update();
   });
+  all.disabled = false;
   update();
 })();

@@ -1918,7 +1918,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(preferences).to_be_hidden()
                 preferences_toggle.click()
                 expect(preferences.locator("#userDropdown")).to_be_visible()
-                expect(preferences.get_by_label("Language", exact=True)).to_be_visible()
+                expect(
+                    preferences.get_by_role(
+                        "button", name="Language English", exact=True
+                    )
+                ).to_be_visible()
                 expect(preferences.locator("#color-mode-toggle")).to_be_visible()
                 expect(workspace_menu).to_be_hidden()
                 self.assertLessEqual(
