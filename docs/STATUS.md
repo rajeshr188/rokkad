@@ -7,6 +7,14 @@ tags: [status, release, housekeeping]
 
 # Status
 
+The 23 December [loan ticket printing assessment](product-review/printing/rokkad-ticket-printing-usability-review.html)
+reviews `715e872e` and the JCL and JSK production configuration metadata.
+Open the standalone HTML locally for the Product Design walkthrough and
+acceptance checklist. All 155 focused tests passed. The paper selection
+can leave a stale sample, and the profile fallback can misdescribe Classic
+A4. Changes await owner review. Exact visual and physical printer parity
+remain unverified. No application or production settings changed.
+
 [Bulk Settlement](flows/multiple-loan-release.md) is the current owner
 entry for separate collections and an optional single payment. For 2 to 20
 positive collections with same-day confirmed borrower returns, the group
