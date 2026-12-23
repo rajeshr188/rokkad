@@ -11,9 +11,9 @@ Integration branch `work/phase-1a-product-refinement` starts at [audit](../../pr
 
 |Milestone|Findings and work|State|
 |---|---|---|
-|1A.1|F03 pickup, F01 exposure, F02 recovery, F04 terms, F05 coverage|F03/F01 initial guard db66abc7. F02 restored signed counts verified in 46f2b3a9. [F04 decision](03-owner-decisions.md) documented with 10 passing interest tests. Next F05 coverage and remaining custody surfaces.|
+|1A.1|F03 pickup, F01 exposure, F02 recovery, F04 terms, F05 coverage|F03/F01 initial guard db66abc7. F02 restored signed counts verified in 46f2b3a9. [F04 decision](03-owner-decisions.md) documented with 10 passing interest tests. F05 dashboard reconciled. Remaining selected-release and multi-session browser checks in 1A.4.|
 |Continuous|F08 performance|Baseline from audit 05. Restricted browser risk read 12,540 then 572 and 543 ms. Two grouped metal reads consumed 5.3 and 6.3 seconds. [Grouped query and plan](05-performance-results.md) measured. Next analyse vault and Form E.|
-|1A.2|F07, F15 navigation and register|Pending|
+|1A.2|F07, F15 navigation and register|In progress. Compact results and shorten first-screen controls.|
 |1A.3|F06 independent settlements|Pending full 20/50/100/200 saves and recovery|
 |1A.4|F10, F13 borrower, loan, correction and custody flows|Pending|
 |1A.5|F09 dashboard, portfolio, price simulations and recovery priorities|Pending|
@@ -33,3 +33,7 @@ Risk snapshot V14 requires a refresh of earlier derivative assessments to avoid 
 F02 reproduced Wrong verification session on encrypted copy restore. The signed payload binds both original workspace and public count ID. The restore allocates both anew. The original bytes and download remain unchanged. A separately authenticated restoration receipt binds the verified digest to the new session, mapped item and observation IDs, policy and event references. Historical team names carry no membership authority. Preview and restore both check read-back. The full owner-copy module passed 11 tests including blind team history, recount, resolution, substitution and tampering. Chromium on two fictional workspaces returned 200 for the restored printable report (formerly 409). The same browser run showed one comparable loan and 1,040 known dues including 520 outside comparison.
 
 Keep the original workspace for unsigned historical completions, missing signing keys or unfinished team counts. Preview refuses unsupported evidence. Complete shared counts in the source before export. Do not deploy until legacy recovery compatibility and rollback have been reviewed.
+
+## Assessment coverage
+
+The [revised dashboard](evidence/health.png) shows 3,002 active ordinary records, 2,982 positive recorded debts and 20 paid awaiting closure. The vault separately showed 20 paid packets. Zero usable assessments now yields unavailable delinquency. One query groups financial status and coverage and the drill-down excludes the same settled set. 79 dashboard, business and collateral checks passed before the final paid-filter adjustment. Repeat them at integration. The [live exposure example](evidence/missing-impact.png) excludes unavailable security.

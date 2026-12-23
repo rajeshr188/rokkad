@@ -369,10 +369,19 @@ def pawn_physical_verification_list(request):
             if selected.isdecimal() and len(selected) < 19
             else stock.none()
         )
-    representatives = stock.order_by("loan_id", "packet_number", "pk").distinct(
-        "loan_id", "packet_number"
+    # Page the packet keys first. Joining loan, licence, series and storage
+    # before DISTINCT makes counting the whole vault needlessly expensive.
+    representatives = (
+        stock.order_by("loan_id", "packet_number", "pk")
+        .distinct("loan_id", "packet_number")
+        .values_list("pk", flat=True)
     )
     page = Paginator(representatives, 25).get_page(request.GET.get("stock_page"))
+    page.object_list = list(
+        stock.filter(pk__in=list(page.object_list)).order_by(
+            "loan_id", "packet_number", "pk"
+        )
+    )
     packets = {(item.loan_id, item.packet_number): item for item in page}
     for item in packets.values():
         item.articles = []

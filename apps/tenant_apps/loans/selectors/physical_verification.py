@@ -27,16 +27,13 @@ def vault_stock(workspace, *, ticket="", group="", totals_required=True):
     held = PawnCollateralItem.objects.filter(
         workspace=workspace, custody_state="IN_VAULT"
     )
-    paid = Q(
-        loan__current_balance__source="CURRENT_STATE",
-        loan__current_balance__principal_outstanding=0,
-        loan__current_balance__interest_outstanding=0,
-        loan__current_balance__fees_outstanding=0,
-        loan__current_balance__interest_review_required=False,
-    )
+    from django.utils import timezone
+    from .risk_portfolio import settled_loan_ids
+
+    paid = Q(loan_id__in=settled_loan_ids(workspace.pk, timezone.localdate()))
     unplaced = Q(current_storage_location__isnull=True)
     from django.db.models.functions import Concat
-    from django.db.models import Value, CharField
+    from django.db.models import Case, When, Value, CharField
 
     packet = Concat("loan_id", Value("/"), "packet_number", output_field=CharField())
     totals = (
@@ -51,7 +48,9 @@ def vault_stock(workspace, *, ticket="", group="", totals_required=True):
     if group == "unplaced":
         held = held.filter(unplaced)
     elif group == "paid":
-        held = held.filter(paid)
+        # Keep this as a membership test, as in the totals. On a freshly
+        # populated workspace a semi-join can rescan every balance per item.
+        held = held.filter(Case(When(paid, then=True), default=False))
     if ticket:
         held = held.filter(loan__loan_number__iexact=ticket)
     return totals, held.annotate(paid_held=paid).select_related(
