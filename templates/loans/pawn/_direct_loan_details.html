@@ -1,12 +1,11 @@
 {% load loans_display %}
 <div class="row g-3">
-  <div class="col-md-6">{% if editing_current_loan %}{% include "components/forms/accessible.html#field" with field=form.borrower %}{% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.customer %}{% endif %}{% if can_add_customer %}<a class="small" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}" target="_blank" rel="noopener">+ Add customer</a>{% endif %}</div>
+  <div class="col-md-6{% if editing_current_loan %} col-lg-5{% endif %}">{% if editing_current_loan %}{% include "components/forms/accessible.html#field" with field=form.borrower %}{% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.customer %}{% endif %}{% if can_add_customer %}<a class="small" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}" target="_blank" rel="noopener">+ Add customer</a>{% endif %}</div>
   {% if editing_current_loan %}
-    <div class="col-md-6">
-      <div class="form-text mt-0">Register: {{ loan.series.pawn_display_name }}</div>
+    <div class="col-md-6 col-lg-4">
       {% include "components/forms/accessible.html#field" with field=form.loan_number %}
+      <div class="form-text">Register: {{ loan.series.pawn_display_name }}</div>
     </div>
-    <div class="col-md-6"><p class="small mb-0">Product: <strong>{{ loan.product_version.product.name }}</strong></p></div>
   {% else %}
   <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.series %}{% if not loan %}<noscript><button class="btn btn-sm btn-outline-secondary" name="action" value="entry_change" formnovalidate>Apply register</button></noscript>{% endif %}{% include "loans/pawn/_entry_number.html" %}</div>
   {% if not current_state_entry %}<div class="col-md-6">
@@ -14,7 +13,7 @@
     {% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.product %}{% endif %}
   </div>{% endif %}
   {% endif %}
-  <div class="col-md-6" data-direct-date>
+  <div class="col-md-6{% if editing_current_loan %} col-lg-3{% endif %}" data-direct-date>
     {% if editing_current_loan %}
       {% include "components/forms/accessible.html#field" with field=form.loan_date %}
     {% else %}

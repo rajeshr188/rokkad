@@ -137,8 +137,9 @@ class QuoteEvidenceTests(WorkspaceTestCase):
 
     def test_ui_correction_withdrawal_and_protected_source(self):
         data = {**self.values, "rate_source": self.source.pk}
-        self.assertEqual(rate_create(self.request(data)).status_code, 302)
+        self.assertEqual(rate_create(self.request({**data, "reason": "Ignored"})).status_code, 302)
         original = Rate.objects.get(workspace=self.tenant)
+        self.assertEqual(original.reason, "")
         response = rate_update(self.request({**data, "buying_rate": "7250", "reason": "Correct amount"}), original.pk)
         self.assertEqual(response.status_code, 302)
         corrected = Rate.objects.get(supersedes=original)

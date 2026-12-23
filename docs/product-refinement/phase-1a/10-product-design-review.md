@@ -57,3 +57,15 @@ The three mobile explorations used the current synthetic phone screenshot, the e
 3. Exception filtering might help long lists. Defer it because editing or submitting hidden selected rows is risky. Reject any second money-return control. Preserve the named borrower's physical return decision.
 
 Screen observations do not establish WCAG compliance. Test screen reader announcement order, focus, scanning, zoom and the on-screen keyboard during acceptance.
+
+## Owner follow-up
+
+The Product Design audit skill guided a second Chromium review at 1366 and
+390 pixels using synthetic records.
+
+On [Edit](evidence/owner-edit1366.png), remove the redundant Product field
+and keep the add action beside the articles. [New rows](evidence/owner-added390.png)
+can be removed before save. Keep later pledges separate to avoid implying
+a second payout. Place [label printing](evidence/owner-label390.png) in
+Actions to preserve space for routine loan tasks. Confirm physical output
+with the owner's printer.

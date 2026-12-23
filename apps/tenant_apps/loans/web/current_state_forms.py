@@ -226,6 +226,14 @@ class CurrentStateCollateralEditForm(CurrentStateCollateralForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if not self.initial.get("item_id"):
+            self.fields["item_id"].required = False
+            self.fields["allocated_principal"].required = True
+            self.fields["allocated_principal"].widget.attrs["min"] = "0.01"
+            self.fields["monthly_interest_rate"].required = True
+            self.fields["appraised_value"].required = False
+            self.empty_permitted = False
+            return
         if self.initial.get("purity_percentage") is None:
             self.fields["purity_percentage"].required = False
         for name in ("quantity", "gross_weight", "net_weight", "appraised_value"):

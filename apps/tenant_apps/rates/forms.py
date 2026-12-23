@@ -29,8 +29,12 @@ class RateForm(forms.ModelForm):
             else RateSource.objects.none()
         )
         self.fields["purity"].help_text = _("Loans uses INR buying prices per gram at the 100% reference grade: pure gold/silver, or the quoted bronze material. Enter the item's actual percentage on the loan; no alloy conversion is performed.")
-        self.fields["reason"].required = bool(self.instance.pk)
-        self.fields["reason"].help_text = _("Required for corrections. The previous quote remains in history.")
+        if self.instance.pk:
+            self.fields["reason"].required = True
+            self.fields["reason"].help_text = _("Required for corrections. The previous quote remains in history.")
+            self.fields["reason"].widget = forms.Textarea(attrs={"rows": 3})
+        else:
+            del self.fields["reason"]
         for name in ("buying_rate", "selling_rate"):
             self.fields[name].help_text = _("Currency per gram of the selected purity.")
         labels = {"rate_source": _("Rate source"), "metal": _("Metal"), "currency": _("Currency"),
@@ -44,7 +48,6 @@ class RateForm(forms.ModelForm):
         self.fields["purity"].choices = [(value, f"{_('Pure metal (100%)')} / {_('Bronze reference grade (100%)')}" if value == Rate.Purity.K24 else label)
                                          for value, label in self.fields["purity"].choices]
         self.fields["rate_source"].empty_label = _("Select a rate source")
-        self.fields["reason"].widget = forms.Textarea(attrs={"rows": 3, "class": "form-control"})
 
     def clean_effective_at(self):
         return self.cleaned_data.get("effective_at") or (self.instance.effective_at if self.instance.pk else timezone.now())

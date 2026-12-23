@@ -55,8 +55,8 @@
       <section class="border rounded p-3 mb-3" id="loan-review-actions">
         {% if can_complete_new_loan %}
           {{ completion_form.non_field_errors }}
-          <div class="form-check mb-3">{{ completion_form.confirmed }} {{ completion_form.confirmed.label_tag }} {{ completion_form.confirmed.errors }}</div>
-          <button class="btn btn-primary" type="submit" name="action" value="complete">Save Loan</button>
+          <p class="small mb-2" id="payout-notice">Save Loan records the net payout shown as paid to the borrower.</p>
+          <button class="btn btn-primary" type="submit" name="action" value="complete" aria-describedby="payout-notice">Save Loan</button>
         {% else %}
           <p class="small">Recording a payout requires payout permission.</p>
         {% endif %}

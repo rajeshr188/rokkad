@@ -7,6 +7,19 @@ tags: [status, release, housekeeping]
 
 # Status
 
+Local owner follow-up on work/phase-1a-product-refinement (23 December).
+The loan list offers collateral label printing.
+Edit hides Product and accepts omitted articles and corrected principal with
+a reason and custody checks. Optional licence attachments no longer trigger
+a missing-file warning on ordinary registrations. See the
+[design review](product-refinement/phase-1a/10-product-design-review.md#owner-follow-up).
+Passed 95 focused loan tests, 122 licence and setup tests, 72 JavaScript
+tests and two synthetic Chromium scenarios. Practice checks on port 8766
+made no loan changes. These local edits postdate the v2 archive.
+Physical printing and owner acceptance remain open.
+
+After the v2 acceptance checkpoint, new licenses no longer request an upload and new rate quotes omit Reason / notes. License amendments still accept files. Renewal, verification, quote correction and withdrawal evidence rules are unchanged. On current-state new loans, Save Loan records the displayed net payout as paid without an extra checkbox. Payout permission and signed amount review remain required. The v2 archive predates these form changes.
+
 Final acceptance v2 is ready for owner testing on the refinement branch. See the [Product Design review](product-refinement/phase-1a/10-product-design-review.md). Individual partial-article release is deferred. New simple loans capture the workspace interest choice in agreed terms. Missing basis retains the existing reducing calculation. The original method keeps each opening item base until all principal is paid. No backfill. [Final evidence](product-refinement/phase-1a/11-final-acceptance.md) includes the 1 GiB rehearsal and reconciliation. Local calculation, preference, ticket and recovery checks passed in focused runs. Chromium verified keyboard sorting and independent settlement in pages of 50. At application 53a8232e with tests through d2cd23f2, 3,869 distinct loan and portability tests passed across two groups after an interruption. Also passed 318 cross-application, 72 JavaScript and 20 browser and recovery checks. Remote CI, owner acceptance, hardware, legal and deployment gates remain open. The prior checkpoint follows.
 
 [Phase 1A refinement](product-refinement/phase-1a/STATUS.md) is ready for [local owner review](product-refinement/phase-1a/01-implementation-summary.md) at application revision 32e1240a. The original audit remains the baseline. Release awaits agreement review, historical recovery checks, physical scanner and paper trials, and 1 GB staging verification.

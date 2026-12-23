@@ -234,6 +234,15 @@ def edit(request, pk):
             "expected_revision": balance.revision,
         },
     )
+    adding = request.method == "POST" and request.POST.get("action") == "add_collateral"
+    if adding:
+        request.loans_workspace_access.require("loan.disburse")
+        data = data.copy()
+        try:
+            total = int(data.get("collateral-TOTAL_FORMS", ""))
+        except ValueError:
+            total = 0
+        data["collateral-TOTAL_FORMS"] = str(total + 1)
     collateral = CurrentStateCollateralEditFormSet(
         data,
         prefix="collateral",
@@ -253,7 +262,18 @@ def edit(request, pk):
             for item in loan.collateral_items.order_by("pk")
         ],
     )
-    if request.method == "POST" and form.is_valid() and collateral.is_valid():
+    if (
+        data is not None
+        and form.is_valid()
+        and form.cleaned_data["expected_revision"] != balance.revision
+    ):
+        form.add_error(None, "The current row changed; review it again.")
+    if (
+        request.method == "POST"
+        and not adding
+        and form.is_valid()
+        and collateral.is_valid()
+    ):
         values = form.cleaned_data.copy()
         borrower = values.pop("borrower")
         try:
@@ -279,6 +299,23 @@ def edit(request, pk):
         except ValueError as exc:
             form.add_error(None, str(exc))
         else:
+            if any(not row.get("item_id") for row in collateral.cleaned_data):
+                from apps.tenant_apps.loans.services.risk_snapshots import (
+                    RiskSnapshotRefreshError,
+                    refresh_loan_risk_snapshot,
+                )
+
+                messages.info(
+                    request,
+                    "Check the added articles in Vault and assign their storage location. Review interest and reprint the corrected ticket.",
+                )
+                try:
+                    refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
+                except RiskSnapshotRefreshError:
+                    messages.warning(
+                        request,
+                        "Monitoring needs a fresh assessment. Check valuation and prices.",
+                    )
             messages.success(request, "Loan changes saved.")
             return _detail_url(request, loan)
     return render(
@@ -289,6 +326,7 @@ def edit(request, pk):
             "form": form,
             "formset": collateral,
             "editing_current_loan": True,
+            "can_add_article": request.loans_workspace_access.can("loan.disburse"),
             "balance": balance,
         },
     )

@@ -47,6 +47,16 @@ For a mistaken issuance, the operator can confirm that no payout or
 pledge acceptance took place. The system cancels the loan, clears the
 accepted balance and keeps its reserved number, entered terms and any
 already issued ticket. Earlier reports and saved prints remain retained.
+When an article was present at issue but omitted from an active ticket,
+an operator with edit and disbursement permission can add it with a reason
+while the articles are in the vault and custody is undisputed. Keep the
+borrower and issue date unchanged. Enter the original allocations and rates.
+Split the allocation if the principal stays the same, or correct the original
+total if it was understated. The correction preserves receipts and records
+no new cash. Reallocating after payment may require manual interest review.
+Check the new packet location in Vault and reprint the corrected ticket and
+label. For a later pledge use New loan for the same borrower.
+
 An older paper batch correction applies only where the original receipt
 evidence is supported.
 

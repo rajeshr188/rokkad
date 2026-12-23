@@ -704,11 +704,6 @@ class PawnImmediateCompletionForm(PawnDisbursalForm):
 
 
 class PawnCurrentStateConfirmationForm(forms.Form):
-    confirmed = forms.BooleanField(
-        label=_("I paid the borrower the net payout shown."),
-        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
-    )
-
     def clean(self):
         data = super().clean()
         # Reject stale forms rather than silently losing a partial opening or original terms.

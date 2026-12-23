@@ -176,7 +176,19 @@ def correct_current_state_position(
 
     original = _values(loan, balance)
     principal = _decimal(principal_amount, "Principal amount", Decimal("0.01"))
+    additions = []
     if collateral is not None:
+        additions = [row for row in collateral if row.get("item_id") is None]
+        if additions:
+            require_loan_action(loan, actor, "loan.disburse")
+            if not reason:
+                raise CurrentStateCorrectionError(
+                    "Explain the omitted article and original amount paid in the edit note."
+                )
+            if borrower_id != loan.borrower_id or loan_date != loan.loan_date:
+                raise CurrentStateCorrectionError(
+                    "Correct the borrower or loan date separately before adding articles."
+                )
         original["collateral"], revised_items, principal, monthly_interest_rate = (
             _edit_items(loan, collateral)
         )
@@ -224,6 +236,15 @@ def correct_current_state_position(
         raise CurrentStateCorrectionError(
             "Principal must be positive and rate and balances must be nonnegative."
         )
+    if additions and (
+        outstanding != balance.principal_outstanding + principal - loan.principal_amount
+        or interest != balance.interest_outstanding
+        or fees != balance.fees_outstanding
+        or position_date != balance.position_date
+    ):
+        raise CurrentStateCorrectionError(
+            "Use the suggested principal and keep the recorded interest, fees and balance date. Correct other balances separately."
+        )
     if outstanding > principal:
         raise CurrentStateCorrectionError(
             "Principal outstanding cannot exceed the corrected principal amount."
@@ -231,11 +252,39 @@ def correct_current_state_position(
 
     original_interest_position = balance.interest_position
     interest_review_cleared = interest_confirmed and balance.interest_review_required
+    corrected_opening = False
+    if additions:
+        from .current_state_payoff import is_managed_opening
+
+        corrected_opening = is_managed_opening(loan, balance)
+        # Keep previously accepted payments, period bases and rounding intact
+        # when the original allocations have not been redistributed.
+        balance.interest_position = None
+        if (
+            original_interest_position
+            and not loan.advance_interest_deducted
+            and all(
+                old["allocated_principal"] is not None
+                and Decimal(old["allocated_principal"])
+                == Decimal(new["allocated_principal"])
+                for old, new in zip(original["collateral"], revised_items)
+            )
+        ):
+            from copy import deepcopy
+
+            updated = deepcopy(original_interest_position)
+            for item in revised_items[len(original["collateral"]) :]:
+                updated["items"][str(item["item_id"])] = {
+                    "principal": item["allocated_principal"],
+                    "period_principal": item["allocated_principal"],
+                    "advance_remaining": "0",
+                }
+            balance.interest_position = updated
     if interest_confirmed:
         balance.interest_review_required = False
     if confirmed_interest_position is not None:
         balance.interest_position = confirmed_interest_position
-    elif (
+    elif not additions and (
         loan_date != loan.loan_date
         or principal != loan.principal_amount
         or rate != loan.monthly_interest_rate
@@ -288,6 +337,12 @@ def correct_current_state_position(
                     "interest_position_after": balance.interest_position,
                 }
                 if original_interest_position != balance.interest_position
+                else {}
+            ),
+            **({"corrected_opening": True} if corrected_opening else {}),
+            **(
+                {"omitted_articles": revised_items[len(original["collateral"]) :]}
+                if additions
                 else {}
             ),
             "balance_revision": balance.revision,
@@ -367,15 +422,58 @@ def confirm_current_state_interest(
 
 def _edit_items(loan, rows):
     items = list(loan.collateral_items.select_for_update().order_by("pk"))
-    if [item.pk for item in items] != [row["item_id"] for row in rows]:
+    existing = len(items)
+    if [item.pk for item in items] != [
+        row.get("item_id") for row in rows[:existing]
+    ] or any(row.get("item_id") is not None for row in rows[existing:]):
         raise CurrentStateCorrectionError(
             "The collateral list changed. Reopen Edit Loan."
         )
     before, after = [], []
     terms_changed = False
+    if len(rows) > existing:
+        from .physical_verification import assert_physical_verification_clear
 
+        if any(item.custody_state != "IN_VAULT" for item in items):
+            raise CurrentStateCorrectionError(
+                "Review returned or transferred collateral first."
+            )
+        assert_physical_verification_clear(
+            [item.pk for item in items], operation="Adding omitted collateral"
+        )
+        used = {item.packet_number for item in items}
+        available = iter(n for n in range(1, 1000) if n not in used)
+        for row in rows[existing:]:
+            if (
+                any(
+                    row.get(k) is None
+                    for k in (
+                        "quantity",
+                        "gross_weight",
+                        "net_weight",
+                        "purity_percentage",
+                        "allocated_principal",
+                        "monthly_interest_rate",
+                    )
+                )
+                or row["quantity"] < 1
+            ):
+                raise CurrentStateCorrectionError(
+                    "Complete the measurements, principal and rate for each added article."
+                )
+            packet = next(available, None)
+            if packet is None:
+                raise CurrentStateCorrectionError(
+                    "No free packet number for this loan."
+                )
+            items.append(
+                PawnCollateralItem(
+                    workspace_id=loan.workspace_id, loan=loan, packet_number=packet
+                )
+            )
     for item, row in zip(items, rows, strict=True):
-        before.append(_item_values(item))
+        if item.pk:
+            before.append(_item_values(item))
         missing = [
             field
             for field in ("quantity", "gross_weight", "net_weight", "purity_percentage")
@@ -384,6 +482,10 @@ def _edit_items(loan, rows):
         if any(getattr(item, field) is not None for field in missing):
             raise CurrentStateCorrectionError(
                 "Keep the recorded quantity, weights and purity or enter corrected values."
+            )
+        if row["allocated_principal"] == 0 and item.allocated_principal != 0:
+            raise CurrentStateCorrectionError(
+                "Split the principal across articles. Each new allocation must be positive."
             )
         old_rate = item.monthly_interest_rate
         old_metal = item.metal
@@ -410,10 +512,10 @@ def _edit_items(loan, rows):
         elif old_metal != item.metal and item.interest_rate_policy_id:
             item.interest_rate_policy = None
         revised = _item_values(item)
-        if revised != before[-1]:
+        if not item.pk or revised != before[-1]:
             item.full_clean(exclude=missing)
             item.save()
-        after.append(revised)
+        after.append(_item_values(item))
 
     principal, rate = loan.principal_amount, loan.monthly_interest_rate
     if terms_changed:
@@ -437,6 +539,8 @@ def _edit_items(loan, rows):
 def _item_values(item):
     return {
         "item_id": item.pk,
+        "packet_number": item.packet_number,
+        "custody_state": item.custody_state,
         "allocated_principal": (
             str(item.allocated_principal)
             if item.allocated_principal is not None
