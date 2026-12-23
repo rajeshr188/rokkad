@@ -7,6 +7,7 @@
   const progress = find('#progress');
   const all = find('#select-page');
   const mark = find('#mark-return');
+  const selectable = () => rows.filter(row => !row.dataset.done && !row.dataset.paymentOnly);
   const selected = () => rows.filter(row => row.querySelector('.include').checked);
   const cents = value => {
     if (!/^\d{1,16}(\.\d{1,2})?$/.test(value)) return null;
@@ -27,7 +28,8 @@
       const amount = actual === null ? null : actual + cents(row.dataset.fixed);
       row.querySelector('.total').textContent = amount === null ? 'Check amount' : money(amount);
       if (!active.includes(row)) continue;
-      const handingOver = row.querySelector('.returned').checked;
+      const handingOver = row.querySelector('.returned')?.checked;
+      if (row.dataset.paymentOnly && !row.querySelector('.payment-only').checked) valid = false;
       if (handingOver) returned++;
       const decision = adjustment.querySelector('select').value;
       if (amount === null || (delta && !decision) || (!amount && !handingOver)) valid = false;
@@ -38,9 +40,10 @@
       if (decision === 'correction') corrections += delta;
       total += amount || 0n;
     }
-    all.checked = active.length > 0 && active.length === rows.filter(row => !row.dataset.done).length;
+    const ready = selectable();
+    all.checked = ready.length > 0 && ready.every(row => active.includes(row));
     all.indeterminate = !!active.length && !all.checked;
-    mark.disabled = !active.length;
+    mark.disabled = !active.length || active.some(row => row.dataset.paymentOnly);
     save.disabled = datesChanged || !valid || !active.length || !confirm.checked;
     find('#totals').textContent = active.length + ' selected / ' + returned + ' returns / INR ' +
       money(total) + ' collected / concessions ' + money(concessions) + ' / corrections ' + money(corrections) +
@@ -57,7 +60,18 @@
     const target = event.target;
     if (target !== confirm) confirm.checked = false;
     if (target === all) {
-      for (const row of rows) if (!row.dataset.done) row.querySelector('.include').checked = all.checked;
+      for (const row of rows) {
+        if (row.dataset.done) continue;
+        row.querySelector('.include').checked = all.checked && !row.dataset.paymentOnly;
+        if (row.dataset.paymentOnly) row.querySelector('.payment-only').checked = false;
+      }
+    }
+    if (target.matches('.payment-only')) {
+      target.closest('tr').querySelector('.include').checked = target.checked;
+    }
+    if (target.matches('.include') && !target.checked) {
+      const paymentOnly = target.closest('tr').querySelector('.payment-only');
+      if (paymentOnly) paymentOnly.checked = false;
     }
     if (target.matches('.actual')) target.closest('tr').querySelector('.adjust select').value = '';
     update();
@@ -94,13 +108,17 @@
       body.set('actual', row.querySelector('.actual').value);
       body.set('confirmed', 'on');
       body.set('difference', row.querySelector('.adjust select').value);
-      if (row.querySelector('.returned').checked) body.set('returned', 'on');
+      if (row.querySelector('.returned')?.checked) body.set('returned', 'on');
+      progress.textContent = 'Processing ' + (pending.indexOf(row) + 1) + ' of ' + pending.length + ' - ' + saved + ' saved';
       outcome.textContent = 'Saving...';
       try {
         const response = await fetch(location.pathname, {method: 'POST', body, redirect: 'error'});
         const result = await response.json();
         if (!response.ok && result.error) {
           outcome.textContent = result.error;
+          const returned = row.querySelector('.returned');
+          if (returned) returned.checked = false;
+          row.querySelector('.include').checked = false;
           continue;
         }
         if (!response.ok || !result.result) throw Error();
@@ -116,8 +134,11 @@
     }
     controls.forEach(control => { control.disabled = !!control.closest('[data-done]'); });
     confirm.checked = false;
-    progress.textContent = saved + ' of ' + pending.length + ' saved in this submission. ' +
-      (uncertain ? 'Stopped. Refresh before retrying.' : 'Check any remaining rows.');
+    progress.textContent = uncertain
+      ? saved + ' confirmed. Last result unknown. Stopped. Refresh before retrying.'
+      : saved + ' of ' + pending.length + ' saved in this submission. ' +
+        (saved === pending.length ? 'Page selection complete.' : 'Review the row errors before selecting again.');
+    if (saved !== pending.length) progress.focus();
     datesChanged ||= uncertain;
     update();
   });

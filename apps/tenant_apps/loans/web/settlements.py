@@ -169,10 +169,16 @@ def settlements(request):
     selected = loans.select_related(
         "series__license", "borrower", "current_balance"
     ).in_bulk(page.object_list)
+    from ..domain import LoanDocumentKind
+    from ..services.number_allocation import preview_number
+
+    # Preview once per series on this page. The locked allocator remains
+    # authoritative, including when another operator takes the last number.
+    numbering = {}
     rows = []
     for pk in page:
         loan = selected[pk]
-        row = dict(loan=loan, day=day)
+        row = dict(loan=loan, day=day, items=[])
         try:
             actual, override = drafts.get(pk, (None, None))
             row["day"] = date.fromisoformat(
@@ -184,7 +190,23 @@ def settlements(request):
                     "Already paid. Check the pasted interest. Reopen for pickup without an amount."
                 )
             row["actual"] = actual if actual is not None else row["interest"]
+            if loan.series_id not in numbering:
+                try:
+                    preview_number(
+                        series=loan.series,
+                        document_kind=LoanDocumentKind.PAWN_LOAN_RELEASE,
+                    )
+                except (ValueError, ValidationError) as exc:
+                    numbering[loan.series_id] = str(exc)
+                else:
+                    numbering[loan.series_id] = ""
+            row["numbering_error"] = numbering[loan.series_id]
+            if row["numbering_error"] and not row["balance"].total_due:
+                raise ValueError(
+                    f"Release numbering required for {loan.series.code}. {row['numbering_error']}"
+                )
         except (ValueError, ValidationError) as exc:
+            row.pop("token", None)
             row["error"] = str(exc)
         rows.append(row)
     return render(
