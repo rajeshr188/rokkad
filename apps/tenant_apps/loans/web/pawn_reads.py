@@ -135,11 +135,26 @@ def pawn_loan_list(request):
     )
     from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
 
+    from apps.tenant_apps.loans.services.physical_verification import (
+        unresolved_physical_verification_item_ids,
+    )
+
+    blocked = set(
+        unresolved_physical_verification_item_ids(
+            item.pk
+            for row in active_rows
+            for item in row["loan"].collateral_items.all()
+        )
+    )
     for row in active_rows:
+        row["verification_hold"] = any(
+            item.pk in blocked for item in row["loan"].collateral_items.all()
+        )
         snapshot = getattr(row["loan"], "risk_snapshot", None)
         row["directory_ltv"] = (
             snapshot.ltv_ratio
-            if snapshot_is_current(snapshot, amounts_date)
+            if not row["verification_hold"]
+            and snapshot_is_current(snapshot, amounts_date)
             and snapshot_coverage_usable(snapshot)
             else None
         )
