@@ -462,7 +462,7 @@ class ReleaseBatchTests(ReleaseBatchFixture):
         )
         detail = self.client.get(response.url)
         self.assertContains(detail, "Borrower 1")
-        self.assertContains(detail, f'href="{url}">Start another bulk release</a>')
+        self.assertContains(detail, "New bulk settlement")
         self.assertNotContains(detail, 'href="/loans/')
         self.assertEqual(self.client.post(url, payload).status_code, 302)
         self.assertEqual(self.client.get(search_url).json()["results"], [])

@@ -324,6 +324,41 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         client.force_login(self.actor)
         ids = ",".join(str(loan.pk) for loan in loans)
         first = loans[0]
+        search_url = reverse(
+            "workspace_loans:release_batch_search", args=[self.tenant.slug]
+        )
+        self.assertContains(client.get(url), 'id="settlement-loans"')
+        matches = client.get(
+            search_url, {"q": "Simple borrower", "purpose": "independent"}
+        ).json()
+        self.assertEqual(len(matches["results"]), 50)
+        self.assertTrue(matches["pagination"]["more"])
+        pair = [loans[1].pk, first.pk]
+        selection = client.post(
+            url, {"loans": pair, "tickets": "", "day": self.today.isoformat()}
+        )
+        self.assertEqual(selection.status_code, 302)
+        review = client.get(selection.url)
+        self.assertEqual([row["loan"].pk for row in review.context["rows"]], pair)
+        mixed = client.post(url, {"loans": pair, "tickets": loans[2].loan_number})
+        self.assertEqual(mixed.status_code, 302)
+        self.assertContains(
+            client.post(url, {"loans": pair, "tickets": first.loan_number}),
+            "already selected",
+        )
+        self.assertContains(
+            client.post(url, {"ids": str(first.pk), "loans": pair, "tickets": ""}),
+            "already selected",
+        )
+        self.assertEqual(
+            client.post(
+                url, {"loans": [first.pk, first.pk], "tickets": ""}
+            ).status_code,
+            400,
+        )
+        self.assertEqual(
+            client.post(url, {"loans": [2**62], "tickets": ""}).status_code, 404
+        )
         duplicate = client.post(
             url, dict(tickets=f"{first.loan_number} {first.loan_number}")
         )
@@ -405,6 +440,73 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             response = client.post(url, data)
             self.assertEqual(response.status_code, 200, response.content)
             self.assertEqual(loan.current_state_payments.count(), 1)
+
+    def test_bulk_single_payment_rolls_back_and_replays(self):
+        from uuid import uuid4
+        from apps.tenant_apps.loans.models import PawnReleaseBatch
+
+        self.start_active_trial()
+        loans = [
+            originate_current_state_loan(
+                self.command(), actor=self.actor, initial_interest=20, initial_fees=5
+            )
+            for _ in range(2)
+        ]
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_loans:settlements", args=[self.tenant.slug])
+        page = client.get(url, {"ids": ",".join(str(loan.pk) for loan in loans)})
+        data = dict(
+            single_payment="on",
+            request_key=str(uuid4()),
+            paid_by="Test payer",
+            payment_reference="Test ref",
+            count=2,
+            total="1045.00",
+        )
+        for i, row in enumerate(page.context["rows"]):
+            for key, value in dict(
+                loan_id=row["loan"].pk,
+                day=str(row["day"]),
+                actual="20" if i else "15",
+                difference="" if i else "concession",
+                token=row["token"],
+                returned="on",
+                confirmed="on",
+            ).items():
+                data[f"{i}-{key}"] = value
+        for key, invalid in [
+            ("1-returned", ""),
+            ("1-loan_id", loans[0].pk),
+            ("1-day", str(self.today - timedelta(days=1))),
+            ("1-token", "stale"),
+            ("total", "1046.00"),
+            ("count", 21),
+        ]:
+            self.assertIn(
+                client.post(url, {**data, key: invalid}).status_code, (400, 409)
+            )
+            self.assertFalse(PawnReleaseBatch.objects.exists())
+            for loan in loans:
+                loan.refresh_from_db()
+                self.assertEqual(loan.state, "ACTIVE")
+                self.assertFalse(loan.current_state_payments.exists())
+                self.assertFalse(loan.releases.exists())
+        result = client.post(url, data)
+        self.assertEqual(result.status_code, 200, result.content)
+        self.assertEqual(client.post(url, data).json(), result.json())
+        self.assertEqual(
+            client.post(url, {**data, "paid_by": "Changed"}).status_code, 409
+        )
+        batch = PawnReleaseBatch.objects.get()
+        self.assertEqual(batch.total_amount, 1045)
+        self.assertEqual(batch.paid_by, "Test payer")
+        self.assertEqual(batch.payment_reference, "Test ref")
+        self.assertEqual(batch.lines.count(), 2)
+        self.assertEqual(client.get(result.json()["batch"]).status_code, 200)
+        for loan in loans:
+            self.assertEqual(loan.current_state_payments.count(), 1)
+            self.assertEqual(loan.releases.count(), 1)
 
     def test_independent_settlements_actual_interest_hold_and_resume(self):
         self.start_active_trial()
@@ -573,6 +675,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(first.state, "CLOSED")
         self.assertEqual(first.current_state_payments.count(), 1)
         self.assertEqual(first.current_state_payments.get().interest_paid, 15)
+        summary = client.get(url, {"ids": f"{first.pk},{second.pk}"})
+        self.assertContains(summary, "New bulk settlement")
+        self.assertContains(summary, "collected at release")
+        self.assertNotContains(summary, "Complete settlements")
+        self.assertEqual(
+            summary.context["collected"], second.releases.get().settlement_amount
+        )
 
     def test_f13_resume_selected_returns_after_independent_receipts_and_hold(self):
         from apps.tenant_apps.loans.services.current_state_closure import (

@@ -7,8 +7,28 @@ tags: [status, release, housekeeping]
 
 # Status
 
+[Bulk Settlement](flows/multiple-loan-release.md) is the current owner
+entry for separate collections and an optional single payment. For 2 to 20
+positive collections with same-day confirmed borrower returns, the group
+saves atomically with shared reference, optional payer and individual
+receipts. Separate payments and later pickups remain the default.
+Staff and legacy closing routes remain available. Verified rollback,
+retry, receipt PDFs and navigation in 85 Django tests, 72 JavaScript tests
+and two Chromium scenarios. [Design review](product-refinement/phase-1a/10-product-design-review.md#bulk-settlement)
+includes phone and desktop evidence. The local practice app on port 8766
+was checked without posting. No deployment.
+
+Independent settlements now replaces a completed page with confirmed
+collections, return and pickup counts, ticket links and a fresh start.
+Partial saves keep unresolved tickets available. Reopening a fully closed
+page shows the amounts at release, excluding earlier payments. Two focused
+Django tests and two Chromium scenarios passed, including a simulated
+rejection, retry and later pickup. See the [completion review](product-refinement/phase-1a/10-product-design-review.md#settlement-completion).
+
 Local owner follow-up on work/phase-1a-product-refinement (23 December).
-The loan list offers collateral label printing.
+Independent settlements again supports active multi-selection by ticket
+or borrower alongside scanning and paste. Each ticket keeps its own
+receipt and return decision. The loan list offers collateral label printing.
 Edit hides Product and accepts omitted articles and corrected principal with
 a reason and custody checks. Optional licence attachments no longer trigger
 a missing-file warning on ordinary registrations. See the

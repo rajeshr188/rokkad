@@ -1,17 +1,18 @@
 ---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [loans, releases, operator-guide]
 ---
 
 # Release multiple loans
 
-## Independent settlements and later pickups (owner)
+## Bulk Settlement (owner)
 
-For several separate customers or an end-of-day list, open **Loans** and choose
-**Settle independently**, or open **Close / release loans > Independent settlements**.
-For one ticket, the individual release screen also links to this review.
+Open **Loans > Bulk Settlement** or tick tickets in Loans and choose
+**Bulk Settlement**. Search by borrower or ticket. The default is a
+separate payment for each ticket. One ticket can also be opened from
+its individual release screen.
 
 1. Select up to 200 tickets across filtered pages, or paste or scan exact printed
    numbers including any leading zeros. Choose a register if a number is ambiguous.
@@ -22,7 +23,7 @@ For one ticket, the individual release screen also links to this review.
    formatted DD/MM/YYYY or YYYY-MM-DD. A blank amount uses the suggestion. A
    blank date uses the common date. Never use a blank amount for missing history.
    Pasting cannot confirm a handover, concession or correction.
-2. Review 20 at a time. Check each borrower, packet and location. Use the actual
+2. Review 50 at a time. Check each borrower, packet and location. Use the actual
    date and override individual dates as needed. Recalculate before entering
    amounts. Enter moves down the interest column and Shift+Enter moves up.
    Changing pages or recalculating discards unsaved manual edits. The bookmark
@@ -37,15 +38,27 @@ For one ticket, the individual release screen also links to this review.
    only for actual returns to named borrowers. Clear the return box for any
    packets still held. Clear **Include** to skip the entire ticket. Open the
    individual loan for agent, lost-ticket, auction or other exceptional cases.
-5. Check the page totals and confirm. Stay on the page while the browser submits
-   one ticket at a time. Check any row errors. On interruption or an uncertain
-   response, refresh saved progress before continuing. A fresh review is required
-   after 30 minutes or a date or record change.
+5. Review principal, interest, fees and the total. For separate collections
+   leave **Received as a single payment** unchecked. Choose **Complete
+   settlements** after confirming. The browser saves each ticket separately.
+   Check any errors and refresh saved progress after an uncertain response.
+   Review again after 30 minutes or a record or day change.
 6. A paid ticket stays in custody until pickup. Reopen the bookmarked list,
    set the real handover date, verify zero collection and record the return.
    No second payment is created.
 
-For **Earlier return with unknown amount**, use only a previously unrecorded
+For one payment covering 2 to 20 tickets on this page, use the same date
+and mark all actual returns to the named borrowers. Choose **Received as a
+single payment** and optionally enter the payer and reference. Each ticket
+must have a positive amount to collect. Review again after ten minutes.
+Confirm once. All tickets save together or none do. Open **View single
+payment and receipts** for the shared record and individual receipts.
+Later pickups and mixed dates require separate processing.
+
+Check the saved total, returns and pickups before choosing **New bulk
+settlement**. On a multi-page list check each page before starting over.
+
+For **Record historical closure**, use only a previously unrecorded
 ticket with verified zero debt and a known closing and borrower return date.
 Enter its register, ticket, existing customer code and evidence reference.
 Review before confirming. The historical position preserves unavailable terms
@@ -53,7 +66,7 @@ and cash history. It creates no payment or physical vault event. Never use
 this to clear an existing balance or guess a missing handover. Use Business
 Data for richer historical records.
 
-## One combined payment
+## Existing closing screen for staff and older records
 
 From filtered **Loans** results, tick the loans and choose **Close / release
 selected** to open the same form with those loans already selected. Selection can

@@ -7,7 +7,7 @@
 {% if single_loan_entry %}
 <div class="app-heading">
   <h1>{{ title }}</h1>
-  {% if request.resolver_match.url_name == 'pawn_release_list' and 'loan.release' in batch_actions and workspace_can_write %}
+  {% if request.resolver_match.url_name == 'pawn_release_list' and 'loan.release' in batch_actions and workspace_can_write and request.workspace.owner_id != request.user.pk %}
   <a class="btn btn-primary" href="{% url 'workspace_loans:loan_closing_create' request.workspace.slug %}">Close / release loans</a>
   {% endif %}
 </div>

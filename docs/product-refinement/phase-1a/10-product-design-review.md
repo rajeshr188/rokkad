@@ -61,7 +61,14 @@ Screen observations do not establish WCAG compliance. Test screen reader announc
 ## Owner follow-up
 
 The Product Design audit skill guided a second Chromium review at 1366 and
-390 pixels using synthetic records.
+390 pixels using synthetic records. The earlier [phone review](evidence/bulk-after-reviewphone.png)
+covers the settlement rows. The intake form had required exact numbers or
+a trip to Loans. Keep search above manual entry and tuck the Excel format
+under a disclosure. A separate picker page would interrupt list building.
+The first phone pass clipped long choices. After wrapping the choices and
+limiting the list height, both [phone](evidence/owner-select390.png) and
+[desktop](evidence/owner-select1366.png) kept the selections readable.
+Two loans selected by borrower retained separate pickup decisions.
 
 On [Edit](evidence/owner-edit1366.png), remove the redundant Product field
 and keep the add action beside the articles. [New rows](evidence/owner-added390.png)
@@ -69,3 +76,37 @@ can be removed before save. Keep later pledges separate to avoid implying
 a second payout. Place [label printing](evidence/owner-label390.png) in
 Actions to preserve space for routine loan tasks. Confirm physical output
 with the owner's printer.
+
+## Settlement completion
+
+Product Design audit follow-up in the VS Code browser and synthetic Chromium.
+
+1. [Review](evidence/settlement-review390.png) and save two tickets. The
+   original completed form retained disabled rows, showed zero collected
+   and placed success below the confirmation. A banner alone would leave
+   the conflicting total. The owner screen was inspected privately.
+2. [Partial save](evidence/settlement-partial390.png) shows only confirmed
+   money and leaves the rejected ticket available. A simulated conflict
+   and retry verified the count and total.
+3. [Phone](evidence/settlement-saved390.png) and [desktop](evidence/settlement-saved1366.png)
+   now lead with saved amounts and custody. The focused heading replaces
+   the submission controls. Start new bulk settlement clears the selection.
+   A separate pickup link retains paid tickets still held. The second pass
+   corrected the currency symbol and remaining eligible count. Screen reader
+   announcement order still needs manual verification.
+
+## Bulk Settlement
+
+The Product Design audit skill guided the follow-up on current owner workflows.
+
+1. The [prior review](evidence/settlement-review390.png) required choosing a
+   separate route before selecting loans. A payment-type selector at the
+   top would preserve this extra decision.
+2. Keep ticket search and interest review together. The [desktop](evidence/unified-03-bulk-review.png)
+   and [phone](evidence/unified-03-bulk-phone.png) reviews show one optional
+   checkbox next to the total. The first pass lacked the breakdown. Added
+   principal, interest and fees. Keep reference and payer hidden until needed.
+3. Confirming the [group](evidence/unified-04-saved-batch.png) retains
+   one receipt per ticket. Chromium verified the handover guard, both
+   receipts and starting again. The 390 px check covered layout only.
+   Physical keyboard and screen reader testing remain open.
