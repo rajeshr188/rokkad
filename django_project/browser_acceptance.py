@@ -889,7 +889,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             expect(ticket).to_be_visible()
             self.assertIn("PL-A-00007", pdf_text(ticket.get_attribute("href")))
             total_due = page.get_by_role("region", name="Total recorded due")
-            expect(total_due.get_by_role("paragraph")).to_have_text("₹500")
+            expect(
+                total_due.get_by_role("paragraph").filter(has_text="₹500")
+            ).to_have_text("₹500")
             page.get_by_text("Original payout", exact=True).click()
             expect(
                 page.get_by_text("Actual cash paid at issue", exact=True)

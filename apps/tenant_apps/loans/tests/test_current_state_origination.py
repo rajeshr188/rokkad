@@ -317,7 +317,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             parse_selection(range(1, 202))
         loans = [
             originate_current_state_loan(self.command(), actor=self.actor)
-            for _ in range(21)
+            for _ in range(51)
         ]
         url = reverse("workspace_loans:settlements", args=[self.tenant.slug])
         client = self.make_workspace_client()
@@ -332,7 +332,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             client.get(url, dict(ids="9223372036854775807")).status_code, 404
         )
         page = client.get(url, dict(ids=ids))
-        self.assertEqual(len(page.context["rows"]), 20)
+        self.assertEqual(len(page.context["rows"]), 50)
         self.assertEqual(
             client.get(url, dict(ids=ids, page=2)).context["rows"][0]["loan"], loans[-1]
         )
