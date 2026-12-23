@@ -35,3 +35,9 @@ On the same restricted browser fixture, the deferred health response took 4,630 
 |25%|91789200|93.10%|1483|56289500|25104200|
 
 Against [audit 06](../../product-review/phase-1a/06-portfolio-and-decision-support.md), 2981 of 3002 qualify. Twenty are settled. One disputed ticket contributes 7600 to 87101640 known dues but its 7500 principal, 7600 dues and 43200 base security leave the matched comparison. It previously had surplus at every price, so affected counts and deficits match. Dues LTV moves from 71.16% to 94.88%. Excluded value is uncertain. No sale haircut or accrued quote is implied.
+
+## Output reconciliation
+
+The restricted live-server run alongside other test suites read 3,502 active and closed tickets across two licences. The 126-page PDF used 30 SQL calls and 3.449 seconds. Every page repeated the title and extraction found every ZZ identifier exactly once. [Page two](evidence/pledge-page-2.png) repeats the column headings, workspace and generation time. Text stayed inside the columns and footer for these short fictional names. Physical margins remain unverified.
+
+The workbook used 451 calls and 8.448 seconds under this load. Its scope sheet ran through 23 December. Openpyxl found 3,502 entries after two header rows. Original principal totalled 100,626,000 INR, equal to 175 cycles of 20 amounts averaging 28,750 plus two 500 issues. Earlier measurements were faster. The query count is still material. The selector hydrates at most 100 loan graphs per batch with several separate evidence reads, roughly 36 batches across the two licences. Retain the memory bound until profiling on the 1 GB target. Use the filtered Form E workflow for large registers. A summary PDF is not the statutory Form E output.

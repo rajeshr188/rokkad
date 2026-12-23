@@ -255,7 +255,7 @@ def _sheet_rows(sheet, headers):
                     or record.get("product_version") not in (None, "")
                 ):
                     raise SimpleBusinessImportError(
-                        f"Loans row {row_number} needs a register, saved pawn terms and no product mapping."
+                        f"Loans row {row_number} needs a register, saved pawn terms and no product mapping. Check product_code and product_version are blank."
                     )
             deductions = _worksheet_payout(record, terms)
             _worksheet_confirmed_payout(record)
@@ -1133,9 +1133,13 @@ def _restore_destinations(rows, config):
                         product__code=product_code,
                         version=_integer(version, "Product version"),
                     )
-            except (LoanSeries.DoesNotExist, LoanProductVersion.DoesNotExist) as exc:
+            except LoanSeries.DoesNotExist as exc:
                 raise SimpleBusinessImportError(
-                    f"Loan {row['loan_id']}: configure the matching licence, series and product in the destination Workspace."
+                    f"Loan {row['loan_id']}: match the licence number and register code in the destination Workspace."
+                ) from exc
+            except LoanProductVersion.DoesNotExist as exc:
+                raise SimpleBusinessImportError(
+                    f"Loan {row['loan_id']}: older agreement. Check product_code and product_version against the destination."
                 ) from exc
             cache[key] = series.license, series, product
         destinations[row["loan_id"]] = cache[key]
