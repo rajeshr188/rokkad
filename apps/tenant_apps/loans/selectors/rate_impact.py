@@ -148,7 +148,10 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
                 ),
             )
             for code, name in COMMODITY_TO_RATE_METAL.items()
-            if code in ("GOLD", "SILVER") and name in quotes and quotes[name] and (not metal or metal == code)
+            if code in ("GOLD", "SILVER")
+            and name in quotes
+            and quotes[name]
+            and (not metal or metal == code)
         }
     items = PawnCollateralItem.objects.filter(workspace_id=workspace_id).only(
         "loan_id",

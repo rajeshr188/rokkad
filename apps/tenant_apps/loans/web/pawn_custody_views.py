@@ -581,9 +581,9 @@ def pawn_physical_verification_detail(request, pk):
                     session.pk,
                     actor=request.user,
                     item_id=item.pk,
-                    classification="PRESENT"
-                    if blind
-                    else request.POST.get("result", "FOUND"),
+                    classification=(
+                        "PRESENT" if blind else request.POST.get("result", "FOUND")
+                    ),
                     observed_location_id=int(location) if location else None,
                 )
                 messages.success(
@@ -694,9 +694,11 @@ def pawn_physical_verification_detail(request, pk):
             "needs_recount": any(
                 event["kind"] == "assign" for event in recounts.values()
             ),
-            "contributions": count_contributions(session, rows)
-            if session.counter_membership_ids
-            else [],
+            "contributions": (
+                count_contributions(session, rows)
+                if session.counter_membership_ids
+                else []
+            ),
             "count_link": request.build_absolute_uri(request.path),
             "packet_counts": packet_counts(session, rows),
             "choices": choices,

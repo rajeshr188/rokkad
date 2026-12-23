@@ -211,9 +211,9 @@ class DashboardHealthTests(TestCase):
             snapshot = self.snapshot()
             for value in (None, "NaN", "Infinity", "bad", "-1", "9" * 80, "99", {}, []):
                 with self.subTest(value=value):
-                    snapshot.source_provenance["financial"]["projected_interest"] = (
-                        value
-                    )
+                    snapshot.source_provenance["financial"][
+                        "projected_interest"
+                    ] = value
                     snapshot.save(update_fields=["source_provenance"])
                     result = self.summary()
                     self.assertIsNone(result["economic_exposure"])

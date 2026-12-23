@@ -33,16 +33,22 @@ def sign_count(session):
             {
                 "id": obs.pk,
                 "item": obs.collateral_item_id,
-                "ticket": expected.loan_number_snapshot
-                if expected
-                else obs.collateral_item.loan.loan_number,
-                "description": expected.item_description_snapshot
-                if expected
-                else obs.collateral_item.description,
+                "ticket": (
+                    expected.loan_number_snapshot
+                    if expected
+                    else obs.collateral_item.loan.loan_number
+                ),
+                "description": (
+                    expected.item_description_snapshot
+                    if expected
+                    else obs.collateral_item.description
+                ),
                 "packet": obs.sealed_packet,
-                "expected": str(expected.expected_location)
-                if expected and expected.expected_location
-                else None,
+                "expected": (
+                    str(expected.expected_location)
+                    if expected and expected.expected_location
+                    else None
+                ),
                 "actual": str(obs.observed_location) if obs.observed_location else None,
                 "result": obs.classification,
                 "notes": obs.notes,

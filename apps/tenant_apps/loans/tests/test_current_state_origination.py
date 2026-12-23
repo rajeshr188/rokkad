@@ -4453,7 +4453,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(trial["affected_principal"], 30000)
         self.assertEqual(trial["deficit"], 6000)
         self.assertEqual(trial["collateral"], 84000)
-        self.assertEqual(list(Rate.objects.order_by("pk").values_list("buying_rate", flat=True)), prices)
+        self.assertEqual(
+            list(Rate.objects.order_by("pk").values_list("buying_rate", flat=True)),
+            prices,
+        )
         self.assertEqual(report.unavailable_count, 1)
         self.assertEqual(report.excluded_principal, 20000)
         from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
