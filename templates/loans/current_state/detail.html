@@ -56,6 +56,12 @@
       Ask the owner to review and resolve the discrepancy in Vault &amp; Storage before handover or renewal.
     </section>
   {% endif %}
+  {% if loan.state == 'ACTIVE' and collateral_rows and not blocked_ids %}
+    <div class="small mb-2"><a href="?tab=collateral">Pledged articles</a>
+      {% for item,item_form in collateral_rows|slice:":3" %} &middot; {{ item.description }} ({{ item.packet_number }} / {{ item.current_storage_location.code|default:"No location" }}){% endfor %}
+      {% if collateral_rows|length > 3 %} +{{ collateral_rows|length|add:"-3" }} more{% endif %}
+    </div>
+  {% endif %}
   {% if balance.release_hold_reference %}
     <div class="alert alert-warning">Collateral release and renewal are on hold.
       {% if can_manage_release_hold %}

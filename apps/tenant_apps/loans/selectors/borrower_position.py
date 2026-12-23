@@ -5,6 +5,9 @@ from decimal import Decimal, InvalidOperation
 from django.db.models import prefetch_related_objects
 
 from apps.tenant_apps.loans.models import PawnLoan
+from apps.tenant_apps.loans.services.physical_verification import (
+    unresolved_verifications,
+)
 from .khata_summary import portfolio_summary
 from .servicing_contract import get_active_loan_servicing_position
 from .current_position import get_current_state_position_overrides
@@ -14,6 +17,7 @@ def borrower_position_summary(*, workspace, party, as_of_date):
     if party.workspace_id != workspace.pk:
         raise ValueError("Choose a customer in this Workspace.")
     totals = dict.fromkeys(("principal", "interest", "fees", "total"), Decimal(0))
+    past_due = 0
     count = unavailable = recorded_only = 0
     loans = list(
         PawnLoan.objects.filter(workspace=workspace, borrower=party, state="ACTIVE")
@@ -44,6 +48,12 @@ def borrower_position_summary(*, workspace, party, as_of_date):
                 )
                 for key, value in values.items():
                     totals[key] += value
+                if (
+                    current.recorded_total_due > 0
+                    and current.maturity_date
+                    and current.maturity_date < as_of_date
+                ):
+                    past_due += 1
                 recorded_only += 1
                 continue
             position = get_active_loan_servicing_position(loan, as_of_date=as_of_date)
@@ -58,6 +68,12 @@ def borrower_position_summary(*, workspace, party, as_of_date):
                 raise ValueError("The loan's balance is unavailable.")
             for key, value in values.items():
                 totals[key] += value
+            if (
+                balance.total_due > 0
+                and balance.due_date
+                and balance.due_date < as_of_date
+            ):
+                past_due += 1
             recorded_only += position.balance_basis == "RECORDED_DEBT"
         except ValueError, InvalidOperation:
             unavailable += 1
@@ -69,6 +85,17 @@ def borrower_position_summary(*, workspace, party, as_of_date):
         totals["interest"] += khata["interest"]
         totals["total"] += khata["principal"] + khata["interest"]
     return dict(
+        past_due=past_due,
+        custody_count=(
+            unresolved_verifications()
+            .filter(
+                session__workspace_id=workspace.pk,
+                collateral_item__loan_id__in=[loan.pk for loan in loans],
+            )
+            .values_list("collateral_item__loan_id", flat=True)
+            .distinct()
+            .count()
+        ),
         totals=totals,
         count=count,
         unavailable=unavailable,
