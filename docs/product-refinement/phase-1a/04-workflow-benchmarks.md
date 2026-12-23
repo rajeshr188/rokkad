@@ -17,3 +17,20 @@ Compare the [audit](../../product-review/phase-1a/05-workflow-efficiency-benchma
 |390 × 844|7,896|5,745|692|
 
 [Desktop register](evidence/register-desktop.png) and [mobile register](evidence/register-mobile.png). A separate 683 × 384 layout check simulated reduced CSS space. No document overflow on these fixtures. Mobile still needs scrolling to see all amounts. The first page now shows accepted recorded principal, interest and total without the balance toggle. Payoff opens a dated quotation, with existing agreement checks. The register still distinguishes historical rows lacking a usable current position. A ticket lookup used one fill, Enter, then one Payoff click, followed by Back to the retained query. Oldest-first and no-result paths ran separately.
+
+## Independent settlements
+
+Separate synthetic lists, same-day ordinary paid returns, one browser, actual sequential Django submissions. Elapsed time starts before visiting the entry form and ends after confirmation of the last success. Includes page changes. The subsequent reload and database checks are outside the timer. Each batch uses one comma-separated fill and Add and review, then Select page, Mark returned, confirm and Save per page, plus Next between pages. Count checkboxes as clicks. No manual keyboard steps, explicit wheel input or repeated ticket entry. Playwright scrolls controls into view. Human effort is unmeasured.
+
+|Loans|Pages|Clicks|Initial visit through review, s|Through final result, s|
+|---:|---:|---:|---:|---:|
+|20|1|5|1.16|9.41|
+|50|3|15|1.31|25.33|
+|100|5|25|1.21|47.65|
+|200|10|50|1.35|93.96|
+
+Earlier evidence stopped at review for the larger sizes. Each page now returned the expected number saved. Last-page reload offered no completed ticket for resubmission. A dropped response after a real commit stopped a separate three-row sequence. Reload exposed two eligible rows. Both saved. Database checks found exactly 373 releases and 373 payments, each over 373 distinct loan IDs. Duplicate input and 201 tickets produced no selectable rows.
+
+The separate mixed 20 included one hold, six tickets in register B without release numbering and 13 ready. All 13 saved. Reload left six payment-only choices, each requiring explicit selection. No release sequence was allocated in review. Unit tests also removed numbering eligibility between review and POST and verified rollback. A sequence may still exhaust after review. The locked allocator remains authoritative.
+
+After compacting the sheet and distinguishing an unknown last result from confirmed saves, repeated the mixed case, 20-ticket save (10.17 seconds) and lost-response test. [Retry result](evidence/retry.png) shows the first ticket already closed and only two additional saves. The timings for larger lists precede this presentation adjustment.

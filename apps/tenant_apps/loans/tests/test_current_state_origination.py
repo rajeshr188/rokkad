@@ -345,6 +345,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             confirmed="on",
             returned="on",
         )
+        sequence = first.series.number_sequences.get(document_kind="PAWN_LOAN_RELEASE")
+        next_number = sequence.next_number
+        sequence.is_active = False
+        sequence.save(update_fields=["is_active"])
+        unavailable = client.get(url, {"ids": first.pk})
+        self.assertContains(unavailable, "Release numbering required")
+        self.assertContains(unavailable, "Record payment only")
+        self.assertNotContains(unavailable, 'class="returned"')
+        self.assertEqual(client.post(url, data).status_code, 409)
+        self.assertFalse(first.current_state_payments.exists())
+        sequence.refresh_from_db()
+        self.assertEqual(sequence.next_number, next_number)
+        sequence.is_active = True
+        sequence.save(update_fields=["is_active"])
+        self.assertContains(client.get(url, {"ids": first.pk}), 'class="returned"')
         viewer = get_user_model().objects.create_user(username="settlement-viewer")
         role, _ = Role.objects.get_or_create(name="Viewer")
         Membership.objects.create(company=self.tenant, user=viewer, role=role)

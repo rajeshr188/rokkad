@@ -9,7 +9,7 @@
 <a href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}">Select from Loans</a> &middot;
 <a href="{% url 'workspace_loans:earlier_return' request.workspace.slug %}">Earlier return with unknown amount</a></p>
 {% for error in errors %}<p class="alert alert-warning">{{ error }}</p>{% endfor %}
-{% if not sheet %}<form method="post" class="card card-body mb-3">
+{% if not sheet %}{% if rows %}<details class="mb-2" {% if errors %}open{% endif %}><summary>Add more tickets or start over</summary>{% endif %}<form method="post" class="card card-body mb-3">
   {% csrf_token %}
   <input type="hidden" name="ids" value="{{ ids }}">
   <label for="tickets">Type, scan or paste exact ticket numbers, one per line or separated by commas (up to {{ limit }})</label>
@@ -21,7 +21,7 @@
     <button class="btn btn-outline-primary">Add and review</button>
     <a class="btn btn-link" href="{{ request.path }}">Start over</a>
   </div>
-</form>{% endif %}
+</form>{% if rows %}</details>{% endif %}{% endif %}
 {% if rows %}
 <p>{{ page.paginator.count }} tickets. <a href="{{ resume_url }}">Resume saved results</a> (bookmark this link). Pasted amounts and overrides are excluded from the bookmark. Unsaved entries apply only on this page.</p>
 <form method="{% if sheet %}post{% else %}get{% endif %}" id="dates" class="d-flex flex-wrap gap-3 align-items-center mb-2">
@@ -38,13 +38,14 @@ Enter moves down actual interest, Shift+Enter moves up. Only use a historical co
 <div id="settlements">
 <div class="d-flex gap-3 flex-wrap mb-2">
   <label><input type="checkbox" id="select-page"> Select eligible rows on this page</label>
+  <a href="#totals">Review totals</a>
   <button type="button" id="mark-return" class="btn btn-sm btn-outline-primary">Mark all selected as returned</button>
 </div>
-<div class="table-responsive"><table class="table table-sm align-middle">
+<div class="table-responsive"><table class="table table-sm align-middle small">
 <thead><tr><th>Include</th><th>Ticket and packets</th><th>Individual date</th><th>Principal / fees</th><th>Saved / suggested interest</th><th>Actual interest</th><th>Collect</th><th>Physical return</th></tr></thead>
 <tbody>
 {% for row in rows %}
-<tr data-id="{{ row.loan.pk }}" data-token="{{ row.token }}" data-date="{{ row.day|date:'Y-m-d' }}" data-interest="{{ row.interest|floatformat:'2u' }}" data-fixed="{{ row.fixed|floatformat:'2u' }}">
+<tr {% if row.numbering_error %}data-payment-only="1"{% endif %} data-id="{{ row.loan.pk }}" data-token="{{ row.token }}" data-date="{{ row.day|date:'Y-m-d' }}" data-interest="{{ row.interest|floatformat:'2u' }}" data-fixed="{{ row.fixed|floatformat:'2u' }}">
 <td>{% if not row.error %}<input type="checkbox" class="include" aria-label="Include {{ row.loan.loan_number }}">{% endif %}</td>
 <td><a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug row.loan.pk %}" target="_blank" rel="noopener">{{ row.loan.loan_number }}</a> &middot; {{ row.loan.series }}<br>{{ row.loan.borrower.display_name }}
 {% for item in row.items %}<div class="small">#{{ item.packet_number }} {{ item.description }} {{ item.current_storage_location.path_label }}</div>{% endfor %}</td>
@@ -52,11 +53,15 @@ Enter moves down actual interest, Shift+Enter moves up. Only use a historical co
 {% if row.error %}<td colspan="5">{{ row.loan.get_state_display }} &middot; {{ row.error }}</td>{% else %}
 <td>{{ row.balance.principal_outstanding }} / {{ row.balance.fees_outstanding }}</td>
 <td>{{ row.balance.interest_outstanding }} / {{ row.interest|floatformat:'2u' }}</td>
-<td><input class="actual" type="number" min="0" step="0.01" required value="{{ row.actual|floatformat:'2u' }}" aria-label="Actual interest for {{ row.loan.loan_number }}" {% if not row.balance.total_due %}readonly{% endif %}>
+<td><input class="actual" style="width:9em" type="number" min="0" step="0.01" required value="{{ row.actual|floatformat:'2u' }}" aria-label="Actual interest for {{ row.loan.loan_number }}" {% if not row.balance.total_due %}readonly{% endif %}>
 <label class="adjust" hidden>Difference <span></span><select aria-label="Interest difference for {{ row.loan.loan_number }}"><option value="">Choose why</option><option value="concession">Agreed concession</option><option value="correction">Historical calculation correction</option></select></label></td>
 <td class="total"></td>
-<td><label><input type="checkbox" class="returned"> Returned to borrower</label>
-<div class="outcome" role="status">{% if not row.balance.total_due %}Paid, still held{% else %}Unchecked keeps packets in custody{% endif %}</div></td>
+<td>{% if row.numbering_error %}
+<strong class="text-danger">Release numbering required for {{ row.loan.series.code }}</strong>
+<div class="small">{{ row.numbering_error }} Check the register in Setup. Keep the packet until numbered.</div>
+<label><input type="checkbox" class="payment-only"> Record payment only and keep packet</label>
+{% else %}<label><input type="checkbox" class="returned"> Returned to borrower</label>{% endif %}
+<div class="outcome" role="status">{% if row.numbering_error %}Excluded from select all{% elif not row.balance.total_due %}Paid, still held{% else %}Ready &middot; Unchecked keeps packets in custody{% endif %}</div></td>
 {% endif %}
 </tr>
 {% endfor %}
@@ -65,7 +70,7 @@ Enter moves down actual interest, Shift+Enter moves up. Only use a historical co
 <label><input type="checkbox" id="confirm-rows"> I confirm the amounts actually collected and each marked return of all packets to the named borrower on the dates shown.</label>
 <div class="my-3"><button class="btn btn-primary" type="button" id="submit-rows" disabled>Save selected settlements</button>
 <a href="{{ resume_url }}">Refresh saved progress</a></div>
-<p id="progress" role="status"></p>
+<p id="progress" tabindex="-1" role="status"></p>
 </div>
 <script src="{% static 'js/independent-settlements.js' %}" defer></script>
 {% endif %}
