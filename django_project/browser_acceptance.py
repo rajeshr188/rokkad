@@ -103,7 +103,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         if scripted:
                             expect(page.locator("#paper-result")).to_contain_text("Two A5")
                         sample = page.locator('button[value="sample"]')
-                        endpoint = self.live_server_url + self._loan_url("ticket_setup")
+                        endpoint = page.url
                         context.route(endpoint, lambda route: route.fulfill(status=503), times=1)
                         with context.expect_event(
                             "response", predicate=lambda r: r.status == 503, timeout=10000
@@ -204,6 +204,8 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             fill(
                 {
                     "name": "Browser licence",
+                    "business_name": "Malar Finance",
+                    "business_address": "Fictional Street, Vellore",
                     "license_number": "BROWSER-MVP-01",
                     "issuing_authority": "Fictional acceptance authority",
                     "issued_on": (self.today - timedelta(days=30)).isoformat(),
@@ -331,15 +333,14 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             page.get_by_role(
                 "link", name="Review pawn ticket and print a sample", exact=True
             ).click()
-            sample = page.get_by_role("link", name="Preview Classic A4 sample")
-            sample_pdf = page.request.get(
-                self.live_server_url + sample.get_attribute("href")
-            )
-            self.assertEqual(sample_pdf.status, 200)
-            self.assertTrue(sample_pdf.body().startswith(b"%PDF"))
-            page.get_by_role(
-                "link", name="Back to first loan setup", exact=True
-            ).click()
+            expect(page.locator("#standard-options")).to_be_visible()
+            expect(page.get_by_role("link",name="Back to first loan setup")).to_be_visible()
+            capture("04a-standard")
+            page.get_by_role("button",name="Review & print sample").click()
+            with page.expect_download() as download:
+                page.get_by_role("link",name="Download sample PDF").click()
+            self.assertTrue(Path(download.value.path()).read_bytes().startswith(b"%PDF"))
+            page.get_by_role("button",name="Use for B in practice").click()
             expect(
                 steps.get_by_role("link", name="Ticket and first loan")
             ).to_have_attribute("aria-current", "step")
@@ -379,6 +380,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             pdf = page.request.get(self.live_server_url + ticket.get_attribute("href"))
             self.assertEqual(pdf.status, 200)
             self.assertTrue(pdf.body().startswith(b"%PDF"))
+            import fitz
+            with fitz.open(stream=pdf.body(),filetype="pdf") as doc:
+                self.assertIn("PRACTICE",doc[0].get_text())
+                self.assertIn("FIRST-00001",doc[0].get_text())
         workspace = Company.objects.get(slug=workspace_slug)
         subscription = Subscription.objects.get(company=workspace)
         self.assertTrue(subscription.events.filter(event_type="trial.started").exists())

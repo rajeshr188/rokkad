@@ -259,11 +259,11 @@ def sample_ticket_payload(*, workspace_id, case="standard"):
                 "borrower.display": "மாதிரி வாடிக்கையாளர்",
                 "borrower.name": "மாதிரி வாடிக்கையாளர்",
                 "borrower.contact_block": "மாதிரி வாடிக்கையாளர்\nமாதிரி முகவரி",
-                "collateral.description_lines": "மாதிரி தங்கச் சங்கிலி",
+                "collateral.description_lines": "மாதிரி தங்க வளையல்கள்",
                 "loan.summary_label": "SAMPLE-00001 | மாதிரி வாடிக்கையாளர்",
             }
         )
-        rows = (("0", "மாதிரி தங்கச் சங்கிலி", "Gold", "5 g", "22K", "20000.00"),)
+        rows = (("0", "மாதிரி தங்க வளையல்கள்", "Gold", "5 g", "22K", "20000.00"),)
     if case == "dense":
         rows = tuple(
             (
