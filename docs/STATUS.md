@@ -7,7 +7,17 @@ tags: [status, release, housekeeping]
 
 # Status
 
-## Ticket reliability and offline Standard prototype
+## Standard integrated for practice · eee513e7
+
+[Owner rehearsal, results and release gates](implementation/standard-ticket-integration.md)
+and [independent wording review](implementation/standard-ticket-wording.md).
+The four paper arrangements, reusable stationery, optional branding,
+register restore and separate labels are available for local acceptance.
+353 selected regression tests passed. Integrated owner review, physical
+checks including JSK, wording and whole-host staging remain open.
+Production activation stays blocked. No migration or deployment.
+
+## Earlier ticket reliability and offline Standard prototype
 
 [Findings and rollout gates](implementation/standard-ticket-review.md)
 and [printable examples](product-review/printing/standard/index.html).
@@ -18,7 +28,7 @@ Django tests and two prototype tests passed. Local JCL and JSK compatibility
 replay passed. On 2026-12-24 the owner accepted the Standard checklist at
 c96cb4c6 and the [reusable stationery architecture](adr/2026-12-24-standard-ticket.md).
 Independent wording approval, JSK hardware acceptance and full-host
-capacity verification remain open. The prototype is still offline.
+capacity verification remain open. That checkpoint covered the offline prototype.
 No activation, production changes or deployment.
 
 ## Loan ticket printing consolidation assessment
