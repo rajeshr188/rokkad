@@ -66,6 +66,17 @@ def workspace(request, slug):
 @never_cache
 @login_required
 @require_GET
+def health(request):
+    from apps.orgs.services.system_health import system_health
+
+    _authorize(request)
+    return render(request, "platform_console/health.html", {
+        "section": "health", **system_health(actor=request.user)})
+
+
+@never_cache
+@login_required
+@require_GET
 def guide(request):
     _authorize(request)
     return render(request, "platform_console/guide.html", {"section": "guide"})

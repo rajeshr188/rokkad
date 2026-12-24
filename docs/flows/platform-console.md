@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-09-29
+updated: 2026-12-25
 tags: [platform, operations, administration, fw-010]
 related: [../architecture/control-plane-contracts.md, ../implementation/onboarding-monitoring.md, ../implementation/platform-mail.md]
 ---
@@ -12,6 +12,53 @@ Open **Platform console** in the signed-in navigation, workspace-manager sidebar
 or Django-admin header. Its canonical address is `/app/platform/`. The permanent
 platform administrator uses the existing `admin@rokkad.com` sign-in. Workspace
 Owner/Admin roles and ordinary Django staff status do not grant console access.
+
+## System health
+
+Open **System health** at `/app/platform/health/` outside any workspace.
+Refresh reads the latest host snapshot. It never runs an operational command.
+Only active platform administrators have access. Counts are platform totals.
+The page shows pass times, pending work and problems, without log text,
+recipient addresses, workspace IDs or backup paths.
+
+- Loan monitoring compares the last completed pass with workspaces containing
+  active loans. This checks coverage and pass errors, not individual loan accuracy.
+- Reports combine Form E and portfolio jobs. Business exports count EXPORT
+  jobs only. Both flag pending requests older than ten minutes and unexpired
+  failures. A missing worker receipt cannot produce a healthy empty queue.
+- Email uses the existing watchdog flags. WhatsApp receipts and storage inventory
+  check scheduled execution. These checks cannot prove individual delivery.
+- Backups require a successful service and the installed backup health check.
+  Check the retention receipt and timeout history on failure. An upload alone
+  cannot clear a failed rotation. Keep isolated restore drills separate.
+- Root disk usage triggers attention at 80 percent or below 8 GiB free.
+
+After four minutes without a collector update all checks become stale on refresh.
+Individual freshness limits are 12 minutes for monitoring, four for reports,
+15 for mail, five for WhatsApp, 17 hours for backups and 27 hours for inventory.
+These limits match the current schedules. Revisit them when schedules change.
+
+### Host setup for the next approved release
+
+1. Compare the installed Compose overrides with the repository template.
+   Enable `ROKKAD_HEALTH_RECEIPTS=1` on both repeating workers, run reports
+   with `--all-workspaces` and mount only `/run/rokkad-health` read-only
+   at the same path in web. Keep Docker access and private reports off web.
+2. Install `scripts/collect_system_health.py` as a root-owned file under
+   `/usr/local/lib/rokkad/` and both `deploy/systemd/rokkad-health.*` units
+   under `/etc/systemd/system/`. Set `ROKKAD_OPERATOR_ROOT` in root-owned
+   `/etc/rokkad/health.env` to the absolute directory containing the existing
+   run-backup-ipv4 launcher and scripts/check_backup_health.py. Set
+   `ROKKAD_MAIL_HEALTH` to the absolute watchdog state health.json path.
+   Use paths only. The collector expects rokkad-production-monitoring-1 and
+   rokkad-production-reports-1. It issues fixed read commands only.
+3. Reload systemd, enable and start rokkad-health.timer, then start the
+   oneshot service. Verify snapshot timestamps, coverage, queue totals,
+   backup status and web mount after both workers complete a pass.
+   Compare with service history before trusting the screen. Keep independent
+   outage alerts because the console depends on web and database availability.
+4. To roll back collection, stop and disable the timer and remove the worker
+   flags and web mount on the next container recreation. No schema change.
 
 ## Daily journey
 

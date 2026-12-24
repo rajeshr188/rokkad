@@ -8,6 +8,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import close_old_connections, DatabaseError
 from django.utils import timezone
 
+from apps.orgs.services.worker_health import record_pass
 from apps.tenant_apps.loans.services.risk_snapshots import (
     RiskSnapshotRefreshError,
     require_current_assessment_date,
@@ -108,6 +109,7 @@ class Command(BaseCommand):
                             f"{failures} PawnLoan assessments or Workspace passes failed."
                         )
                     return
+                record_pass("monitoring", scopes=list(workspace_ids), errors=failures)
                 time.sleep(busy if progress else interval)
         except KeyboardInterrupt:
             self.stdout.write("Monitoring stopped.")
