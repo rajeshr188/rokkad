@@ -116,6 +116,11 @@ def use_ticket_template(
             actor=actor,
             request=request,
         )
+    elif layout.standard:
+        # Paper-only confirmation must still match the reviewed business details.
+        from .standard_ticket import check_assignment
+
+        check_assignment(revision, series)
     if not profile_scope.filter(revision=profile_revision).exists():
         LoanDocumentPrintProfileService.assign(
             revision=profile_revision,
