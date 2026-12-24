@@ -94,6 +94,23 @@ class LayoutBlock:
     bold: bool = False
 
 
+def is_shop_logo(block):
+    return (block.type == "image" and not block.binding
+            and block.asset_key.startswith("rokkad.logo.") and len(block.asset_key) == 44)
+
+
+def logo_frame_conflicts(logo, frames):
+    for number, other in enumerate(frames, 1):
+        if other is logo or (logo.copy_scope != "BOTH" and other.copy_scope not in ("BOTH", logo.copy_scope)):
+            continue
+        if (logo.x_mm < round(other.x_mm + other.width_mm, 1)
+                and other.x_mm < round(logo.x_mm + logo.width_mm, 1)
+                and logo.y_mm < round(other.y_mm + other.height_mm, 1)
+                and other.y_mm < round(logo.y_mm + logo.height_mm, 1)):
+            return number
+    return None
+
+
 @dataclass(frozen=True)
 class LayoutColumn:
     width_percent: int
@@ -414,6 +431,12 @@ class DocumentLayoutValidator:
             if sheet:
                 cls._validate_sheet_copy_evidence(sheet, blocks, document_type)
         if schema_version == 4:
+            for logo in filter(is_shop_logo, blocks):
+                conflict = logo_frame_conflicts(logo, blocks)
+                if conflict:
+                    raise LayoutValidationError(
+                        f"Shop logo overlaps frame {conflict} ({blocks[conflict-1].copy_scope}). Move it before saving."
+                    )
             for copy_scope in ("ORIGINAL", "DUPLICATE"):
                 cls.validate_precision_copy_evidence(blocks, copy_scope,
                     signature_on_stock=any(entry[0] == copy_scope for entry in signature_areas),

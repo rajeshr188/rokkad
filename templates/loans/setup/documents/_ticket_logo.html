@@ -1,0 +1,30 @@
+{% load i18n %}
+<details id="shop-logo" class="my-3" {% if logo_action %}open{% endif %}>
+  <summary class="fw-semibold">{% translate "Shop logo" %} · {% if logo %}{{ logo.copy_scope|title }} · {{ logo.width_mm }} × {{ logo.height_mm }} mm{% else %}{% translate "Off" %}{% endif %}</summary>
+  <p class="small mt-2">{% translate "The draft stores a copy of the image. Changes to Business Profile do not change this ticket. Check the artwork and printed stationery for existing logos." %}</p>
+  {% if logo %}<p>{% translate "Position from top left" %} · X {{ logo.x_mm }} mm · Y {{ logo.y_mm }} mm</p>{% endif %}
+  {% if profile.stock_mode == 'PREPRINTED' %}<p class="alert alert-warning">{% translate "A logo prints as ink even when the alignment guide is hidden." %}</p>{% endif %}
+  {% if logo_form %}
+    {% if not request.loans_workspace.logo %}<p class="small">{% translate "No Business Profile logo yet. Upload an image here for this ticket only." %}</p>{% endif %}
+    <form method="post" enctype="multipart/form-data" action="#shop-logo">
+      {% csrf_token %}
+      <input type="hidden" name="operation" value="logo">
+      <input type="hidden" name="profile" value="{{ profile_value }}">
+      <input type="hidden" name="series" value="{{ series.pk|default:'' }}">
+      <input type="hidden" name="layout_hash" value="{{ revision.content_hash }}">
+      {% if logo_form.errors %}<div role="alert" class="alert alert-danger">{% translate "Logo unchanged. Correct the fields below or reload to discard these edits." %} {{ logo_form.non_field_errors }}</div>{% endif %}
+      <p class="small">{% translate "Leave size and position blank to fit the logo automatically. For manual placement, enter both offsets." %}</p>
+      {% for field in logo_form %}
+        {% if field.name == 'width' %}<details class="my-3" {% if logo or logo_form.errors %}open{% endif %}><summary>{% translate "Size and position" %}</summary>{% endif %}
+        <div class="mb-2">
+          {% if field.name == 'confirmed' %}{{ field }} {{ field.label_tag }}{% else %}{{ field.label_tag }} {{ field }}{% endif %}
+          {% if field.help_text %}<div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+          {{ field.errors }}
+        </div>
+        {% if field.name == 'y' %}</details>{% endif %}
+      {% endfor %}
+      <button class="btn btn-outline-primary">{% translate "Save logo to draft" %}</button>
+    </form>
+    <p class="small mt-2">{% translate "Removing a logo stops printing it. Uploaded images remain in this design’s assets." %}</p>
+  {% else %}<p>{% translate "Edit a copy to change branding." %}</p>{% endif %}
+</details>

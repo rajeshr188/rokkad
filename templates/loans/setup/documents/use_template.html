@@ -28,6 +28,9 @@
       <a href="?change=1&amp;profile={{ profile_value|urlencode }}&amp;series={{ series.pk|default:'' }}">{% translate "Change paper or register" %}</a>
     </section>
     {% endif %}
+    {% if profile and not editing_selection and logo_form or logo and not editing_selection and profile %}
+      {% include "loans/setup/documents/_ticket_logo.html" %}
+    {% endif %}
     <details class="my-2"><summary>{% translate "Advanced settings" %}</summary><p class="mt-3"><a href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">{% translate "Manage paper settings" %}</a></p>
     <a href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug revision.pk %}">{% translate "Back to template" %}</a></details>
   </div>
@@ -39,6 +42,7 @@
     {% if profile.printer_guidance %}<p>{{ profile.printer_guidance }}</p>{% endif %}
     <p>{% translate "Print the PDF at 100% scale on the intended paper. Check alignment and clipping; for double-sided printing, also check the reverse orientation." %}</p>
     <h3 class="h6">{% translate "Test print before activation" %}</h3>
+    <p class="small"><a target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1&amp;sample_case=tamil&amp;{% if preset %}preset={{ preset }}{% else %}profile={{ profile_revision.pk }}{% endif %}&amp;mode=print">{% translate "Check Tamil text" %}</a> &middot; {% translate "Inspect glyphs, line breaks and spacing on each copy." %}</p>
     <p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_alignment' request.workspace.slug %}?{% if preset %}preset={{ preset }}{% else %}profile={{ profile_revision.pk }}{% endif %}">{% translate "Printer alignment ruler and grid" %}</a></p>
     <p>{% translate "This sample uses fictional customer and loan details. It creates no loan or official document." %}</p>
     <p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1&{% if preset %}preset={{ preset }}{% else %}profile={{ profile_revision.pk }}{% endif %}&mode=print">{% translate "Print preview" %} — {% translate "fictional sample" %}</a>
@@ -73,7 +77,10 @@
       <input type="hidden" name="review_key" value="{{ review_key }}">
       <input type="hidden" name="layout_hash" value="{{ revision.content_hash }}">
       <input type="hidden" name="profile_hash" value="{{ profile.content_hash }}">
-      <button class="btn btn-success">{% translate "Use this template" %} &middot; {% translate "Activate" %}</button>
+      {% if logo and profile.stock_mode == 'PREPRINTED' %}
+      <p><label><input type="checkbox" name="logo_on_stock" required> {% translate "I checked that the logo fits the printed stationery without duplicating existing branding." %}</label></p>
+      {% endif %}
+      <button class="btn btn-success" {% if logo_action %}disabled{% endif %}>{% translate "Use this template" %} &middot; {% translate "Activate" %}</button>
     </form>
   </section></div>
   {% endif %}
