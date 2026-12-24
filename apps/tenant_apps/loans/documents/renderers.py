@@ -32,7 +32,7 @@ from reportlab.pdfgen import canvas as pdf_canvas
 import fitz
 
 from .assets import DocumentAssetError, validate_asset_set
-from .layouts import DocumentLayoutValidator, REQUIRED_BINDINGS, REQUIRED_SECTIONS
+from .layouts import is_shop_logo, DocumentLayoutValidator, REQUIRED_BINDINGS, REQUIRED_SECTIONS
 
 
 @dataclass(frozen=True)
@@ -756,22 +756,33 @@ class ConfigurableDocumentRenderer:
         canvas = pdf_canvas.Canvas(buffer, pagesize=page_size, pageCompression=0)
         canvas.setTitle(payload.title)
         styles = cls._styles(layout)
-        for block in blocks:
+        for number, block in enumerate(blocks, 1):
             if block.copy_scope in {"BOTH", copy_scope} and cls._is_visible(
                 block, fields
             ):
-                cls._draw_overlay_block(
-                    canvas,
-                    block,
-                    payload,
-                    fields,
-                    sections,
-                    assets,
-                    styles,
-                    layout,
-                    page_size,
-                    preview=preview,
-                )
+                try:
+                    cls._draw_overlay_block(
+                        canvas,
+                        block,
+                        payload,
+                        fields,
+                        sections,
+                        assets,
+                        styles,
+                        layout,
+                        page_size,
+                        preview=preview,
+                    )
+                except DocumentAssetError:
+                    raise
+                except ValueError as exc:
+                    if not preview:
+                        raise
+                    raise ValueError(
+                        f"{copy_scope.title()} frame {number} ({block.binding or block.type}, "
+                        f"{block.width_mm} x {block.height_mm} mm): {exc} "
+                        "Check the field, font and available space in the editor."
+                    ) from exc
         if preview and show_preview_notice:
             canvas.saveState()
             canvas.setFillColor(colors.Color(0.75, 0.1, 0.1, alpha=0.25))
@@ -879,7 +890,12 @@ class ConfigurableDocumentRenderer:
             if asset.mime_type == "application/pdf":
                 raise DocumentAssetError("PDF assets cannot be used in image blocks.")
             image = Image(io.BytesIO(asset.content))
-            image._restrictSize(width, height)
+            if is_shop_logo(block):
+                scale = min(width / image.drawWidth, height / image.drawHeight)
+                image.drawWidth *= scale
+                image.drawHeight *= scale
+            else:
+                image._restrictSize(width, height)
             image.drawOn(
                 canvas,
                 x + (width - image.drawWidth) / 2,

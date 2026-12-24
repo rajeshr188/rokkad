@@ -3770,6 +3770,141 @@ class LoansSetupUiTests(WorkspaceTestCase):
                     page, f"preset:{page.context['preset']}&amp;series={series.pk}"
                 )
 
+    def test_ticket_logo_snapshot_and_draft_guards(self):
+        from io import BytesIO
+        from PIL import Image
+        from apps.tenant_apps.loans.documents.ticket_setup import setup_ticket_layout
+        from django.core.files.storage import InMemoryStorage
+
+        revision = LoanDocumentLayoutService.create_layout(
+            workspace=self.tenant,
+            document_type="loan_ticket",
+            name="Logo sample",
+            definition=setup_ticket_layout().canonical_dict(),
+            actor=self.owner,
+        )
+        url = reverse("loans:ticket_template_use", args=[revision.pk])
+        data = dict(
+            profile="preset:A4_SIDE_BY_SIDE",
+            operation="logo",
+            source="profile",
+            scope="ORIGINAL",
+            confirmed="on",
+            layout_hash=revision.content_hash,
+        )
+        self.assertContains(
+            self.tenant_get(url + "?profile=preset:A4_SIDE_BY_SIDE"), "Check Tamil text"
+        )
+        self.assertContains(self.tenant_post(url, data), "No Business Profile logo")
+
+        def image(color):
+            buf = BytesIO()
+            Image.new("RGB", (160, 80), color).save(buf, "PNG")
+            return SimpleUploadedFile(
+                "brand.png", buf.getvalue(), content_type="image/png"
+            )
+
+        with patch.object(
+            self.tenant._meta.get_field("logo"), "storage", InMemoryStorage()
+        ):
+            name = self.tenant._meta.get_field("logo").storage.save(
+                "brand.png", image("teal")
+            )
+            type(self.tenant).objects.filter(pk=self.tenant.pk).update(logo=name)
+            response = self.tenant_post(url, data)
+            self.assertEqual(
+                response.status_code,
+                302,
+                response.context and response.context["logo_form"].errors,
+            )
+            revision.refresh_from_db()
+            frame = revision.definition["blocks"][-1]
+            self.assertEqual(frame["copy_scope"], "ORIGINAL")
+            self.assertAlmostEqual(frame["width_mm"], 2 * frame["height_mm"], places=1)
+            import fitz
+
+            preview = reverse("loans:document_layout_preview", args=[revision.pk])
+            pdf = self.tenant_get(preview + "?sample=1&preset=A5_BOTH_SIMPLEX&mode=print")
+            with fitz.open(stream=pdf.content, filetype="pdf") as doc:
+                self.assertEqual([len(page.get_images()) for page in doc], [1, 0])
+            original = revision.assets.get(key=frame["asset_key"])
+            name = self.tenant._meta.get_field("logo").storage.save(
+                "brand.png", image("red")
+            )
+            type(self.tenant).objects.filter(pk=self.tenant.pk).update(logo=name)
+            original.refresh_from_db()
+            with original.file.open("rb") as stored:
+                self.assertEqual(stored.read(), image("teal").read())
+            self.assertContains(self.tenant_post(url, data), "draft changed")
+            data.update(layout_hash=revision.content_hash, source="keep")
+            first = revision.definition["blocks"][0]
+            self.assertContains(
+                self.tenant_post(url, dict(data, x=first["x_mm"], y=first["y_mm"])),
+                "No clear space",
+            )
+            self.assertContains(
+                self.tenant_post(url, dict(data, confirmed="")), "Confirm that"
+            )
+            self.assertEqual(
+                self.tenant_post(
+                    url, dict(data, source="upload", upload=image("blue"), scope="BOTH")
+                ).status_code,
+                302,
+            )
+            revision.refresh_from_db()
+            self.assertNotEqual(
+                revision.definition["blocks"][-1]["asset_key"], original.key
+            )
+            self.assertEqual(revision.definition["blocks"][-1]["copy_scope"], "BOTH")
+            data.update(source="off", layout_hash=revision.content_hash)
+            self.assertEqual(self.tenant_post(url, data).status_code, 302)
+            revision.refresh_from_db()
+            self.assertEqual(
+                revision.definition["blocks"],
+                setup_ticket_layout().canonical_dict()["blocks"],
+            )
+            LoanDocumentLayoutService.publish(revision=revision, actor=self.owner)
+            self.assertContains(self.tenant_post(url, data), "Edit a draft")
+
+    def test_logo_on_preprinted_front_needs_activation_confirmation(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        revision, paper = self._activation_pair(stock="PREPRINTED")
+        revision = LoanDocumentLayoutService.configure_ticket_signatures(
+            revision=revision,
+            actor=self.owner,
+            sources={"ORIGINAL": "PREPRINTED", "DUPLICATE": "PREPRINTED"},
+            confirmed={"ORIGINAL": True, "DUPLICATE": True},
+        )
+        url = reverse("loans:ticket_template_use", args=[revision.pk])
+        buf = BytesIO()
+        Image.new("RGB", (120, 40), "teal").save(buf, "PNG")
+        response = self.tenant_post(
+            url,
+            dict(
+                profile=paper.pk,
+                operation="logo",
+                source="upload",
+                upload=SimpleUploadedFile("shop.png", buf.getvalue(), content_type="image/png"),
+                scope="DUPLICATE",
+                confirmed="on",
+                layout_hash=revision.content_hash,
+            ),
+        )
+        self.assertEqual(response.status_code, 302)
+        revision.refresh_from_db()
+        self.assertContains(
+            self._activate_pair(revision, paper),
+            "Check the logo on the preprinted stationery",
+        )
+        revision.refresh_from_db()
+        self.assertEqual(revision.state, "DRAFT")
+        self.assertEqual(
+            self._activate_pair(revision, paper, logo_on_stock="on").status_code, 302
+        )
+
     def test_register_settings_and_stale_activation_review(self):
         license, series = self._configured_setup()
         revision, paper = self._activation_pair()

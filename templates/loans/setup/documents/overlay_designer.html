@@ -11,11 +11,13 @@
   <div class="d-flex flex-wrap gap-2">{% if sample_loan and can_preview %}{% if precision_overlay %}<form method="get" target="_blank" action="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}" class="d-flex flex-wrap gap-2"><input type="hidden" name="loan" value="{{ sample_loan.pk }}"><label class="visually-hidden" for="preview-profile">Preview print profile</label><select id="preview-profile" name="profile" class="form-select"><option value="">Sample loan's assigned print profile</option>{% for profile_revision in preview_profiles %}<option value="{{ profile_revision.pk }}">{{ profile_revision.profile.name }} - revision {{ profile_revision.version }} ({{ profile_revision.state|lower }})</option>{% endfor %}</select><button class="btn btn-outline-primary" name="mode" value="design">Design preview</button><button class="btn btn-outline-primary" name="mode" value="print">Print preview</button><button class="btn btn-outline-primary" name="download" value="1">Test print</button></form>{% else %}<a class="btn btn-outline-primary" target="_blank" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?loan={{ sample_loan.pk }}">Preview PDF</a><a class="btn btn-outline-primary" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?loan={{ sample_loan.pk }}&download=1">Test print</a>{% endif %}{% endif %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug revision.pk %}">Assets, JSON, and publishing</a></div>
 </div>
 {% if precision_overlay and not layout.background_asset_keys %}<div class="alert alert-info">This template prints without a background. Use it on preprinted stationery, or select an uploaded background below. The print profile controls whether backgrounds print.</div>{% elif precision_overlay and not can_preview %}<div class="alert alert-warning">Upload the backgrounds selected in this template before previewing or publishing.</div>{% elif not precision_overlay and not has_background %}<div class="alert alert-warning">Upload a Page background using asset key <code>{{ preview_background_key }}</code> on the revision page. Geometry can be edited now, but preview and publication require that asset.</div>{% endif %}
+<details class="mb-2"><summary>Backgrounds, evidence and test printing</summary>
 {% if precision_overlay %}<p class="small text-muted">The canvas shows uploaded backgrounds for alignment. Choose Preprinted stationery in the print profile to omit them from print output. Design preview includes guides; Print preview and Test print follow the selected profile.</p>{% endif %}
 {% if precision_overlay %}<p class="small text-muted">Internal IDs, fingerprints and verification text are optional on paper. The full audit record remains available under <a href="{% url 'workspace_loans:document_issue_list' request.workspace.slug %}">Issued documents → Evidence</a>. Each copy still needs business and customer identity, loan terms, collateral details and signature space.</p>{% endif %}
-<div class="alert alert-info">Drag a rectangle to update its X/Y inputs, then select <strong>Save block</strong>. Use the numeric fields for exact size and typography. Always confirm with a PDF test print at 100% scale.</div>
+<p>Use the numeric fields for exact size and typography. Always confirm with a PDF test print at 100% scale.</p></details>
+<p class="mb-2">Drag a rectangle or use arrow keys. Shift + arrow moves one fine step. Enter opens its settings. Escape restores its saved position.</p>
 <div class="d-flex flex-wrap gap-3 mb-2 align-items-center"><label><input id="overlay-grid-toggle" type="checkbox" class="form-check-input"> {% translate "Show 10 mm alignment grid" %}</label><label for="overlay-nudge-step">{% translate "Move by" %}</label><select id="overlay-nudge-step" class="form-select w-auto">{% if precision_overlay %}<option value="0.1">0.1 mm</option><option value="0.5">0.5 mm</option>{% endif %}<option value="1" selected>1 mm</option><option value="5">5 mm</option></select></div>
-<p id="overlay-edit-status" class="small text-muted" aria-live="polite">{% translate "Focus a frame and use arrow keys, or use its move buttons. Moving updates the inputs only; Save block commits the change. Both-copy frames move on both copies." %}</p>
+<p id="overlay-edit-status" class="small text-muted" aria-live="polite">{% translate "Choose Save block to keep each change. Shared frames move on both copies." %}</p>
 
 <div class="row g-4">
   <div class="col-xl-8">
@@ -24,8 +26,8 @@
       {% if has_background %}<img src="{% url 'workspace_loans:document_layout_overlay_background' request.workspace.slug revision.pk %}?copy={{ selected_copy }}" alt="{{ selected_copy|title }} background preview" class="position-absolute top-0 start-0 w-100 h-100" style="object-fit: fill; pointer-events:none;">{% endif %}
       <div id="overlay-grid" hidden class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events:none;z-index:1;background-image:linear-gradient(to right,#64748b66 1px,transparent 1px),linear-gradient(to bottom,#64748b66 1px,transparent 1px);"></div>
       {% for block in layout.blocks %}
-      <div class="overlay-block position-absolute border border-primary bg-primary bg-opacity-10 small overflow-hidden" {% if precision_overlay and block.copy_scope != 'BOTH' and block.copy_scope != selected_copy %}hidden{% endif %} data-index="{{ forloop.counter0 }}" data-x="{{ block.x_mm|unlocalize }}" data-y="{{ block.y_mm|unlocalize }}" data-width="{{ block.width_mm|unlocalize }}" data-height="{{ block.height_mm|unlocalize }}" style="left: {% widthratio block.x_mm page_width_mm 100 %}%; top: {% widthratio block.y_mm page_height_mm 100 %}%; width: {% widthratio block.width_mm page_width_mm 100 %}%; height: {% widthratio block.height_mm page_height_mm 100 %}%; cursor: move; z-index:2;">
-        <span class="badge text-bg-primary">{{ forloop.counter }} {{ block.type }} · {{ block.copy_scope|title }}</span>{% if block.binding %} {{ block.binding }}{% elif block.text %} {{ block.text }}{% endif %}
+      <div class="overlay-block position-absolute border border-primary bg-primary bg-opacity-10 small overflow-hidden" {% if precision_overlay and block.copy_scope != 'BOTH' and block.copy_scope != selected_copy %}hidden{% endif %} data-index="{{ forloop.counter0 }}" data-x="{{ block.x_mm|unlocalize }}" data-y="{{ block.y_mm|unlocalize }}" data-width="{{ block.width_mm|unlocalize }}" data-height="{{ block.height_mm|unlocalize }}" style="left: {% widthratio block.x_mm page_width_mm 100 %}%; top: {% widthratio block.y_mm page_height_mm 100 %}%; width: {% widthratio block.width_mm page_width_mm 100 %}%; height: {% widthratio block.height_mm page_height_mm 100 %}%; cursor: move; touch-action: none; z-index:2;">
+        <span class="badge bg-dark text-white">{{ forloop.counter }} {{ block.type }} · {{ block.copy_scope|title }}</span>{% if block.binding %} {{ block.binding }}{% elif block.text %} {{ block.text }}{% endif %}
       </div>
       {% endfor %}
     </div>
@@ -87,6 +89,13 @@
   const grid = document.getElementById('overlay-grid');
   grid.style.backgroundSize = `${1000 / pageWidth}% ${1000 / pageHeight}%`;
   document.getElementById('overlay-grid-toggle').addEventListener('change', (event) => { grid.hidden = !event.target.checked; });
+  document.querySelectorAll('#overlay-blocks label').forEach((label, index) => {
+    const field = label.nextElementSibling;
+    if (!label.htmlFor && field?.matches('input,select,textarea')) {
+      if (!field.id) field.id = 'frame-control-' + index;
+      label.htmlFor = field.id;
+    }
+  });
   const place = (box, x, y) => {
     x = Math.max(0, Math.min(snap(x), Math.floor((pageWidth - Number(box.dataset.width)) / step + 1e-8) * step));
     y = Math.max(0, Math.min(snap(y), Math.floor((pageHeight - Number(box.dataset.height)) / step + 1e-8) * step));
@@ -94,7 +103,17 @@
     const form = document.getElementById(`block-form-${box.dataset.index}`);
     form.querySelector('.geometry-x').value = Number(x.toFixed(1));
     form.querySelector('.geometry-y').value = Number(y.toFixed(1));
+    const bounds = box.getBoundingClientRect();
+    const overlaps = [...page.querySelectorAll('.overlay-block:not([hidden])')].filter(other => {
+      if (other === box || box.hidden) return false;
+      const rect = other.getBoundingClientRect();
+      return Math.min(bounds.right, rect.right) - Math.max(bounds.left, rect.left) > 0.05 &&
+             Math.min(bounds.bottom, rect.bottom) - Math.max(bounds.top, rect.top) > 0.05;
+    }).map(other => Number(other.dataset.index) + 1);
+    box.classList.toggle('border-danger', overlaps.length > 0);
+    box.classList.toggle('border-primary', !overlaps.length);
     status.textContent = `Frame ${Number(box.dataset.index) + 1}: X ${x.toFixed(1)} mm, Y ${y.toFixed(1)} mm. Save block to keep this change. Check its copy scope before saving.`;
+    if (overlaps.length) status.textContent += ` Overlaps visible frame(s) ${overlaps.join(', ')}. Check the preview.`;
   };
   document.querySelectorAll('.overlay-nudge').forEach((button) => button.addEventListener('click', () => {
     const box = page.querySelector(`[data-index="${button.dataset.index}"]`);
@@ -106,10 +125,30 @@
     box.setAttribute('role', 'button');
     box.setAttribute('aria-label', `Select frame ${Number(box.dataset.index)+1}: ${box.textContent.trim()}`);
     box.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        place(box, Number(box.dataset.x), Number(box.dataset.y));
+        return;
+      }
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        const panel = document.getElementById('block-' + box.dataset.index);
+        const focusX = () => panel.querySelector('.geometry-x').focus();
+        if (panel.classList.contains('show')) focusX();
+        else if (window.bootstrap?.Collapse) {
+          panel.addEventListener('shown.bs.collapse', focusX, {once: true});
+          bootstrap.Collapse.getOrCreateInstance(panel, {toggle: false}).show();
+        } else {
+          panel.classList.add('show');
+          focusX();
+        }
+        return;
+      }
+      const distance = event.shiftKey ? step : Number(nudgeStep.value);
       const direction = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
       if (!direction) return;
       event.preventDefault();
-      place(box, parseFloat(box.style.left)*pageWidth/100 + direction[0]*Number(nudgeStep.value), parseFloat(box.style.top)*pageHeight/100 + direction[1]*Number(nudgeStep.value));
+      place(box, parseFloat(box.style.left)*pageWidth/100 + direction[0]*distance, parseFloat(box.style.top)*pageHeight/100 + direction[1]*distance);
     });
     box.style.left = `${Number(box.dataset.x) / pageWidth * 100}%`;
     box.style.top = `${Number(box.dataset.y) / pageHeight * 100}%`;
