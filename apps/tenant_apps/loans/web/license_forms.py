@@ -62,7 +62,7 @@ class LoanLicenseForm(forms.ModelForm):
             "Proprietor for this licence, printed when the ticket template includes it."
         )
         self.fields["business_address"].help_text = _(
-            "Business address for this license's loan tickets. Use line breaks as you want them printed."
+            "Required for Rokkad Standard tickets. Enter the business address for this license."
         )
         for name, field in self.fields.items():
             field.label = LICENSE_LABELS[name]

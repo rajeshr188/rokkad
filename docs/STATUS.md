@@ -15,6 +15,12 @@ console and Chromium checks use synthetic data. The installed production
 Compose overrides, systemd units and live evidence still need release
 verification. No deployment, backup rotation or monitoring scope change.
 
+## Standard ticket setup - 24 December 2026
+
+The five checks cover lending setup. Standard tickets separately check the
+selected licence and identify missing print details. The workspace name
+remains the fallback. A missing printed address links to licence editing.
+
 ## New loan card contrast · 24 December 2026
 
 Shared card surfaces, form labels and guidance now use explicit theme

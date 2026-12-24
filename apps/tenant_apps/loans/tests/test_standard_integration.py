@@ -66,6 +66,30 @@ class StandardIntegrationTests(current.WorkspaceTestCase):
             profile_hash=ticket_paper_preset(preset).content_hash,
         )
 
+    def test_missing_address_with_workspace_name_fallback(self):
+        licence = self.series.license
+        licence.business_name = ""
+        licence.business_address = ""
+        licence.save()
+        url = reverse("workspace_loans:ticket_setup", args=[self.tenant.slug])
+        url += f"?series={self.series.pk}"
+        for response in (
+            self.web.get(url),
+            self.web.post(
+                url,
+                dict(workflow="standard", action="review", paper=PAPERS[0][0], branding="none"),
+            ),
+        ):
+            self.assertContains(response, "for this licence: printed business address.")
+            self.assertContains(
+                response,
+                reverse("workspace_loans:license_update", args=[self.tenant.slug, licence.pk]),
+            )
+        self.assertFalse(LoanDocumentLayoutRevision.objects.exists())
+        licence.business_address = "Sample Street, Vellore"
+        licence.save()
+        self.assertContains(self.web.get(url), "Download both copies")
+
     def test_reuse_and_invalidation(self):
         rev = self.prepare()
         self.assertEqual(rev.assets.count(), 4)

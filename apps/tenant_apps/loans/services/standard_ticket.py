@@ -47,9 +47,19 @@ def source(workspace, licence, regional, branding, logo=None):
         raise ValueError("Choose a register from this business.")
     name = licence.business_name.strip() or workspace.name.strip()
     address = " ".join(licence.business_address.split())
-    if not name or not address or not licence.license_number.strip():
+    missing = [
+        label
+        for label, value in (
+            ("business name", name),
+            ("printed business address", address),
+            ("licence number", licence.license_number.strip()),
+        )
+        if not value
+    ]
+    if missing:
         raise ValueError(
-            "Complete the business name, address and licence number in Licenses & numbering, then return to printing."
+            f"Rokkad Standard needs the following for this licence: {', '.join(missing)}. "
+            "Save the missing details, then return to printing."
         )
     if branding == "business":
         if not workspace.logo:
