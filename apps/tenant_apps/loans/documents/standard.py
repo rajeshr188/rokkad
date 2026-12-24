@@ -170,19 +170,24 @@ def photo(payload, assets, binding, side, preview):
         return out.getvalue()
 
 
-def render_faces(payload, layout, fields, assets, profile, preview):
-    if not preview:
-        require_practice()
+def verify_faces(layout, assets):
     for key, digest in layout.standard["faces"].items():
-        asset = assets[key]
+        asset = assets.get(key)
         if (
-            asset.kind != "BACKGROUND"
+            not asset
+            or asset.kind != "BACKGROUND"
             or asset.sha256 != digest
             or sha256(asset.content).hexdigest() != digest
         ):
             raise DocumentAssetError(
                 "The stored Standard stationery has changed. Review printing before retrying."
             )
+
+
+def render_faces(payload, layout, fields, assets, profile, preview):
+    if not preview:
+        require_practice()
+    verify_faces(layout, assets)
 
     def value(key):
         return str(fields[key].value or "").strip()

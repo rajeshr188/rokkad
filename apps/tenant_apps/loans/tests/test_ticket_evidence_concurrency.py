@@ -99,3 +99,27 @@ class TicketEvidenceConcurrencyTests(TransactionTestCase):
             self.assertEqual(LoanDocumentIssue.objects.count(), 1)
             saved = LoanDocumentIssue.objects.get(pk=first[0])
             self.assertEqual(saved.source_snapshot["approval_id"], approval.pk)
+
+    def test_concurrent_standard_previews_reuse_one_asset_set(self):
+        from ..services.standard_ticket import prepare_standard
+        from ..models import LoanDocumentLayoutRevision
+        actor=get_user_model().objects.create_user(username=uuid.uuid4().hex)
+        workspace=Company.objects.create(name="Concurrent Standard",schema_name=uuid.uuid4().hex,owner=actor,creator=actor)
+        role,_=Role.objects.get_or_create(name="Owner")
+        Membership.objects.create(company=workspace,user=actor,role=role)
+        with workspace_context(workspace.pk):
+            licence=LoanLicense.objects.create(workspace=workspace,name="Example",license_number="DEMO-01",business_address="Fictional road",issued_on=date(2020,1,1),expires_on=date(2030,1,1))
+            series=LoanSeries.objects.create(license=licence,name="Test",code="A")
+        ready=Barrier(2)
+        def prepare(_):
+            try:
+                with workspace_context(workspace.pk):
+                    ready.wait(timeout=10)
+                    return prepare_standard(workspace=workspace,series=series,actor=actor).pk
+            finally:
+                connections.close_all()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first,second=pool.map(prepare,range(2))
+        self.assertEqual(first,second)
+        with workspace_context(workspace.pk):
+            self.assertEqual(LoanDocumentLayoutRevision.objects.get(workspace=workspace).assets.count(),4)
