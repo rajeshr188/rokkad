@@ -7,6 +7,18 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Ticket reliability and offline Standard prototype
+
+[Findings and rollout gates](implementation/standard-ticket-review.md)
+and [printable examples](product-review/printing/standard/index.html).
+afda8b05 guards effective assignments and retirement. 9b0505d3 reduces
+large-photo Linux process peak from 358 to 161 MiB in the isolated probe.
+25957bf9 generates fictional bilingual pages offline. The 273 selected
+Django tests and two prototype tests passed. Local JCL and JSK compatibility
+replay passed. Owner review of Standard, wording approval, physical tests,
+JSK hardware acceptance and full-host capacity verification remain open.
+No activation, production changes or deployment.
+
 ## Loan ticket printing consolidation assessment
 
 The [interactive owner review](product-review/printing/consolidation-assessment.html)
