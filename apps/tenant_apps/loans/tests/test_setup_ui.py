@@ -3905,6 +3905,100 @@ class LoansSetupUiTests(WorkspaceTestCase):
             self._activate_pair(revision, paper, logo_on_stock="on").status_code, 302
         )
 
+    def test_advanced_layout_assignment_preserves_compatible_paper(self):
+        from apps.tenant_apps.loans.documents.ticket_setup import setup_ticket_layout
+        from apps.tenant_apps.loans.services import DocumentLayoutServiceError
+
+        common = dict(workspace=self.tenant, document_type="loan_ticket")
+
+        def draft(name):
+            return LoanDocumentLayoutService.create_layout(
+                **common,
+                name=name,
+                actor=self.owner,
+                definition=setup_ticket_layout().canonical_dict(),
+            )
+
+        old = draft("Plain")
+        definition = built_in_print_profile("A4_SIDE_BY_SIDE").canonical_dict()
+        definition.update(name="Plain front", schema_version=2, stock_mode="PLAIN")
+        paper = LoanDocumentPrintProfileService.create_profile(
+            **common, name=definition["name"], definition=definition, actor=self.owner
+        )
+        self.assertEqual(self._activate_pair(old, paper).status_code, 302)
+        new = LoanDocumentLayoutService.configure_ticket_signatures(
+            revision=draft("Stationery"),
+            actor=self.owner,
+            sources={"ORIGINAL": "PREPRINTED", "DUPLICATE": "PREPRINTED"},
+            confirmed={"ORIGINAL": True, "DUPLICATE": True},
+        )
+        new = LoanDocumentLayoutService.publish(revision=new, actor=self.owner)
+        url = reverse("loans:document_layout_assign", args=[new.pk])
+        from apps.orgs.audit import AuditLog
+
+        audit_count = AuditLog.objects.count()
+        self.assertEqual(
+            self.tenant_post(url, dict(license="", series="")).status_code, 302
+        )
+        self.assertEqual(LoanDocumentLayoutService.resolve(**common), old)
+        self.assertEqual(AuditLog.objects.count(), audit_count)
+        licence, series = self._configured_setup()
+        for scope in (dict(license=licence), dict(series=series), {}):
+            with self.assertRaisesMessage(DocumentLayoutServiceError, "incompatible"):
+                LoanDocumentLayoutService.assign(
+                    revision=new, workspace=self.tenant, actor=self.owner, **scope
+                )
+            self.assertEqual(
+                LoanDocumentLayoutService.resolve(
+                    **common, license=licence, series=series
+                ),
+                old,
+            )
+        self.assertEqual(
+            self.tenant_get(
+                reverse("loans:document_layout_preview", args=[old.pk])
+                + "?sample=1&mode=print"
+            ).status_code,
+            200,
+        )
+        _, stock = self._activation_pair(
+            stock="PREPRINTED", composition="A5_BOTH_SIMPLEX"
+        )
+        self.assertEqual(self._activate_pair(new, stock).status_code, 302)
+        from apps.tenant_apps.loans.services.print_profiles import (
+            PrintProfileServiceError,
+        )
+
+        with self.assertRaisesMessage(PrintProfileServiceError, "incompatible"):
+            LoanDocumentPrintProfileService.retire(revision=stock, actor=self.owner)
+        stock.refresh_from_db()
+        self.assertEqual(stock.state, "PUBLISHED")
+        self.assertEqual(LoanDocumentPrintProfileService.resolve(**common).revision, stock)
+        self.assertEqual(self._activate_pair(old, paper).status_code, 302)
+
+    def test_ticket_default_cannot_break_unlisted_register_paper(self):
+        licence, _ = self._configured_setup()
+        for number in range(100):
+            last = LoanSeries.objects.create(
+                license=licence, name=f"Counter {number}", code=f"Z{number:02}"
+            )
+        # Classic uses its own paper. A dormant register choice becomes
+        # effective when the workspace switches to a configurable layout.
+        _, duplex = self._activation_pair(composition="A5_BOTH_DUPLEX")
+        duplex = LoanDocumentPrintProfileService.publish(revision=duplex, actor=self.owner)
+        LoanDocumentPrintProfileService.assign(
+            workspace=self.tenant, revision=duplex, series=last, actor=self.owner
+        )
+        design, paper = self._activation_pair()
+        response = self._activate_pair(design, paper)
+        self.assertContains(response, "Z99")
+        for revision in (design, paper):
+            revision.refresh_from_db()
+            self.assertEqual(revision.state, "DRAFT")
+        self.assertIsNone(LoanDocumentLayoutService.resolve(
+            workspace=self.tenant, document_type="loan_ticket"
+        ))
+
     def test_register_settings_and_stale_activation_review(self):
         license, series = self._configured_setup()
         revision, paper = self._activation_pair()
@@ -4156,10 +4250,15 @@ class LoansSetupUiTests(WorkspaceTestCase):
             ),
             override,
         )
-        # Keep the series' plain-paper profile override, remove only its layout.
-        LoanDocumentLayoutService.retire(revision=override, actor=self.owner)
+        from apps.tenant_apps.loans.services import DocumentLayoutServiceError
+        with self.assertRaisesMessage(DocumentLayoutServiceError, "incompatible"):
+            LoanDocumentLayoutService.retire(revision=override, actor=self.owner)
+        override.refresh_from_db()
+        self.assertEqual(override.state, "PUBLISHED")
+        # Simulate an inconsistent override left by a pre-guard deployment.
+        override.assignments.update(is_active=False)
         response = self._activate_pair(default, default_profile)
-        self.assertContains(response, "incompatible override")
+        self.assertContains(response, "incompatible loan-ticket layout")
         # A series activation deliberately replaces both overrides and repairs it.
         self.assertEqual(
             self._activate_pair(default, default_profile, series).status_code, 302

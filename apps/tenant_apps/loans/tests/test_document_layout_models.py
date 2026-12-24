@@ -439,13 +439,17 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
             series=self.series,
             actor=self.actor,
         )
-        # A later layout change can still create an incompatible effective
-        # pair; diagnostics must catch it before issuance.
-        LoanDocumentLayoutService.assign(
-            revision=layout_revision,
-            workspace=self.tenant,
-            series=self.series,
-            actor=self.actor,
+        with self.assertRaisesMessage(DocumentLayoutServiceError, "incompatible"):
+            LoanDocumentLayoutService.assign(
+                revision=layout_revision, workspace=self.tenant,
+                series=self.series, actor=self.actor,
+            )
+        # Diagnostics must still recognize a mismatch saved before the guard.
+        from apps.tenant_apps.loans.models import LoanDocumentLayoutAssignment
+        LoanDocumentLayoutAssignment.objects.create(
+            workspace=self.tenant, revision=layout_revision,
+            document_type="loan_ticket", license=self.series.license,
+            series=self.series, created_by=self.actor,
         )
 
         self.assertIn(
