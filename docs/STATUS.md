@@ -41,10 +41,15 @@ driver. The JCL A4 duplex front matched simplex and both configured reverse
 artwork streams were present. The existing simplex profile prints on sheets
 with only the back preprinted. Both live profiles use actual size.
 
-Physical duplex pairing after cutting, preprinted alignment, scan quality,
-regional text acceptance and driver settings remain open. Keep the current
-profiles until marked test sheets pass. No private reference or customer
-artwork is included in the walkthrough or fixtures.
+**Owner physical acceptance passed on 24 December 2026.** The owner
+confirmed the full printer checklist for both JCL A4 paths in the local
+Practice onboarding workspace using fictional previews. Front-only on
+reverse-preprinted stock and duplex on blank paper passed, including
+orientation and pairing after cutting, alignment, legibility and QR scanning.
+This is owner-reported acceptance on the tested printer and stock. JSK A5
+stationery, other printer models and regional-language samples still need
+separate physical checks. No production settings changed. The private
+reference and customer artwork remain outside Git.
 
 ### Previous printing checkpoint
 
