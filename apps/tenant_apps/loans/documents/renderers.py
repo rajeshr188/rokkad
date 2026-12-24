@@ -3,6 +3,8 @@
 import hashlib
 import io
 import json
+import math
+from PIL import Image as PillowImage
 from datetime import date
 from .display import display_date, display_money
 from decimal import Decimal, InvalidOperation
@@ -46,6 +48,30 @@ class LayoutRenderResult:
     asset_hashes: tuple[tuple[str, str], ...] = ()
 
 
+def _print_photo(asset, width, height, cache):
+    """Bound only the print copy. Keep original evidence and PDF geometry intact."""
+    if not asset.width or not asset.height:
+        return Image(io.BytesIO(asset.content))
+    scale = min(1, width / asset.width, height / asset.height)
+    # 450 pixels per inch at the logical frame size, no upsampling.
+    factor = scale * 450 / 72
+    if factor >= 1 or asset.mime_type not in ("image/jpeg", "image/png"):
+        return Image(io.BytesIO(asset.content))
+    size = (math.ceil(asset.width * factor), math.ceil(asset.height * factor))
+    key = (asset.key, size)
+    if key not in cache:
+        with PillowImage.open(io.BytesIO(asset.content)) as source:
+            if source.mode not in ("RGB", "L", "RGBA"):
+                return Image(io.BytesIO(asset.content))
+            source.thumbnail(size, PillowImage.Resampling.LANCZOS)
+            buffer = io.BytesIO()
+            source.save(buffer, "PNG", compress_level=1)
+            cache[key] = buffer.getvalue()
+    return Image(
+        io.BytesIO(cache[key]), width=asset.width * scale, height=asset.height * scale
+    )
+
+
 class ConfigurableDocumentRenderer:
     VERSION = "layout-reportlab-v1"
     PAGE_SIZES = {"A4": A4, "A5": A5, "LETTER": LETTER}
@@ -74,6 +100,7 @@ class ConfigurableDocumentRenderer:
             raise ValueError("Design guides are available only in unofficial previews.")
         fields, sections, asset_map = cls._validated_context(payload, layout, assets)
         cls.assert_print_profile_compatible(layout, print_profile)
+        photo_cache = {}
         rendered_surfaces = {}
         for surface in print_profile.included_surfaces:
             rendered_surfaces[surface] = cls._render_logical_surface(
@@ -84,6 +111,7 @@ class ConfigurableDocumentRenderer:
                 asset_map,
                 surface,
                 preview,
+                photo_cache=photo_cache,
                 include_background=print_profile.stock_mode == "PLAIN"
                 or design_preview,
                 show_preview_notice=show_preview_notice,
@@ -109,7 +137,9 @@ class ConfigurableDocumentRenderer:
             layout.content_hash,
             cls._payload_hash(payload),
             (
-                "layout-reportlab-profile-v4-fit3"
+                "layout-reportlab-profile-v4-fit3-photo450"
+                if photo_cache
+                else "layout-reportlab-profile-v4-fit3"
                 if layout.schema_version >= 4
                 else "layout-reportlab-profile-v1"
             ),
@@ -419,6 +449,7 @@ class ConfigurableDocumentRenderer:
         surface,
         preview,
         *,
+        photo_cache=None,
         include_background=True,
         show_preview_notice=True,
     ):
@@ -434,6 +465,7 @@ class ConfigurableDocumentRenderer:
                 assets,
                 preview,
                 blocks=blocks,
+                photo_cache=photo_cache,
                 copy_scope=copy_scope,
                 show_preview_notice=show_preview_notice,
             )
@@ -749,6 +781,7 @@ class ConfigurableDocumentRenderer:
         *,
         blocks,
         copy_scope,
+        photo_cache=None,
         show_preview_notice=True,
     ):
         buffer = io.BytesIO()
@@ -772,6 +805,7 @@ class ConfigurableDocumentRenderer:
                         layout,
                         page_size,
                         preview=preview,
+                        photo_cache=photo_cache,
                     )
                 except DocumentAssetError:
                     raise
@@ -840,6 +874,7 @@ class ConfigurableDocumentRenderer:
         layout,
         page_size,
         *,
+        photo_cache=None,
         preview=False,
     ):
         x = block.x_mm * mm
@@ -889,7 +924,10 @@ class ConfigurableDocumentRenderer:
                 asset = assets[block.asset_key]
             if asset.mime_type == "application/pdf":
                 raise DocumentAssetError("PDF assets cannot be used in image blocks.")
-            image = Image(io.BytesIO(asset.content))
+            if block.binding and layout.schema_version >= 4:
+                image = _print_photo(asset, width, height, photo_cache if photo_cache is not None else {})
+            else:
+                image = Image(io.BytesIO(asset.content))
             if is_shop_logo(block):
                 scale = min(width / image.drawWidth, height / image.drawHeight)
                 image.drawWidth *= scale
