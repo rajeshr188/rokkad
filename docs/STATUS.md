@@ -7,6 +7,25 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Loan ticket printing consolidation assessment
+
+The [interactive owner review](product-review/printing/consolidation-assessment.html)
+assesses application revision `e4850e7e`. The physical JCL record is
+`b33c62dd`. Product Design audit and fresh Chromium runs covered six
+journeys on disposable fixtures. The selected 270 tests passed in 166.380 s.
+The five-minute target still needs an unassisted owner trial. JSK physical
+acceptance remains with the owner.
+
+A separate isolated probe reproduced an incompatible default through
+**Assign layout**. A preprinted signature design replaced a plain design
+while paper remained plain and the next sample returned HTTP 409. Prefer
+paired review pending a transactional fix. Four large-photo duplex renders
+peaked at 524 MiB locally on Windows. Check worker memory under the 1 GB
+Linux constraint before release. Retain the existing renderer and models.
+No structural changes or live configuration writes were made.
+
+### Printing implementation and acceptance
+
 The [printing walkthrough](product-review/printing/rokkad-ticket-printing-usability-review.html#p2)
 now includes P2 at `7c97d6c1` and the compatibility regression at `a7ec6b30`.
 The selected 269 tests passed, plus a separately run test for logo confirmation
