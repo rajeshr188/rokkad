@@ -26,7 +26,11 @@ def edition():
     return digest(
         1,
         *(
-            sha256(p.read_bytes()).hexdigest()
+            sha256(
+                p.read_bytes()
+                if p.suffix == ".ttf"
+                else p.read_text(encoding="utf8").encode()
+            ).hexdigest()
             for p in (
                 HERE / "standard_faces.py",
                 HERE / "conditions.txt",

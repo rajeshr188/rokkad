@@ -86,6 +86,8 @@ class StandardIntegrationTests(current.WorkspaceTestCase):
         licence = self.series.license
         licence.business_name = "Changed Shop"
         licence.save()
+        with self.assertRaisesRegex(ValueError, "changed"):
+            self.activate(rev, 1)
         changed = self.prepare()
         self.assertNotEqual(changed.pk, rev.pk)
         self.assertEqual(
