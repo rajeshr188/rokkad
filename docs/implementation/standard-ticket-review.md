@@ -140,11 +140,11 @@ on both copies of all five tickets. Physical scanning remains open.
 
 ## Integration decision and roadmap
 
-1. **Owner acceptance now.** Print the supplied PDFs using the checklist.
-   Compare the original reference with each generated side. Record printer,
-   feed, scaling, cut pairing, photos, signatures, QR and language corrections.
-   Keep the existing workflow active.
-2. **After approval, stabilize content and output.** Resolve wording,
+1. **Owner checklist accepted on 2026-12-24.** The owner reviewed and
+   accepted the Standard checklist for the samples at c96cb4c6 and the
+   [integration architecture](../adr/2026-12-24-standard-ticket.md).
+   No device-specific results were supplied. JSK remains a separate test.
+2. **Next, stabilize content and output.** Resolve wording,
    accessibility, realistic field limits and physical issues. Add approved
    image comparisons, alignment and mixed-script regression cases. Recheck
    custom profiles and resource limits before releasing reliability changes.

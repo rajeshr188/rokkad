@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-21
+updated: 2026-12-24
 tags: [adr, decisions]
 related: [../README.md, decision-log.md]
 ---
@@ -15,6 +15,8 @@ Accepted and historical architecture decisions live here.
 - [Khata agreements](2026-10-01-khata-agreement-design.md): confirmed rules and accepted local backend slices; integration and pilot gates remain under review.
 
 ## Current ADRs
+
+- [Reusable Standard loan ticket stationery](2026-12-24-standard-ticket.md)
 
 - [Owner business copies and Excel exchange](2026-12-21-business-data-ownership.md)
 

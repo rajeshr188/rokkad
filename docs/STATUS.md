@@ -15,8 +15,10 @@ afda8b05 guards effective assignments and retirement. 9b0505d3 reduces
 large-photo Linux process peak from 358 to 161 MiB in the isolated probe.
 25957bf9 generates fictional bilingual pages offline. The 273 selected
 Django tests and two prototype tests passed. Local JCL and JSK compatibility
-replay passed. Owner review of Standard, wording approval, physical tests,
-JSK hardware acceptance and full-host capacity verification remain open.
+replay passed. On 2026-12-24 the owner accepted the Standard checklist at
+c96cb4c6 and the [reusable stationery architecture](adr/2026-12-24-standard-ticket.md).
+Independent wording approval, JSK hardware acceptance and full-host
+capacity verification remain open. The prototype is still offline.
 No activation, production changes or deployment.
 
 ## Loan ticket printing consolidation assessment
