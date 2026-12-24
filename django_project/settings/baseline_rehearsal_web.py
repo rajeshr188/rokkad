@@ -27,3 +27,6 @@ TEMPLATES = deepcopy(TEMPLATES)  # noqa: F405
 TEMPLATES[0]["OPTIONS"]["context_processors"].append(
     "django_project.context_processors.rehearsal_environment"
 )
+
+# Offline Standard tickets remain visibly marked pending wording review.
+STANDARD_TICKET_PRACTICE = True

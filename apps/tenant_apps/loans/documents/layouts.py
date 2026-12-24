@@ -183,6 +183,8 @@ class DocumentLayout:
     require_interest_rate: bool = True
     business_name_preprinted: bool = False
 
+    standard: dict | None = None
+
     def canonical_dict(self):
         def block_dict(block):
             value = {
@@ -271,6 +273,8 @@ class DocumentLayout:
                     if self.surfaces else None
                 )
         if self.schema_version >= 4:
+            if self.standard is not None:
+                value["standard"] = self.standard
             if self.signature_areas:
                 value["signature_areas"] = {
                     scope: {"source": source, "asset_key": key, "sha256": sha}
@@ -361,7 +365,7 @@ class DocumentLayoutValidator:
         if schema_version >= 3:
             allowed_keys.add("surfaces")
         if schema_version >= 4:
-            allowed_keys.update({"signature_areas", "require_interest_rate", "business_name_preprinted"})
+            allowed_keys.update({"standard", "signature_areas", "require_interest_rate", "business_name_preprinted"})
         unknown = set(definition) - allowed_keys
         if unknown:
             raise LayoutValidationError(f"Unknown layout properties: {', '.join(sorted(unknown))}.")
@@ -443,13 +447,20 @@ class DocumentLayoutValidator:
                     require_interest_rate=require_interest_rate, business_name_preprinted=business_name_preprinted)
         elif schema_version >= 3 and document_type == "loan_ticket":
             cls._validate_logical_copy_evidence(blocks, document_type)
-        return DocumentLayout(
+        layout = DocumentLayout(
             schema_version, document_type, name, page_size, copy_mode, blocks,
             back_blocks, background, layout_mode, margin_mm,
             theme["primary_color"], theme["border_color"], theme["font_family"],
             theme["body_font_size_pt"], theme["heading_font_size_pt"],
             header, footer, sheet, surfaces, signature_areas, require_interest_rate, business_name_preprinted,
+            definition.get("standard"),
         )
+        if layout.standard is not None:
+            from .standard import validate_standard
+            validate_standard(layout)
+        elif any(key.startswith("standard.v1.") for key in layout.background_asset_keys()):
+            raise LayoutValidationError("Missing Standard stationery information.")
+        return layout
 
     @staticmethod
     def _signature_areas(value):
