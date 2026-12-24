@@ -8,6 +8,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .action_access import require_setup_administration
+from .ticket_compatibility import lock_ticket_settings, check_ticket_pairs
 from apps.orgs.audit import AuditLog
 from apps.tenant_apps.loans.documents import DocumentAssetValidator, DocumentLayoutValidator
 from apps.tenant_apps.loans.models import (
@@ -254,6 +255,8 @@ class LoanDocumentLayoutService:
     @classmethod
     @transaction.atomic
     def retire(cls, *, revision, actor=None, request=None):
+        _require_workspace(revision.workspace_id)
+        lock_ticket_settings(revision.workspace_id)
         revision = LoanDocumentLayoutRevision.objects.select_for_update().select_related("layout").get(pk=revision.pk)
         _require_workspace(revision.layout.workspace_id)
         require_setup_administration(revision.layout.workspace_id, actor)
@@ -262,13 +265,30 @@ class LoanDocumentLayoutService:
         revision.state = revision.State.RETIRED
         revision.retired_at = timezone.now()
         revision.save(update_fields=("state", "retired_at"))
-        revision.assignments.filter(is_active=True).update(is_active=False)
+        active = revision.assignments.filter(is_active=True)
+        affected = set(active.values_list("license_id", "series_id"))
+        active.update(is_active=False)
+        if revision.layout.document_type == "loan_ticket":
+            check_ticket_pairs(revision.workspace_id, DocumentLayoutServiceError, layouts=affected)
         cls._audit(revision.layout, actor, request, "retired", {"revision_id": revision.pk})
         return revision
 
     @classmethod
     @transaction.atomic
     def assign(cls, *, revision, workspace, license=None, series=None, actor=None, request=None):
+        _require_workspace(workspace.pk)
+        lock_ticket_settings(workspace.pk)
+        assignment = cls._assign_locked(
+            revision=revision, workspace=workspace, license=license, series=series, actor=actor, request=request
+        )
+        if assignment.document_type == "loan_ticket":
+            check_ticket_pairs(workspace.pk, DocumentLayoutServiceError,
+                               layouts={(assignment.license_id, assignment.series_id)})
+        return assignment
+
+    @classmethod
+    def _assign_locked(cls, *, revision, workspace, license=None, series=None, actor=None, request=None):
+        """Caller holds the workspace lock and must validate the final pair before commit."""
         _require_workspace(workspace.pk)
         require_setup_administration(workspace.pk, actor)
         if series is not None:

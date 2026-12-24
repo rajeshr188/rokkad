@@ -2,7 +2,7 @@
 
 from django.db import transaction
 
-from apps.orgs.models import Company
+from .ticket_compatibility import check_ticket_pairs, lock_ticket_settings
 from apps.tenant_apps.loans.documents import (
     ConfigurableDocumentRenderer,
     DocumentLayoutValidator,
@@ -38,7 +38,7 @@ def use_ticket_template(
     require_setup_administration(workspace.pk, actor)
     # Serialize paired activations without blocking audit/configuration FK checks.
     # FOR UPDATE can deadlock with a draft operation already holding its revision.
-    Company.objects.select_for_update(no_key=True).get(pk=workspace.pk)
+    lock_ticket_settings(workspace.pk)
     if review_key is not None and review_key != assignment_review_key(
         workspace, series, revision, str(profile_revision.pk)
     ):
@@ -109,7 +109,7 @@ def use_ticket_template(
         workspace=workspace, document_type="loan_ticket", is_active=True, series=series
     )
     if not layout_scope.filter(revision=revision).exists():
-        LoanDocumentLayoutService.assign(
+        LoanDocumentLayoutService._assign_locked(
             revision=revision,
             workspace=workspace,
             series=series,
@@ -125,33 +125,14 @@ def use_ticket_template(
             request=request,
         )
 
-    # A workspace change can also affect a series whose profile override remains
-    # in force. Validate both directions, not just the newly selected pair.
-    candidates = (
-        (series,)
-        if series
-        else LoanSeries.objects.filter(workspace=workspace).select_related("license")
-    )
-    for candidate in candidates:
-        effective_layout = LoanDocumentLayoutService.resolve(
-            workspace=workspace,
-            document_type="loan_ticket",
-            license=candidate.license,
-            series=candidate,
+    else:
+        # A paper assignment checks the final state. When it was already
+        # selected, check the changed layout and any remaining overrides here.
+        check_ticket_pairs(
+            workspace.pk,
+            DocumentLayoutServiceError,
+            papers={series.pk if series else None},
         )
-        effective_profile = LoanDocumentPrintProfileService.resolve(
-            workspace=workspace, document_type="loan_ticket", series=candidate
-        )
-        if effective_layout is not None:
-            try:
-                ConfigurableDocumentRenderer.assert_print_profile_compatible(
-                    DocumentLayoutValidator.load(effective_layout.definition),
-                    effective_profile.definition,
-                )
-            except ValueError as exc:
-                raise DocumentLayoutServiceError(
-                    f"Series {candidate.code} has an incompatible override: {exc}"
-                ) from exc
     return revision
 
 
@@ -172,7 +153,7 @@ def use_ticket_template_preset(
     from apps.tenant_apps.loans.documents.ticket_setup import ticket_paper_preset
 
     require_setup_administration(workspace.pk, actor)
-    Company.objects.select_for_update(no_key=True).get(pk=workspace.pk)
+    lock_ticket_settings(workspace.pk)
     if review_key is not None and review_key != assignment_review_key(
         workspace, series, revision, f"preset:{preset}"
     ):

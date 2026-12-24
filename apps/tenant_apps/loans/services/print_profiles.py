@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .action_access import require_setup_administration
+from .ticket_compatibility import lock_ticket_settings, check_ticket_pairs
 from apps.orgs.audit import AuditLog
 from apps.tenant_apps.loans.documents import (
     PrintProfileDefinition,
@@ -16,7 +17,6 @@ from apps.tenant_apps.loans.models import (
     LoanDocumentPrintProfile,
     LoanDocumentPrintProfileAssignment,
     LoanDocumentPrintProfileRevision,
-    LoanSeries,
     current_tenant_workspace_id,
 )
 
@@ -169,6 +169,8 @@ class LoanDocumentPrintProfileService:
     @classmethod
     @transaction.atomic
     def retire(cls, *, revision, actor=None, request=None):
+        _require_workspace(revision.workspace_id)
+        lock_ticket_settings(revision.workspace_id)
         revision = LoanDocumentPrintProfileRevision.objects.select_for_update().select_related(
             "profile"
         ).get(pk=revision.pk)
@@ -179,7 +181,11 @@ class LoanDocumentPrintProfileService:
         revision.state = revision.State.RETIRED
         revision.retired_at = timezone.now()
         revision.save(update_fields=("state", "retired_at"))
-        revision.assignments.filter(is_active=True).update(is_active=False)
+        active = revision.assignments.filter(is_active=True)
+        affected = set(active.values_list("series_id", flat=True))
+        active.update(is_active=False)
+        if revision.profile.document_type == "loan_ticket":
+            check_ticket_pairs(revision.workspace_id, PrintProfileServiceError, papers=affected)
         cls._audit(revision.profile, actor, request, "retired", {
             "revision_id": revision.pk,
         })
@@ -191,6 +197,7 @@ class LoanDocumentPrintProfileService:
         cls, *, revision, workspace, series=None, actor=None, request=None
     ):
         _require_workspace(workspace.pk)
+        lock_ticket_settings(workspace.pk)
         require_setup_administration(workspace.pk, actor)
         if series is not None and series.license.workspace_id != workspace.pk:
             raise PrintProfileServiceError("Series belongs to another workspace.")
@@ -212,12 +219,6 @@ class LoanDocumentPrintProfileService:
             raise PrintProfileServiceError(
                 "The pilot loan-ticket profile must include Original and Duplicate fronts."
             )
-        cls._assert_current_layout_compatibility(
-            workspace=workspace,
-            document_type=revision.profile.document_type,
-            definition=definition,
-            series=series,
-        )
         scope = LoanDocumentPrintProfileAssignment.objects.select_for_update().filter(
             workspace=workspace,
             document_type=revision.profile.document_type,
@@ -233,57 +234,14 @@ class LoanDocumentPrintProfileService:
             series=series,
             created_by=actor,
         )
+        if assignment.document_type == "loan_ticket":
+            check_ticket_pairs(workspace.pk, PrintProfileServiceError, papers={assignment.series_id})
         cls._audit(revision.profile, actor, request, "assigned", {
             "assignment_id": assignment.pk,
             "replaced": replaced,
             "series_id": getattr(series, "pk", None),
         })
         return assignment
-
-    @staticmethod
-    def _assert_current_layout_compatibility(
-        *, workspace, document_type, definition, series=None
-    ):
-        if document_type != "loan_ticket":
-            return
-        from apps.tenant_apps.loans.documents import (
-            ConfigurableDocumentRenderer,
-            DocumentLayoutValidator,
-        )
-        from apps.tenant_apps.loans.services.document_layouts import (
-            LoanDocumentLayoutService,
-        )
-
-        if series is not None:
-            candidate_series = (series,)
-        else:
-            overridden = LoanDocumentPrintProfileAssignment.objects.filter(
-                workspace=workspace,
-                document_type=document_type,
-                is_active=True,
-                series__isnull=False,
-            ).values_list("series_id", flat=True)
-            candidate_series = LoanSeries.objects.filter(
-                license__workspace=workspace
-            ).exclude(pk__in=overridden).select_related("license")
-        for candidate in candidate_series:
-            layout_revision = LoanDocumentLayoutService.resolve(
-                workspace=workspace,
-                document_type=document_type,
-                license=candidate.license,
-                series=candidate,
-            )
-            if layout_revision is None:
-                continue
-            try:
-                ConfigurableDocumentRenderer.assert_print_profile_compatible(
-                    DocumentLayoutValidator.load(layout_revision.definition),
-                    definition,
-                )
-            except ValueError as exc:
-                raise PrintProfileServiceError(
-                    f"Series {candidate.code} has an incompatible loan-ticket layout: {exc}"
-                ) from exc
 
     @staticmethod
     def resolve(*, workspace, document_type, series=None):
