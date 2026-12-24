@@ -32,6 +32,11 @@
         <div class="dropdown-menu dropdown-menu-md-end shadow-sm" aria-labelledby="loan-actions-toggle">
           <div class="d-md-none">{% with in_menu=True %}{% partial servicing_actions %}{% endwith %}</div>
           {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
+          {% if loan.loan_number and not issuance_cancellation and not loan.is_imported_closed_position %}
+          <a class="dropdown-item text-wrap" target="_blank" rel="noopener" hx-boost="false" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Print loan ticket</a>
+          <a class="dropdown-item text-wrap" target="_blank" rel="noopener" href="{% url 'workspace_loans:loan_collateral_label' request.workspace.slug loan.pk %}?action=PRINT">Print collateral label</a>
+          <a class="dropdown-item text-wrap" href="{% url 'workspace_loans:ticket_and_labels' request.workspace.slug loan.pk %}">Print ticket and labels</a>
+          {% endif %}
           {% if can_correct_payments %}<a class="dropdown-item text-wrap" href="{% counter_link '?tab=payments&action=correct-payment#payments' %}">Correct a payment</a>{% endif %}
           {% if can_cancel_issuance %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">Cancel mistaken issuance</a>{% endif %}
           {% if releases %}<a class="dropdown-item text-wrap" href="{% counter_link '?tab=documents#release-records' %}">Review release records</a>{% endif %}

@@ -76,7 +76,7 @@ from apps.tenant_apps.loans.web.origination import (
 from apps.tenant_apps.loans.web.counter_work import overdue_payments
 from apps.tenant_apps.loans.web.rate_impact import live_rate_impact
 from apps.tenant_apps.loans.web import statutory_notices
-from apps.tenant_apps.loans.web.loan_collateral_label import loan_collateral_label
+from apps.tenant_apps.loans.web.loan_collateral_label import loan_collateral_label, ticket_and_labels
 from apps.tenant_apps.loans.web import pledge_book
 from apps.tenant_apps.loans.web import pledge_books
 from apps.tenant_apps.loans.web import loan_report_jobs
@@ -497,6 +497,7 @@ urlpatterns = [
         pawn_custody_views.pawn_collateral_label_pdf,
         name="pawn_collateral_label_pdf",
     ),
+    path("internal/<int:pk>/ticket-and-labels/",ticket_and_labels,name="ticket_and_labels"),
     path(
         "internal/<int:pk>/collateral/label.pdf",
         loan_collateral_label,

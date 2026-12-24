@@ -295,3 +295,37 @@ class StandardIntegrationTests(current.WorkspaceTestCase):
             )
             self.assertNotContains(response, "Use for A in practice")
             self.assertFalse(LoanDocumentLayoutRevision.objects.exists())
+
+    def test_print_checklist_does_not_issue_on_open(self):
+        from ..models import PawnCollateralLabelIssue
+
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        args = [self.tenant.slug, loan.pk]
+        page = self.web.get(reverse("workspace_loans:ticket_and_labels", args=args))
+        self.assertContains(page, "Print ticket and labels")
+        self.assertContains(
+            page, reverse("workspace_loans:pawn_loan_ticket_pdf", args=args)
+        )
+        self.assertContains(
+            page,
+            reverse(
+                "workspace_loans:pawn_collateral_label_pdf",
+                args=[*args, loan.collateral_items.first().pk],
+            ),
+        )
+        self.assertFalse(
+            LoanDocumentIssue.objects.filter(source_id=str(loan.pk)).exists()
+        )
+        self.assertFalse(
+            PawnCollateralLabelIssue.objects.filter(collateral_item__loan=loan).exists()
+        )
+        label = self.web.get(
+            reverse("workspace_loans:loan_collateral_label", args=args)
+            + "?action=PRINT"
+        )
+        self.assertEqual(label.status_code, 200)
+        saved = PawnCollateralLabelIssue.objects.get(collateral_item__loan=loan)
+        self.assertTrue(saved.qr_target.endswith("#collateral-gallery"))
+        self.assertFalse(
+            LoanDocumentIssue.objects.filter(source_id=str(loan.pk)).exists()
+        )
