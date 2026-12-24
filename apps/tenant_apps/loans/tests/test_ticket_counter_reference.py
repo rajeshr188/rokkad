@@ -165,6 +165,52 @@ class CounterReferenceTests(SimpleTestCase):
             self.assertIn("Sample terms", split[1].get_text())
             self.assertIn("Sample D3", split[3].get_text())
 
+    def test_large_bound_photo_is_resampled_once_without_changing_source_or_frame(self):
+        from unittest.mock import patch
+        from hashlib import sha256
+
+        for stock in (True, False):
+            payload, layout, profile, assets = reference(stock)
+            buf = BytesIO()
+            Image.new("RGB", (2000, 1500), "teal").save(buf, "JPEG")
+            source = DocumentAssetValidator.validate(
+                key="photo0",
+                kind="IMAGE",
+                content=buf.getvalue(),
+                workspace_id=7,
+            )
+            assets = tuple(source if a.key == source.key else a for a in assets)
+            with patch.object(
+                Image.Image,
+                "thumbnail",
+                autospec=True,
+                side_effect=Image.Image.thumbnail,
+            ) as resize:
+                result = ConfigurableDocumentRenderer.render_with_print_profile(
+                    payload,
+                    layout,
+                    profile,
+                    assets=assets,
+                    preview=False,
+                )
+            self.assertEqual(resize.call_count, 1)
+            self.assertIn("photo450", result.renderer_version)
+            self.assertEqual(
+                dict(result.asset_hashes)[source.key],
+                sha256(buf.getvalue()).hexdigest(),
+            )
+            self.assertEqual(source.content, buf.getvalue())
+            with fitz.open(stream=result.pdf, filetype="pdf") as doc:
+                images = [im for page in doc for im in page.get_image_info()]
+                photos = [im for im in images if im["width"] > 100]
+                self.assertEqual(len(photos), 2)
+                for im in photos:
+                    self.assertEqual((im["width"], im["height"]), (425, 319))
+                    frame = fitz.Rect(im["bbox"])
+                    self.assertAlmostEqual(frame.width / mm, 24, places=2)
+                    self.assertAlmostEqual(frame.height / mm, 18, places=2)
+                self.assertEqual(sum(im["width"] == 90 for im in images), 2)
+
     def test_counter_output_and_print_preview(self):
         self.assertEqual(len(CONTACT), 101)
         for stock in (False, True):
