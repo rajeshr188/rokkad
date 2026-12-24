@@ -1,6 +1,9 @@
 """One ordinary restricted worker for temporary Form E reports."""
 
 import threading
+import time
+
+from apps.orgs.services.worker_health import record_pass
 from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 from apps.orgs.models import Company
@@ -36,6 +39,7 @@ class Command(BaseCommand):
                 "Use explicit positive Workspace IDs and a repeat interval of 5–300 seconds."
             )
         pause = threading.Event()
+        next_sample = 0
         try:
             while True:
                 scopes = (
@@ -65,6 +69,9 @@ class Command(BaseCommand):
                         close_old_connections()
                 if not interval:
                     return
+                if options["all_workspaces"] and time.monotonic() >= next_sample:
+                    record_pass("reports", scopes=scopes)
+                    next_sample = time.monotonic() + 60
                 pause.wait(interval)
         except KeyboardInterrupt:
             self.stdout.write("Report worker stopped.")

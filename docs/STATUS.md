@@ -1,11 +1,19 @@
 ---
 status: active
 owner: project
-updated: 2026-12-24
+updated: 2026-12-25
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Platform system health - 25 December 2026
+
+Added eight read-only [console checks](flows/platform-console.md#system-health),
+worker receipts, aggregate queue counts and a host collection timer. Local
+console and Chromium checks use synthetic data. The installed production
+Compose overrides, systemd units and live evidence still need release
+verification. No deployment, backup rotation or monitoring scope change.
 
 ## Statutory registers · 24 December 2026
 

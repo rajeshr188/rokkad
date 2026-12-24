@@ -72,6 +72,7 @@ CANONICAL_CONTROL_PLANE_URLPATTERNS = [
     path("app/platform/workspaces/", platform_console.directory, name="platform_workspaces"),
     path("app/platform/workspaces/<slug:slug>/", platform_console.workspace, name="platform_workspace"),
     path("app/platform/workspaces/<slug:slug>/<str:action>/", platform_console.lifecycle, name="platform_workspace_lifecycle"),
+    path("app/platform/health/", platform_console.health, name="platform_health"),
     path("app/platform/guide/", platform_console.guide, name="platform_guide"),
     path("app/", org_views.workspace_selector, name="app_dashboard"),
     path("app/workspaces/", org_views.workspace_selector, name="app_workspaces"),

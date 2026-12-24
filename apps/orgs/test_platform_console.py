@@ -38,7 +38,8 @@ class PlatformConsoleTests(TestCase):
         self.workspace = self.make_workspace("alpha")
         self.plan = Plan.objects.create(name="Console fixture", tier="starter", price=0, max_users=6)
         self.urls = [reverse("platform_console"), reverse("platform_workspaces"),
-                     reverse("platform_workspace", kwargs={"slug": self.workspace.slug}), reverse("platform_guide")]
+                     reverse("platform_workspace", kwargs={"slug": self.workspace.slug}), reverse("platform_guide"),
+                     reverse("platform_health")]
 
     def make_workspace(self, name, lifecycle="ACTIVE"):
         workspace = Company.all_objects.create(name=name, schema_name=name, owner=self.owner,
@@ -66,6 +67,22 @@ class PlatformConsoleTests(TestCase):
             self.admin.is_active = True
             with workspace_context(self.workspace.pk), self.assertNumQueries(0), self.assertRaises(PermissionDenied):
                 call(self.admin)
+
+    def test_health_uses_global_receipts_and_scoped_worker_counts(self):
+        from apps.orgs.services.worker_health import queue_counts
+        from apps.orgs.services.system_health import system_health
+        from apps.tenant_apps.data_portability.models import SimpleBusinessWorkbookJob as Job
+
+        with workspace_context(self.workspace.pk):
+            with self.assertRaises(PermissionDenied):
+                system_health(actor=self.admin)
+            Job.objects.create(workspace=self.workspace, requested_by=self.owner,
+                operation="EXPORT", expires_at=timezone.now()+timedelta(hours=1))
+        result = queue_counts([self.workspace.pk])
+        self.assertEqual(result["exports"]["pending"], 1)
+        self.assertEqual(result["reports"]["pending"], 0)
+        with self.assertNumQueries(0):
+            self.assertEqual(len(system_health(actor=self.admin)["checks"]), 8)
 
     def test_http_auth_get_only_and_private_cache(self):
         for url in self.urls:
