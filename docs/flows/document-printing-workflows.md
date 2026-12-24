@@ -34,6 +34,54 @@ From a current loan use **Documents & history** to preview, open, download or
 retrieve a previous issue. If printing fails, reopen the saved PDF or retry
 from the loan. Never repeat the payout to obtain another print.
 
+## Choose by what is already on the sheet
+
+Open **Manage paper settings** and create a separate profile for a second
+paper supply. Keep the existing profile available. Use **Change paper or
+register** on the review page to select the profile and confirm the scope.
+Previewing and saving a draft leave the active assignment alone.
+
+| Paper loaded | Paper stock | Composition | Expected output |
+| --- | --- | --- | --- |
+| Blank A4 with digital fronts and backs | Plain | A4 landscape side-by-side (duplex) | One sheet. Original and Duplicate on page one, Terms and D3 on page two |
+| A4 with only the reverse printed | Plain | A4 landscape side-by-side (simplex) | One front with the complete artwork. Check the feed direction |
+| Two preprinted A5 fronts | Preprinted stationery | A5 Original + Duplicate (simplex) | Original then Duplicate on separate forms, with guide backgrounds suppressed |
+
+**Plain** prints the designed front. Choose **Preprinted stationery** only
+when the front artwork is already present. Check that the signature areas
+and business name match the chosen stock. Duplex needs both logical backs.
+
+Choose **Actual size** and print at 100%. For landscape duplex, start with
+a marked test sheet and the long-edge setting. Driver behaviour varies.
+The PDF keeps Terms on the left and D3 on the right. It cannot flip or
+reorder the sheet for the printer. Turn and cut the test, confirm both
+reverse pairings and orientation, check signature areas, margins and scan
+the codes. Compare the wording to approved stationery. Activate only after
+checking the register impact. A saved profile does not change the driver.
+
+## Add an optional shop logo
+
+On an editable precision ticket draft, open **Shop logo** in the paper
+review. Classic A4 stays fixed. Choose the Business Profile image or a
+ticket-only PNG or JPEG up to 5 MB. With no profile image, upload is
+selected. Choose Original, Duplicate or both. Leave dimensions blank for
+automatic placement or supply width and both offsets in millimetres.
+The image keeps its proportions. Automatic placement checks frame space
+but cannot read existing artwork, handwriting areas or printer margins.
+
+**Save logo to draft** copies the image into the revision. Changing Business
+Profile later does not update the ticket. Select the profile source again
+to refresh it. Removing a logo removes its frame and leaves the stored
+image available in the design assets. Check those assets before sharing
+a design. On preprinted forms a logo still prints, so check for duplicate
+branding and confirm the fit before activation.
+
+In the editor, focus a frame and use arrows to move it. Shift with an arrow
+uses the finest step. Escape on the frame restores its saved position.
+Enter opens the numeric fields. Save each block before switching copies.
+Check any overlap warning and both print previews, including the Tamil
+sample. The preview can identify the copy and frame for fitting errors.
+
 ## 1. Choose the workflow that matches your paper
 
 | Choice | Paper loaded into printer | What Rokkad prints | Starting point |
