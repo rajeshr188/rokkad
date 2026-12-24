@@ -8,6 +8,20 @@ related: [loan-document-printing.md, loans-document-layout-operator-guide.md, ..
 
 # Document printing workflows: setup, customization and daily use
 
+## Standard in practice
+
+Open Documents & printing or Review pawn ticket and print a sample during
+first-loan setup. Review the register, trading details and licence. Choose
+the loaded paper, optional regional name and logo. Download the full sample.
+Verify both copies at actual size before confirming. Returning from first-loan
+setup preserves the wizard. Restore previous setup applies to the same
+register and session while the saved settings still match.
+
+For repeat printing use the saved loan. Print ticket and labels opens
+separate jobs for different paper. If a PDF fails, retry from the same
+loan without repeating origination or payout.
+See [practice and release limits](../implementation/standard-ticket-integration.md).
+
 ## Check the current setup first
 
 Changing a layout, paper or active revision checks the final combination

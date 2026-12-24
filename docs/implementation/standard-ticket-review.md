@@ -7,6 +7,10 @@ tags: [loans, printing, prototype, performance]
 
 # Standard ticket and printing reliability review
 
+This records the earlier offline checkpoint. For the current practice workflow,
+see [integration and verification](standard-ticket-integration.md) and
+[the proposed wording changes](standard-ticket-wording.md).
+
 [Open the interactive proofs and print checklist](../product-review/printing/standard/index.html)
 or [inspect the isolated generator](../../scripts/standard_ticket/__main__.py).
 Run `python -m scripts.standard_ticket <empty-output-folder>` with the project

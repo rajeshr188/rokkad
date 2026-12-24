@@ -9,6 +9,26 @@ tags: [loans, usability]
 
 Used the OpenAI Product Design index, user-context preflight (no saved references) and audit skill for screenshot-led review and follow-up. The ideate skill produced three ImageGen explorations of mobile settlements after the Chromium comparison. Product Design is a skill-guided review, with no independent human reviewer.
 
+## Integrated Standard · 24 December 2026
+
+Used Product Design index and audit guidance before and after the Chromium
+journeys. Consulted ideate guidance. Alternatives were evaluated against
+working screens without generating new design mockups. No human sign-off
+is implied. The local acceptance walkthrough pairs the previous dashboard
+and setup with the current screens at 1280 and 390 px, plus 1440 and
+390 px first-loan captures. Its synthetic examples include register changes,
+branding, alignment, overflow, recovery and the two-job checklist.
+
+The previous choice of setup paths obscured the effective register and
+the route to a first sample. Chose a populated form and explicit review
+over another wizard or a designer. Kept advanced choices collapsed.
+Separate print jobs avoid mixing label and ticket media. After review,
+restored the return path to first-loan setup and aligned the Tamil sample
+article with the photo. Mobile stacks settings above the sample. The full
+PDF remains necessary to check backs and cut placement. Desktop and mobile
+completed the [tested journeys](../../implementation/standard-ticket-integration.md).
+Owner timing and actual driver behaviour still need hands-on review.
+
 ## Loan ticket printing
 
 The [offline comparison](../../product-review/printing/rokkad-ticket-printing-usability-review.html)
