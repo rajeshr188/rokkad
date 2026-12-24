@@ -15,6 +15,14 @@ console and Chromium checks use synthetic data. The installed production
 Compose overrides, systemd units and live evidence still need release
 verification. No deployment, backup rotation or monitoring scope change.
 
+## New loan card contrast · 24 December 2026
+
+Shared card surfaces, form labels and guidance now use explicit theme
+colours. Chromium checks covered 34 visible elements at 390, 700 and
+1280 px under light, dark and both system preferences. The owner confirmed
+readability in Chrome and the VS Code browser. The original cause remains
+unconfirmed.
+
 ## Statutory registers · 24 December 2026
 
 [Form E staff guide](flows/form-e-pledge-book.md) and
