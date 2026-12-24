@@ -224,6 +224,34 @@ def _activate_new_current_state_loan(
     balance.source_fingerprint = balance.accepted_fingerprint(loan.state)
     balance.save()
 
+    # Form E must not depend on whether the first ticket was printed.
+    # Imported and historical agreements require their own source evidence.
+    pledge_identity = {}
+    if (
+        not recorded_terms
+        and not custom_balance
+        and loan.loan_date == timezone.localdate()
+    ):
+        from apps.tenant_apps.party.document_selectors import (
+            DocumentAddressSelectionRequired,
+            document_identity,
+        )
+
+        try:
+            identity = document_identity(
+                workspace=loan.workspace, party_id=loan.borrower_id, actor=actor
+            )
+        except DocumentAddressSelectionRequired:
+            identity = document_identity(
+                workspace=loan.workspace,
+                party_id=loan.borrower_id,
+                actor=actor,
+                include_address=False,
+            )
+        pledge_identity = {
+            "pledge_identity": {"name": identity.name, "address": identity.address}
+        }
+
     original_appraisals = {}
     if not recorded_terms and not custom_balance:
         original_appraisals = {
@@ -260,6 +288,7 @@ def _activate_new_current_state_loan(
                 if original_appraisals
                 else {}
             ),
+            **pledge_identity,
             **payout,
             **({"recorded_agreement": True} if recorded_terms else {}),
             **(

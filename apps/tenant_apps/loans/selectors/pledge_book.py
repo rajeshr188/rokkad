@@ -159,6 +159,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         None,
     )
     approval_id = None
+    pledge_identity = {}
     current_origin = False
     closed_position = None
     closed_source_name = None
@@ -166,7 +167,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         if snapshot.basis == "RECORDED":
             recording = snapshot.evidence["recording"]
             source = recording["terms"]
-            source_label = f'Recorded paper payout {snapshot.loan_event_id}; source {recording["source_reference"]}'
+            source_label = f"Recorded paper payout {snapshot.loan_event_id}; source {recording['source_reference']}"
             warnings.append(
                 "Original contract recorded afterward; no contemporaneous digital lending approval is claimed."
             )
@@ -210,7 +211,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         loan_day = recorded_renewal.effective_date
         number = source["loan_number"]
         tenure = str(source["tenure_months"]) + " months"
-        source_label = f'Recorded paper renewal {recorded_renewal.pk}; source {recording["source_reference"]}'
+        source_label = f"Recorded paper renewal {recorded_renewal.pk}; source {recording['source_reference']}"
         from .recorded_settlements import opening_cash
 
         cash, correction_status = opening_cash(recorded_renewal)
@@ -287,6 +288,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         current_origin = True
         source = {"monthly_interest_rate": loan.monthly_interest_rate}
         origin = next(iter(loan.register_current_origins), None)
+        pledge_identity = origin.metadata.get("pledge_identity", {}) if origin else {}
         appraisals = origin.metadata.get("original_appraisals", {}) if origin else {}
         items = [
             {
@@ -350,11 +352,14 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     )
     fields = (ticket.source_snapshot or {}).get("fields", {}) if ticket else {}
     borrower = (
-        fields.get("borrower.name")
+        pledge_identity.get("name")
+        or fields.get("borrower.name")
         or (fields.get("borrower.display") if current_origin else None)
         or UNKNOWN
     )
-    address = fields.get("borrower.address") or UNKNOWN
+    address = (
+        pledge_identity.get("address") or fields.get("borrower.address") or UNKNOWN
+    )
     if opening and not snapshot and imported_particulars:
         borrower = imported_particulars["borrower"] or UNKNOWN
         address = imported_particulars["address"] or UNKNOWN
@@ -377,6 +382,9 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         warnings.append(
             "Pawner name comes from the retained import source. Verify the original address against the pledge record."
         )
+    elif pledge_identity:
+        if not pledge_identity.get("address") and not fields.get("borrower.address"):
+            warnings.append("Original pawner address requires source review.")
     elif not ticket:
         warnings.append(
             "Original name/address snapshot unavailable. The current customer profile is not substituted."
@@ -641,6 +649,8 @@ def pledge_book_report(
     working=False,
     preview=False,
     working_entry_limit=None,
+    page=1,
+    loan_id=None,
 ):
     started = timezone.now()
     if current_workspace_id() != workspace.pk:
@@ -650,17 +660,26 @@ def pledge_book_report(
         raise ValueError(
             "Use a loan-date range ending on or before the activity cutoff; future dates are unavailable."
         )
-    license = LoanLicense.objects.get(pk=license_id, workspace=workspace)
-    series = (
-        LoanSeries.objects.prefetch_related("number_sequences").get(
-            pk=series_id, workspace=workspace, license=license
+    series = None
+    if series_id:
+        series = (
+            LoanSeries.objects.select_related("license")
+            .prefetch_related("number_sequences")
+            .get(
+                pk=series_id,
+                workspace=workspace,
+                license_id=license_id,
+                license__workspace=workspace,
+            )
         )
-        if series_id
-        else None
-    )
+        license = series.license
+    else:
+        license = LoanLicense.objects.get(pk=license_id, workspace=workspace)
     base = PawnLoan.objects.filter(workspace=workspace, license=license)
     if series:
         base = base.filter(series=series)
+    if loan_id is not None:
+        base = base.filter(pk=loan_id)
     # Legacy payouts and accepted current-state positions admit pledges.
     origins = PawnLoanEvent.objects.filter(workspace=workspace, loan_id=OuterRef("pk"))
     from apps.tenant_apps.loans.services.current_state_cancellation import (
@@ -692,7 +711,7 @@ def pledge_book_report(
         selected = selected.filter(pledge_book_entry__isnull=True)
     pending_count = selected.count()
     maximum = (working_entry_limit or MAX_WORKING_ENTRIES) if working else MAX_ENTRIES
-    if pending_count > maximum and not pending:
+    if pending_count > maximum and not pending and (not preview or exporting):
         raise ValueError(
             f"Select a shorter loan-date range or a series: this report supports up to {maximum:,} entries."
         )
@@ -709,9 +728,12 @@ def pledge_book_report(
             F("loan_date"),
         )
     ).order_by("register_day", "loan_number", "pk")
+    offset = (page - 1) * MAX_ENTRIES if preview else 0
+    if offset and offset >= pending_count:
+        raise ValueError("Page unavailable. View the register again.")
     ids = list(
         references.values_list("pk", flat=True)[
-            : MAX_ENTRIES if pending or preview else maximum
+            offset : offset + MAX_ENTRIES if pending or preview else maximum
         ]
     )
     changes_at_start = (
@@ -719,7 +741,14 @@ def pledge_book_report(
         if working and not preview
         else None
     )
-    entries = _entry_batches(workspace, ids, start=start, end=end, cutoff=cutoff)
+    entries = _entry_batches(
+        workspace,
+        ids,
+        start=start,
+        end=end,
+        cutoff=cutoff,
+        reviews=not pending and loan_id is None,
+    )
     # Only compact downloads iterate beyond 100. Existing immutable-book reports
     # retain the same materialized shape and projection semantics.
     if not working or preview:
@@ -766,6 +795,9 @@ def _working_batch_changes(workspace, ids, started):
             .values_list("change_source", "pk", "change_time")
         )
 
+    from ..models import PledgeBookReview
+
+    reviews = PledgeBookReview.objects.filter(workspace=workspace, loan_id__in=ids)
     loans = PawnLoan.objects.filter(workspace=workspace, pk__in=ids)
     events = PawnLoanEvent.objects.filter(workspace=workspace, loan_id__in=ids)
     payments = PawnLoanPayment.objects.filter(workspace=workspace, loan_id__in=ids)
@@ -783,6 +815,7 @@ def _working_batch_changes(workspace, ids, started):
     return set(
         stamps(loans, "loan", "updated_at")
         .union(
+            stamps(reviews, "review", "created_at"),
             stamps(events, "event", "created_at"),
             stamps(payments, "payment", "recorded_at"),
             stamps(payments, "void", "voided_at"),
@@ -811,10 +844,15 @@ def check_working_report_unchanged(report, *, workspace):
         )
 
 
-def _entry_batches(workspace, ids, *, start, end, cutoff):
+def _entry_batches(workspace, ids, *, start, end, cutoff, reviews=True):
     """Hydrate at most 100 loans/evidence graphs, with no per-loan history query."""
     for chunk in batched(ids, MAX_ENTRIES):
-        yield from _load_entries(workspace, chunk, start=start, end=end, cutoff=cutoff)
+        rows = _load_entries(workspace, chunk, start=start, end=end, cutoff=cutoff)
+        if reviews:
+            from ..services.pledge_book import reviewed_rows
+
+            rows = reviewed_rows(rows)
+        yield from rows
 
 
 def _load_entries(workspace, ids, *, start, end, cutoff):

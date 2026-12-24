@@ -1,48 +1,42 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-19
+updated: 2026-12-24
 tags: [form-e, staff-guide, printing, fw-013]
 ---
 
 # Form E pledge-book staff guide
 
-**Delivery:** deployed on 30 September 2026. Open
-**Reports > Statutory forms & notices > Form E books & daily activity**.
-The same instructions are included in the Workspace statutory workflow guide.
+Open **Reports → Statutory registers & returns → Pledge book (Form E)**,
+or use Pledge book on the dashboard or loan list. Select one licence and
+all its series or a specific series. The dates default to the current month.
+Activity through and PDF layout are under PDF options. Choose View register.
+Each page shows up to 100 pledges. Expand a row for details or open its loan.
 
-## Current-report download (19 October local increment)
+Download PDF and Download Form E Excel use the entire filter selection,
+subject to their respective limits. Compact A4 is the default. Compact PDFs
+over 1,000 entries use background preparation and support up to 10,000.
+Spacious layouts support up to 100. Save the file to retain a particular
+edition. Later entries and reviewed corrections can change a new export.
 
-The owner explicitly keeps both workflows. The [compact-report increment](../implementation/form-e-compact-20261019.md)
-is local and not deployed; the permanent workflow below remains the deployed
-baseline until that increment is released.
+A new ordinary same-day issue retains pawner name and an unambiguous
+address without waiting for printing. Historical agreements still need
+original evidence. For a pledge without a permanent page an administrator
+can use Review original evidence without opening a book. Enter only missing
+facts from the original documents. A new review replaces prior supplements,
+so include all still-valid supplements. Previous reviews stay in history.
+The screen and both exports apply matching supplements and flag stale reviews.
+Preserve any physical annotations separately.
 
-Use **Download pledge book (Form E)** to select a licence, optional series,
-loan-date range and activity-through date. Choose **Download PDF** directly;
-opening a book and individual entry reviews are not required for this current
-report. Compact A4 landscape is the new-form default, with compact A3 and the
-two original spacious layouts available. All columns remain; row height depends
-on the actual particulars. Long rows continue rather than clipping text.
+**Auction sale book (Form G)** shows completed sales by licence and optional
+series. Check advertised venue and auctioneer against the signed record.
+Check actual sale, address and signature details independently. An unknown
+gross sale is never replaced with the net amount recovered.
 
-Compact download supports up to 10,000 eligible loans; **View entries** shows at
-most 100 and the full count. Original spacious previews still support up to 100.
-Select the pages to print in the PDF viewer, using its paper size at actual size.
-Retain the evidence notes with the report. Later payments and source corrections
-can change a regenerated PDF and its pagination; save the downloaded file when
-you need those exact bytes. This report allocates no permanent physical pages.
+## Existing paper records
 
-Form E uses the recorded loan release/closure entry, not a vault-movement ledger.
-An expressly unconfirmed handover remains labelled as a financial settlement.
-For fixed page references, source supplements and exact saved reprints, use
-**Form E books & daily activity** and the workflow below.
-
-Current-state pledges appear by recorded issue date even when they have no
-older origination event. Payments and handovers appear through the selected
-activity cutoff. An auction sale uses its sale date, and a later recovery
-receipt uses its own receipt date. Current-state ticket issues preserve the
-borrower particulars printed at first issue. Fill missing name, address,
-article ownership or original valuation from retained source evidence in the
-existing review. Earlier issued files and permanent pages retain their bytes.
+Existing bookmarks to saved books and exact reprints remain usable. The
+following older procedures apply only to the separate physical workflow.
 
 ## Open the physical book once
 

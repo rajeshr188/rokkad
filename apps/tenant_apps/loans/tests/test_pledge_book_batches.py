@@ -224,6 +224,29 @@ class PledgeBatchTests(PledgeBookTests):
         reversal = self.event('REVERSAL', self.today, {'principal': '10000'}, reversal_of=receipt)
         self.assertTrue(any('Reversal of event' in r['detail'] for r in daily_activity(book, actor=self.actor, start=self.today, end=self.today)))
 
+    def test_register_review_without_physical_book(self):
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_loans:register_review", args=[self.tenant.slug, self.loan.pk])
+        form = client.get(url).context["form"]
+        data = dict(form.initial, borrower="Original example pawner", reviewed=True,
+                    source_reference="Original ticket", notes="Checked source")
+        self.assertEqual(client.post(url, data).status_code, 302)
+        page = reverse("workspace_loans:pledge_book_preview", args=[self.tenant.slug])
+        params = dict(license=self.loan.license_id, start=self.day, end=self.today,
+                      cutoff=self.today, layout="compact_a4")
+        self.assertContains(client.get(page, params), "Original example pawner")
+        from io import BytesIO
+        from openpyxl import load_workbook
+        workbook = load_workbook(BytesIO(client.get(page, {**params, "format": "xlsx"}).content))
+        self.assertIn("Original example pawner", str(list(workbook.active.values)))
+        workbook.close()
+        pdf = client.get(page, {**params, "format": "pdf"})
+        with fitz.open(stream=b"".join(pdf.streaming_content), filetype="pdf") as doc:
+            self.assertIn("Original example pawner", " ".join(doc[0].get_text().split()))
+        self.assertTrue(pdf.closed)
+        self.assertFalse(PledgeBook.objects.exists())
+
     def test_ui_open_review_save_download_and_csrf(self):
         from apps.tenancy.testing import WorkspaceClient
         book = self.book()

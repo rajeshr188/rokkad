@@ -204,6 +204,7 @@ urlpatterns = [
         auctioneer_handover.export,
         name="auctioneer_handover_export",
     ),
+    path("statutory/sale-book/", statutory_notices.sale_book, name="sale_book"),
     path("statutory/pledge-book/", pledge_book.preview, name="pledge_book_preview"),
     path(
         "statutory/pledge-book/download/",
@@ -225,6 +226,7 @@ urlpatterns = [
         pledge_book.report_download,
         name="pledge_book_report_download",
     ),
+    path("statutory/pledge-book/review/<int:loan_pk>/", pledge_books.review, name="register_review"),
     path("statutory/books/", pledge_books.books, name="pledge_books"),
     path(
         "statutory/books/<int:book_pk>/", pledge_books.detail, name="pledge_book_detail"

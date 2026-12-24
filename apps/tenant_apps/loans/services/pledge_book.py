@@ -1,4 +1,5 @@
 """Form E evidence review and atomic, retry-safe permanent page allocation."""
+from datetime import date
 import hashlib
 import json
 from dataclasses import replace
@@ -57,22 +58,41 @@ def original_basis(row):
 
 
 def apply_reviews(report):
+    return replace(report, entries=reviewed_rows(report.entries, required=True))
+
+
+def reviewed_rows(entries, *, required=False):
     latest = {}
-    for review in PledgeBookReview.objects.filter(loan_id__in=[r['loan_id'] for r in report.entries]).select_related('created_by').order_by('pk'):
+    for review in PledgeBookReview.objects.filter(loan_id__in=[r['loan_id'] for r in entries]).select_related('created_by').order_by('pk'):
         latest[review.loan_id] = review
     rows = []
-    for original in report.entries:
+    for original in entries:
         row = dict(original, warnings=list(original['warnings']), basis_sha256=original_basis(original), review_id=None)
         review = latest.get(row['loan_id'])
         if review and review.basis_sha256 == row['basis_sha256']:
             row['review_id'] = review.pk
             for key, value in review.supplements.items():
                 row[key] = value if row[key] == UNKNOWN else row[key] + '\nSource supplement: ' + value
+            if not required:
+                row['warnings'].append(f'Source supplement reviewed on {display_date(review.created_at)} (review {review.pk}).')
+                rows.append(row)
+                continue
             row['warnings'].append(f'Review {review.pk} by {review.created_by.get_username()} on {display_date(review.created_at)} (local time); source: {review.source_reference}; {review.notes}')
-        else:
+        elif review and not required:
+            row['warnings'].append('Source review is stale. Verify the original documents again.')
+        elif required:
             row['warnings'].append('Administrator source review required before permanent printing (or earlier review is stale).')
         rows.append(row)
-    return replace(report, entries=rows)
+    return rows
+
+
+def register_row(workspace, actor, loan):
+    today = timezone.localdate()
+    report = pledge_book_report(workspace=workspace, actor=actor, license_id=loan.license_id,
+        loan_id=loan.pk, start=date.min, end=today, cutoff=today)
+    if not report.entries:
+        raise ValueError('This loan is unavailable for source review.')
+    return report.entries[0]
 
 
 def pending_report(book, *, actor, cutoff):
@@ -85,8 +105,11 @@ def pending_report(book, *, actor, cutoff):
 def review_entry(*, workspace, actor, book_id, loan_id, data):
     authorize(workspace, actor, write=True)
     values = validate(EvidenceReviewForm(data))
-    book = PledgeBook.objects.select_for_update().get(pk=book_id, workspace=workspace)
-    loan = PawnLoan.objects.select_for_update().get(pk=loan_id, workspace=workspace, series=book.series)
+    loans = PawnLoan.objects.select_for_update().filter(workspace=workspace)
+    if book_id is not None:
+        book = PledgeBook.objects.select_for_update().get(pk=book_id, workspace=workspace)
+        loans = loans.filter(series=book.series)
+    loan = loans.get(pk=loan_id)
     existing = PledgeBookReview.objects.filter(loan=loan, request_key=values['request_key']).first()
     supplements = {key: values[key] for key in SUPPLEMENT_FIELDS if values[key]}
     if existing:
@@ -95,16 +118,17 @@ def review_entry(*, workspace, actor, book_id, loan_id, data):
         return existing
     if PledgeBookEntry.objects.filter(loan=loan).exists():
         raise ValueError('This pledge is already on a permanent page. Preserve that page; record corrections in the physical book with source evidence.')
-    report = pending_report(book, actor=actor, cutoff=timezone.localdate())
-    row = next((r for r in report.entries if r['loan_id'] == loan.pk), None)
-    if not row or row['basis_sha256'] != values['basis_sha256']:
+    if book_id is None:
+        raw = register_row(workspace, actor, loan)
+    else:
+        today = timezone.localdate()
+        report = pledge_book_report(workspace=workspace, actor=actor, license_id=book.series.license_id,
+            series_id=book.series_id, start=book.starts_on, end=today, cutoff=today, pending=True)
+        raw = next((r for r in report.entries if r['loan_id'] == loan.pk), None)
+    if not raw or original_basis(raw) != values['basis_sha256']:
         raise ValueError('Source evidence changed or this entry is outside the current queue. Reload and review again.')
-    if row['blockers']:
-        raise ValueError(' '.join(row['blockers']))
-    # Validate against the original projection, not a previous supplement.
-    original = pledge_book_report(workspace=workspace, actor=actor, license_id=book.series.license_id,
-        series_id=book.series_id, start=book.starts_on, end=timezone.localdate(), cutoff=timezone.localdate(), pending=True)
-    raw = next(r for r in original.entries if r['loan_id'] == loan.pk)
+    if raw['blockers']:
+        raise ValueError(' '.join(raw['blockers']))
     for key in supplements:
         if UNKNOWN not in raw[key]:
             raise ValueError(f'{key.title()} already has frozen evidence. A supplement cannot overwrite it.')
