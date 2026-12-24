@@ -101,21 +101,25 @@ class ConfigurableDocumentRenderer:
         fields, sections, asset_map = cls._validated_context(payload, layout, assets)
         cls.assert_print_profile_compatible(layout, print_profile)
         photo_cache = {}
-        rendered_surfaces = {}
-        for surface in print_profile.included_surfaces:
-            rendered_surfaces[surface] = cls._render_logical_surface(
-                payload,
-                layout,
-                fields,
-                sections,
-                asset_map,
-                surface,
-                preview,
-                photo_cache=photo_cache,
-                include_background=print_profile.stock_mode == "PLAIN"
-                or design_preview,
-                show_preview_notice=show_preview_notice,
-            )
+        if layout.standard:
+            from .standard import render_faces
+            rendered_surfaces = render_faces(payload, layout, fields, asset_map, print_profile, preview)
+        else:
+            rendered_surfaces = {}
+            for surface in print_profile.included_surfaces:
+                rendered_surfaces[surface] = cls._render_logical_surface(
+                    payload,
+                    layout,
+                    fields,
+                    sections,
+                    asset_map,
+                    surface,
+                    preview,
+                    photo_cache=photo_cache,
+                    include_background=print_profile.stock_mode == "PLAIN"
+                    or design_preview,
+                    show_preview_notice=show_preview_notice,
+                )
         pdf = cls._package_surfaces(rendered_surfaces, print_profile)
         if design_preview:
             with fitz.open(stream=pdf, filetype="pdf") as document:
@@ -137,6 +141,7 @@ class ConfigurableDocumentRenderer:
             layout.content_hash,
             cls._payload_hash(payload),
             (
+                "standard-v1-practice" if layout.standard else
                 "layout-reportlab-profile-v4-fit3-photo450"
                 if photo_cache
                 else "layout-reportlab-profile-v4-fit3"
@@ -349,6 +354,11 @@ class ConfigurableDocumentRenderer:
 
     @classmethod
     def assert_print_profile_compatible(cls, layout, profile):
+        if layout.standard:
+            from .standard import PAPERS
+            if (profile.stock_mode != "PLAIN" or profile.scaling_policy != "ACTUAL_SIZE"
+                    or "EXACT_" + profile.composition not in dict(PAPERS)):
+                raise ValueError("Choose actual-size Standard A4 or A5 paper for both copies.")
         if layout.business_name_preprinted and profile.stock_mode != "PREPRINTED":
             raise ValueError(
                 "A preprinted business name requires a preprinted-stationery profile."

@@ -50,10 +50,11 @@ TICKET_EXACT_PRESETS = (
 
 
 def ticket_paper_preset(key):
-    if key in dict(TICKET_EXACT_PRESETS):
+    from .standard import PAPERS
+    if key in dict(TICKET_EXACT_PRESETS + PAPERS):
         definition = built_in_print_profile(key.removeprefix("EXACT_")).canonical_dict()
         definition.update(
-            name=dict(TICKET_EXACT_PRESETS)[key], scaling_policy="ACTUAL_SIZE"
+            name=dict(PAPERS + TICKET_EXACT_PRESETS)[key], scaling_policy="ACTUAL_SIZE"
         )
         return PrintProfileValidator.load(definition)
     if key in dict(TICKET_PREPRINTED_PRESETS):
