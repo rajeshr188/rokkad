@@ -125,6 +125,12 @@ class TicketArtworkForm(forms.Form):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def ticket_setup(request):
+    if request.POST.get("workflow") == "standard" or (
+        request.method == "GET" and request.GET.get("workflow", "standard") == "standard"
+        and not {"ready_made_design", "preset", "name"}.intersection(request.GET)
+    ):
+        from .standard_ticket import standard_setup
+        return standard_setup(request)
     workflow = request.GET.get("workflow", "ready_made")
     if workflow not in dict(TICKET_WORKFLOWS):
         workflow = "ready_made"

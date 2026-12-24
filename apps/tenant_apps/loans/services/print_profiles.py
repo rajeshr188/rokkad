@@ -262,12 +262,19 @@ class LoanDocumentPrintProfileService:
                 return None
             definition = built_in_print_profile()
             return ResolvedPrintProfile("BUILT_IN", definition)
-        definition = PrintProfileValidator.load(assignment.revision.definition)
-        if definition.content_hash != assignment.revision.content_hash:
+        return LoanDocumentPrintProfileService.resolved_paper(assignment.revision, source_scope)
+
+    @staticmethod
+    def resolved_paper(revision, source_scope):
+        """Verify a paper already fetched by single or bulk scope resolution."""
+        if revision is None:
+            return ResolvedPrintProfile("BUILT_IN", built_in_print_profile())
+        definition = PrintProfileValidator.load(revision.definition)
+        if definition.content_hash != revision.content_hash:
             raise PrintProfileServiceError(
                 "Published print profile hash does not match its definition."
             )
-        return ResolvedPrintProfile(source_scope, definition, assignment.revision)
+        return ResolvedPrintProfile(source_scope, definition, revision)
 
     @staticmethod
     def _audit(profile, actor, request, verb, data):

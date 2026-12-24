@@ -213,3 +213,85 @@ class StandardIntegrationTests(current.WorkspaceTestCase):
         visitor = get_user_model().objects.create_user(username="printing-visitor")
         with self.assertRaises(PermissionDenied):
             prepare_standard(workspace=self.tenant, series=self.series, actor=visitor)
+
+    def test_owner_setup_review_safety_paper_switch_and_restore(self):
+        url = (
+            reverse("workspace_loans:ticket_setup", args=[self.tenant.slug])
+            + f"?series={self.series.pk}"
+        )
+        home = (
+            reverse("workspace_loans:document_layout_list", args=[self.tenant.slug])
+            + f"?series={self.series.pk}"
+        )
+        page = self.web.get(url)
+        self.assertContains(page, "Download both copies")
+        self.assertFalse(LoanDocumentLayoutRevision.objects.exists())
+
+        def prepare(index=0):
+            response = self.web.post(
+                url,
+                dict(
+                    workflow="standard",
+                    action="review",
+                    paper=PAPERS[index][0],
+                    branding="none",
+                    regional="மலர்",
+                ),
+            )
+            self.assertContains(response, "Download sample PDF")
+            return dict(
+                workflow="standard",
+                action="confirm",
+                approval=response.context["approval"],
+            )
+
+        initial = prepare()
+        self.assertFalse(LoanDocumentLayoutAssignment.objects.exists())
+        self.assertContains(
+            self.web.post(url, {**initial, "approval": "bad"}), "Preview expired"
+        )
+        self.assertEqual(self.web.post(url, initial).status_code, 302)
+        self.assertContains(self.web.post(url, initial), "settings changed")
+        state = self.web.get(home).context["undo"]["state"]
+        self.assertEqual(self.web.post(url, prepare(3)).status_code, 302)
+        self.assertEqual(LoanDocumentLayoutRevision.objects.count(), 1)
+        self.assertContains(
+            self.web.post(
+                url, dict(workflow="standard", action="restore", state=state)
+            ),
+            "settings changed",
+        )
+        updated = self.web.get(home)
+        self.assertContains(updated, "A5")
+        data = dict(
+            workflow="standard",
+            action="restore",
+            state=updated.context["undo"]["state"],
+        )
+        self.assertEqual(self.web.post(url, data).status_code, 302)
+        self.assertEqual(
+            self.web.get(home).context["active_profile"].definition.composition,
+            "A4_SIDE_BY_SIDE_DUPLEX",
+        )
+        self.assertContains(self.web.post(url, data), "settings changed")
+
+    def test_invalid_owner_paper_and_oversized_logo(self):
+        url = (
+            reverse("workspace_loans:ticket_setup", args=[self.tenant.slug])
+            + f"?series={self.series.pk}"
+        )
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        for data in [
+            dict(paper="PREPRINTED_A5_BOTH_SIMPLEX", branding="none"),
+            dict(
+                paper=PAPERS[0][0],
+                branding="ticket",
+                upload=SimpleUploadedFile("bad.jpg", b"bad"),
+            ),
+        ]:
+            response = self.web.post(
+                url, dict(workflow="standard", action="review", **data)
+            )
+            self.assertNotContains(response, "Use for A in practice")
+            self.assertFalse(LoanDocumentLayoutRevision.objects.exists())

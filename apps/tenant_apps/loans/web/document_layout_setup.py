@@ -142,21 +142,24 @@ def document_layout_list(request):
         if scope_form.is_bound and scope_form.is_valid()
         else None
     )
-    active_layout = LoanDocumentLayoutService.resolve(
-        workspace=request.loans_workspace,
-        document_type="loan_ticket",
-        series=series,
-        license=series.license if series else None,
-    )
-    active_profile = LoanDocumentPrintProfileService.resolve(
-        workspace=request.loans_workspace,
-        document_type="loan_ticket",
-        series=series,
-    )
     registers = list(ticket_registers(
         request.loans_workspace, [None, *scope_form.fields["series"].queryset]
     ))
     current = next(row for row in registers if row["register"] == series)
+    if not request.GET and len(registers)==2 and registers[1]["design"] and registers[1]["design"].definition.get("standard"):
+        current=registers[1]
+        series=current["register"]
+        scope_form.initial["series"]=series.pk
+    active_layout = current["design"]
+    active_profile = LoanDocumentPrintProfileService.resolved_paper(
+        current["paper"], "SERIES" if current["paper_source"]=="Register" else "WORKSPACE"
+    )
+    undo=None
+    if active_layout and active_layout.definition.get("standard") and series:
+        from ..services.standard_ticket import undo_key,undo_state
+        saved=request.session.get(undo_key(request.loans_workspace,series))
+        if saved and saved["user"]==request.user.pk and saved["state"]==undo_state(request.loans_workspace,series,active_layout):
+            undo=saved
     paper_value = ""
     if active_layout:
         paper = active_profile.revision
@@ -174,6 +177,7 @@ def document_layout_list(request):
         request,
         "loans/setup/documents/list.html",
         {
+            "undo": undo,
             "layouts": layouts,
             "registers": registers[1:],
             "current": current,
@@ -961,6 +965,8 @@ def document_layout_preview(request, revision_pk):
                 profile = PrintProfileValidator.load(selected.definition)
             elif request.GET.get("preset"):
                 profile = ticket_paper_preset(request.GET["preset"])
+            elif layout.standard and sample:
+                profile=ticket_paper_preset("EXACT_A4_SIDE_BY_SIDE_DUPLEX")
             elif loan is not None or sample:
                 profile = LoanDocumentPrintProfileService.resolve(
                     workspace=request.loans_workspace,
