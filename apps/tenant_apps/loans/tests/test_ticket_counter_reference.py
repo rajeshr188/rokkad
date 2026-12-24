@@ -114,6 +114,57 @@ def reference(preprinted):
 
 
 class CounterReferenceTests(SimpleTestCase):
+    def test_blank_duplex_and_reverse_preprinted_share_front(self):
+        from apps.tenant_apps.loans.documents.print_profiles import (
+            built_in_print_profile,
+        )
+
+        payload, layout, profile, assets = reference(False)
+        definition = layout.canonical_dict()
+        for key, label in (
+            ("original_back", "Sample terms"),
+            ("duplicate_back", "Sample D3"),
+        ):
+            with fitz.open() as pdf:
+                pdf.new_page(width=148 * mm, height=210 * mm).insert_text(
+                    (50, 60), label
+                )
+                art = DocumentAssetValidator.validate(
+                    key=key, kind="BACKGROUND", content=pdf.tobytes(), workspace_id=7
+                )
+            assets += (art,)
+            definition["surfaces"]["backgrounds"][key] = key
+        layout = DocumentLayoutValidator.load(definition)
+
+        def render(composition):
+            paper = replace(
+                built_in_print_profile(composition),
+                scaling_policy=profile.scaling_policy,
+            )
+            result = ConfigurableDocumentRenderer.render_with_print_profile(
+                payload, layout, paper, assets=assets, preview=False
+            )
+            return fitz.open(stream=result.pdf, filetype="pdf")
+
+        with (
+            render("A4_SIDE_BY_SIDE") as front,
+            render("A4_SIDE_BY_SIDE_DUPLEX") as duplex,
+        ):
+            self.assertEqual((len(front), len(duplex)), (1, 2))
+            self.assertEqual(
+                front[0].get_pixmap().samples, duplex[0].get_pixmap().samples
+            )
+            self.assertLess(
+                duplex[1].search_for("Sample terms")[0].x0, duplex[1].rect.width / 2
+            )
+            self.assertGreater(
+                duplex[1].search_for("Sample D3")[0].x0, duplex[1].rect.width / 2
+            )
+        with render("A5_BOTH_DUPLEX") as split:
+            self.assertEqual(len(split), 4)
+            self.assertIn("Sample terms", split[1].get_text())
+            self.assertIn("Sample D3", split[3].get_text())
+
     def test_counter_output_and_print_preview(self):
         self.assertEqual(len(CONTACT), 101)
         for stock in (False, True):
