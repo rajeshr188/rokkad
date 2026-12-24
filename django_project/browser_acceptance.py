@@ -92,6 +92,8 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         page.goto(home)
                         expect(page.locator("#current-ticket")).to_have_text("Classic A4")
                         page.get_by_text("Change setup", exact=True).click()
+                        page.get_by_text("Other ticket designs and advanced configuration").click()
+                        page.get_by_text("Classic A4 and Compact A5", exact=True).click()
                         name = page.locator("#id_name")
                         name.fill("Fictional counter")
                         paper = page.locator("#id_preset")

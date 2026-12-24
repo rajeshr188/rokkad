@@ -7,6 +7,17 @@
   <div><h1 class="h3 mb-1">{{ revision.layout.name }}</h1><p class="text-muted mb-0">Revision {{ revision.version }} · {{ revision.get_state_display }} · {{ revision.content_hash|slice:':16' }}</p></div>
   <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}">All layouts</a>
 </div>
+{% if revision.definition.standard %}
+<p>Rokkad Standard · Practice only. This design uses your business information. Prepare changes through Standard setup.</p>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-primary" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?previous={{ revision.pk }}">Review saved branding</a>
+  <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1">Preview saved sample</a>
+  <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_export' request.workspace.slug revision.pk %}">Export artwork with business details</a>
+  {% if revision.state == "DRAFT" %}<a class="btn btn-outline-danger" href="{% url 'workspace_loans:document_layout_delete_draft' request.workspace.slug revision.pk %}">Delete unused draft</a>{% endif %}
+  {% if revision.state == "PUBLISHED" %}<a class="btn btn-outline-danger" href="{% url 'workspace_loans:document_layout_retire' request.workspace.slug revision.pk %}">Review retirement</a>{% endif %}
+</div>
+{% include "loans/setup/documents/_revision_usage.html" %}
+{% else %}
 <div class="d-flex flex-wrap gap-2 mb-4">
   {% if revision.layout.document_type == 'loan_ticket' and revision.definition.schema_version >= 3 and revision.state != 'RETIRED' %}<a class="btn btn-success" href="{% url 'workspace_loans:ticket_template_use' request.workspace.slug revision.pk %}">{% translate "Use this template" %}</a>{% endif %}
   {% if revision.state == 'DRAFT' and revision.definition.schema_version >= 2 and revision.definition.layout_mode == 'FLOW' %}<a class="btn btn-primary" href="{% url 'workspace_loans:document_layout_designer' request.workspace.slug revision.pk %}">Visual Flow editor</a>{% endif %}
@@ -34,4 +45,5 @@
     {% if revision.state == 'PUBLISHED' %}<div class="card"><div class="card-header">Assign default scope</div><div class="card-body"><p class="small text-muted">Leave both blank for workspace default. Series is most specific.</p><form method="post" action="{% url 'workspace_loans:document_layout_assign' request.workspace.slug revision.pk %}">{% csrf_token %}{{ assignment_form.as_p }}<button class="btn btn-primary">Assign layout</button></form><hr><ul>{% for scope in revision.usage_scopes %}<li>{{ scope }}</li>{% empty %}<li class="text-muted">Not assigned</li>{% endfor %}</ul></div></div>{% endif %}
   </div>
 </div>
+{% endif %}
 {% endblock %}

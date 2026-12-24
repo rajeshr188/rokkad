@@ -5773,7 +5773,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
             PawnLoan.objects.count(),
             Party.objects.count(),
         )
-        page = self.tenant_get(reverse("loans:ticket_setup"))
+        page = self.tenant_get(reverse("loans:ticket_setup") + "?workflow=ready_made")
         self.assertContains(page, "Classic A4 — original built-in ticket")
         self.assertContains(page, "Compact A5 — editable ticket")
         self.assertContains(page, "Preview Classic A4 sample")

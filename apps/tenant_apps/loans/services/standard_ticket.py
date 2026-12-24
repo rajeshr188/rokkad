@@ -13,6 +13,7 @@ from ..models import LoanDocumentLayoutRevision, LoanSeries
 from .action_access import require_setup_administration
 from .document_layouts import LoanDocumentLayoutService, _require_workspace
 from .ticket_compatibility import lock_ticket_settings
+from .ticket_scope_review import assignment_review_key
 
 
 def digest(*values):
@@ -213,3 +214,117 @@ def prepare_standard(
             actor=actor,
         )
     return revision
+
+
+def undo_key(workspace, series):
+    return f"standard-undo-{workspace.pk}-{series.pk}"
+
+
+def undo_state(workspace, series, revision):
+    return assignment_review_key(workspace, series, revision, "restore")
+
+
+@transaction.atomic
+def restore_register(*, workspace, series, actor, request):
+    """Restore the exact prior overrides, including absent ones, only if nothing changed."""
+    from ..models import (
+        LoanDocumentLayoutAssignment,
+        LoanDocumentPrintProfileAssignment,
+    )
+    from .ticket_compatibility import check_ticket_pairs
+    from .print_profiles import LoanDocumentPrintProfileService
+
+    _require_workspace(workspace.pk)
+    require_setup_administration(workspace.pk, actor)
+    lock_ticket_settings(workspace.pk)
+    key = undo_key(workspace, series)
+    record = request.session.get(key)
+    active = dict(
+        workspace=workspace, series=series, document_type="loan_ticket", is_active=True
+    )
+    design = (
+        LoanDocumentLayoutAssignment.objects.select_related("revision__layout")
+        .filter(**active)
+        .first()
+    )
+    if (
+        not record
+        or record["user"] != actor.pk
+        or not design
+        or not design.revision.definition.get("standard")
+        or record["state"] != undo_state(workspace, series, design.revision)
+        or request.POST.get("state") != record["state"]
+    ):
+        raise ValueError("Register settings changed. Review the current ticket again.")
+    for model, previous in (
+        (LoanDocumentLayoutAssignment, record["design"]),
+        (LoanDocumentPrintProfileAssignment, record["paper"]),
+    ):
+        model.objects.filter(**active).update(is_active=False)
+        if previous:
+            old = model.objects.filter(
+                workspace=workspace,
+                series=series,
+                document_type="loan_ticket",
+                pk=previous,
+                revision__state="PUBLISHED",
+            ).first()
+            if not old:
+                raise ValueError(
+                    "That ticket or paper is no longer available. Choose a saved design."
+                )
+            if model is LoanDocumentLayoutAssignment:
+                LoanDocumentLayoutService._assign_locked(
+                    revision=old.revision,
+                    workspace=workspace,
+                    series=series,
+                    actor=actor,
+                    request=request,
+                )
+            else:
+                LoanDocumentPrintProfileService.assign(
+                    revision=old.revision,
+                    workspace=workspace,
+                    series=series,
+                    actor=actor,
+                    request=request,
+                )
+    check_ticket_pairs(workspace.pk, ValueError, papers={series.pk})
+    LoanDocumentLayoutService._audit(
+        design.revision.layout,
+        actor,
+        request,
+        "register_restored",
+        {
+            "register": series.pk,
+            "previous_layout_assignment": record["design"],
+            "previous_paper_assignment": record["paper"],
+        },
+    )
+    del request.session[key]
+
+
+def record_overrides(workspace, series, actor):
+    from ..models import (
+        LoanDocumentLayoutAssignment,
+        LoanDocumentPrintProfileAssignment,
+    )
+    from .ticket_scope_review import ticket_registers
+
+    current = next(ticket_registers(workspace, [series]))
+    active = dict(
+        workspace=workspace, series=series, document_type="loan_ticket", is_active=True
+    )
+    return dict(
+        user=actor.pk,
+        design=LoanDocumentLayoutAssignment.objects.filter(**active)
+        .values_list("pk", flat=True)
+        .first(),
+        paper=LoanDocumentPrintProfileAssignment.objects.filter(**active)
+        .values_list("pk", flat=True)
+        .first(),
+        title=current["design"].layout.name if current["design"] else "Classic A4",
+        stock=current["paper"].profile.name
+        if current["paper"]
+        else ("Separate A5" if current["design"] else "Portrait · one-sided"),
+    )

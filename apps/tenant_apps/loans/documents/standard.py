@@ -9,7 +9,7 @@ from PIL import Image
 from .assets import DocumentAssetError, DocumentAssetValidator
 from .display import display_date, display_money
 from .layouts import DocumentLayoutValidator
-from .standard_faces import Ticket, front, reverse, stationery
+from .standard_faces import HERE, Ticket, front, reverse, stationery
 
 PAPERS = (
     ("EXACT_A4_SIDE_BY_SIDE_DUPLEX", "Blank A4 · both sides"),
@@ -151,6 +151,10 @@ def photo(payload, assets, binding, side, preview):
     media = next((m for m in payload.media if m.binding == binding), None)
     if media is None:
         raise DocumentAssetError("Missing ticket photo evidence.")
+    if preview and media.status == "SAMPLE":
+        return (
+            HERE / ("customer.jpg" if binding == "borrower.photo" else "bangles.jpg")
+        ).read_bytes()
     if media.status == "ABSENT" or (preview and media.status.startswith("SAMPLE")):
         return b""
     asset = assets.get(media.asset_key)
@@ -214,6 +218,8 @@ def render_faces(payload, layout, fields, assets, profile, preview):
             ),
         )
     )
+    if sample:
+        contact = value("borrower.address")
     ticket = Ticket(
         number=value("loan.number"),
         date=display_date(value("loan.date")),

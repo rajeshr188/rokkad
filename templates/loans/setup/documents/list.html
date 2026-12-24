@@ -21,6 +21,7 @@
     <div class="col-md-7">
       <p class="small mb-1">{% if series %}{{ series.license.license_number }} / {{ series.code }}{% else %}{% translate "Workspace default" %}{% endif %}</p>
       <h2 class="h4" id="current-ticket">{% if active_layout %}{{ active_layout.layout.name }}{% else %}{% translate "Classic A4" %}{% endif %}</h2>
+      {% if active_layout.definition.standard %}<p class="small fw-semibold">Practice only · Wording pending approval</p>{% endif %}
       {% if active_layout %}
         {% include "loans/setup/documents/_paper_summary.html" with profile=active_profile.definition %}
       {% else %}
@@ -32,7 +33,10 @@
     <div class="col-md-5">
       <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-primary" target="_blank" rel="noopener" href="{{ sample_url }}">{% translate "Preview & print sample" %}</a>
-        {% if active_layout %}
+        {% if active_layout.definition.standard %}
+        <a class="btn btn-outline-primary" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?series={{ series.pk }}">Change paper or branding</a>
+        <a class="small" href="{% url 'workspace_loans:ticket_workflow_export' request.workspace.slug active_layout.pk %}?profile={{ paper_value }}">Export setup with business details</a>
+        {% elif active_layout %}
         <form method="post" action="{% url 'workspace_loans:document_layout_clone' request.workspace.slug active_layout.pk %}">{% csrf_token %}
           {% if active_layout.definition.schema_version >= 3 %}
           <input type="hidden" name="profile" value="{{ paper_value }}">
@@ -42,8 +46,17 @@
         </form>
         {% else %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}{% if request.GET.series %}?series={{ request.GET.series|urlencode }}{% endif %}">{% translate "Change setup" %}</a>{% endif %}
       </div>
+      {% if undo %}
+      <details class="mt-2"><summary>Restore previous setup</summary>
+        <p class="small my-2">Return {{ series.code }} to {{ undo.title }} · {{ undo.stock }}. Issued tickets stay unchanged.</p>
+        <form method="post" action="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?series={{ series.pk }}">{% csrf_token %}
+          <input type="hidden" name="workflow" value="standard"><input type="hidden" name="state" value="{{ undo.state }}">
+          <button name="action" value="restore" class="btn btn-outline-primary">Restore for {{ series.code }}</button>
+        </form>
+      </details>
+      {% endif %}
       <p class="small mt-2 mb-1">{% translate "Fictional sample · Print at actual size (100%). Saved tickets keep their original PDF." %}</p>
-      {% if active_layout and active_layout.definition.schema_version >= 3 %}
+      {% if active_layout and not active_layout.definition.standard and active_layout.definition.schema_version >= 3 %}
         <a href="{% url 'workspace_loans:ticket_template_use' request.workspace.slug active_layout.pk %}?profile={{ paper_value|urlencode }}&amp;series={{ series.pk|default:'' }}">{% translate "Manage paper and registers" %}</a>
       {% endif %}
     </div>
@@ -79,6 +92,8 @@
 {% include "loans/setup/documents/_workflow_choices.html" %}
 <p><a href="{% url 'workspace_loans:ticket_starter_library' request.workspace.slug %}">{% translate "Browse printing examples" %}</a> · <a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}">{% translate "Printing guide" %}</a></p>
 
+<details id="advanced" {% if active_layout and not active_layout.definition.standard %}open{% endif %}><summary class="fw-semibold mb-3">Advanced configuration and previous designs</summary>
+<p><a href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=ready_made&amp;series={{ series.pk }}">Classic A4 and Compact A5</a></p>
 <h2 class="h5">{% translate "Your saved layouts" %}</h2>
 <p class="small">{% translate "Open a draft to continue editing. To restore an earlier published design, choose Use this template, select its paper and register, then test before activating. To return to Classic A4, review retirement of the custom design and all affected registers first." %}</p>
 <p><a class="btn btn-outline-primary" href="{% url 'workspace_loans:ticket_workflow_import' request.workspace.slug %}">{% translate "Reuse a complete printing workflow" %}</a></p>
@@ -99,4 +114,5 @@
   </div>
 </div>
 {% empty %}<div class="alert alert-info">No configurable loan document layouts yet.</div>{% endfor %}
+</details>
 {% endblock %}

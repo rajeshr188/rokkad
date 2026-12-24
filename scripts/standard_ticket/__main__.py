@@ -1,8 +1,8 @@
 """Offline feasibility proof. Fictional samples only, no models or issuance."""
 
+from pathlib import Path
 from dataclasses import dataclass
 from html import escape
-from pathlib import Path
 import argparse
 
 import fitz
@@ -18,10 +18,21 @@ from apps.tenant_apps.loans.documents import (
 )
 
 from apps.tenant_apps.loans.documents.standard_faces import (
-    Shop, Ticket, BLUE, TEAL, FONTS, finish, front, rect, reverse, rule, stationery, text
+    HERE,
+    Shop,
+    Ticket,
+    BLUE,
+    TEAL,
+    FONTS,
+    finish,
+    front,
+    rect,
+    reverse,
+    rule,
+    stationery,
+    text,
 )
 
-HERE = Path(__file__).resolve().parent
 BASE = Shop(
     "Malar Pawn Brokers",
     "மலர் அடகு வியாபாரம்",
