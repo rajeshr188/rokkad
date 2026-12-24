@@ -10,6 +10,14 @@ related: [loan-document-printing.md, loans-document-layout-operator-guide.md, ..
 
 ## Check the current setup first
 
+Changing a layout, paper or active revision checks the final combination
+for affected defaults and registers before saving. If a change conflicts
+with inherited settings, the previous assignments remain. Review design
+and paper together, including any register overrides. Restoring a previous
+setup follows the same checks. Reprint an issued ticket from its stored PDF.
+The [Standard samples](../product-review/printing/standard/index.html)
+are offline proofs only.
+
 Owners and authorised setup administrators can change printing settings.
 Counter staff use the existing loan document permissions. Setup is optional.
 
