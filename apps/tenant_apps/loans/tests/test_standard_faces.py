@@ -117,3 +117,29 @@ class StandardFacesTests(TestCase):
                 ticket_paper_preset(PAPERS[0][0]),
                 assets=self.assets,
             )
+
+    def test_large_amount_and_long_licence_with_wide_logo(self):
+        from io import BytesIO
+        from PIL import Image
+        from ..documents.standard_faces import stationery
+
+        logo = BytesIO()
+        Image.new("RGB", (800, 112), "navy").save(logo, "PNG")
+        shop = Shop(
+            "Southern District Community Finance and Pawn Brokers",
+            "மலர் அடகு வியாபாரம்",
+            "42, Fictional Market Road, North Gate, Madurai · 625001",
+            "",
+            "Sample Proprietor",
+            "DEMO-2026-REG-40011223344",
+            logo.getvalue(),
+            "0000000000",
+        )
+        self.assertTrue(stationery(shop, False))
+        self.assertTrue(self.render(case="amount").pdf)
+        for field in ("licence", "name", "address", "tamil"):
+            with (
+                self.subTest(field=field),
+                self.assertRaisesRegex(ValueError, "does not fit"),
+            ):
+                stationery(replace(shop, **{field: "X" * 480}), False)

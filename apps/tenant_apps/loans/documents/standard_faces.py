@@ -146,31 +146,58 @@ def stationery(shop, duplicate):
             BLUE,
         )
         box(p, 10, 15.3, 128, 6.3)
-        for x in (40.5, 95.3):
+        # Give long numbers the full right side, preserving the title and rule.
+        split = 73 if len(shop.licence) > 13 else 95.3
+        left = 33 if split == 73 else 40.5
+        for x in (left, split):
             rule(p, x, 15.3, x, 21.6)
-        text(p, 12, 16.5, 28, 4.6, "Sec 7 Rules 8", 8.6)
-        text(p, 41, 16.3, 54, 5.2, "Pawn Ticket  அடகு ரசீது", 9.4, "center", True)
-        text(p, 97, 16.4, 40, 4.9, "P.B.L No:  " + shop.licence, 8.7)
+        text(p, 11, 16.5, left - 11, 4.6, "Sec 7 Rules 8", 8.4)
+        text(
+            p,
+            left + 0.5,
+            16.3,
+            split - left - 1,
+            5.2,
+            "Pawn Ticket  அடகு ரசீது",
+            8 if split == 73 else 9.4,
+            "center",
+            True,
+        )
+        text(p, split + 1, 16.4, 136 - split, 4.9, "P.B.L No: " + shop.licence, 8.4)
         start = 40 if shop.logo else 11
         if shop.logo:
             p.insert_image(rect(14, 25, 22, 22), stream=shop.logo)
-        text(
-            p, start, 23.1, 138 - start, 7.6, shop.name, 15, "center", True, BLUE, 0.76
-        )
+        # When no regional name was supplied, spend that space on the business name.
         text(
             p,
             start,
-            30.6,
+            23,
             138 - start,
-            6.4,
-            shop.tamil or shop.name,
-            11.4,
+            7.7 if shop.tamil else 13.5,
+            shop.name,
+            11 if len(shop.name) > 34 else 15,
             "center",
             True,
-            INK,
-            0.76,
+            BLUE,
+            0.78,
+            1.16,
         )
-        text(p, start, 37, 138 - start, 7.4, shop.address, 8.5, "center")
+        if shop.tamil:
+            text(
+                p,
+                start,
+                30.7,
+                138 - start,
+                6.3,
+                shop.tamil,
+                10.5,
+                "center",
+                True,
+                INK,
+                0.80,
+                1.1,
+            )
+        text(p, start, 37, 138 - start, 7, shop.address, 8.5, "center", leading=1.15)
         text(
             p,
             start,
@@ -243,7 +270,18 @@ def stationery(shop, duplicate):
                 leading=1.31,
             )
         else:
-            text(p, 11, 180, 126, 6.2, shop.tamil or shop.name, 11.5, "center", True)
+            text(
+                p,
+                11,
+                179.5,
+                126,
+                7.5,
+                shop.tamil or shop.name,
+                10.6,
+                "center",
+                True,
+                leading=1.1,
+            )
             text(p, 11, 187, 126, 6, shop.tamil_address or shop.address, 8.2, "center")
         return finish(doc)
 
@@ -317,8 +355,8 @@ def front(art, loan):
         ]:
             if pic:
                 p.insert_image(r, stream=pic)
-        text(p, 40, 53, 59, 7, loan.customer, 10.1, bold=True)
-        text(p, 40, 60, 59, 22, loan.contact or None, 9.2, leading=1.38)
+        text(p, 40, 52, 59, 8, loan.customer, 9.7, bold=True, leading=1.14)
+        text(p, 40, 60, 59, 23, loan.contact or None, 9.2, leading=1.23)
         text(p, 100, 52, 36, 5.6, loan.number, 11, bold=True, color=BLUE)
         text(p, 100, 58, 36, 6, loan.date, 10)
         qr = QrCodeWidget(loan.number, barWidth=18 * mm, barHeight=18 * mm)
@@ -326,11 +364,30 @@ def front(art, loan):
         drawing.add(qr)
         with fitz.open(stream=renderPDF.drawToString(drawing), filetype="pdf") as code:
             p.show_pdf_page(rect(100, 65, 18, 18), code, 0)
-        text(p, 12, 92, 96, 30, loan.items, 10.5, leading=1.5)
-        text(p, 26, 130.7, 67, 6, loan.weight, 9.4, bold=True)
+        text(
+            p,
+            12,
+            90.5,
+            96 if loan.collateral else 124,
+            35,
+            loan.items,
+            10,
+            leading=1.26,
+        )
+        text(p, 26, 129, 67, 8, loan.weight, 9.4, bold=True, leading=1.13)
         text(p, 110, 130.7, 27, 6, loan.appraisal, 9.2, "right", True)
-        text(p, 26.8, 139.8, 25, 6.6, loan.amount, 10.6, "left", True)
-        text(p, 72, 140.2, 65, 6.1, loan.words, 8.6)
+        text(
+            p,
+            26.8,
+            139.8,
+            25,
+            6.6,
+            loan.amount,
+            8.8 if len(loan.amount) > 11 else 10.6,
+            "left",
+            True,
+        )
+        text(p, 71, 138.1, 66, 8.6, loan.words, 8.2, minimum=0.86, leading=1.12)
         text(p, 65, 147.6, 25, 4.4, loan.months, 8.3, bold=True)
         text(p, 92, 147.6, 45, 4.4, loan.rate, 8.2, "right")
         text(
