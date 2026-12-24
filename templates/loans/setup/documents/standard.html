@@ -5,6 +5,7 @@
 {% url 'workspace_loans:document_layout_list' request.workspace.slug as dashboard %}
 {% url 'workspace_loans:ticket_setup' request.workspace.slug as setup %}
 {% url 'workspace_loans:license_list' request.workspace.slug as licences %}
+{% if request.GET.setup_step == "review" %}<a class="small" href="{% url 'workspace_slug_settings_setup' request.workspace.slug %}?step=review&amp;path={{ request.GET.setup_path|urlencode }}">Back to first loan setup</a> · {% endif %}
 <a class="small" href="{{ dashboard }}{% if series %}?series={{ series.pk }}{% endif %}">← Documents &amp; printing</a>
 <div class="d-flex flex-wrap align-items-center justify-content-between my-3 gap-2">
 <h1 class="h3 mb-0">{% if approval %}Review your loan ticket{% else %}Rokkad Standard{% endif %}</h1>
@@ -36,7 +37,7 @@
 <a class="btn btn-outline-primary mb-3" download="Standard-sample.pdf" href="data:application/pdf;base64,{{ pdf }}">Download sample PDF</a>
 <p class="small">Only new tickets for <strong>{{ series.code }}</strong> will change. Other registers and issued PDFs stay the same.</p>
 {% if practice %}
-<form method="post" action="{{ setup }}?series={{ series.pk }}">{% csrf_token %}
+<form method="post" action="{{ setup }}?series={{ series.pk }}{% if request.GET.setup_step == "review" %}&amp;setup_step=review&amp;setup_path={{ request.GET.setup_path|urlencode }}{% endif %}">{% csrf_token %}
 <input type="hidden" name="workflow" value="standard"><input type="hidden" name="approval" value="{{ approval }}">
 <button class="btn btn-primary" name="action" value="confirm">Use for {{ series.code }} in practice</button>
 </form>
@@ -45,7 +46,7 @@
 </div>
 {% else %}
 {% if saved %}<p>Reviewing saved branding from {{ saved.layout.name }} with the selected register’s current licence.</p>{% endif %}
-<form id="standard-options" class="border-top pt-3 mt-1" action="{{ setup }}?series={{ series.pk }}{% if saved %}&amp;previous={{ saved.pk }}{% endif %}" method="post" enctype="multipart/form-data">
+<form id="standard-options" class="border-top pt-3 mt-1" action="{{ setup }}?series={{ series.pk }}{% if request.GET.setup_step == "review" %}&amp;setup_step=review&amp;setup_path={{ request.GET.setup_path|urlencode }}{% endif %}{% if saved %}&amp;previous={{ saved.pk }}{% endif %}" method="post" enctype="multipart/form-data">
 {% csrf_token %}<input type="hidden" name="workflow" value="standard">{{ form.non_field_errors }}
 {% for field in form %}<div class="mb-3" id="row-{{ field.name }}"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
 <button class="btn btn-primary" name="action" value="review">Review &amp; print sample</button>

@@ -134,6 +134,12 @@ def confirm(request, workspace, series):
         request,
         f"Standard printing saved for {series.code}. Earlier tickets keep their original PDF.",
     )
+    if request.GET.get("setup_step") == "review":
+        return redirect(
+            reverse("workspace_slug_settings_setup", args=[workspace.slug])
+            + "?"
+            + urlencode({"step": "review", "path": request.GET.get("setup_path", "")})
+        )
     return redirect(
         reverse("workspace_loans:document_layout_list", args=[workspace.slug])
         + "?"
