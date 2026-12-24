@@ -11,7 +11,8 @@
 <h1 class="h3 mb-0">{% if approval %}Review your loan ticket{% else %}Rokkad Standard{% endif %}</h1>
 <span class="badge text-bg-warning">{% if practice %}Practice only{% else %}Sample only{% endif %} · Wording pending approval</span>
 </div>
-{% if error %}<div role="alert" class="alert alert-warning">{{ error }} No settings changed.</div>{% endif %}
+{% if error %}<div role="alert" class="alert alert-warning">{{ error }} No settings changed.
+{% if series and not thumb and not series.license.business_address %}<a class="alert-link" href="{% url 'workspace_loans:license_update' request.workspace.slug series.license_id %}">Edit licence</a>{% endif %}</div>{% endif %}
 {% if changed %}<p class="alert alert-info">Your details have changed. The sample uses the latest information. Your saved ticket stays as it was until you confirm.</p>{% endif %}
 {% if not approval and registers|length > 1 or not series and registers %}
 <form method="get" class="d-flex align-items-center flex-wrap gap-2 mb-3">
