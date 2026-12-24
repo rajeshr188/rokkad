@@ -68,6 +68,7 @@
         {% if loan.loan_number and not loan.is_imported_closed_position %}
           {% if loan.state == 'ACTIVE' or loan.state == 'CLOSED' %}
             <li><a class="dropdown-item" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}" hx-boost="false">{% translate "Print loan ticket" %}</a></li>
+            {% if row.select_labels %}<li><a class="dropdown-item text-wrap" href="{% url 'workspace_loans:ticket_and_labels' request.workspace.slug loan.pk %}">Print ticket and labels</a></li>{% endif %}
           {% endif %}
         {% endif %}
         {% if row.can_print_second_reminder %}

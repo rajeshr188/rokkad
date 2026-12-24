@@ -156,6 +156,7 @@
 <span id="loan-collateral"></span><h2 class="h5" id="collateral-gallery" tabindex="-1">{% translate "Collateral details" %}</h2>
 {% if loan.collateral_items.exists %}<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
 <a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_loans:loan_collateral_label' request.workspace.slug loan.pk %}?action=PRINT">{% translate "Print one label for all collateral" %}</a>
+{% if loan.loan_number and not loan.is_imported_closed_position %}{% if loan.state == "ACTIVE" or loan.state == "CLOSED" %}<a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_loans:ticket_and_labels' request.workspace.slug loan.pk %}">Print ticket and labels</a>{% endif %}{% endif %}
 <span class="small text-muted">{% translate "100 Ãƒâ€” 60 mm Ã‚Â· Includes every recorded item and net weights by metal." %}</span>
 </div>{% endif %}
 {% if opening_source_valuations %}<div class="card card-body mb-3"><h3 class="h6">Unverified values retained from the old system</h3><p>These source values were not approved appraisals at import. These amounts do not establish current valuation. The selected monitoring method determines whether fresh metal prices, approved appraisal evidence or both are required.</p><ul class="mb-0">{% for row in opening_source_valuations %}<li>{{ row.description }}: {{ row.valuation.source_amount|default_if_none:"Value not recorded"|indian_money }}; date: {{ row.valuation.source_date|default_if_none:"Not recorded" }}. </li>{% endfor %}</ul></div>{% endif %}
