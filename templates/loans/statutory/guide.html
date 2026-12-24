@@ -1,14 +1,14 @@
 {% extends "base_tenant.html" %}
-{% block title %}Statutory forms and notices{% endblock %}
+{% block title %}Statutory registers and returns{% endblock %}
 {% block workspace_content %}
 <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}">&larr; Reports</a>
-<h1 class="h3 mt-3">Statutory forms and notices</h1>
-<p>Use this guide to find the records and printouts for each stage of pawn lending, and to see which steps your branch handles outside Rokkad.</p>
+<h1 class="h3 mt-3">Statutory registers and returns</h1>
+<div class="list-group my-3">
+<a class="list-group-item list-group-item-action" href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}"><strong>Pledge book (Form E)</strong> · View register, PDF and Excel</a>
+<a class="list-group-item list-group-item-action" href="{% url 'workspace_loans:sale_book' request.workspace.slug %}"><strong>Auction sale book (Form G)</strong> · Review completed sales</a>
+</div>
 <nav class="d-flex flex-wrap gap-2 mb-4" aria-label="Statutory guide contents">
 <a class="btn btn-outline-primary" href="#counter-records">Counter records</a>
-<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}">Download pledge book</a>
-<a class="btn btn-primary" href="{% url 'workspace_loans:pledge_books' request.workspace.slug %}">Saved Form E books &amp; daily activity</a>
-<a class="btn btn-outline-secondary" href="#cash-and-returns">Cash reconciliation and returns</a>
 <a class="btn btn-outline-secondary" href="#staff-workflow">Auction notices</a>
 {% if can_manage_statutory %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:auctioneer_handovers' request.workspace.slug %}">Auctioneer handover lists</a>{% endif %}
 <a class="btn btn-outline-secondary" href="#corrections">Corrections and missed deadlines</a>
@@ -55,34 +55,21 @@
 </div></section>
 <section class="card mb-4" id="form-e"><div class="card-body">
 <h2 class="h5">Form E: daily pledge-book routine</h2>
-<ol><li><strong>Open one book per licence/series.</strong> An administrator chooses facing portrait or single-sheet landscape A4, a starting date/page and the earlier paper-book reference. Check a physical sample first; layout and opening scope are fixed.</li>
-<li><strong>Review pending paid-out pledges.</strong> Drafts/unpaid approvals are excluded. Review each entry's original evidence; add only source-backed missing particulars, or record unresolved gaps explicitly. Unsupported origin/renewal mappings and ambiguous disbursal attempts need reconciliation before permanent printing.</li>
-<li><strong>Preview and save full or partial pages.</strong> Capacity is up to five ordinary loans per landscape sheet or portrait pair, reduced by long particulars. Close the day with outstanding partial pages rather than waiting for a full page. Confirming saves the exact PDF and permanent physical page numbers; it does not prove printing or filing.</li>
-<li><strong>Print and file.</strong> Use A4 at 100%, single-sided, in the saved orientation. Facing pages have two consecutive physical page numbers. Keep the evidence notes. Closed unused space is not for new pledges; later pledges start on the next page.</li>
-<li><strong>Annotate older paper entries.</strong> Record payments/releases in Rokkad as usual. Open Daily activity, preferably by date entered, to find late entries as well as today's work. It supplies business/recording dates, amounts, available recipient details and the original saved page reference. Mark the physical book manually; no per-row acknowledgement is required.</li>
-<li><strong>Reprint saved bytes when needed.</strong> Exact reprints do not include handwritten later notes. Missing/damaged stored files require recovery of the original artifact. Corrections must retain original pages and source references; changing customer profiles does not rewrite saved pages.</li></ol>
+<p>Select a licence and optional series. View the register, expand a pledge to check evidence, or download the selected period. Administrators can supplement missing original details.</p>
 <p class="mb-0">Archived closed records without licence/series mappings, unsupported renewals and missing historical particulars remain explicit limits. Source review does not certify a complete historical book or legal compliance. Tamil particulars render; reviewed Tamil headings remain pending.</p>
 </div></section>
-<section id="cash-and-returns" class="card mb-4"><div class="card-body">
-<h2 class="h5">Cash reconciliation and half-yearly returns</h2>
-<ol>
-  <li>Open the <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}?section=cash_daybook">loan cash daybook</a> and select the licence and business dates. Use <strong>Period reconciliation</strong> to compare advances, receipts and renewal cash with the source records. Investigate unresolved entries and voids before using the totals.</li>
-  <li>In the licence’s cashbook, reconcile the opening cash, actual cash movements including non-loan items, and counted closing cash. Check bank and UPI movements against their statements.</li>
-  <li>Cross-check available figures in the <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}?section=monthly_business">monthly business statement</a> against the pledge book and receipts. Review renewals and missing amounts before preparing a return. Confirm the reporting period, form and filing procedure with the licensing authority.</li>
-</ol>
-</div></section>
+
 <h2 id="coverage" class="h5">Prescribed-document coverage</h2>
 <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Situation</th><th>Form / rule</th><th>Current scope</th></tr></thead><tbody>
 <tr><td>Apply for or renew a licence</td><td>A and B</td><td>Apply through the authority and keep the issued licence. Record the licence and premises in Rokkad.</td></tr>
 <tr><td>Transferred rights, agent redemption, lost ticket and disputed ownership</td><td>C, D, D-1–D-8</td><td>Supported release checks record claimant and evidence details. Prepare prescribed forms, obtain signatures and record actual service under the branch procedure.</td></tr>
-<tr><td>Maintain the pledge book</td><td>E</td><td>Both A4 layouts, source review, permanent full/partial batches, exact reprints and daily annotation aid. Later physical updates are handwritten; historical coverage gaps remain explicit.</td></tr>
+<tr><td>Maintain the pledge book</td><td>E</td><td>Filtered register, PDF and Excel, source review and historical reprints.</td></tr>
 <tr><td>Issue a pawn ticket</td><td>F</td><td>Custom loan tickets exist; prescribed bilingual template review remains</td></tr>
-<tr><td>Record an auction sale</td><td>G</td><td>Rokkad records the sale, proceeds and settlement. Use those facts for the branch's prescribed sale book.</td></tr>
+<tr id="form-g"><td>Record an auction sale</td><td>G</td><td>Rokkad records the sale, proceeds and settlement. Use those facts for the branch's prescribed sale book.</td></tr>
 <tr><td>Record a full redemption</td><td>H</td><td><strong>Print Form H</strong> is available for a numbered loan after a completed full release that has not been reversed. Verify and complete particulars from receipts, then sign and deliver.</td></tr>
 <tr><td>Certified account copy and pass-book</td><td>I, J, K</td><td>Use the loan records and borrower statement as source evidence. Prepare the applicable document, certification and acknowledgement through the branch procedure.</td></tr>
 <tr><td>Proposed auction and postal service</td><td>Rule 12 catalogue</td><td>Reviewed particulars, preserved PDF, postal evidence and readiness review implemented; first template has English headings</td></tr>
 <tr><td>Auctioneer's register</td><td>L</td><td>The auctioneer maintains the register. The handover list supports sharing the proposed loans.</td></tr>
-<tr><td>Half-yearly advances return</td><td>M</td><td>The cash daybook and monthly statement support reconciliation. Prepare and file the applicable return through the branch procedure.</td></tr>
 <tr><td>Auction surplus intimation and settlement</td><td>Rule 12(14)</td><td>For a completed sale with surplus, open the loan’s <strong>Review surplus</strong> action. An administrator can record actual notice, money-order outcomes, claimant payment or unclaimed deposit. Prepare, send and retain the prescribed documents through the branch’s verified procedure.</td></tr>
 </tbody></table></div>
 <p>Confirm the applicable amendments, form wording, language, signing and local procedure with the responsible professional or authority.</p>

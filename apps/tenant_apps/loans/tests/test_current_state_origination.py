@@ -5107,6 +5107,20 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 self.assertEqual(preview.status_code, 200)
                 self.assertEqual(preview.context["pages"][0]["balance"], 515)
 
+    def test_form_e_preserves_unprinted_pawner(self):
+        from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        borrower = loan.borrower
+        original = borrower.display_name
+        type(borrower).objects.filter(pk=borrower.pk).update(display_name="Later name")
+        report = pledge_book_report(workspace=self.tenant, actor=self.actor,
+                                    license_id=loan.license_id, start=self.today,
+                                    end=self.today, cutoff=self.today)
+        row = next(row for row in report.entries if row["loan_id"] == loan.pk)
+        self.assertEqual(row["borrower"], original)
+
     def test_form_e_includes_current_pledge_and_dated_activity(self):
         from types import SimpleNamespace
 
@@ -5409,6 +5423,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             auction.refresh_from_db()
             self.assertEqual(auction.state, "COMPLETED")
             self.assertIsNone(auction.loan_event_id)
+            sales = client.get(reverse("workspace_loans:sale_book", args=[self.tenant.slug]),
+                               {"license": auction.loan.license_id})
+            self.assertContains(sales, auction.auction_number)
+            self.assertContains(sales, auction.buyer_name)
             self.assertEqual(auction.recovery_amount, recovery)
             self.assertEqual(
                 auction.current_state_sale["surplus"], "0.00" if shortfall else "105.00"

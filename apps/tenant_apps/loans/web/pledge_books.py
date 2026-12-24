@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 from apps.tenant_apps.loans.access import loans_workspace_required, loans_setup_required
 from apps.tenant_apps.loans.documents.pledge_book import render_pledge_book
 from apps.tenant_apps.loans.forms_pledge_book import BookForm, EvidenceReviewForm, BatchForm
-from apps.tenant_apps.loans.models import PledgeBook, PledgeBookBatch, PledgeBookReview
+from apps.tenant_apps.loans.models import PawnLoan, PledgeBook, PledgeBookBatch, PledgeBookReview
 from apps.tenant_apps.loans.selectors.pledge_activity import daily_activity
 from apps.tenant_apps.loans.services.pledge_book import open_book, pending_report, review_entry, batch_plan, finalise_batch, authorize
 from .statutory_notices import _private
@@ -94,21 +94,32 @@ def detail(request, book_pk):
 
 @loans_setup_required
 @require_http_methods(['GET', 'POST'])
-def review(request, book_pk, loan_pk):
-    book = get_book(request, book_pk)
-    report = pending_report(book, actor=request.user, cutoff=timezone.localdate())
-    row = next((r for r in report.entries if r['loan_id'] == loan_pk), None)
+def review(request, loan_pk, book_pk=None):
+    from ..services.pledge_book import register_row, original_basis
+    book = get_book(request, book_pk) if book_pk is not None else None
+    if book:
+        report = pending_report(book, actor=request.user, cutoff=timezone.localdate())
+        row = next((r for r in report.entries if r['loan_id'] == loan_pk), None)
+    else:
+        loan = get_object_or_404(PawnLoan, pk=loan_pk, workspace=request.loans_workspace, pledge_book_entry__isnull=True)
+        try:
+            row = register_row(request.loans_workspace, request.user, loan)
+        except ValueError as exc:
+            raise Http404 from exc
+        row['basis_sha256'] = original_basis(row)
     if not row:
         raise Http404('Entry is not in this book pending queue')
     form = EvidenceReviewForm(request.POST if request.method == 'POST' else None,
         initial={'basis_sha256': row['basis_sha256'], 'request_key': uuid.uuid4().hex})
     if request.method == 'POST' and form.is_valid():
         try:
-            review_entry(workspace=request.loans_workspace, actor=request.user, book_id=book.pk, loan_id=loan_pk, data=request.POST)
+            review_entry(workspace=request.loans_workspace, actor=request.user, book_id=book_pk, loan_id=loan_pk, data=request.POST)
         except (ValueError, ValidationError) as exc:
             form.add_error(None, str(exc))
         else:
             messages.success(request, 'Source review saved. Unknown facts and original evidence remain traceable.')
+            if not book:
+                return redirect('workspace_loans:pledge_book_preview', request.workspace.slug)
             return redirect('workspace_loans:pledge_book_detail', workspace_slug=request.workspace.slug, book_pk=book.pk)
     return _private(render(request, 'loans/statutory/pledge_book_review.html', dict(book=book, row=row, form=style(form),
         history=PledgeBookReview.objects.filter(workspace=request.loans_workspace, loan_id=loan_pk).select_related('created_by').order_by('-pk'))))

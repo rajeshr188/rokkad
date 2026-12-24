@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Statutory registers · 24 December 2026
+
+[Form E staff guide](flows/form-e-pledge-book.md) and
+[assessment](domain/pawn-mvp-statutory-traceability.md#owner-review--24-december-2026).
+Reports lists Form E and the Form G completed-sale review only. Form E
+supports paged viewing, scoped PDF and Excel, matching source supplements
+and same-day pawner evidence before printing. Old books retain direct access.
+Form G requires external signed records to complete missing particulars.
+No cashbook, Form M, ticket wording or production changes.
+
 ## Standard integrated for practice · eee513e7
 
 [Owner rehearsal, results and release gates](implementation/standard-ticket-integration.md)

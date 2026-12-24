@@ -10,11 +10,98 @@ Sources: [India Code Act scan and appended amendments](https://www.indiacode.nic
 [Rules reference copy](https://indiankanoon.org/doc/77133003/),
 [Tamil Nadu Gazette index](https://stationeryprinting.tn.gov.in/gazette.php),
 and the [official e-Sevai service list](https://www.tnesevai.tn.gov.in/citizen/ServiceList.html).
-The CRA endpoint timed out on recheck. Its previously indexed text and the
-reference copy help locate rules; confirm the current official text and later
-amendments before approving production forms or timelines. Read the Act scan's
+The CRA PDF was accessible on 24 December 2026. Confirm later amendments
+and notifications before approving production forms or timelines. Read the Act scan's
 amendments with the earlier printed sections rather than relying on its table
 of contents or older section text alone.
+
+## Owner review · 24 December 2026
+
+Reviewed application source at `d28a8cad` against the Act scan and CRA
+Rules. This is a product gap assessment. It does not certify the legal
+sufficiency of electronic-only records, rates, filings or existing paper.
+Keep existing operating records until the authority confirms the replacement.
+
+### Implemented scope following review
+
+Only Form E and a completed-sales review for Form G are listed under
+statutory reports. Form M and cash reconciliation are deferred. Existing
+book links continue to resolve outside this menu. The [staff guide](../flows/form-e-pledge-book.md)
+describes current navigation, evidence capture and remaining gaps. The
+following findings describe the pre-change revision.
+
+### Pledge book decision
+
+Use one **Pledge book (Form E)** entry from Dashboard, Loans and Reports.
+Section 10(1)(a) requires a regularly maintained account for each pawner.
+Rule 7 and [Form E, pp. 21–22](https://www.cra.tn.gov.in/tnscs/Files/act/003b_Tamil%20Nadu%20Pawnbrokers%20Rules%201943.pdf#page=21)
+require same-day particulars except items 5, 9 and 11. Those items concern
+payments, redemption or auction and the recipient. Record each event when
+it occurs. A later export cannot demonstrate timely capture by itself.
+The reviewed provisions do not specify software page allocation, print
+batches or handwritten roll-forward. Verify the accepted inspection medium,
+binding and retention arrangement locally before discontinuing paper.
+
+| Current route | Finding | Recommended treatment |
+| --- | --- | --- |
+| Dashboard print action and statutory guide | Open the physical book or prioritise it | Point to the register. Keep previous books, annotations and exact reprints accessible as historical records. |
+| Default pledge-book page | The primary PDF is an active/closed loan summary. Excel uses Form E data. | Move the PDF to ordinary loan reports and label it Loan summary. Preserve old download URLs. |
+| Filtered Form E | Already supports licence, series, date range, cutoff, compact PDF and review Excel. Screen stops at 100. | Make this the landing page. Default to the only licence when possible and all its series. Paginate all rows. Keep dates and layout optional. |
+
+Show pledge number, date, pawner, principal and latest activity in the list.
+Expand a row to inspect full pawner address, agreed rate and unit, article
+descriptions and jewellery weights, values, term, any distinct owner's
+name and address, dated payments, redemption/sale date and actual redeemer
+or buyer particulars. Keep party and pledge references distinct across
+series. The licence-wide export must include every series regardless of
+which one was last viewed. Allow a narrower series export with its scope
+clearly marked. Export permissions remain separate from viewing.
+
+**P0 evidence gap.** In `selectors/pledge_book.py`, a native entry can
+lack original pawner details if the ticket has not been issued. Other-owner
+particulars default to unknown. Recipient addresses can require source review.
+`services/pledge_book.py` applies matching reviewed supplements to pending
+physical entries. The ordinary report paths do not apply that review step.
+Before retiring the paper workflow, preserve source review independent of
+book creation. Reuse verified, matching evidence in screen, PDF and Excel.
+Keep superseded evidence available. Do not silently substitute a later
+profile, infer ownership or backdate corrections. Check whether existing
+origination evidence suffices before proposing any schema change.
+
+**Acceptance cases.** Issue an unprinted loan, change the borrower address
+and verify the original particulars. Exercise a third-party owner, multiple
+articles, partial payment and void, full settlement before physical return,
+renewal, auction buyer and legacy missing data. Verify a fresh supplement
+appears in each output and a stale one is flagged. Compare row counts and
+amounts over 100 entries and across two series with similar numbering.
+Reject mismatched licences and cross-workspace identifiers. Check export
+denial, large-report recovery and byte-identical historical batch retrieval.
+Viewing and exporting must never allocate physical pages or post cash.
+
+### Priorities beyond Form E
+
+1. **Verify ticket and payout before release.** CRA Form F includes licence
+   date as well as number. Standard currently prints the number and loan
+   date. Review bilingual coverage of actual entries, signatures and reverse
+   text. Form F prints 12% simple while the supplied practice reverse retains
+   24%. Neither establishes the current notified ceiling. Resolve §6 rate and
+   charge instruments and §7(2) commencement before approving deductions,
+   including at renewal. Keep the Standard production restriction.
+2. **Reconcile actual cash and returns.** Exercise counted cash, non-loan
+   movements and bank/UPI separately. Prepare a licence-wise Form M draft
+   from advances, principal recovered and interest recovered. Reconcile it
+   before signature. Resolve the Rule 4B versus Revenue Manual deadline
+   discrepancy below before scheduling reminders.
+3. **Complete service evidence.** Keep receipts for each payment separate
+   from Form H on redemption. Test statements on written request and signed
+   delivery evidence, I/J certification where required and optional K.
+   Review lost-ticket declarations, representative authority and release holds.
+4. **Auction and inspection.** Compare actual service and publication
+   evidence against Rule 12. Provide Form G from completed sales, including
+   buyer address and auctioneer sign-off. Keep the auctioneer's Form L and
+   proposed handover lists distinct. Rehearse surplus notice, disbursement,
+   inspection and historical record retrieval. Confirm retention triggers
+   before any deletion policy.
 
 ### Pilot operating evidence
 

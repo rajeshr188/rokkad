@@ -13,12 +13,11 @@ from django.views.decorators.http import require_GET, require_POST
 from apps.tenant_apps.loans.access import loans_workspace_required
 from apps.tenant_apps.loans.models import (
     LoanLicense,
+    PledgeBookEntry,
     LoanSeries,
-    PawnLoan,
     PledgeBookReportJob,
 )
 from apps.tenant_apps.loans.services.pledge_book_snapshot import (
-    MAX_FORM_E_EXCEL_ENTRIES_PER_LICENCE,
     snapshot_export,
 )
 from apps.tenant_apps.loans.services.pledge_book_reports import (
@@ -27,6 +26,7 @@ from apps.tenant_apps.loans.services.pledge_book_reports import (
     report_storage_key,
 )
 from apps.tenant_apps.loans.selectors.pledge_book import (
+    MAX_ENTRIES,
     pledge_book_report,
     check_working_report_unchanged,
 )
@@ -47,15 +47,55 @@ class SeriesChoice(forms.ModelChoiceField):
         return f"{obj.license.license_number} / {obj.pawn_display_name}"
 
 
-class PledgeBookFilter(forms.Form):
-    license = forms.ModelChoiceField(
-        queryset=LoanLicense.objects.none(), label="Licence"
-    )
+class LicenceChoice(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f"{obj.license_number} · {obj.name}"
+
+
+class RegisterFilter(forms.Form):
+    license = LicenceChoice(queryset=LoanLicense.objects.none(), label="Licence")
     series = SeriesChoice(
         queryset=LoanSeries.objects.none(),
         required=False,
         empty_label="All series for this licence",
     )
+
+    def __init__(self, *args, workspace, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["license"].queryset = LoanLicense.objects.filter(
+            workspace=workspace
+        )
+        series = (
+            LoanSeries.objects.filter(workspace=workspace)
+            .select_related("license")
+            .prefetch_related("number_sequences")
+        )
+        if not self.is_bound:
+            licences = list(
+                self.fields["license"].queryset.values_list("pk", flat=True)[:2]
+            )
+            if len(licences) == 1:
+                self.initial["license"] = licences[0]
+        self.fields["series"].queryset = series
+        for field in self.fields.values():
+            field.widget.attrs["class"] = (
+                "form-select"
+                if isinstance(field, (forms.ModelChoiceField, forms.ChoiceField))
+                else "form-control"
+            )
+
+    def clean(self):
+        values = super().clean()
+        if (
+            values.get("series")
+            and values.get("license")
+            and values["series"].license_id != values["license"].pk
+        ):
+            self.add_error("series", "Select a series belonging to this licence.")
+        return values
+
+
+class PledgeBookFilter(RegisterFilter):
     start = forms.DateField(
         label="Loan dates from", widget=forms.DateInput(attrs={"type": "date"})
     )
@@ -73,27 +113,6 @@ class PledgeBookFilter(forms.Form):
         help_text="Compact layouts use less paper. Original spacious layouts remain available for handwriting.",
     )
 
-    def __init__(self, *args, workspace, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["license"].queryset = LoanLicense.objects.filter(
-            workspace=workspace
-        )
-        series = (
-            LoanSeries.objects.filter(workspace=workspace)
-            .select_related("license")
-            .prefetch_related("number_sequences")
-        )
-        license_id = self.data.get("license") if self.is_bound else None
-        if str(license_id).isdigit():
-            series = series.filter(license_id=license_id)
-        self.fields["series"].queryset = series
-        for field in self.fields.values():
-            field.widget.attrs["class"] = (
-                "form-select"
-                if isinstance(field, (forms.ModelChoiceField, forms.ChoiceField))
-                else "form-control"
-            )
-
     def clean_layout(self):
         # Existing bookmarked queries predate the layout selector.
         return self.cleaned_data["layout"] or "facing_a4"
@@ -110,12 +129,6 @@ class PledgeBookFilter(forms.Form):
             raise forms.ValidationError(
                 "Loan dates must end on or before the activity cutoff; future dates are unavailable."
             )
-        if (
-            values.get("series")
-            and values.get("license")
-            and values["series"].license_id != values["license"].pk
-        ):
-            self.add_error("series", "Select a series belonging to this licence.")
         return values
 
 
@@ -141,6 +154,7 @@ def _preview(request):
             "layout": "compact_a4",
         },
     )
+    page = 1
     report = None
     if form.is_bound and form.is_valid():
         values = form.cleaned_data
@@ -158,6 +172,16 @@ def _preview(request):
                     + "?"
                     + urlencode({name: data.get(name, "") for name in form.fields})
                 )
+            if not exporting:
+                number = data.get("page") or "1"
+                if (
+                    not number.isascii()
+                    or not number.isdigit()
+                    or len(number) > 8
+                    or int(number) < 1
+                ):
+                    raise ValueError("Invalid page.")
+                page = int(number)
             compact = values["layout"] in COMPACT_LAYOUTS
             options = dict(
                 workspace=request.loans_workspace,
@@ -168,8 +192,9 @@ def _preview(request):
                 end=values["end"],
                 cutoff=values["cutoff"],
                 exporting=exporting,
-                working=compact,
-                preview=compact and not exporting,
+                working=compact or not exporting,
+                preview=not exporting,
+                page=page,
             )
             if compact and exporting:
                 # Count with the bounded screen projection before choosing a
@@ -252,6 +277,16 @@ def _preview(request):
                     else "Selected licence or series is unavailable."
                 ),
             )
+    if report and not exporting:
+        printed = set(
+            PledgeBookEntry.objects.filter(
+                workspace=request.loans_workspace,
+                loan_id__in=[row["loan_id"] for row in report.entries],
+            ).values_list("loan_id", flat=True)
+        )
+        for row in report.entries:
+            row["on_paper"] = row["loan_id"] in printed
+            row["activity"] = (row["closures"] or row["payments"]).split("\n")[-1]
     return _private(
         render(
             request,
@@ -259,6 +294,11 @@ def _preview(request):
             {
                 "form": form,
                 "report": report,
+                "page": page,
+                "has_next": report and report.pending_count > page * MAX_ENTRIES,
+                "can_manage": request.loans_workspace_access.can(
+                    "workspace.settings.manage"
+                ),
                 "can_export": request.loans_workspace_access.can("data.export"),
                 "request_key": uuid4(),
                 "recent_reports": recent_reports,
@@ -270,27 +310,6 @@ def _preview(request):
 @loans_workspace_required
 @require_GET
 def preview(request):
-    if not request.GET:
-        can_export = request.loans_workspace_access.can("data.export")
-        return _private(
-            render(
-                request,
-                "loans/statutory/pledge_book_snapshot.html",
-                {
-                    "can_export": can_export,
-                    "summary_count": (
-                        PawnLoan.objects.filter(
-                            workspace=request.loans_workspace,
-                            state__in=("ACTIVE", "CLOSED"),
-                        ).count()
-                        if can_export
-                        else None
-                    ),
-                    "excel_limit": MAX_FORM_E_EXCEL_ENTRIES_PER_LICENCE,
-                    "today": timezone.localdate(),
-                },
-            )
-        )
     return _preview(request)
 
 

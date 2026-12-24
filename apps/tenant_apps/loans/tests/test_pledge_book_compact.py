@@ -259,6 +259,9 @@ class CompactPledgeBookTests(fixtures.PledgeBookTests):
             self.report()
         preview = pledge_book_report(**self.report_options(preview=True))
         self.assertEqual(len(preview.entries), 100)
+        second = pledge_book_report(**self.report_options(preview=True), page=2)
+        self.assertEqual(len(second.entries), 2)
+        self.assertEqual(second.entries[-1]["number"], "00102")
         self.assertEqual(preview.pending_count, 102)
         with CaptureQueriesContext(connection) as queries:
             report = pledge_book_report(**self.report_options())
@@ -285,7 +288,7 @@ class CompactPledgeBookTests(fixtures.PledgeBookTests):
         page = self.client.get(url, {"form_e": "1"})
         self.assertContains(page, "Download PDF")
         self.assertContains(page, 'value="compact_a4" selected')
-        self.assertContains(page, "Permanent physical books")
+        self.assertNotContains(page, "Permanent physical books")
         params = dict(
             license=self.license.pk,
             series=self.series.pk,
