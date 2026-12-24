@@ -7,6 +7,47 @@ tags: [status, release, housekeeping]
 
 # Status
 
+The [printing walkthrough](product-review/printing/rokkad-ticket-printing-usability-review.html#p2)
+now includes P2 at `7c97d6c1` and the compatibility regression at `a7ec6b30`.
+The selected 269 tests passed, plus a separately run test for logo confirmation
+on preprinted stock. Chromium checked the review, keyboard editing and the
+offline walkthrough at desktop and phone widths. Download the
+[fictional duplex test sheet](product-review/printing/synthetic-duplex-a4.pdf)
+for an orientation check. See the [stock and branding guide](flows/document-printing-workflows.md#choose-by-what-is-already-on-the-sheet).
+P2 adds opt-in logo snapshots to precision ticket drafts, frame diagnostics,
+keyboard adjustments and a Tamil preview shortcut. Classic A4 and current
+assignments are unchanged. No migration, deployment or production writes.
+
+On 24 December the read-only metadata check covered all seven JCL and both
+JSK registers. Each workspace used its existing default pair without overrides.
+The comparison used local matching artwork, configuration metadata and
+synthetic ticket data. The owner-supplied one-page front matched the artwork
+bounds and number origins on both halves. This does not establish exact
+private PDF equality or confirm the reverse wording.
+
+| Effective design | Plain simplex | Plain duplex | Preprinted simplex | Preprinted duplex |
+| --- | --- | --- | --- | --- |
+| JCL | A4 (current) or A5 | A4 or A5 | Blocked | Blocked |
+| JSK | Blocked | Blocked | A5 (current) or A4 with matching stock | Blocked |
+
+Both scales were exercised for each composition and stock. Twelve of 32
+cases rendered with matching preview and output pixels when the preview
+notice was suppressed. The other 20 rejected incompatible signature,
+business name or reverse settings. All four flip choices expanded this to
+128 form submissions, including duplicate normalized simplex settings.
+16 lacked required duplex guidance, 68 failed compatibility, 44 rendered
+with unchanged pixels across accepted flip choices. Guidance cannot set the
+driver. The JCL A4 duplex front matched simplex and both configured reverse
+artwork streams were present. The existing simplex profile prints on sheets
+with only the back preprinted. Both live profiles use actual size.
+
+Physical duplex pairing after cutting, preprinted alignment, scan quality,
+regional text acceptance and driver settings remain open. Keep the current
+profiles until marked test sheets pass. No private reference or customer
+artwork is included in the walkthrough or fixtures.
+
+### Previous printing checkpoint
+
 The [printing acceptance walkthrough](product-review/printing/rokkad-ticket-printing-usability-review.html)
 covers the P0 and P1 implementation at `82ba6959` and retains the assessment
 of `715e872e` committed at `f0415a28`. Open locally for the comparison and
@@ -16,7 +57,7 @@ The 267 selected Django tests passed, plus the Chromium regression covering
 three viewport and scripting combinations. Existing production metadata
 informed synthetic references. No live settings, loan data or PDFs were
 changed. Physical printer acceptance and exact private artwork parity remain
-open. No migration or deployment. P2 branding and editor work remain deferred.
+open. No migration or deployment. P2 was deferred at this checkpoint.
 
 [Bulk Settlement](flows/multiple-loan-release.md) is the current owner
 entry for separate collections and an optional single payment. For 2 to 20

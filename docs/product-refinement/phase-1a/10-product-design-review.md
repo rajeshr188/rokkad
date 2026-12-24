@@ -28,6 +28,25 @@ loan document actions, artwork, guide suppression, cancellation and earlier
 published pair restoration. Physical alignment and screen-reader acceptance
 remain pending.
 
+### P2 follow-up on 24 December
+
+Applied the Product Design audit skill to the Chromium review and overlay
+editor before and after changes at 1280 and 390 px. The [P2 walkthrough](../../product-review/printing/rokkad-ticket-printing-usability-review.html#p2)
+shows both comparisons and fictional standard and Tamil output. Keeping
+branding in a collapsed panel beside the paper choice avoids an extra
+wizard step. A live link to Business Profile could change published tickets,
+so each opted-in draft takes a snapshot. Preprinted forms require a separate
+check because a static image prints even when a guide is suppressed.
+
+The first pass selected an unavailable image for shops without a logo and
+gave the offsets as much prominence as the source. The final phone check
+showed upload selected and manual size and position collapsed. Frame labels
+now have a darker background. Chromium confirmed fine movement, restoring
+the saved position and focus transfer to X. Both viewports fit without
+horizontal scrolling. The phone still requires vertical scrolling. For dense
+layouts use the numeric controls and check both halves on paper. Physical
+keyboard, screen reader and fluent-reader checks remain open.
+
 ## Loan register
 
 1. Open the synthetic register with setup outstanding. At f445dc85 the range appeared twice. The floating action obscured the first total on the phone. Compare [laptop before](evidence/register-before-1366.png) and [phone before](evidence/register-before-390.png).
