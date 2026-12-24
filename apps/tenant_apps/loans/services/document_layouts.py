@@ -141,6 +141,8 @@ class LoanDocumentLayoutService:
         if revision.state != revision.State.DRAFT:
             raise DocumentLayoutServiceError("Only draft revisions can be edited.")
         current = DocumentLayoutValidator.load(revision.definition)
+        if current.standard or (isinstance(definition,dict) and definition.get("standard")):
+            raise DocumentLayoutServiceError("Use Rokkad Standard setup to prepare a new preview.")
         parsed = DocumentLayoutValidator.load(definition)
         if current.schema_version >= 3 and parsed.schema_version < 3:
             raise DocumentLayoutServiceError(
@@ -298,6 +300,9 @@ class LoanDocumentLayoutService:
         revision = LoanDocumentLayoutRevision.objects.select_for_update().select_related("layout").get(pk=revision.pk)
         if revision.state != revision.State.PUBLISHED:
             raise DocumentLayoutServiceError("Only published revisions can be assigned.")
+        if revision.definition.get("standard"):
+            from .standard_ticket import check_assignment
+            check_assignment(revision, series)
         scope = LoanDocumentLayoutAssignment.objects.select_for_update().filter(
             workspace=workspace, document_type=revision.layout.document_type,
             license=license, series=series, is_active=True,

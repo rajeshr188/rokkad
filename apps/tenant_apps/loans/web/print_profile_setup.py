@@ -30,7 +30,7 @@ from apps.tenant_apps.loans.services.print_profiles import (
     LoanDocumentPrintProfileService,
     PrintProfileServiceError,
 )
-from apps.tenant_apps.loans.web.document_assets import _revision_assets
+from apps.tenant_apps.loans.services.document_assets import revision_assets as _revision_assets
 from apps.tenant_apps.loans.services.ticket_documents import prepare_ticket_document
 from apps.tenant_apps.party.document_selectors import DocumentAddressSelectionRequired
 from .document_selection import address_selection_response
