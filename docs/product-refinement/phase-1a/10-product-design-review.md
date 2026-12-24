@@ -47,6 +47,15 @@ horizontal scrolling. The phone still requires vertical scrolling. For dense
 layouts use the numeric controls and check both halves on paper. Physical
 keyboard, screen reader and fluent-reader checks remain open.
 
+### Consolidation assessment
+
+The [six journeys and 14 annotated screens](../../product-review/printing/consolidation-assessment.html#owners)
+use a fresh Chromium run and Product Design audit. Keep the effective
+settings summary. Show compatible paper choices before review and explain
+which faces are already printed. Restoring a saved design still requires
+selecting its paper. Retain explicit selection when prior pairing is
+uncertain. No application changes were made for this assessment.
+
 ## Loan register
 
 1. Open the synthetic register with setup outstanding. At f445dc85 the range appeared twice. The floating action obscured the first total on the phone. Compare [laptop before](evidence/register-before-1366.png) and [phone before](evidence/register-before-390.png).
