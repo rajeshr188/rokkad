@@ -102,15 +102,21 @@ def text(
             + (
                 "the licence number"
                 if y == 16.4
-                else "the business identity"
-                if y < 50 or y in (180, 187)
-                else "the borrower or loan details"
-                if y < 84
-                else "the article list"
-                if y < 128
-                else "the loan amounts or terms"
-                if y < 153
-                else "the ticket"
+                else (
+                    "the business identity"
+                    if y < 50 or y in (180, 187)
+                    else (
+                        "the borrower or loan details"
+                        if y < 84
+                        else (
+                            "the article list"
+                            if y < 128
+                            else (
+                                "the loan amounts or terms" if y < 153 else "the ticket"
+                            )
+                        )
+                    )
+                )
             )
             + ". Check the details or choose a roomier design. Keep all required information."
         )

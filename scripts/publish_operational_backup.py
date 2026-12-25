@@ -207,8 +207,11 @@ def stage(name):
     started = time.monotonic()
 
     def emit(event):
-        record = {"backup_stage": name, "event": event,
-                  "elapsed_ms": int((time.monotonic() - started) * 1000)}
+        record = {
+            "backup_stage": name,
+            "event": event,
+            "elapsed_ms": int((time.monotonic() - started) * 1000),
+        }
         with suppress(OSError):
             print(json.dumps(record), file=sys.stderr, flush=True)
 
@@ -337,7 +340,12 @@ def publish(
     if streaming:
         with stage("stream_encrypt_upload"):
             digest, size = upload_encrypted(
-                client, artifact_key, dump, deployment, config["recipient"], check_source
+                client,
+                artifact_key,
+                dump,
+                deployment,
+                config["recipient"],
+                check_source,
             )
     else:
         ciphertext = staging / "recovery.tar.age"

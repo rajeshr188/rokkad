@@ -63,7 +63,9 @@ from apps.tenant_apps.loans.services import (
     DocumentLayoutServiceError,
     LoanDocumentLayoutService,
 )
-from apps.tenant_apps.loans.services.document_assets import revision_assets as _revision_assets
+from apps.tenant_apps.loans.services.document_assets import (
+    revision_assets as _revision_assets,
+)
 from apps.tenant_apps.loans.services.ticket_documents import prepare_ticket_document
 from apps.tenant_apps.party.document_selectors import DocumentAddressSelectionRequired
 from .document_selection import address_selection_response
@@ -142,37 +144,61 @@ def document_layout_list(request):
         if scope_form.is_bound and scope_form.is_valid()
         else None
     )
-    registers = list(ticket_registers(
-        request.loans_workspace, [None, *scope_form.fields["series"].queryset]
-    ))
+    registers = list(
+        ticket_registers(
+            request.loans_workspace, [None, *scope_form.fields["series"].queryset]
+        )
+    )
     current = next(row for row in registers if row["register"] == series)
-    if not request.GET and len(registers)==2 and registers[1]["design"] and registers[1]["design"].definition.get("standard"):
-        current=registers[1]
-        series=current["register"]
-        scope_form.initial["series"]=series.pk
+    if (
+        not request.GET
+        and len(registers) == 2
+        and registers[1]["design"]
+        and registers[1]["design"].definition.get("standard")
+    ):
+        current = registers[1]
+        series = current["register"]
+        scope_form.initial["series"] = series.pk
     active_layout = current["design"]
     active_profile = LoanDocumentPrintProfileService.resolved_paper(
-        current["paper"], "SERIES" if current["paper_source"]=="Register" else "WORKSPACE"
+        current["paper"],
+        "SERIES" if current["paper_source"] == "Register" else "WORKSPACE",
     )
-    undo=None
+    undo = None
     if active_layout and active_layout.definition.get("standard") and series:
-        from ..services.standard_ticket import undo_key,undo_state
-        saved=request.session.get(undo_key(request.loans_workspace,series))
-        if saved and saved["user"]==request.user.pk and saved["state"]==undo_state(request.loans_workspace,series,active_layout):
-            undo=saved
+        from ..services.standard_ticket import undo_key, undo_state
+
+        saved = request.session.get(undo_key(request.loans_workspace, series))
+        if (
+            saved
+            and saved["user"] == request.user.pk
+            and saved["state"]
+            == undo_state(request.loans_workspace, series, active_layout)
+        ):
+            undo = saved
     paper_value = ""
     if active_layout:
         paper = active_profile.revision
         paper_value = str(paper.pk) if paper else "preset:A5_BOTH_SIMPLEX"
-        sample_url = reverse(
-            "workspace_loans:document_layout_preview",
-            kwargs={"workspace_slug": request.workspace.slug, "revision_pk": active_layout.pk},
-        ) + "?sample=1&mode=print&" + (f"profile={paper.pk}" if paper else "preset=A5_BOTH_SIMPLEX")
+        sample_url = (
+            reverse(
+                "workspace_loans:document_layout_preview",
+                kwargs={
+                    "workspace_slug": request.workspace.slug,
+                    "revision_pk": active_layout.pk,
+                },
+            )
+            + "?sample=1&mode=print&"
+            + (f"profile={paper.pk}" if paper else "preset=A5_BOTH_SIMPLEX")
+        )
     else:
-        sample_url = reverse(
-            "workspace_loans:ticket_setup_sample",
-            kwargs={"workspace_slug": request.workspace.slug},
-        ) + "?ready_made_design=classic_a4"
+        sample_url = (
+            reverse(
+                "workspace_loans:ticket_setup_sample",
+                kwargs={"workspace_slug": request.workspace.slug},
+            )
+            + "?ready_made_design=classic_a4"
+        )
     return render(
         request,
         "loans/setup/documents/list.html",
@@ -816,9 +842,16 @@ def document_layout_clone(request, revision_pk):
             "workspace_loans:ticket_template_use",
             kwargs={"workspace_slug": request.workspace.slug, "revision_pk": clone.pk},
         )
-        return redirect(url + "?" + urlencode({
-            "profile": request.POST["profile"], "series": request.POST.get("series", "")
-        }))
+        return redirect(
+            url
+            + "?"
+            + urlencode(
+                {
+                    "profile": request.POST["profile"],
+                    "series": request.POST.get("series", ""),
+                }
+            )
+        )
     return redirect(
         "workspace_loans:document_layout_detail",
         revision_pk=clone.pk,
@@ -966,7 +999,7 @@ def document_layout_preview(request, revision_pk):
             elif request.GET.get("preset"):
                 profile = ticket_paper_preset(request.GET["preset"])
             elif layout.standard and sample:
-                profile=ticket_paper_preset("EXACT_A4_SIDE_BY_SIDE_DUPLEX")
+                profile = ticket_paper_preset("EXACT_A4_SIDE_BY_SIDE_DUPLEX")
             elif loan is not None or sample:
                 profile = LoanDocumentPrintProfileService.resolve(
                     workspace=request.loans_workspace,

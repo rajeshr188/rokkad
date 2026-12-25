@@ -139,9 +139,7 @@ def ticket_registers(workspace, registers):
             "paper_source": (
                 "Built-in"
                 if not paper
-                else "Register"
-                if pk and pk in papers
-                else "Workspace default"
+                else "Register" if pk and pk in papers else "Workspace default"
             ),
         }
 

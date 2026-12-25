@@ -19,7 +19,6 @@ from ..documents.ticket_setup import (
     ticket_paper_preset,
 )
 
-
 CONTACT = "\n".join(
     (
         "Sample Owner Fictional A",

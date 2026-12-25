@@ -34,7 +34,12 @@ from reportlab.pdfgen import canvas as pdf_canvas
 import fitz
 
 from .assets import DocumentAssetError, validate_asset_set
-from .layouts import is_shop_logo, DocumentLayoutValidator, REQUIRED_BINDINGS, REQUIRED_SECTIONS
+from .layouts import (
+    is_shop_logo,
+    DocumentLayoutValidator,
+    REQUIRED_BINDINGS,
+    REQUIRED_SECTIONS,
+)
 
 
 @dataclass(frozen=True)
@@ -103,7 +108,10 @@ class ConfigurableDocumentRenderer:
         photo_cache = {}
         if layout.standard:
             from .standard import render_faces
-            rendered_surfaces = render_faces(payload, layout, fields, asset_map, print_profile, preview)
+
+            rendered_surfaces = render_faces(
+                payload, layout, fields, asset_map, print_profile, preview
+            )
         else:
             rendered_surfaces = {}
             for surface in print_profile.included_surfaces:
@@ -141,12 +149,17 @@ class ConfigurableDocumentRenderer:
             layout.content_hash,
             cls._payload_hash(payload),
             (
-                "standard-v1-practice" if layout.standard else
-                "layout-reportlab-profile-v4-fit3-photo450"
-                if photo_cache
-                else "layout-reportlab-profile-v4-fit3"
-                if layout.schema_version >= 4
-                else "layout-reportlab-profile-v1"
+                "standard-v1-practice"
+                if layout.standard
+                else (
+                    "layout-reportlab-profile-v4-fit3-photo450"
+                    if photo_cache
+                    else (
+                        "layout-reportlab-profile-v4-fit3"
+                        if layout.schema_version >= 4
+                        else "layout-reportlab-profile-v1"
+                    )
+                )
             ),
             output_page_size,
             print_profile.composition,
@@ -356,9 +369,15 @@ class ConfigurableDocumentRenderer:
     def assert_print_profile_compatible(cls, layout, profile):
         if layout.standard:
             from .standard import PAPERS
-            if (profile.stock_mode != "PLAIN" or profile.scaling_policy != "ACTUAL_SIZE"
-                    or "EXACT_" + profile.composition not in dict(PAPERS)):
-                raise ValueError("Choose actual-size Standard A4 or A5 paper for both copies.")
+
+            if (
+                profile.stock_mode != "PLAIN"
+                or profile.scaling_policy != "ACTUAL_SIZE"
+                or "EXACT_" + profile.composition not in dict(PAPERS)
+            ):
+                raise ValueError(
+                    "Choose actual-size Standard A4 or A5 paper for both copies."
+                )
         if layout.business_name_preprinted and profile.stock_mode != "PREPRINTED":
             raise ValueError(
                 "A preprinted business name requires a preprinted-stationery profile."
@@ -935,7 +954,9 @@ class ConfigurableDocumentRenderer:
             if asset.mime_type == "application/pdf":
                 raise DocumentAssetError("PDF assets cannot be used in image blocks.")
             if block.binding and layout.schema_version >= 4:
-                image = _print_photo(asset, width, height, photo_cache if photo_cache is not None else {})
+                image = _print_photo(
+                    asset, width, height, photo_cache if photo_cache is not None else {}
+                )
             else:
                 image = Image(io.BytesIO(asset.content))
             if is_shop_logo(block):

@@ -71,6 +71,7 @@ def check_ticket_pairs(workspace_id, error, *, layouts=(), papers=()):
             layout = DocumentLayoutValidator.load(design.definition)
             if layout.standard:
                 from ..documents.standard import require_practice
+
                 require_practice()
             profile = (
                 PrintProfileValidator.load(paper.definition)

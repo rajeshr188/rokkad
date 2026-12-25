@@ -65,7 +65,9 @@ class Command(BaseCommand):
         supplied_ids = options["workspace_id"]
         if automatic == (supplied_ids is not None):
             raise CommandError("Choose either --eligible-workspaces or --workspace-id.")
-        groups = (supplied_ids,) if isinstance(supplied_ids, int) else (supplied_ids or ())
+        groups = (
+            (supplied_ids,) if isinstance(supplied_ids, int) else (supplied_ids or ())
+        )
         workspace_ids = tuple(
             dict.fromkeys(
                 value

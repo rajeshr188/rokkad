@@ -9,7 +9,6 @@ from apps.orgs.web import storage as storage_views
 from apps.subscriptions.recurring_views import PublicRecurringStartView
 from apps.subscriptions.prepaid_views import AnnualPrepaidStartView
 
-
 # Cross-plane service routes used by both public and tenant URLConfs.
 SERVICE_URLPATTERNS = [
     path("i18n/", include(i18n)),
@@ -67,17 +66,41 @@ AUTH_URLPATTERNS = [
 CANONICAL_CONTROL_PLANE_URLPATTERNS = [
     path("", include("apps.platform_whatsapp.urls")),
     path("app/platform/", platform_console.overview, name="platform_console"),
-    path("app/platform/storage/", storage_views.platform_storage, name="platform_storage"),
-    path("w/<str:workspace_slug>/settings/storage/", storage_views.workspace_storage, name="workspace_storage"),
-    path("app/platform/workspaces/", platform_console.directory, name="platform_workspaces"),
-    path("app/platform/workspaces/<slug:slug>/", platform_console.workspace, name="platform_workspace"),
-    path("app/platform/workspaces/<slug:slug>/<str:action>/", platform_console.lifecycle, name="platform_workspace_lifecycle"),
+    path(
+        "app/platform/storage/", storage_views.platform_storage, name="platform_storage"
+    ),
+    path(
+        "w/<str:workspace_slug>/settings/storage/",
+        storage_views.workspace_storage,
+        name="workspace_storage",
+    ),
+    path(
+        "app/platform/workspaces/",
+        platform_console.directory,
+        name="platform_workspaces",
+    ),
+    path(
+        "app/platform/workspaces/<slug:slug>/",
+        platform_console.workspace,
+        name="platform_workspace",
+    ),
+    path(
+        "app/platform/workspaces/<slug:slug>/<str:action>/",
+        platform_console.lifecycle,
+        name="platform_workspace_lifecycle",
+    ),
     path("app/platform/health/", platform_console.health, name="platform_health"),
     path("app/platform/guide/", platform_console.guide, name="platform_guide"),
     path("app/", org_views.workspace_selector, name="app_dashboard"),
     path("app/workspaces/", org_views.workspace_selector, name="app_workspaces"),
-    path("app/workspaces/archived/", org_views.archived_workspaces, name="app_archived_workspaces"),
-    path("app/workspaces/new/", org_views.workspace_create, name="app_workspace_create"),
+    path(
+        "app/workspaces/archived/",
+        org_views.archived_workspaces,
+        name="app_archived_workspaces",
+    ),
+    path(
+        "app/workspaces/new/", org_views.workspace_create, name="app_workspace_create"
+    ),
     path("app/invitations/", org_views.team_invitations, name="app_invitations"),
     path("app/memberships/", org_views.my_memberships, name="app_memberships"),
     path(
@@ -133,7 +156,10 @@ CANONICAL_CONTROL_PLANE_URLPATTERNS = [
 ]
 
 CANONICAL_WORKSPACE_SLUG_URLPATTERNS = [
-    path("w/<str:workspace_slug>/data-tools/", include("apps.tenant_apps.data_portability.urls")),
+    path(
+        "w/<str:workspace_slug>/data-tools/",
+        include("apps.tenant_apps.data_portability.urls"),
+    ),
     path(
         "w/<str:workspace_slug>/settings/billing/",
         include(
@@ -355,7 +381,10 @@ CANONICAL_WORKSPACE_SLUG_URLPATTERNS = [
         org_views.workspace_slug_loan_operational_controls_report,
         name="workspace_slug_loan_operational_controls_report",
     ),
-    path("w/<str:workspace_slug>/loans/", include("apps.tenant_apps.loans.workspace_urls")),
+    path(
+        "w/<str:workspace_slug>/loans/",
+        include("apps.tenant_apps.loans.workspace_urls"),
+    ),
     path(
         "w/<str:workspace_slug>/loans/<path:loans_path>",
         org_views.workspace_slug_loans_dispatch,
@@ -421,7 +450,10 @@ CANONICAL_WORKSPACE_SLUG_URLPATTERNS = [
         org_views.workspace_slug_rate_source_detail,
         name="workspace_slug_rate_source_detail",
     ),
-    path("w/<str:workspace_slug>/rates/", include("apps.tenant_apps.rates.workspace_urls")),
+    path(
+        "w/<str:workspace_slug>/rates/",
+        include("apps.tenant_apps.rates.workspace_urls"),
+    ),
     path(
         "w/<str:workspace_slug>/notifications/",
         org_views.workspace_slug_notifications,
@@ -442,7 +474,10 @@ CANONICAL_WORKSPACE_SLUG_URLPATTERNS = [
         org_views.workspace_slug_notice_group_detail,
         name="workspace_slug_notice_group_detail",
     ),
-    path("w/<str:workspace_slug>/notifications/", include("apps.tenant_apps.notify_v2.workspace_urls")),
+    path(
+        "w/<str:workspace_slug>/notifications/",
+        include("apps.tenant_apps.notify_v2.workspace_urls"),
+    ),
     path(
         "w/<str:workspace_slug>/data-tools/export/",
         org_views.workspace_slug_data_tools_export,
@@ -628,8 +663,16 @@ CANONICAL_WORKSPACE_SLUG_URLPATTERNS = [
 # Authenticated global/control-plane routes. These are still included in tenant
 # URLConf for compatibility until Phase 2 route separation is completed.
 GLOBAL_AUTHENTICATED_URLPATTERNS = [
-    path("app/billing/prepaid/start/", AnnualPrepaidStartView.as_view(), name="public-prepaid-start"),
-    path("app/billing/recurring/start/", PublicRecurringStartView.as_view(), name="public-recurring-start"),
+    path(
+        "app/billing/prepaid/start/",
+        AnnualPrepaidStartView.as_view(),
+        name="public-prepaid-start",
+    ),
+    path(
+        "app/billing/recurring/start/",
+        PublicRecurringStartView.as_view(),
+        name="public-recurring-start",
+    ),
     *CANONICAL_CONTROL_PLANE_URLPATTERNS,
     *CANONICAL_WORKSPACE_SLUG_URLPATTERNS,
     path("onboarding/", include("apps.onboarding.urls")),

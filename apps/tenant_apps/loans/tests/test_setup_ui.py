@@ -3824,7 +3824,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
             import fitz
 
             preview = reverse("loans:document_layout_preview", args=[revision.pk])
-            pdf = self.tenant_get(preview + "?sample=1&preset=A5_BOTH_SIMPLEX&mode=print")
+            pdf = self.tenant_get(
+                preview + "?sample=1&preset=A5_BOTH_SIMPLEX&mode=print"
+            )
             with fitz.open(stream=pdf.content, filetype="pdf") as doc:
                 self.assertEqual([len(page.get_images()) for page in doc], [1, 0])
             original = revision.assets.get(key=frame["asset_key"])
@@ -3887,7 +3889,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
                 profile=paper.pk,
                 operation="logo",
                 source="upload",
-                upload=SimpleUploadedFile("shop.png", buf.getvalue(), content_type="image/png"),
+                upload=SimpleUploadedFile(
+                    "shop.png", buf.getvalue(), content_type="image/png"
+                ),
                 scope="DUPLICATE",
                 confirmed="on",
                 layout_hash=revision.content_hash,
@@ -3973,7 +3977,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
             LoanDocumentPrintProfileService.retire(revision=stock, actor=self.owner)
         stock.refresh_from_db()
         self.assertEqual(stock.state, "PUBLISHED")
-        self.assertEqual(LoanDocumentPrintProfileService.resolve(**common).revision, stock)
+        self.assertEqual(
+            LoanDocumentPrintProfileService.resolve(**common).revision, stock
+        )
         self.assertEqual(self._activate_pair(old, paper).status_code, 302)
 
     def test_ticket_default_cannot_break_unlisted_register_paper(self):
@@ -3985,7 +3991,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
         # Classic uses its own paper. A dormant register choice becomes
         # effective when the workspace switches to a configurable layout.
         _, duplex = self._activation_pair(composition="A5_BOTH_DUPLEX")
-        duplex = LoanDocumentPrintProfileService.publish(revision=duplex, actor=self.owner)
+        duplex = LoanDocumentPrintProfileService.publish(
+            revision=duplex, actor=self.owner
+        )
         LoanDocumentPrintProfileService.assign(
             workspace=self.tenant, revision=duplex, series=last, actor=self.owner
         )
@@ -3995,9 +4003,11 @@ class LoansSetupUiTests(WorkspaceTestCase):
         for revision in (design, paper):
             revision.refresh_from_db()
             self.assertEqual(revision.state, "DRAFT")
-        self.assertIsNone(LoanDocumentLayoutService.resolve(
-            workspace=self.tenant, document_type="loan_ticket"
-        ))
+        self.assertIsNone(
+            LoanDocumentLayoutService.resolve(
+                workspace=self.tenant, document_type="loan_ticket"
+            )
+        )
 
     def test_register_settings_and_stale_activation_review(self):
         license, series = self._configured_setup()
@@ -4251,6 +4261,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
             override,
         )
         from apps.tenant_apps.loans.services import DocumentLayoutServiceError
+
         with self.assertRaisesMessage(DocumentLayoutServiceError, "incompatible"):
             LoanDocumentLayoutService.retire(revision=override, actor=self.owner)
         override.refresh_from_db()

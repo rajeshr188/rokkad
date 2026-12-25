@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import time
 
-
 READ_ERRORS = (OSError, ValueError, subprocess.TimeoutExpired, RecursionError)
 
 

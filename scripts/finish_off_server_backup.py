@@ -286,7 +286,9 @@ def main():
         unique = {row["key"]: row for row in verify}
         for row in unique.values():
             marker = row["marker"]
-            with p.stage("latest_readback" if row is matching[-1] else "expiry_readback"):
+            with p.stage(
+                "latest_readback" if row is matching[-1] else "expiry_readback"
+            ):
                 p.download_verified(
                     client,
                     marker["artifact_key"],

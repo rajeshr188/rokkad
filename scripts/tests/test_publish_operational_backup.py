@@ -33,7 +33,9 @@ class StageTests(unittest.TestCase):
                 raise OSError("sensitive location")
         self.assertNotIn("sensitive", output.getvalue())
         rows = [json.loads(line) for line in output.getvalue().splitlines()]
-        self.assertEqual([r["event"] for r in rows], ["start", "complete", "start", "failed"])
+        self.assertEqual(
+            [r["event"] for r in rows], ["start", "complete", "start", "failed"]
+        )
         self.assertTrue(all(r["elapsed_ms"] >= 0 for r in rows))
 
 

@@ -159,9 +159,11 @@ def save_ticket_logo(
             key=image.key,
             kind="IMAGE",
             content=image.content,
-            filename="ticket-logo.png"
-            if image.mime_type == "image/png"
-            else "ticket-logo.jpg",
+            filename=(
+                "ticket-logo.png"
+                if image.mime_type == "image/png"
+                else "ticket-logo.jpg"
+            ),
             actor=actor,
         )
     return LoanDocumentLayoutService.update_draft(
