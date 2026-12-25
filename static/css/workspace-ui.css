@@ -84,7 +84,6 @@
 .loan-directory .directory-heading h1{margin:0}
 .loan-directory .app-filter-panel{padding:12px 14px;margin-bottom:12px}
 .loan-directory #loan-loading:not(.htmx-request){display:none}
-.loan-directory #loan-filters>summary{border:0;padding:4px 0;background:transparent;font-size:13px}
 .directory-views{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
 .directory-results-toolbar,.directory-results-options{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .directory-results-toolbar{margin:12px 0}
@@ -246,8 +245,6 @@
   .loan-directory .directory-loan-facts { gap: 4px; }
 }
 
-.loan-directory #loan-search-form { padding: 8px; margin-bottom: 6px; }
-.loan-directory #loan-filters > summary { padding: 4px 8px; min-height: 32px; }
 .loan-directory .directory-results-toolbar { margin-block: 4px; }
 .loan-directory .directory-views { margin-block: 4px; }
 .loan-directory:has(#loan-results[data-review-mode="true"]) :is(.directory-settle, .directory-readiness) { display: none; }
@@ -255,9 +252,6 @@
 .loan-directory .directory-results-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .loan-directory .register-export summary { padding: 6px; }
 .loan-directory .directory-loan .directory-loan-collateral > summary { padding: 0; min-height: 22px; }
-@media (min-width: 768px) {
-  .loan-directory #loan-search-form:not(:has(details[open])) { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
-}
 
 /* Keep the register actions outside the loan amounts and row menus. */
 body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: auto; width: fit-content; margin: 1rem 2rem 1rem auto; }
@@ -291,6 +285,10 @@ body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: 
   #settlements input[type=checkbox] { width: 20px; height: 20px; }
 }
 
+#loan-details .select2-selection__placeholder {
+  color: var(--bs-secondary-color);
+}
+
 /* Keep the ticket, borrower and register legible on narrow settlement forms. */
 #settlement-picker .select2-selection__choice {
   max-width: calc(100% - 0.75rem);
@@ -307,3 +305,156 @@ body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: 
 .contact-panel :is(label,select,input,.row > *) { min-width:0; }
 .contact-panel .btn { min-height:42px; }
 .contact-panel [type="checkbox"] { width:1.1rem; height:1.1rem; vertical-align:middle; }
+
+/* Shared emphasis for daily work, borrower reminders and monetary reviews. */
+.counter-panel {
+  background: var(--rk-accent-bg);
+  border: 1px solid var(--rk-border);
+  border-radius: var(--bs-border-radius-lg);
+  padding: .875rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.counter-links {
+  display: flex;
+  gap: .375rem;
+  flex-wrap: wrap;
+}
+.counter-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .375rem .625rem;
+  min-height: 44px;
+  border: 1px solid var(--rk-control-border);
+  border-radius: var(--bs-border-radius);
+  background: var(--rk-surface);
+  color: var(--rk-link);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.counter-links a:hover, .counter-links a:focus-visible {
+  text-decoration: underline;
+  border-color: currentColor;
+}
+@media (max-width: 575px) {
+  .borrower-tabs .nav-link { padding-inline: .5rem; min-height: 44px; }
+}
+
+/* A shared search row with an in-flow disclosure for advanced filters. */
+.directory-toolbar {
+  --sort-width: 5rem;
+  --filter-width: 6rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--filter-width) var(--sort-width);
+  column-gap: .4rem;
+  margin-block: .75rem .25rem;
+}
+.directory-search {
+  display: flex;
+  background: var(--rk-surface);
+  border: 1px solid var(--rk-control-border);
+  border-radius: var(--bs-border-radius);
+  min-width: 0;
+}
+.directory-search button {
+  background: none;
+  color: var(--rk-link);
+  border: none;
+  width: 44px;
+  flex: none;
+}
+.directory-search .form-control {
+  min-width: 0;
+  padding-inline: 0 .25rem;
+  border: none;
+  background: transparent;
+}
+.directory-toolbar .directory-filters {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.directory-toolbar .directory-filters > summary, .directory-sort {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  border: 1px solid var(--rk-control-border);
+  border-radius: var(--bs-border-radius);
+  background: var(--rk-surface);
+  color: var(--rk-link);
+  font-weight: 600;
+  padding: 0;
+  height: 46px;
+  cursor: pointer;
+}
+.directory-toolbar .directory-filters > summary {
+  position: absolute;
+  margin: 0;
+  inset-block-start: 0;
+  inset-inline-end: calc(var(--sort-width) + .4rem);
+  width: var(--filter-width);
+  list-style: none;
+}
+.directory-filters > summary::-webkit-details-marker { display: none; }
+.directory-filters[open] > summary, .directory-sort:hover { background: var(--rk-accent-bg); }
+.directory-sort { position: relative; grid-column: 3; grid-row: 1; }
+.directory-sort select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.directory-sort:focus-within, .directory-search:focus-within {
+  outline: 3px solid var(--rk-focus);
+  outline-offset: 2px;
+}
+.directory-order { grid-column: 1 / -1; text-align: end; margin-top: .45rem; }
+.directory-order:empty { display: none; }
+@media (max-width: 575px) {
+  .directory-toolbar { --sort-width: 4rem; --filter-width: 4.75rem; font-size: .875rem; }
+  .directory-search button { width: 36px; }
+  .directory-search input::placeholder { font-size: .825rem; }
+}
+
+.directory-form + .htmx-indicator:not(.htmx-request) { position: absolute; pointer-events: none; }
+@media(max-width: 359px) {
+  .directory-toolbar { --sort-width: 3.25rem; --filter-width: 4rem; }
+  .directory-toolbar :is(.directory-sort, summary) i { display: none; }
+}
+.vault-resume { padding: 1.4rem; border-radius: 14px; background: var(--rk-accent-bg); border: 1px solid var(--rk-border); }
+.vault-progress { display: block; width: 100%; height: 1rem; margin: .5rem 0; accent-color: var(--rk-link); }
+.vault-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr auto; gap: 1rem; align-items: center; padding: 1rem; overflow-wrap: anywhere; }
+.vault-row + .vault-row { border-top: 1px solid var(--rk-border); }
+.vault-actions { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem; }
+.vault-actions details[open] { max-width: 15rem; }
+.vault-actions label { display: block; margin-bottom: .5rem; }
+.vault-confirm { max-width: min(28rem,94vw); color: var(--rk-text); background: var(--rk-surface); border: 1px solid var(--rk-border); border-radius: 14px; padding: 1.5rem; }
+.vault-confirm::backdrop { background: rgb(8 38 35 / 60%); }
+.vault-tab { padding: .65rem .35rem; text-decoration: none; }
+.vault-tab[aria-current] { border-bottom: 3px solid currentColor; font-weight: 700; }
+@media (max-width: 767px) {
+  .vault-row { grid-template-columns: 1fr 1fr; gap: .7rem; padding: .9rem; }
+  .vault-actions { grid-column: 1/-1; }
+  .vault-actions > * { flex: 1; }
+  .vault-actions details[open] { flex-basis: 100%; max-width: none; }
+  .vault-actions .btn { width: 100%; min-height: 44px; }
+  .vault-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .vault-table, .vault-table tbody, .vault-table tr, .vault-table td { display: block; width: 100%; }
+  .vault-table tr { padding: .7rem; border-bottom: 1px solid var(--rk-border); }
+  .vault-table tr td { border: 0; padding: .25rem; overflow-wrap: anywhere; }
+}
+
+#count:has(> summary.btn), .vault-actions details { padding: 0; border: none; }
+#count > summary.btn, .vault-actions details > summary.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 0; }
+#packet-lookup { min-height: 50px; outline: none; box-shadow: none; }
+.vault-resume { overflow-wrap: anywhere; }
+.vault-row .btn, .vault-resume .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }

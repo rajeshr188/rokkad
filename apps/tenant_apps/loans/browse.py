@@ -264,10 +264,24 @@ def _list(request, filterset, table_class, title, description, empty_message):
         field.widget.attrs["class"] = (
             "form-select" if isinstance(field.widget, forms.Select) else "form-control"
         )
+    search = filterset.form.fields["q"]
+    search.widget.input_type = "search"
+    search.widget.attrs["placeholder"] = search.label
     valid_filters = filterset.is_valid()
     queryset = filterset.qs if valid_filters else filterset.queryset.none()
     table = table_class(queryset)
     tables.RequestConfig(request, paginate=False).configure(table)
+    orders = {"": "Newest first"}
+    for column in table.columns.iterorderable():
+        if column.name == "effective_date":
+            orders[column.name] = "Oldest first"
+            orders["-effective_date"] = "Release date: newest first"
+        else:
+            orders[column.name] = f"{column.header} ascending"
+            orders[f"-{column.name}"] = f"{column.header} descending"
+    selected_order = request.GET.get(table.prefixed_order_by_field, "")
+    if selected_order not in orders:
+        selected_order = ""
     table.paginate(per_page=25)
     table.page = table.paginator.get_page(request.GET.get("page"))
     fragment = (
@@ -279,6 +293,12 @@ def _list(request, filterset, table_class, title, description, empty_message):
         "loans/browse/_content.html" if fragment else "loans/browse/list.html",
         {
             "filter": filterset,
+            "orders": orders,
+            "selected_order": selected_order,
+            "order_label": orders[selected_order],
+            "has_filters": any(
+                field.value() for field in filterset.form if field.name != "q"
+            ),
             "table": table,
             "title": title,
             "description": description,

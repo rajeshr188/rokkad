@@ -625,7 +625,7 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         self.assertEqual(session.expectations.count(), 2)
         row = session.expectations.get(collateral_item=item)
         self.assertEqual(row.loan_number_snapshot, "")
-        self.assertContains(self.client.get(listing), "No ticket")
+        self.assertContains(self.client.get(listing, {"stock": "all"}), "No ticket")
         detail = self.client.get(started.url)
         self.assertContains(detail, "No ticket")
         self.assertContains(detail, self.loan.loan_number)
@@ -827,6 +827,11 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         )
         blind = self.client.get(url, {"ticket": self.loan.loan_number})
         self.assertContains(blind, "Blind packet count")
+        probe = self.client.get(
+            url, {"lookup": self.loan.loan_number}, HTTP_HX_TARGET="packet-list"
+        )
+        self.assertNotContains(probe, self.item.description)
+        self.assertNotContains(probe, 'id="packet-list"')
         self.assertNotContains(blind, self.item.description)
         with self.assertRaises(PawnPhysicalVerificationError):
             count_action(session.pk, actor=east.user, action="reveal")
@@ -1043,7 +1048,12 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         listing = reverse(
             "workspace_loans:pawn_physical_verification_list", args=[self.tenant.slug]
         )
-        response = self.client.get(listing)
+        storage = reverse("workspace_loans:vault_packets", args=[self.tenant.slug])
+        self.assertNotContains(
+            self.client.get(listing), "Place or move selected packets"
+        )
+        response = self.client.get(storage)
+        self.assertNotContains(response, "Freeze scope and start")
         self.assertContains(response, "Vault &amp; Storage")
         guide = static("guides/rokkad-vault-count.pdf")
         self.assertContains(response, f'href="{guide}"')
@@ -1058,6 +1068,16 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         self.assertEqual(session.expectations.count(), 2)
         detail = self.client.get(started.url)
         self.assertContains(detail, "Packet reconciliation")
+        self.assertContains(self.client.get(listing), "Resume count")
+        lookup = self.client.get(
+            started.url,
+            {"lookup": self.loan.loan_number[-2:]},
+            HTTP_HX_TARGET="packet-list",
+        )
+        self.assertEqual(lookup.context["packets"].paginator.count, 1)
+        self.assertContains(lookup, "2 articles")
+        self.assertContains(lookup, "Report issue")
+        self.assertNotContains(lookup, "Review and sign")
         self.assertContains(detail, f'href="{guide}"')
         self.assertFalse(session.observations.exists())
         scan = {"scan": self.loan.loan_number}
@@ -1090,7 +1110,18 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             f"group_{other.pk}": 2,
         }
         self.assertEqual(self.client.post(listing, group).status_code, 302)
-        self.assertEqual(self.client.get(listing).context["stock_totals"]["held"], 2)
+        self.assertEqual(self.client.get(storage).context["stock_totals"]["held"], 2)
+        placement_view = self.client.get(storage, {"loan": self.loan.pk, "packet": 2})
+        self.assertContains(placement_view, " checked", count=1)
+        self.assertContains(
+            placement_view,
+            f'value="{placement_view.context["stock_page"][1].token}" checked',
+        )
+        ordered = self.client.get(
+            storage,
+            {"box": box.code, "sort": "location", "ticket": self.loan.loan_number[-2:]},
+        )
+        self.assertEqual(ordered.context["stock_page"].paginator.count, 2)
         started = self.client.post(listing, {"series": self.loan.series_id})
         self.assertContains(
             self.client.post(started.url, scan), "Choose the correct licence"
@@ -1105,6 +1136,11 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             "workspace_loans:pawn_collateral_scan",
             args=[self.tenant.slug, self.item.public_id],
         )
+        match = self.client.get(
+            started.url, {"lookup": qr}, HTTP_HX_TARGET="packet-list"
+        )
+        self.assertContains(match, "Packet 1")
+        self.assertNotContains(match, "Packet 2")
         self.assertEqual(self.client.post(started.url, {"scan": qr}).status_code, 302)
         self.assertEqual(
             self.client.get(started.url).context["packet_counts"]["verified"], 2
@@ -1830,7 +1866,7 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
         self.assertContains(pending, "Observe 1 pending item first.")
         self.assertContains(pending, "Record found here")
         self.assertNotContains(pending, "classification=FOUND&location=")
-        self.assertContains(pending, "Complete and freeze", html=False)
+        self.assertContains(pending, "Review and sign", html=False)
         self.assertContains(pending, "disabled")
 
         quick_found = self.client.get(

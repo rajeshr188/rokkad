@@ -1,0 +1,79 @@
+{% extends "base_tenant.html" %}
+{% block title %}Vault &amp; Storage{% endblock %}
+{% block workspace_content %}
+<div class="app-heading">
+  <h1>Vault &amp; Storage</h1>
+  <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_storage_location_list' request.workspace.slug %}"><i class="bi bi-geo-alt" aria-hidden="true"></i> Locations</a>
+</div>
+<section class="mb-4" id="stock">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h2 class="h5 mb-0">Stored packets</h2>
+    <a href="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">Verify stock</a>
+  </div>
+  <div>
+    <form method="get" action="{% url 'workspace_loans:vault_packets' request.workspace.slug %}">
+      <div class="directory-toolbar">
+        <div class="directory-search">
+          <button aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
+          <input type="search" name="ticket" aria-label="Search tickets or items" placeholder="Search tickets or items" class="form-control" value="{{ ticket }}">
+        </div>
+        <details class="directory-filters"><summary><i class="bi bi-funnel" aria-hidden="true"></i>Filters</summary>
+          <div class="d-flex flex-wrap gap-2 mt-3 align-items-end">
+            <label>Stock<select name="stock" class="form-select">
+              <option value="all">All held ({{ stock_totals.held }})</option>
+              <option value="paid" {% if request.GET.stock == 'paid' %}selected{% endif %}>Paid and held ({{ stock_totals.paid }})</option>
+              <option value="unplaced" {% if request.GET.stock == 'unplaced' %}selected{% endif %}>No location ({{ stock_totals.unplaced }})</option>
+            </select></label>
+            <label>Location<select name="box" class="form-select">
+              <option value="">All locations</option>
+              {% for box in boxes %}<option {% if request.GET.box == box.code %}selected{% endif %} value="{{ box.code }}">{{ box.code }}</option>{% endfor %}
+            </select></label>
+            <button class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:vault_packets' request.workspace.slug %}">Clear all</a>
+          </div>
+          <p class="small mt-2">Paid and held uses confirmed zero current balances. Check the loan before any handover.</p>
+        </details>
+        <label class="directory-sort"><i class="bi bi-arrow-down-up" aria-hidden="true"></i>Sort<select name="sort" data-vault-sort>
+          <option value="">Ticket number</option>
+          <option value="location" {% if request.GET.sort == 'location' %}selected{% endif %}>Location</option>
+          <option value="item" {% if request.GET.sort == 'item' %}selected{% endif %}>Article name</option>
+        </select></label>
+      </div>
+      <p class="small text-muted">{{ stock_page.paginator.count }} packet{{ stock_page.paginator.count|pluralize }} &middot; {% if request.GET.stock == 'paid' %}Paid and held{% elif request.GET.stock == 'unplaced' %}No location{% else %}All held{% endif %} &middot; {% if request.GET.box %}{{ request.GET.box }} &middot; {% endif %}{% if request.GET.sort == 'location' %}Location{% elif request.GET.sort == 'item' %}Article name{% else %}Ticket number{% endif %} {% if request.GET %}<a href="{% url 'workspace_loans:vault_packets' request.workspace.slug %}">Clear all</a>{% endif %}</p>
+    </form>
+    <form method="post">{% csrf_token %}
+    <div class="table-responsive card">
+      <table class="table align-middle vault-table mb-0">
+        <thead><tr><th>Ticket</th><th>Item</th><th>Location</th><th>Actions</th></tr></thead>
+        <tbody>
+        {% for item in stock_page %}
+          <tr>
+            <td><label><input type="checkbox" name="packets" value="{{ item.token }}" {% if selected and not request.GET.packet or selected and request.GET.packet == item.packet_number|stringformat:"s" %}checked{% endif %}> {% if item.loan.loan_number %}{{ item.loan.loan_number }}{% else %}No ticket ({{ item.loan.get_state_display }}, article #{{ item.pk }}){% endif %} &middot; Packet {{ item.packet_number }}</label>
+            <div class="small">{{ item.loan.license.license_number }} / {{ item.loan.series.code }}</div>
+            {% if item.paid_held %}<span class="badge text-bg-info">Paid and held</span>{% endif %}</td>
+            <td>{% for article in item.articles %}<div>{{ article.description }}</div>{% endfor %}</td>
+            <td>{% for article in item.articles %}<div>{{ article.current_storage_location.code|default:"No location" }}</div>{% endfor %}</td>
+            <td><a class="btn btn-outline-primary" href="?loan={{ item.loan_id }}&amp;packet={{ item.packet_number }}#stock">{% if item.current_storage_location_id %}Review location{% else %}Record placement{% endif %}</a>
+            {% for article in item.articles %}<div><a href="{% url 'workspace_loans:pawn_collateral_storage_transfer' request.workspace.slug item.loan_id article.pk %}">Article #{{ article.pk }}</a></div>{% endfor %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="4">No held items match.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if stock_page %}
+    <div class="row g-2 mt-2"><div class="col-md-4">{{ transfer.destination.label_tag }}{{ transfer.destination }}{{ transfer.destination.errors }}</div>
+    <div class="col-md-5">{{ transfer.reason.label_tag }}{{ transfer.reason }}{{ transfer.reason.errors }}<small>Required for transfers only.</small></div>
+    <div class="col-md-3 align-self-center"><button name="operation" value="place" class="btn btn-primary">Place or move selected packets</button></div></div>
+    {% if selected %}<details class="mt-3"><summary>Multiple packets for this ticket</summary>
+      <p>Select all packets on this ticket before regrouping. Give articles in the same packet the same number. This changes grouping only.</p>
+      {% for item in stock_page %}{% for article in item.articles %}<label class="d-block">{{ article.description }} #{{ article.pk }} <input type="number" name="group_{{ article.pk }}" min="1" max="999" value="{{ item.packet_number }}"></label>{% endfor %}{% endfor %}
+      <button name="operation" value="group" class="btn btn-outline-primary">Save packet grouping</button>
+    </details>{% endif %}{% endif %}</form>
+    {% if stock_page.has_previous %}<a href="{% querystring stock_page=stock_page.previous_page_number %}#stock">Previous items</a>{% endif %}
+    {{ stock_page.number }} / {{ stock_page.paginator.num_pages }}
+    {% if stock_page.has_next %}<a href="{% querystring stock_page=stock_page.next_page_number %}#stock">Next items</a>{% endif %}
+  </div>
+</section>
+{% include "loans/verification/_guide_link.html" %}
+{% endblock %}
+{% load static %}{% block extra_js %}{{ block.super }}<script src="{% static 'js/verification.js' %}"></script>{% endblock %}

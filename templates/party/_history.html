@@ -1,5 +1,12 @@
+{% if next_contact %}
+<div class="counter-panel mb-2">
+  <strong>Next follow-up</strong> <time datetime="{{ next_contact|date:'Y-m-d' }}">{{ next_contact|date:"d M Y" }}</time>
+  <div class="small">Use Contact to reschedule or mark completed.</div>
+</div>
+{% endif %}
 <details class="card p-3 mb-3" id="communication-history">
-<summary class="fw-semibold">Communication history ({{ communications|length }})</summary>
+<summary class="fw-semibold">Communication history ({{ communications|length }})
+{% if communications %}<span class="d-block small fw-normal text-body-secondary mt-1">Latest · {{ communications.0.label }} · {{ communications.0.recorded_at|date:"d M Y" }}</span>{% endif %}</summary>
 {% for item in communications %}
 <div class="border-top mt-2 pt-2 text-break">
 <strong>{{ item.label }}</strong> · {{ item.medium }}{% if item.topic %} · {{ item.topic }} ({{ item.language }}){% endif %}

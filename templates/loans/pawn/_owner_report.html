@@ -19,7 +19,7 @@
   </dl>
 </details>
 {% endif %}
-<div class="card mb-4"><div class="table-responsive"><table class="table table-sm align-middle mb-0">
+<div class="card mb-4"><div class="table-responsive" tabindex="0" role="region" aria-label="{{ owner_report.title }} records"><table class="table table-sm align-middle mb-0">
 <caption class="px-3">{% if page_obj %}Rows {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}.{% else %}{{ owner_report.title }}.{% endif %} Unavailable means the required evidence cannot establish this figure.</caption>
 <thead><tr>{% for column in owner_report.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
 <tbody>{% for row in owner_report.rows %}<tr>{% for cell in row.cells %}<td>{% if forloop.first and row.url %}<a href="{{ row.url }}">{{ cell|report_value }}</a>{% elif cell == None %}<span class="text-body-secondary">Unavailable</span>{% else %}{{ cell|report_value }}{% endif %}</td>{% endfor %}</tr>{% empty %}<tr><td colspan="{{ owner_report.columns|length }}" class="text-center py-4 text-body-secondary">No records match these filters.</td></tr>{% endfor %}</tbody>

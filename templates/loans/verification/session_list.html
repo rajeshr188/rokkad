@@ -1,69 +1,71 @@
 {% extends "base_tenant.html" %}
-{% block title %}Physical verification{% endblock %}
+{% load static %}
+{% block title %}Physical Verification{% endblock %}
 {% block workspace_content %}
-<div class="mb-4"><a class="small text-decoration-none" href="{% url 'workspace_slug_settings_numbering' request.workspace.slug %}">&larr; Loans setup</a><h1 class="h3 mt-2">Vault &amp; Storage</h1>
-  <p class="mb-2">{% include "loans/verification/_guide_link.html" %}</p>
-  <p class="text-muted"><a href="{% url 'workspace_loans:pawn_storage_location_list' request.workspace.slug %}">Storage locations</a> &middot; <a href="{% url 'workspace_loans:pawn_storage_location_create' request.workspace.slug %}">Add box, tray or locker</a> &middot; <a href="#count">Start physical verification</a></p></div>
-<section class="card mb-4" id="stock">
-  <div class="card-body">
-    <h2 class="h5">Vault stock</h2>
-    <p>Count every packet still held, including paid pledges awaiting physical return.
-      A workspace count includes unassigned packets. A location count includes only stock placed there.</p>
-    <div class="d-flex flex-wrap gap-2 mb-3">
-      <a class="btn btn-outline-primary" href="?stock=all#stock">All held ({{ stock_totals.held }})</a>
-      <a class="btn btn-outline-primary" href="?stock=paid#stock">Paid and held ({{ stock_totals.paid }})</a>
-      <a class="btn btn-outline-primary" href="?stock=unplaced#stock">No location ({{ stock_totals.unplaced }})</a>
+<div class="app-heading">
+  <h1>Physical Verification</h1>
+  <a href="{% url 'workspace_loans:vault_packets' request.workspace.slug %}">Vault &amp; Storage</a>
+</div>
+{% if active %}
+<section class="vault-resume mb-3">
+  <div class="d-flex flex-wrap gap-3 justify-content-between align-items-center">
+    <div><strong class="small">In progress</strong>
+      <h2 class="h4 mt-1">{{ active.scope_label }}</h2>
+      {{ active.started_at|date:"d M Y H:i" }} &middot; {{ active.started_by }}
     </div>
-    <p class="small text-muted">Paid and held uses confirmed zero current balances. Check the loan before any handover.</p>
-    <form method="get" class="d-flex gap-2 mb-3" action="#stock">
-      <input name="stock" type="hidden" value="{{ request.GET.stock }}">
-      <input name="ticket" aria-label="Exact ticket" placeholder="Exact ticket" class="form-control" value="{{ ticket }}">
-      <button class="btn btn-primary">Find</button>
-    </form>
-    <form method="post">{% csrf_token %}
-    <div class="table-responsive">
-      <table class="table align-middle">
-        <thead><tr><th>Ticket</th><th>Item</th><th>Location</th><th>Check</th></tr></thead>
-        <tbody>
-        {% for item in stock_page %}
-          <tr>
-            <td><label><input type="checkbox" name="packets" value="{{ item.token }}" {% if selected %}checked{% endif %}> {% if item.loan.loan_number %}{{ item.loan.loan_number }}{% else %}No ticket ({{ item.loan.get_state_display }}, article #{{ item.pk }}){% endif %} &middot; Packet {{ item.packet_number }}</label>
-            <div class="small">{{ item.loan.license.license_number }} / {{ item.loan.series.code }}</div>
-            {% if item.paid_held %}<span class="badge text-bg-info">Paid and held</span>{% endif %}</td>
-            <td>{% for article in item.articles %}<div>{{ article.description }}</div>{% endfor %}</td>
-            <td>{% for article in item.articles %}<div>{{ article.current_storage_location.code|default:"No location" }}</div>{% endfor %}</td>
-            <td><a href="?loan={{ item.loan_id }}#stock">{% if item.current_storage_location_id %}Review location{% else %}Record placement{% endif %}</a>
-            {% for article in item.articles %}<div><a href="{% url 'workspace_loans:pawn_collateral_storage_transfer' request.workspace.slug item.loan_id article.pk %}">Article #{{ article.pk }}</a></div>{% endfor %}</td>
-          </tr>
-        {% empty %}<tr><td colspan="4">No held items match.</td></tr>{% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% if stock_page %}
-    <div class="row g-2 mt-2"><div class="col-md-4">{{ transfer.destination.label_tag }}{{ transfer.destination }}{{ transfer.destination.errors }}</div>
-    <div class="col-md-5">{{ transfer.reason.label_tag }}{{ transfer.reason }}{{ transfer.reason.errors }}<small>Required for transfers only.</small></div>
-    <div class="col-md-3 align-self-center"><button name="operation" value="place" class="btn btn-primary">Place or move selected packets</button></div></div>
-    {% if selected %}<details class="mt-3"><summary>Multiple packets for this ticket</summary>
-      <p>Keep all packets selected. Give articles in the same packet the same number. This changes grouping only.</p>
-      {% for item in stock_page %}{% for article in item.articles %}<label class="d-block">{{ article.description }} #{{ article.pk }} <input type="number" name="group_{{ article.pk }}" min="1" max="999" value="{{ item.packet_number }}"></label>{% endfor %}{% endfor %}
-      <button name="operation" value="group" class="btn btn-outline-primary">Save packet grouping</button>
-    </details>{% endif %}{% endif %}</form>
-    {% if stock_page.has_previous %}<a href="{% querystring stock_page=stock_page.previous_page_number %}#stock">Previous items</a>{% endif %}
-    {{ stock_page.number }} / {{ stock_page.paginator.num_pages }}
-    {% if stock_page.has_next %}<a href="{% querystring stock_page=stock_page.next_page_number %}#stock">Next items</a>{% endif %}
+    <a class="btn btn-primary" href="{% url 'workspace_loans:pawn_physical_verification_detail' request.workspace.slug active.pk %}">Resume count <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
   </div>
+  {% include "loans/verification/_progress.html" with counts=progress only %}
 </section>
-<div class="card mb-4"><div class="card-body"><h2 class="h5" id="count">Start session</h2><form method="post" action="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<div class="mb-3"><label class="form-label">{{ field.label }}</label>{{ field }}<div class="form-text">{{ field.help_text }}</div>{{ field.errors }}</div>{% endfor %}<button class="btn btn-primary" name="begin" value="1">Freeze scope and start</button></form></div></div>
-<div class="card mb-3"><div class="card-body">
-  <form method="get" action="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}" class="row g-3 align-items-end">
-    <div class="col-12 col-xl-4"><label class="form-label" for="{{ session_filter.form.q.id_for_label }}">{{ session_filter.form.q.label }}</label>{{ session_filter.form.q }}</div>
-    <div class="col-12 col-md-4 col-xl-3"><label class="form-label" for="{{ session_filter.form.within.id_for_label }}">{{ session_filter.form.within.label }}</label>{{ session_filter.form.within }}</div>
-    <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="{{ session_filter.form.status.id_for_label }}">{{ session_filter.form.status.label }}</label>{{ session_filter.form.status }}</div>
-    <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="{{ session_filter.form.started_date_from.id_for_label }}">{{ session_filter.form.started_date_from.label }}</label>{{ session_filter.form.started_date_from }}</div>
-    <div class="col-6 col-md-3 col-xl-2"><label class="form-label" for="{{ session_filter.form.started_date_to.id_for_label }}">{{ session_filter.form.started_date_to.label }}</label>{{ session_filter.form.started_date_to }}</div>
-    <div class="col-12 col-md-auto d-flex gap-2"><button class="btn btn-primary" type="submit">Apply filters</button><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">Clear</a></div>
+{% endif %}
+<details class="mb-4" id="count" {% if form.errors %}open{% endif %}>
+  <summary class="btn {% if active %}btn-outline-primary{% else %}btn-primary{% endif %}">+ Start verification</summary>
+  <form class="card card-body mt-2" method="post" action="{{ request.path }}">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {{ form.scope_location.label_tag }}{{ form.scope_location }}{{ form.scope_location.errors }}
+    <p class="small mt-2">Whole workspace includes unassigned packets and paid pledges awaiting return.</p>
+    <details {% if form.errors %}open{% endif %}><summary>Licence, register and team options</summary>
+      {% for field in form %}{% if field.name != 'scope_location' %}
+        <div class="mt-3">{% if field.name == 'counters' %}<fieldset><legend class="fs-6">{{ field.label }}</legend>{{ field }}</fieldset>{% else %}{{ field.label_tag }}{{ field }}{% endif %}
+        <div class="form-text">{{ field.help_text }}</div>{{ field.errors }}</div>
+      {% endif %}{% endfor %}
+    </details>
+    <p class="mt-3 small">The expected items, locations and team are fixed when you start.</p>
+    <button class="btn btn-primary align-self-start" name="begin" value="1">Freeze scope and start</button>
   </form>
-  {% if session_filter.form.errors %}<div class="text-danger small mt-3">Check the highlighted filters and try again.</div>{% endif %}
-</div></div>
-<div class="card"><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Started</th><th>Scope</th><th>Status</th><th>Expected</th><th></th></tr></thead><tbody>{% for session in sessions %}<tr><td>{{ session.started_at }}</td><td>{{ session.scope_label }}</td><td>{{ session.get_status_display }}</td><td>{{ session.expected_item_count }}</td><td><a class="btn btn-sm btn-outline-primary" href="{% url 'workspace_loans:pawn_physical_verification_detail' request.workspace.slug session.pk %}">Open</a></td></tr>{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No verification sessions match the current filters.</td></tr>{% endfor %}</tbody></table></div>{% include "loans/_pagination.html" with page_obj=page_obj %}</div>
+</details>
+<h2 class="h5">Verification history</h2>
+<form method="get" action="{{ request.path }}">
+  <div class="directory-toolbar">
+    <div class="directory-search"><button aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
+      <label class="visually-hidden" for="{{ session_filter.form.q.id_for_label }}">Search sessions</label>{{ session_filter.form.q }}
+    </div>
+    <details class="directory-filters" {% if session_filter.form.errors %}open{% endif %}>
+      <summary><i class="bi bi-funnel" aria-hidden="true"></i>Filters</summary>
+      <div class="row g-3 mt-1">
+        {% for field in session_filter.form %}{% if field.name != 'q' %}
+          <div class="col-sm-6 col-xl-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+        {% endif %}{% endfor %}
+        <div><button class="btn btn-outline-primary">Apply filters</button> <a href="{{ request.path }}">Clear all</a></div>
+      </div>
+    </details>
+    <label class="directory-sort"><i class="bi bi-arrow-down-up" aria-hidden="true"></i>Sort
+      <select name="sort" data-vault-sort><option value="">Newest first</option><option value="oldest" {% if request.GET.sort == 'oldest' %}selected{% endif %}>Oldest first</option></select>
+    </label>
+  </div>
+  <p class="text-end small">{% if request.GET %}<a href="{{ request.path }}">Clear all</a> &middot; {% endif %}{% if request.GET.sort == 'oldest' %}Oldest first{% else %}Newest first{% endif %}</p>
+</form>
+<div class="card">
+  {% for entry in sessions %}
+  <div class="vault-row">
+    <div><strong>{{ entry.started_at|date:"d M Y H:i" }}</strong><div>{{ entry.scope_label }}</div></div>
+    <div>{{ entry.expected_item_count }} article{{ entry.expected_item_count|pluralize }}</div>
+    <div>{{ entry.get_status_display }}</div>
+    <a class="btn btn-outline-primary" aria-label="{% if entry.status == 'OPEN' %}Resume{% else %}View results{% endif %} {{ entry.scope_label }} {{ entry.started_at|date:'d M Y H:i' }}" href="{% url 'workspace_loans:pawn_physical_verification_detail' request.workspace.slug entry.pk %}">{% if entry.status == 'OPEN' %}Resume{% else %}View results{% endif %}</a>
+  </div>
+  {% empty %}<p class="p-3">No verification sessions match the current filters.</p>{% endfor %}
+  {% include "loans/_pagination.html" with page_obj=page_obj %}
+</div>
+<div class="mt-3">{% include "loans/verification/_guide_link.html" %}</div>
 {% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/verification.js' %}"></script>{% endblock %}

@@ -1265,6 +1265,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     page.locator('.app-language button[value="en"]').click()
                     expect(page.locator("html")).to_have_attribute("lang", "en")
                 expect(
+                    page.get_by_role("navigation", name="Loan entry sections")
+                ).to_have_count(0)
+                expect(
                     page.get_by_role("button", name="Save Loan", exact=True)
                 ).to_be_visible()
                 loans_link = page.locator(
@@ -1432,7 +1435,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 corrected_ticket = read_pdf(ticket.get_attribute("href"))
                 self.assertNotEqual(corrected_ticket, issued_ticket)
                 page.get_by_role("link", name="Documents & history", exact=True).click()
-                page.get_by_text("Previously issued loan tickets", exact=True).click()
+                page.locator("summary").filter(
+                    has_text="Previously issued loan tickets"
+                ).click()
                 prior_tickets = page.get_by_role(
                     "link", name=re.compile(r"^Ticket issued ")
                 )
@@ -1844,6 +1849,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     context = browser.new_context(
                         viewport={"width": width, "height": 1000}
                     )
+                    _use_offline_bootstrap(context)
                     context.add_cookies(
                         [
                             {

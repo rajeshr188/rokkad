@@ -1,11 +1,46 @@
 {% load django_tables2 loans_display %}
 {% uses_single_loan_entry request.workspace as single_loan_entry %}
 <div id="browse-content">
-<div class="card mb-3"><div class="card-body">
-<form method="get" action="{{ request.path }}" hx-get="{{ request.path }}" hx-target="#browse-content" hx-swap="outerHTML" hx-push-url="true" class="row g-3 align-items-end">
-{% for field in filter.form %}<div class="col-12 col-md-6 col-xl-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endfor %}
-<div class="col-auto"><button class="btn btn-primary" type="submit">Search</button> <a class="btn btn-outline-secondary" href="{{ request.path }}">Clear</a></div>
-</form></div></div>
+<form method="get" action="{{ request.path }}" class="directory-form"
+      hx-get="{{ request.path }}" hx-target="#browse-content" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#browse-sort" hx-sync="this:replace">
+  <div class="directory-toolbar">
+    <div class="directory-search">
+      <button type="submit" aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
+      <label class="visually-hidden" for="{{ filter.form.q.id_for_label }}">{{ filter.form.q.label }}</label>
+      {{ filter.form.q }}
+    </div>
+    <details class="directory-filters" {% if filter.form.errors %}open{% endif %}>
+      <summary><i class="bi bi-funnel" aria-hidden="true"></i>Filters</summary>
+      <div class="row g-3 mt-1">
+        {% for field in filter.form %}{% if field.name != 'q' %}
+        <div class="col-sm-6 col-xl-4">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+          {{ field.errors }}
+        </div>
+        {% endif %}{% endfor %}
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-primary" type="submit">Apply filters</button>
+          <a class="btn btn-outline-secondary" href="{{ request.path }}">Clear all</a>
+        </div>
+      </div>
+    </details>
+    <label class="directory-sort" for="browse-sort">
+      <i class="bi bi-arrow-down-up" aria-hidden="true"></i>Sort
+      <select id="browse-sort" name="{{ table.prefixed_order_by_field }}">
+        {% for value, label in orders.items %}
+        <option value="{{ value }}"{% if value == selected_order %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="directory-order small text-body-secondary">
+      {% if has_filters %}Filters applied &middot; {% endif %}
+      {% if has_filters or filter.form.q.value or selected_order %}<a class="me-2" href="{{ request.path }}">Clear all</a>{% endif %}
+      {{ order_label }}
+    </div>
+  </div>
+  {{ filter.form.q.errors }}
+</form>
 {% if held_weights %}
 <section class="mb-3" aria-labelledby="held-weights">
   <h2 class="h6" id="held-weights">Held pure weight by metal</h2>

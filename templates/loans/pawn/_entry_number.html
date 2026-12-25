@@ -21,7 +21,7 @@
         <span>Automatic ticket number</span>
         <strong id="expected-loan-number" data-select-message="Select a series" data-unavailable-message="Number unavailable">{% if selected_number_preview.value %}{{ selected_number_preview.value }}{% elif selected_number_preview.error %}{{ selected_number_preview.error }}{% else %}Select a series{% endif %}</strong>
       </div>
-      <p class="text-body-secondary mb-0">Rokkad assigns the next available number in this series when you save.</p>
+      <p class="text-body-secondary mb-0">Next available number assigned on save.</p>
       {{ number_previews|json_script:"loan-number-previews" }}
     {% endif %}
   {% else %}
