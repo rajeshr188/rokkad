@@ -1,0 +1,11 @@
+<details class="card p-3 mb-3" id="communication-history">
+<summary class="fw-semibold">Communication history ({{ communications|length }})</summary>
+{% for item in communications %}
+<div class="border-top mt-2 pt-2 text-break">
+<strong>{{ item.label }}</strong> · {{ item.medium }}{% if item.topic %} · {{ item.topic }} ({{ item.language }}){% endif %}
+{% if item.loan %} · {{ item.loan.display_reference }}{% endif %}
+{% if item.follow_up %} · {{ item.follow_up|date:"d M Y" }}{% endif %}
+<div class="small text-body-secondary">{{ item.recorded_at|date:"d M Y, H:i" }} · {{ item.actor.get_short_name|default:item.actor.username }}</div>
+{% if item.note %}{{ item.note }}{% endif %}
+</div>{% empty %}<p class="mt-2 mb-0">No communication recorded.</p>{% endfor %}
+</details>

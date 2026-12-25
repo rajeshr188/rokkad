@@ -106,6 +106,104 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         self.assertIn("no-store", response["Cache-Control"])
         return load_workbook(BytesIO(response.content), data_only=False)
 
+    def test_financial_borrower_order_requires_loan_permissions(self):
+        url = reverse("party:party_list")
+        role = Role.objects.create(name="Directory only")
+        user = get_user_model().objects.create_user(username="directory-only")
+        Membership.objects.create(company=self.tenant, user=user, role=role)
+        permissions = workspace_role_permissions(role, self.tenant)
+        self.client.force_login(user)
+
+        def grant(code):
+            permission, _ = Permission.objects.get_or_create(
+                content_type=ContentType.objects.get_for_model(Company),
+                codename=code,
+                defaults={"name": code},
+            )
+            permissions.add(permission)
+
+        grant("contact_view")
+        grant("contact_export")
+        self.assertNotContains(self.client.get(url), "Highest loan LTV")
+        self.assertEqual(self.client.get(url, {"sort": "total"}).status_code, 403)
+        grant("data_view")
+        self.assertContains(self.client.get(url), "Highest loan LTV")
+        query = {"sort": "total", "_export": "csv"}
+        self.assertEqual(self.client.get(url, query).status_code, 403)
+        grant("report_export")
+        self.assertEqual(self.client.get(url, query).status_code, 200)
+
+    def test_borrower_rankings_sum_active_principal_and_keep_incomplete_last(self):
+        url = reverse("party:party_list")
+        first = self.party
+        second = Party.objects.create(display_name="Another borrower")
+        inactive = Party.objects.create(display_name="No loans borrower")
+        for index, (party, amount, interest) in enumerate(
+            ((first, 45, 0), (first, 45, 0), (second, 80, 20))
+        ):
+            self.party = party
+            loan = self.make_loan(f"RANK-{index}")
+            m.PawnLoan.objects.filter(pk=loan.pk).update(state="ACTIVE")
+            m.PawnLoanCurrentBalance.objects.create(
+                workspace=self.tenant,
+                loan=loan,
+                principal_outstanding=amount,
+                interest_outstanding=interest,
+                fees_outstanding=1,
+                position_date=timezone.localdate(),
+                source=m.PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                source_fingerprint=f"rank-{index}",
+            )
+        for key, leader, value in (
+            ("active", first, 2),
+            ("outstanding", first, 90),
+            ("total", second, 101),
+            ("recorded_interest", second, 20),
+            ("earliest", second, date(2026, 5, 5)),
+        ):
+            response = self.client.get(url, {"sort": key, "q": "borrower"})
+            rows = response.context["page_obj"].object_list
+            self.assertEqual(rows[0], leader)
+            self.assertEqual(rows[0].rank_value, value)
+            self.assertEqual(rows[-1], inactive)
+        for key in ("ltv", "interest"):
+            response = self.client.get(url, {"sort": key})
+            self.assertContains(response, "Incomplete")
+        export = self.client.get(url, {"sort": "total", "_export": "csv"})
+        self.assertEqual(export.status_code, 200)
+        self.assertLess(
+            export.content.index(b"Another borrower"),
+            export.content.index(b"Fictional borrower"),
+        )
+        self.assertIn(b"Total outstanding (INR)", export.content)
+        sheet = load_workbook(
+            BytesIO(
+                self.client.get(url, {"sort": "outstanding", "_export": "xlsx"}).content
+            )
+        ).active
+        self.assertEqual(str(list(sheet.values)[1][-1]).split(".")[0], "90")
+
+    def test_sort_before_paging_and_export_including_source_claims(self):
+        for i in range(26, 0, -1):
+            self.make_loan(f"A{i}")
+        self.accept(key="A27", amount="125.50")
+        self.accept(key="A28", amount=None)
+        self.accept(key="A29", amount="9")
+        query = {"state": "", "sort": "number", "page": 2}
+        page = self.client.get(
+            self.url, query, HTTP_HX_REQUEST="true", HTTP_HX_TARGET="loan-results"
+        )
+        self.assertEqual(page.context["directory_rows"][0]["loan"].loan_number, "A26")
+        self.assertContains(page, "sort=number")
+        self.assertNotContains(page, 'id="id_sort"')
+
+        def numbers(sort):
+            return [row[1] for row in list(self.export(sort=sort)["Loans"].values)[1:]]
+
+        self.assertEqual(numbers("number"), [f"A{i}" for i in range(1, 30)])
+        self.assertEqual(numbers("principal")[-3:], ["A29", "A27", "A28"])
+        self.assertEqual(numbers("principal_desc")[-3:], ["A27", "A29", "A28"])
+
     def test_export_matches_all_filtered_pages_and_retains_unknown_source_claims(self):
         for number in range(27):
             self.make_loan(f"MATCH-{number:02}")
@@ -126,7 +224,7 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         source = rows[-1]
         self.assertEqual(source[2], "=Fictional customer")
         self.assertEqual(book["Loans"]["C29"].data_type, "s")
-        self.assertEqual(source[10:14], ("Unavailable",) * 4)
+        self.assertEqual(source[10:15], ("Unavailable",) * 5)
         summary = dict(list(book["Summary"].values)[1:])
         self.assertEqual(summary["Matching records (all pages)"], 28)
         self.assertEqual(summary["Total outstanding (INR)"], 0)
@@ -162,7 +260,7 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         book = self.export(q="CURRENT-BALANCE")
         row = list(book["Loans"].values)[1]
         self.assertEqual(
-            row[9:15], ("Unavailable", 65.25, 8.75, 1.5, 75.5, "Recorded balance")
+            row[9:16], ("Unavailable", 100, 65.25, 8.75, 1.5, 75.5, "Recorded balance")
         )
         summary = dict(list(book["Summary"].values)[1:])
         self.assertEqual(summary["Total outstanding (INR)"], 75.5)
@@ -182,14 +280,22 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
             )
         )
         row = list(earlier["Loans"].values)[1]
-        self.assertEqual(row[10:14], ("Unavailable",) * 4)
-        self.assertEqual(row[14], "Unavailable before balance date")
+        self.assertEqual(row[11:15], ("Unavailable",) * 4)
+        self.assertEqual(row[15], "Unavailable before balance date")
 
         url = reverse("loans:pawn_loan_list")
         query = {"q": "CURRENT-BALANCE", "amounts": "1"}
         current_page = self.client.get(url, query)
         current_row = current_page.context["directory_rows"][0]
         self.assertEqual(current_row["display_balance"].total_due, Decimal("75.50"))
+        self.assertContains(current_page, "Principal at entry")
+        self.assertContains(current_page, "Principal left")
+        self.assertEqual(current_row["principal_left"], Decimal("65.25"))
+        self.assertEqual(current_row["loan"].principal_amount, Decimal("100"))
+        self.assertEqual(
+            tuple(list(book["Loans"].values)[0][10:12]),
+            ("Principal at entry (INR)", "Principal left (INR)"),
+        )
         with patch(
             "django.utils.timezone.localdate", return_value=today - timedelta(days=1)
         ):
@@ -288,9 +394,9 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         self.assertIn("With Customer", data["Collateral summary"])
         self.assertIn("qty not recorded", data["Collateral summary"])
         self.assertEqual(sheet["Q2"].data_type, "s")
-        self.assertEqual(sheet["R2"].number_format, "#,##0.0000")
-        self.assertEqual(sheet["K2"].number_format, "General")  # Unavailable balance.
-        self.assertEqual(sheet.auto_filter.ref, "A1:Y2")
+        self.assertEqual(sheet["S2"].number_format, "#,##0.0000")
+        self.assertEqual(sheet["L2"].number_format, "General")  # Unavailable balance.
+        self.assertEqual(sheet.auto_filter.ref, "A1:Z2")
 
     def test_missing_gross_and_released_holdings_remain_distinct(self):
         loan = self.make_loan("WEIGHT-UNKNOWN")
@@ -346,10 +452,10 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         self.accept(key="SOURCE-COLLATERAL", amount=None)
         rows = list(self.export()["Loans"].values)
         for row in rows[1:]:
-            self.assertEqual(row[17:], ("Unavailable",) * 8)
+            self.assertEqual(row[18:], ("Unavailable",) * 8)
         records = {row[1]: row for row in rows[1:]}
-        self.assertEqual(records[empty.loan_number][16], "Not recorded")
-        self.assertIn("Draft ring", records[draft.loan_number][16])
+        self.assertEqual(records[empty.loan_number][17], "Not recorded")
+        self.assertIn("Draft ring", records[draft.loan_number][17])
 
     def test_collateral_previews_are_compact_escaped_and_borrower_scoped_on_both_lists(
         self,
@@ -552,11 +658,11 @@ class FinancialSummaryTests(AdmissionFixture):
             rows = list(book["Loans"].values)[1:]
             self.assertEqual(len(rows), 4)
             for row in rows:
-                self.assertEqual(Decimal(str(row[10])), self.remaining)
-                self.assertEqual(Decimal(str(row[11])), self.monthly * 3)
-                self.assertEqual(Decimal(str(row[12])), 0)
+                self.assertEqual(Decimal(str(row[11])), self.remaining)
+                self.assertEqual(Decimal(str(row[12])), self.monthly * 3)
+                self.assertEqual(Decimal(str(row[13])), 0)
                 self.assertEqual(
-                    Decimal(str(row[13])), self.remaining + self.monthly * 3
+                    Decimal(str(row[14])), self.remaining + self.monthly * 3
                 )
                 self.assertEqual(row[8], 3)
             summary = dict(list(book["Summary"].values)[1:])

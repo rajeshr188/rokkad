@@ -141,6 +141,7 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     reversed_ids = {event.reversal_of_id for event in events if event.reversal_of_id}
     origins = [e for e in events if e.event_kind in ORIGINS]
     warnings = []
+    historical_articles = []
     native = [
         s
         for s in loan.register_disbursals
@@ -232,7 +233,10 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
         closed_position = read_opening_evidence(loan, opening)["review"]["position"]
         from ..services.closed_principal_corrections import accepted_original_principal
 
+        from .archive import historical_pledge_lines
+
         retained = closed_position["retained_evidence"]
+        historical_articles = historical_pledge_lines(retained)
         if retained:
             closed_source_name = retained["facts"]["borrower_name"]
         items = []
@@ -413,7 +417,11 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
             + "; ".join(f"audit #{row.pk}: {row.reason}" for row in corrections)
             + ". Original source particulars remain retained."
         )
-    descriptions, valuations, rates = [], [], []
+    descriptions = [
+        f"{i}. {line} (retained source)"
+        for i, line in enumerate(historical_articles, 1)
+    ]
+    valuations, rates = [], []
     if closed_position is not None and loan.monthly_interest_rate is not None:
         rates.append(f"Loan: {_number(loan.monthly_interest_rate)}% / month")
     for index, item in enumerate(items, 1):

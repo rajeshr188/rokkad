@@ -39,6 +39,7 @@
         </div>
     </div>
     <div class="d-flex gap-2 flex-wrap">
+        {% include "party/_contact_link.html" with borrower=party.pk %}
         {% if not single_loan_entry %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ party.pk }}">View all loans</a>{% endif %}
         <a class="btn btn-outline-secondary" href="{% if user_workspace %}{% url 'workspace_slug_parties' workspace_slug=user_workspace.slug %}{% else %}{% url 'party:party_list' %}{% endif %}">
             <i class="bi bi-arrow-left" aria-hidden="true"></i> {% if single_loan_entry %}{% translate "Back to Borrowers" %}{% else %}Back{% endif %}
@@ -51,6 +52,7 @@
         {% endif %}
     </div>
 </div>
+{% if request.workspace.owner_id == request.user.pk %}{% include "party/_history.html" %}{% endif %}
 
 {% if single_loan_entry %}
 {% include "party/_borrower_sections.html" %}
@@ -441,15 +443,20 @@
                             </td>
                             <td>{{ row.status }}</td>
                             <td>
-                                {% if row.total_outstanding != None %}
+                                {% if row.imported_closed %}
+                                <div>Principal at entry {% if row.historical_position.principal_at_entry != None %}{{ row.historical_position.principal_at_entry|indian_money }}{% else %}Unknown{% endif %}</div>
+                                <div class="small">Principal left {% if row.historical_position.closed_principal_left != None %}{{ row.historical_position.closed_principal_left|indian_money }}{% else %}Unavailable{% endif %}</div>
+                                {% elif row.total_outstanding != None %}
                                 {{ row.total_outstanding|indian_money }}
                                 {% else %}
                                 <span class="text-muted">-</span>
                                 {% endif %}
                             </td>
                             <td>
+                                {% if row.imported_closed %}History incomplete{% else %}
                                 <div>{{ row.payment_count }} total</div>
                                 <div class="text-muted small">{{ row.total_payment_amount|default:"0.00"|indian_money }} paid</div>
+                                {% endif %}
                             </td>
                             <td>
                                 {% for document in row.document_links %}
@@ -459,8 +466,12 @@
                                 {% endfor %}
                             </td>
                             <td>
+                                {% if row.imported_closed %}
+                                {% include "loans/pawn/_historical_pledge.html" with row=row.historical_position only %}
+                                {% else %}
                                 <div>{{ row.collateral_items_count }} {% if row.loan_type == "Khata" %}held item records{% else %}item records{% endif %}</div>
                                 {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}
+                                {% endif %}
                             </td>
                             <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ row.detail_url }}"><i class="bi bi-box-arrow-up-right"></i></a></td>
                         </tr>

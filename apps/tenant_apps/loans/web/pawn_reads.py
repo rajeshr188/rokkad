@@ -70,7 +70,7 @@ def pawn_loan_list(request):
         # Explicit empty state keeps All statuses selected across links/exports.
         request.GET = request.GET.copy()
         request.GET["state"] = (
-            "" if request.GET.get("records") == "historical" else "ACTIVE"
+            "" if request.GET.get("records") in {"historical", "review"} else "ACTIVE"
         )
     export_format = request.GET.get("export")
     if export_format is not None:
@@ -90,7 +90,14 @@ def pawn_loan_list(request):
         queryset=loans,
         workspace=request.loans_workspace,
     )
+    from apps.tenant_apps.loans.selectors.directory_metrics import METRICS
+
     valid = loan_filter.is_valid()
+    metric = (
+        (loan_filter.form.cleaned_data.get("sort") or "").removesuffix("_desc")
+        if valid
+        else ""
+    )
     if export_format:
         if not valid:
             return HttpResponse(
@@ -178,6 +185,22 @@ def pawn_loan_list(request):
         == "1"
     )
     event_rows = [row for row in active_rows if row["accepted_balance"] is None]
+    if event_rows and not show_amounts and metric != "outstanding":
+        from django.db.models import prefetch_related_objects
+        from apps.tenant_apps.loans.selectors.portfolio_analysis import (
+            iter_recorded_portfolio_balances,
+        )
+
+        event_loans = [row["loan"] for row in event_rows]
+        prefetch_related_objects(event_loans, "loan_events", "policy_snapshot")
+        for row, (_loan, balance) in zip(
+            event_rows,
+            iter_recorded_portfolio_balances(
+                event_loans, as_of_date=amounts_date, read_current=False
+            ),
+            strict=True,
+        ):
+            row["principal_left"] = balance.principal if balance else None
     if show_amounts and event_rows:
         from apps.tenant_apps.loans.selectors.accrual_evidence import (
             load_pawn_accrual_evidence,
@@ -204,6 +227,11 @@ def pawn_loan_list(request):
                 row["display_balance"] = row["collection_position"].balance
             except (ObjectDoesNotExist, ValidationError, ValueError) as exc:
                 row["collection_error"] = str(exc)
+    for row in active_rows:
+        if row.get("display_balance") is not None:
+            row["principal_left"] = row["display_balance"].principal_outstanding
+        elif metric == "outstanding":
+            row["principal_left"] = row["metric"]
     from apps.tenant_apps.loans.services.independent_settlements import MAX_SELECTION
     from apps.tenant_apps.loans.services.directory_actions import (
         MAX_SELECTED_LOANS,
@@ -223,6 +251,7 @@ def pawn_loan_list(request):
     context = {
         "loans": [r["loan"] for r in page_obj.object_list if r["kind"] == "ordinary"],
         "directory_rows": page_obj.object_list,
+        "sort_metric": METRICS.get(metric),
         "historical_mapping_filter": historical_mapping_filter,
         "has_retained_source_rows": any(
             r["kind"] == "historical" for r in page_obj.object_list
@@ -275,8 +304,15 @@ def pawn_loan_list(request):
         value for key, value in loan_filter.form.cleaned_data.items() if key != "state"
     )
     available_states = dict(loan_filter.form.fields["state"].choices)
+    context["review_mode"] = (
+        valid and loan_filter.form.cleaned_data.get("records") == "review"
+    )
     context["quick_views"] = [
-        dict(value=value, label=label, active=valid and (state or "") == value)
+        dict(
+            value=value,
+            label=label,
+            active=valid and not context["review_mode"] and (state or "") == value,
+        )
         for value, label in (
             ("ACTIVE", _("Active")),
             ("", _("All statuses")),
@@ -300,6 +336,8 @@ def pawn_loan_list(request):
             "loan_date_from",
             "loan_date_to",
         ):
+            if key == "records" and context["review_mode"]:
+                continue  # Already marked as the active quick view.
             value = loan_filter.form.cleaned_data.get(key)
             if (
                 key == "state"
@@ -417,6 +455,7 @@ def pawn_loan_detail(request, pk):
                     else None
                 ),
                 evidence=evidence,
+                can_view_source=request.loans_workspace_access.can("data.view"),
                 attachments=(
                     evidence.attachments.filter(workspace_id=loan.workspace_id)
                     if evidence

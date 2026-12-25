@@ -65,9 +65,24 @@ class PawnLoanFilter(django_filters.FilterSet):
     IMPORT_ALIAS_CANDIDATE_LIMIT = 500
     sort = django_filters.ChoiceFilter(
         method="filter_records",
-        label=_("Loan date order"),
-        choices=[("oldest", _("Oldest first"))],
-        empty_label=_("Newest first"),
+        label=_("Sort by"),
+        choices=[
+            ("oldest", _("Loan date (oldest first)")),
+            ("added", _("Recently added")),
+            ("number", _("Loan number (ascending)")),
+            ("number_desc", _("Loan number (descending)")),
+            ("borrower", _("Borrower (A to Z)")),
+            ("borrower_desc", _("Borrower (Z to A)")),
+            ("outstanding_desc", _("Principal left (highest)")),
+            ("outstanding", _("Principal left (lowest)")),
+            ("interest_desc", _("Interest to date (highest)")),
+            ("interest", _("Interest to date (lowest)")),
+            ("ltv_desc", _("LTV (highest)")),
+            ("ltv", _("LTV (lowest)")),
+            ("principal_desc", _("Principal at entry (highest)")),
+            ("principal", _("Principal at entry (lowest)")),
+        ],
+        empty_label=_("Loan date (newest first)"),
         widget=forms.Select(attrs={"class": "form-select"}),
     )
     records = django_filters.ChoiceFilter(
@@ -75,7 +90,8 @@ class PawnLoanFilter(django_filters.FilterSet):
         label=_("Records"),
         choices=[
             ("ordinary", _("Loans")),
-            ("historical", _("Source records awaiting admission")),
+            ("review", _("Needs review")),
+            ("historical", _("Unlinked source records")),
         ],
         empty_label=_("Loans and retained source records"),
         widget=forms.Select(attrs={"class": "form-select"}),

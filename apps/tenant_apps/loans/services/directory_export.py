@@ -29,7 +29,8 @@ COLUMNS = (
     "Loan date",
     "Loan age (completed months)",
     "Months with unpaid interest",
-    "Principal outstanding (INR)",
+    "Principal at entry (INR)",
+    "Principal left (INR)",
     "Interest pending (INR)",
     "Fees pending (INR)",
     "Total outstanding (INR)",
@@ -68,19 +69,39 @@ def _append(sheet, values, *, header=False, weight_columns_from=None):
 
 
 def export_loan_directory(*, workspace, loan_filter, as_of_date):
+    from apps.tenant_apps.loans.selectors.directory_metrics import METRICS
+
+    loan_filter.is_valid()
+    key = (loan_filter.form.cleaned_data.get("sort") or "").removesuffix("_desc")
+    if key == "outstanding":
+        key = ""  # Already shown next to principal at entry.
+    columns = COLUMNS + (
+        (METRICS[key] + (" (%)" if key == "ltv" else " (INR)"),)
+        if key in METRICS
+        else ()
+    )
+    review = loan_filter.form.cleaned_data.get("records") == "review"
+    if review:
+        columns += (
+            "Review reference",
+            "Closure date",
+            "Reason",
+            "Disposition",
+            "Evidence to check",
+        )
     workbook = Workbook(write_only=True)
     summary_sheet = workbook.create_sheet("Summary")
     sheet = workbook.create_sheet("Loans")
     sheet.freeze_panes = "C2"
-    for index, label in enumerate(COLUMNS, 1):
+    for index, label in enumerate(columns, 1):
         sheet.column_dimensions[get_column_letter(index)].width = min(
             44, max(18, len(label) + 2)
         )
-    _append(sheet, COLUMNS, header=True)
+    _append(sheet, columns, header=True)
     totals = [Decimal("0")] * 4
     count = ordinary = retained = unavailable = undisbursed = 0
     for row in loan_directory_export_rows(
-        workspace_id=workspace.pk, loan_filter=loan_filter
+        workspace_id=workspace.pk, loan_filter=loan_filter, as_of_date=as_of_date
     ):
         count += 1
         if row["kind"] == "historical":
@@ -103,6 +124,7 @@ def export_loan_directory(*, workspace, loan_filter, as_of_date):
                 None,
                 None,
                 None,
+                None,
                 "Unavailable: retained source claim is not financial debt",
                 "Unavailable",
                 "Unavailable: retained source claim; no verified operational collateral",
@@ -111,7 +133,9 @@ def export_loan_directory(*, workspace, loan_filter, as_of_date):
         else:
             ordinary += 1
             loan = row["loan"]
-            position = get_loan_summary(loan, as_of_date=as_of_date)
+            position = get_loan_summary(
+                loan, as_of_date=as_of_date, complete_closed_prefetch=True
+            )
             balance = position.balance
             if loan.state in {"DRAFT", "APPROVED"}:
                 undisbursed += 1
@@ -129,6 +153,13 @@ def export_loan_directory(*, workspace, loan_filter, as_of_date):
             )
             if balance:
                 totals = [total + value for total, value in zip(totals, amounts)]
+            description, *held = get_loan_collateral_summary(loan)
+            if row["review_source"]:
+                description = "Source link needs review"
+            elif row["pledged_articles"]:
+                description = "Pledged at issue (source): " + "\n".join(
+                    row["pledged_articles"]
+                )
             values = (
                 "Preparation" if loan.loan_number is None else "Loan",
                 loan.display_reference,
@@ -140,17 +171,52 @@ def export_loan_directory(*, workspace, loan_filter, as_of_date):
                 loan.loan_date,
                 position.age_months,
                 position.unpaid_interest_months,
+                row["principal_at_entry"],
                 *amounts,
                 position.balance_basis,
                 position.months_basis,
-                *get_loan_collateral_summary(loan),
+                description,
+                *held,
             )
+        if key in METRICS:
+            value = row.get("metric")
+            values += (value * 100 if key == "ltv" and value is not None else value,)
+        if review:
+            if row["kind"] == "historical":
+                conflict = historical["date_conflict"]
+                values += (
+                    f"Source {evidence.public_id}",
+                    historical["closed_on"],
+                    "Closure before issue" if conflict else "Unlinked source",
+                    "Keep separate from loans",
+                    (
+                        "Issue register and return receipt"
+                        if conflict
+                        else "Loan identity and original documents"
+                    ),
+                )
+            else:
+                values += (
+                    f"Loan {loan.pk}",
+                    row.get("closed_on"),
+                    (
+                        "Source link needs review"
+                        if row["review_source"]
+                        else "Original principal unknown"
+                    ),
+                    "Keep closed",
+                    (
+                        "Source identity"
+                        if row["review_source"]
+                        else "Original ticket or pledge register"
+                    ),
+                )
         _append(
             sheet,
             tuple("Unavailable" if value is None else value for value in values),
-            weight_columns_from=17,
+            weight_columns_from=18,
         )
-    sheet.auto_filter.ref = f"A1:{get_column_letter(len(COLUMNS))}{count + 1}"
+    sheet.auto_filter.ref = f"A1:{get_column_letter(len(columns))}{count + 1}"
     summary_sheet.column_dimensions["A"].width = 40
     summary_sheet.column_dimensions["B"].width = 100
     _append(summary_sheet, ("Filtered loan summary", "Value"), header=True)
@@ -166,7 +232,7 @@ def export_loan_directory(*, workspace, loan_filter, as_of_date):
         _append(summary_sheet, values)
     for label, total in zip(
         (
-            "Principal outstanding (INR)",
+            "Principal left (INR)",
             "Interest pending (INR)",
             "Fees pending (INR)",
             "Total outstanding (INR)",

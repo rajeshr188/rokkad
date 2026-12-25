@@ -9,6 +9,7 @@ from django.db.models import Exists, OuterRef
 from django.urls import reverse
 from django.utils import timezone
 
+from .archive import closed_position_summaries
 from .party_history import PartyPawnLoanRow, get_party_pawn_loan_history_summary
 from .khata_summary import portfolio_summary, LIVE_STATES
 from .loan_summary import collateral_preview
@@ -28,6 +29,13 @@ def count_party_non_performing_loans(party):
 
 def _with_collateral_previews(rows, *, workspace_id):
     """Fetch item details for displayed rows only, independently of full totals."""
+    historical = closed_position_summaries(
+        PawnLoan.objects.filter(
+            workspace_id=workspace_id,
+            is_imported_closed_position=True,
+            pk__in=[row.pk for row in rows if row.imported_closed],
+        )
+    )
     items = defaultdict(list)
     for kind, model, field in (
         ("PawnLoan", PawnCollateralItem, "loan_id"),
@@ -53,6 +61,7 @@ def _with_collateral_previews(rows, *, workspace_id):
     return [
         replace(
             row,
+            historical_position=historical.get(row.pk) if row.imported_closed else None,
             collateral_preview=collateral_preview(
                 items[(row.loan_type, row.pk)],
                 provisional=row.account_state in {"DRAFT", "APPROVED", "CANCELLED"},
@@ -147,9 +156,10 @@ def get_party_loan_history_summary(
             )
         )
     if page_size is not None:
-        a, c = Paginator(active, page_size).get_page(active_page), Paginator(
-            closed, page_size
-        ).get_page(closed_page)
+        a, c = (
+            Paginator(active, page_size).get_page(active_page),
+            Paginator(closed, page_size).get_page(closed_page),
+        )
         pages = dict(active_page=a, closed_page=c)
         active, closed = a.object_list, c.object_list
     else:
