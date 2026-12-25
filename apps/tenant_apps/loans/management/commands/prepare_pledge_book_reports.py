@@ -39,9 +39,11 @@ class Command(BaseCommand):
                 "Use explicit positive Workspace IDs and a repeat interval of 5–300 seconds."
             )
         pause = threading.Event()
+        delay = interval
         next_sample = 0
         try:
             while True:
+                busy = False
                 scopes = (
                     tuple(
                         Company.all_objects.order_by("pk").values_list("pk", flat=True)
@@ -54,14 +56,17 @@ class Command(BaseCommand):
                     try:
                         completed = process_report_pass(workspace_id=workspace_id)
                         if completed:
+                            busy = True
                             self.stdout.write(
                                 f"workspace={workspace_id} report_processed=1"
                             )
                         if process_summary_pass(workspace_id=workspace_id):
+                            busy = True
                             self.stdout.write(
                                 f"workspace={workspace_id} summary_processed=1"
                             )
                         if process_workbook_pass(workspace_id=workspace_id):
+                            busy = True
                             self.stdout.write(
                                 f"workspace={workspace_id} workbook_processed=1"
                             )
@@ -72,6 +77,10 @@ class Command(BaseCommand):
                 if options["all_workspaces"] and time.monotonic() >= next_sample:
                     record_pass("reports", scopes=scopes)
                     next_sample = time.monotonic() + 60
-                pause.wait(interval)
+                if busy:
+                    delay = interval
+                pause.wait(delay)
+                if not busy:
+                    delay = min(delay * 2, max(interval, 30))
         except KeyboardInterrupt:
             self.stdout.write("Report worker stopped.")

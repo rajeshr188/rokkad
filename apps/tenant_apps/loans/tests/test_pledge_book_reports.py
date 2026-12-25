@@ -412,6 +412,35 @@ class PledgeBookReportTests(TransactionTestCase):
 
 
 class PledgeBookReportCommandTests(SimpleTestCase):
+    def test_idle_polling_is_bounded_and_any_queue_resets_the_delay(self):
+        from apps.tenant_apps.loans.management.commands import (
+            prepare_pledge_book_reports as worker,
+        )
+
+        waits = []
+
+        def wait(seconds):
+            waits.append(seconds)
+            if len(waits) == 8:
+                raise KeyboardInterrupt
+
+        with (
+            patch.object(worker.threading, "Event") as event,
+            patch.object(worker, "close_old_connections"),
+            patch.object(worker, "process_report_pass", return_value=False),
+            patch.object(worker, "process_summary_pass", return_value=False),
+            patch.object(
+                worker,
+                "process_workbook_pass",
+                side_effect=[False] * 5 + [True, False, False],
+            ),
+        ):
+            event.return_value.wait.side_effect = wait
+            call_command(
+                "prepare_pledge_book_reports", workspace_id=[1], repeat_seconds=5
+            )
+        self.assertEqual(waits, [5, 10, 20, 30, 30, 5, 5, 10])
+
     def test_scope_is_explicit_and_invalid_worker_bounds_are_rejected(self):
         for arguments in (
             (),
