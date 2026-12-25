@@ -22,6 +22,21 @@ class MonitoringWorkViewsTests(WorkspaceTestCase):
         self.client=self.make_workspace_client()
         self.client.force_login(self.actor)
 
+    def test_health_excludes_expired_portfolios_until_access_returns(self):
+        from datetime import timedelta
+        from apps.orgs.services.worker_health import queue_counts
+        from apps.subscriptions.models import Subscription
+        from apps.tenant_apps.loans.selectors.monitoring_readiness import configured_worker_assignment
+
+        pk = self.tenant.pk
+        self.assertEqual(configured_worker_assignment(
+            pk, {"ROKKAD_MONITOR_WORKSPACE_IDS": "eligible"}), "AUTOMATIC")
+        with without_workspace_context():
+            subscription = Subscription.objects.filter(company_id=pk)
+            for days, expected in ((3, [pk]), (-365, []), (7, [pk])):
+                subscription.update(trial_end_date=timezone.now()+timedelta(days=days))
+                self.assertEqual(queue_counts([pk])["active"], expected)
+
     def test_readiness_includes_stopped_register_and_reports_actual_evidence_separately(self):
         m.LoanLicense.objects.filter(pk=self.loan.license_id).update(is_active=False)
         before=list(m.PawnLoanEvent.objects.values_list('pk','payload_fingerprint'))

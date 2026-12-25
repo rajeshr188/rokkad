@@ -11,6 +11,7 @@ from datetime import timedelta
 from django.db.models import Count, Q
 from django.utils import timezone
 
+from apps.orgs.services.monitoring_scope import eligible_workspace_ids
 from apps.tenancy.context import workspace_context
 
 logger = logging.getLogger(__name__)
@@ -38,12 +39,13 @@ def queue_counts(scopes):
     )
 
     now = timezone.now()
+    eligible = set(eligible_workspace_ids())
     active = []
     counts = {k: dict(pending=0, late=0, failed=0) for k in ("reports", "exports")}
     pending = Q(status__in=["QUEUED", "RUNNING"])
     for pk in scopes:
         with workspace_context(pk):
-            if PawnLoan.objects.filter(state="ACTIVE").exists():
+            if pk in eligible and PawnLoan.objects.filter(state="ACTIVE").exists():
                 active.append(pk)
             for model, key in (
                 (LoanReportJob, "reports"),

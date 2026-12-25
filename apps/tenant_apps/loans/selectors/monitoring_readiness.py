@@ -18,6 +18,8 @@ def configured_worker_assignment(workspace_id, environ=None):
     raw = environ.get(
         "ROKKAD_MONITOR_WORKSPACE_IDS", environ.get("ROKKAD_MONITOR_WORKSPACE_ID")
     )
+    if isinstance(raw, str) and raw.strip() == "eligible":
+        return "AUTOMATIC"
     if raw is None:
         return "UNVERIFIED"
     try:

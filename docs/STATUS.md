@@ -7,6 +7,15 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Automatic monitoring scope - 25 December 2026
+
+The [monitoring worker](flows/loan-health-monitoring.md#automatic-workspace-selection)
+can rediscover writable customer workspaces each round. System health uses
+the same eligibility rule. Both Compose templates default to automatic scope
+when neither ID setting exists. The installed production worker still uses
+explicit IDs. Switch the binding once with a compatible approved release.
+No access grants, schema changes or deployment.
+
 ## Production operations - 25 December 2026
 
 The approved backup completed at 05:13 IST with verified remote readback,

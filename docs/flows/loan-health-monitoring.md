@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-16
+updated: 2026-12-25
 tags: [loans, monitoring, operations]
 ---
 
@@ -407,6 +407,28 @@ MR-06 activated one bounded restricted worker for JCL, JSK and Lakshmi on
 mail/backup/storage timers are separate. Initial assessment catch-up does not
 supply missing valuation evidence or certify paper books. See the actual
 [release evidence and coverage limits](../implementation/monitoring-release-mr06.md).
+
+### Automatic workspace selection
+
+The monitoring Compose profile defaults to automatic selection when neither
+ID setting is present. Existing explicit lists remain limited to those IDs.
+On an existing host set `ROKKAD_MONITOR_WORKSPACE_IDS=eligible` in the
+monitoring service binding when releasing the compatible worker. Recreate
+only that service and verify completed passes, errors and health coverage.
+Never pass this value to the older worker. Restore the previous explicit
+list before rolling back to an older image. Blank or mixed lists are invalid.
+
+For a single automatic pass use `python manage.py reassess_pawn_loans --eligible-workspaces`
+with the restricted runtime settings. Add `--repeat-seconds 300` for a
+continuous worker. Each round includes active customer workspaces with
+full or grace access according to the platform access policy. New workspaces,
+renewals and valid temporary grants enter on the next round. Read-only,
+suspended, recovery-only and public workspaces are excluded. Reassessment
+uses the ordinary due queue, including after a pause. It does not replay
+missed days or change subscription records. An empty round waits for the
+idle interval. A turn still rechecks write access in its workspace context.
+
+### Explicit workspace selection
 
 The application provides a repeating command and an optional Compose service.
 They are not enabled just by visiting Loan health. Use restricted runtime database
