@@ -19,9 +19,11 @@ recreate any existing production service automatically.
 
 The image uses Python 3.14 and a non-root application user. PostgreSQL 16 is the
 development/CI baseline. The multi-stage build keeps compilers out of the runtime
-image. `.dockerignore` allows only required application source, static assets and
-startup/provisioning scripts; local environment files, uploads, dumps, Git history,
-virtual environments and documentation are excluded. No credentials are build args.
+image. The Dockerfile explicitly copies runtime directories, six operator scripts
+and docs/contracts. The committed tar stream used by CI and release builds can
+include tracked files outside the local .dockerignore allowlist. Keep both lists
+aligned. Local environment files, uploads, dumps, Git history, virtual environments
+and archived documentation stay out of the release. No credentials are build args.
 
 The Python base is pinned by digest. `requirements.txt` names direct dependencies;
 `requirements.lock` constrains the complete resolved runtime distribution set for
