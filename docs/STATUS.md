@@ -9,6 +9,10 @@ tags: [status, release, housekeeping]
 
 ## Phase 1A release preflight - 25 December 2026
 
+The first PR run exposed a stale Form E button label assertion. The
+submission guard test now checks the filter form and both download
+buttons independently of the display wording. No runtime code changed.
+
 The monitoring test uses the shared tenancy trial clock. Black formatted
 the candidate against main. The only Python syntax tree change in this
 preflight was the test helper replacement. Local checks passed for app
