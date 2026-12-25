@@ -22,6 +22,10 @@ and resumes the configured five-second interval on work. All 18 report tests
 passed on disposable PostgreSQL, including worker interruption, permissions
 and restricted-role isolation. Monitor pickup delay separately from runtime.
 
+The console now flags verified backup evidence older than five hours in the
+candidate. Five system-health tests passed including the exact cutoff.
+The deployed 17-hour check still needs a coordinated timer change.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
