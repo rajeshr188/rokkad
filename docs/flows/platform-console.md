@@ -21,8 +21,8 @@ Only active platform administrators have access. Counts are platform totals.
 The page shows pass times, pending work and problems, without log text,
 recipient addresses, workspace IDs or backup paths.
 
-- Loan monitoring compares the last completed pass with workspaces containing
-  active loans. This checks coverage and pass errors, not individual loan accuracy.
+- Loan monitoring compares the last completed pass with eligible, writable
+  customer workspaces containing active loans. This checks coverage and pass errors, not individual loan accuracy.
 - Reports combine Form E and portfolio jobs. Business exports count EXPORT
   jobs only. Both flag pending requests older than ten minutes and unexpired
   failures. A missing worker receipt cannot produce a healthy empty queue.

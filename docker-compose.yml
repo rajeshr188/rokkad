@@ -62,7 +62,12 @@ services:
   monitoring:
     <<: *app
     profiles: [monitoring]
-    command: ["python", "scripts/start_web.py", "python", "manage.py", "reassess_pawn_loans", "--workspace-id", "${ROKKAD_MONITOR_WORKSPACE_ID:-0}", "--batch-size", "50", "--repeat-seconds", "300"]
+    environment:
+      <<: *runtime
+      ROKKAD_MONITOR_WORKSPACE_IDS: ${ROKKAD_MONITOR_WORKSPACE_IDS-${ROKKAD_MONITOR_WORKSPACE_ID-eligible}}
+      ROKKAD_MONITOR_BATCH_SIZE: "50"
+      ROKKAD_MONITOR_BUSY_SECONDS: "1"
+    command: ["python", "-u", "scripts/start_monitoring.py"]
     restart: unless-stopped
 
 volumes:

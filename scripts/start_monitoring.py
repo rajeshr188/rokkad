@@ -11,19 +11,21 @@ def worker_arguments(environ):
     raw = environ.get("ROKKAD_MONITOR_WORKSPACE_IDS")
     if raw is None:
         raw = environ.get("ROKKAD_MONITOR_WORKSPACE_ID", "")
+    automatic = raw.strip() == "eligible"
     try:
-        ids = tuple(dict.fromkeys(int(value) for value in raw.split()))
+        ids = () if automatic else tuple(dict.fromkeys(int(value) for value in raw.split()))
         batch = int(environ.get("ROKKAD_MONITOR_BATCH_SIZE", "10"))
         busy = int(environ.get("ROKKAD_MONITOR_BUSY_SECONDS", "5"))
         idle = int(environ.get("ROKKAD_MONITOR_REPEAT_SECONDS", "300"))
     except (ValueError, TypeError) as exc:
         raise ValueError("Monitoring configuration requires integer values and space-separated Workspace IDs.") from exc
-    if not ids or any(value < 1 for value in ids):
+    if not automatic and (not ids or any(value < 1 for value in ids)):
         raise ValueError("Monitoring requires explicit positive Workspace IDs.")
     if not 1 <= batch <= 1000 or not 1 <= busy <= 60 or not 60 <= idle <= 86400:
         raise ValueError("Monitoring batch/pause settings are outside the command's supported bounds.")
-    return [sys.executable, "-u", "manage.py", "reassess_pawn_loans", "--workspace-id",
-            *(str(value) for value in ids), "--batch-size", str(batch),
+    scope = ["--eligible-workspaces"] if automatic else ["--workspace-id", *map(str, ids)]
+    return [sys.executable, "-u", "manage.py", "reassess_pawn_loans", *scope,
+            "--batch-size", str(batch),
             "--busy-seconds", str(busy), "--repeat-seconds", str(idle)]
 
 

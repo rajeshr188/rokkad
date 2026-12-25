@@ -7,6 +7,13 @@ from scripts import start_monitoring
 
 
 class MonitoringStartupTests(SimpleTestCase):
+    def test_automatic_mode_is_deliberate_and_never_mixed_with_ids(self):
+        args = start_monitoring.worker_arguments({"ROKKAD_MONITOR_WORKSPACE_IDS": "eligible"})
+        self.assertIn("--eligible-workspaces", args)
+        self.assertNotIn("--workspace-id", args)
+        with self.assertRaises(ValueError):
+            start_monitoring.worker_arguments({"ROKKAD_MONITOR_WORKSPACE_IDS": "eligible 7"})
+
     def test_explicit_multi_workspace_scope_and_bounded_defaults(self):
         self.assertEqual(start_monitoring.worker_arguments({"ROKKAD_MONITOR_WORKSPACE_IDS": "1 2 3 1"}),
             [sys.executable, "-u", "manage.py", "reassess_pawn_loans", "--workspace-id", "1", "2", "3",

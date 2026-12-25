@@ -68,6 +68,35 @@ class PlatformConsoleTests(TestCase):
             with workspace_context(self.workspace.pk), self.assertNumQueries(0), self.assertRaises(PermissionDenied):
                 call(self.admin)
 
+    @override_settings(SUBSCRIPTION_GRACE_DAYS=3)
+    def test_monitoring_scope_follows_access_without_changing_it(self):
+        from apps.orgs.services.monitoring_scope import eligible_workspace_ids
+        from apps.subscriptions.models import WorkspaceAccessDecision
+
+        def decision(mode, start, end):
+            WorkspaceAccessDecision.objects.create(workspace=self.workspace,
+                actor=self.admin, reason="Test access", mode=mode,
+                created_at=now+timedelta(days=start), expires_at=now+timedelta(days=end))
+
+        now = timezone.now()
+        with workspace_context(self.workspace.pk), self.assertRaises(PermissionDenied):
+            eligible_workspace_ids()
+        self.assertNotIn(self.workspace.pk, eligible_workspace_ids())
+        decision("full", -4, -1)
+        self.assertNotIn(self.workspace.pk, eligible_workspace_ids())
+        decision("full", -1, 2)
+        self.assertIn(self.workspace.pk, eligible_workspace_ids())
+        decision("read_only", 0, 3)
+        self.assertNotIn(self.workspace.pk, eligible_workspace_ids())
+        trial = self.make_workspace("trial")
+        sub = self.subscription(1, trial)
+        self.assertIn(trial.pk, eligible_workspace_ids())
+        for days, expected in ((-1, True), (-5, False), (30, True)):
+            Subscription.objects.filter(pk=sub.pk).update(trial_end_date=now+timedelta(days=days))
+            self.assertEqual(trial.pk in eligible_workspace_ids(), expected)
+        Company.all_objects.filter(pk=trial.pk).update(lifecycle_state="SUSPENDED")
+        self.assertNotIn(trial.pk, eligible_workspace_ids())
+
     def test_health_uses_global_receipts_and_scoped_worker_counts(self):
         from apps.orgs.services.worker_health import queue_counts
         from apps.orgs.services.system_health import system_health
