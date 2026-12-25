@@ -2,14 +2,15 @@
 <div data-amounts-result data-request-key="{{ request_key }}" data-state="{% if economics_preview %}calculated{% else %}{{ amounts_state|default:'incomplete' }}{% endif %}">
 {% if economics_preview %}
   {% if payout_review %}<input type="hidden" name="payout_review" value="{{ payout_review }}">{% endif %}
-  <p class="small">Normal policy LTV: {{ economics_preview.policy_terms.maximum_ltv_ratio|ratio_percent }}%. Applied loan limit: <strong>{{ economics_preview.effective_ltv_ratio|ratio_percent }}%</strong>.{% if economics_preview.effective_ltv_ratio != economics_preview.policy_terms.maximum_ltv_ratio %} {% if current_state_entry %}LTV exception confirmed for this entry.{% else %}Exception requires an authorized final approval.{% endif %}{% endif %}</p>
-  <p class="small text-success mb-2">Calculated estimate</p>
-  {% if payout_review %}<p class="small">{% if economics_preview.policy_terms.interest_basis == "ORIGINAL" %}Interest stays on original principal until fully repaid. {% elif economics_preview.policy_terms.interest_basis == "OUTSTANDING" %}Principal payments reduce the interest base next period. {% endif %}Interest from the pledge date &middot; {{ economics_preview.policy_terms.interest_method|title }} &middot; partial months {{ economics_preview.policy_terms.partial_month_method|lower }} &middot; minimum first month {{ economics_preview.policy_terms.minimum_first_month|yesno:"yes,no" }}. If these terms differ from the original agreement, stop before saving.</p>{% endif %}
+  <p class="small">{% if economics_preview.effective_ltv_ratio != economics_preview.policy_terms.maximum_ltv_ratio %}Normal policy LTV: {{ economics_preview.policy_terms.maximum_ltv_ratio|ratio_percent }}%. {% endif %}Loan limit (LTV): <strong>{{ economics_preview.effective_ltv_ratio|ratio_percent }}%</strong>.{% if economics_preview.effective_ltv_ratio != economics_preview.policy_terms.maximum_ltv_ratio %} {% if current_state_entry %}LTV exception confirmed for this entry.{% else %}Exception requires an authorized final approval.{% endif %}{% endif %}</p>
+  {% if payout_review %}<p class="small">{% if economics_preview.policy_terms.interest_basis == "ORIGINAL" %}Interest on original principal. {% elif economics_preview.policy_terms.interest_basis == "OUTSTANDING" %}Principal payments reduce the interest base next period. {% endif %}Interest from the pledge date &middot; {{ economics_preview.policy_terms.interest_method|title }} &middot; {% with method=economics_preview.policy_terms.partial_month_method %}{% if method == "FULL_MONTH" %}partial months count as full{% elif method == "ACTUAL_DAYS" %}by actual days{% elif method == "STARTED_WEEKS" %}by weeks started{% else %}partial months by {{ method|lower }}{% endif %}{% endwith %} &middot; first-month minimum {{ economics_preview.policy_terms.minimum_first_month|yesno:"applies,does not apply" }}. Save only if terms match the agreement.</p>{% endif %}
   {% with sensitivity=economics_preview.metal_sensitivity %}
     {% if sensitivity %}
+      {% if payout_review and sensitivity.stressed_margin >= 0 and sensitivity.margin >= 0 %}<details class="mb-2"><summary>Metal value and price risk</summary>{% endif %}
       <p class="small">At preview rates, metal value &#8377;{{ sensitivity.value|indian_money }} &middot; lending {{ sensitivity.percentage|floatformat:1 }}% of metal value.
         Cushion above principal &#8377;{{ sensitivity.margin|indian_money }}. After a 15% price fall <strong>&#8377;{{ sensitivity.stressed_margin|indian_money }}</strong>.
         Negative means shortfall. Excludes interest and sale costs.</p>
+      {% if payout_review and sensitivity.stressed_margin >= 0 and sensitivity.margin >= 0 %}</details>{% endif %}
     {% endif %}
   {% endwith %}
   <dl class="row mb-0">
@@ -17,14 +18,14 @@
     <dt class="col-7">Monthly interest <span class="fw-normal">({{ economics_preview.economics.effective_monthly_rate|compact_decimal }}%)</span></dt><dd class="col-5 text-end">₹{{ economics_preview.economics.monthly_interest|indian_money }}</dd>
     <dt class="col-7">Upfront interest <span class="fw-normal">({{ economics_preview.economics.advance_interest_periods }} month{{ economics_preview.economics.advance_interest_periods|pluralize }})</span></dt><dd class="col-5 text-end">₹{{ economics_preview.economics.advance_interest|indian_money }}</dd>
     <dt class="col-7">Deducted fees</dt><dd class="col-5 text-end">₹{{ economics_preview.economics.deducted_fees|indian_money }}</dd>
-    <dt class="col-7 border-top pt-2">Estimated net payout</dt><dd class="col-5 text-end border-top pt-2 fw-bold">₹{{ economics_preview.economics.net_disbursed|indian_money }}</dd>
+    <dt class="col-7 border-top pt-2">Estimated net payout</dt><dd class="col-5 text-end border-top pt-2 fw-bold text-break fs-5">₹{{ economics_preview.economics.net_disbursed|indian_money }}</dd>
   </dl>
   <details class="small mt-2"><summary>Valuation and fee breakdown</summary>
     <div class="table-responsive mt-2"><table class="table table-sm"><thead><tr><th>Item</th><th>Metal</th><th>Principal</th><th>Monthly rate</th><th>Collateral value</th><th>Loan limit</th><th>Monthly interest</th></tr></thead><tbody>{% for tranche in economics_preview.economics.tranches %}<tr><td>{{ tranche.reference }}</td><td>{{ tranche.metal.value|title }}</td><td>{{ tranche.allocated_principal|indian_money }}</td><td>{{ tranche.monthly_interest_rate|compact_decimal }}%</td><td>{{ tranche.selected_value|indian_money }}</td><td>{{ tranche.maximum_principal|indian_money }}</td><td>{{ tranche.monthly_interest|indian_money }}</td></tr>{% endfor %}</tbody></table></div>
     {% for fee in economics_preview.economics.fees %}<p class="mb-1">{{ fee.name }}: ₹{{ fee.amount|indian_money }} {% if fee.deducted_at_disbursal %}(deducted){% else %}(not deducted){% endif %}</p>{% empty %}<p class="mb-0">No configured fees.</p>{% endfor %}
   </details>
 {% else %}
-  {% if amounts_state == 'attention' %}<p class="text-danger mb-1">Needs attention</p>{% else %}<p class="text-body-secondary mb-1">Incomplete · enter the series, loan date, weights, purity, principal and any required appraisal.</p>{% endif %}
+  {% if amounts_state == 'attention' %}<p class="text-danger mb-1">Needs attention</p>{% else %}<p class="text-body-secondary mb-1">Complete the loan and collateral details to see amounts.</p>{% endif %}
   {% if amounts_errors %}<ul class="small mb-0">{% for error in amounts_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
 {% endif %}
 </div>

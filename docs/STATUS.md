@@ -7,16 +7,66 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Vault and physical verification - 25 December 2026
+
+Local counter review separates storage placement and grouping from count
+sessions. The previous placement query links still work. The verification
+home highlights the latest open session and keeps earlier sessions searchable.
+Non-blind counters can filter the assigned frozen packets by ticket or label,
+confirm one sealed packet, or use the individual article form. Blind counters
+retain the scanner-only view. Review and signing show outstanding restrictions.
+Compensation fields appear for lost-and-compensated resolutions.
+
+The existing custody, recount, permission and signing services remain in use.
+No migration is needed. Local browser checks used fictional data and a keyboard.
+Physical scanner hardware and spoken screen reader output remain unverified.
+
+## Counter review against deployed PR 86 - 25 December 2026
+
+The owner confirmed PR 86 (`dc1813f9`) is deployed. The local review branch
+keeps only the shared search, filter and sort toolbar on the two directories.
+Borrower rows and metric selection, loan rows and loan details match PR 86.
+The payment preview and mobile action changes were withdrawn.
+Releases and Collateral now use the same compact search, filters and sort
+controls, with the existing table ordering and filter options.
+
+New Loan omits the step links and extra payout checklist. Shorter prompts
+cover ticket assignment, pledge date, photos and tenure. The payout notice,
+validation and financial calculations remain in place.
+
+## Daily counter priorities - 25 December 2026
+
+Local changes on the counter review branch. Home groups due and overdue
+payments with the owner's due follow-ups. Counts and financial calculations
+remain in Today.
+
+Borrower profiles place Contacts and Addresses under More. Owners see the
+latest communication and outstanding follow-up from the existing timeline.
+Completion clears the reminder. Shared links and summary panels use the
+Workspace theme. No migration, permission or posting changes in this pass.
+
+## Counter usability review - 25 December 2026
+
+Dashboard lookup precedes view navigation. Report submission follows the
+filters. The customer picker, vault count controls and horizontal report
+tables have accessibility fixes. The empty monitoring queue omits unused
+column headings. The existing Bootstrap components and theme remain in use.
+
+Fictional owner review at 390 and 1366 px found no automated axe violations
+after changes across dashboard, loan entry, borrower list and profile,
+vault, overdue, cashbook, reports, business profile, preferences and setup.
+This covers initial states only. Verify spoken screen reader output, crowded
+lists and physical phone use before treating this as full accessibility coverage.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
-The following changes are prepared for review and have not been deployed.
+The owner confirmed deployment of the following changes in PR 86.
 
 - Loan and borrower sorting distinguishes original principal from the balance
   left. Measure estimated interest sorting performance before wider rollout.
 - [Owner communication](implementation/borrower-communication.md) adds manual
-  handover, contact history and follow-ups. Apply party migration 0009
-  before serving requests. Device handover is separate from delivery.
+  handover, contact history and follow-ups. The release includes party migration 0009. Device handover is separate from delivery.
 - Closed loan details, directory, borrower history, exports and Form E use
   verified entry evidence. Missing terms stay unknown. Conflicting historical
   dates remain reviewable without creating transactions or changing balances.

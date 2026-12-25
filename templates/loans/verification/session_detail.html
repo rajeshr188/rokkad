@@ -2,21 +2,13 @@
 {% load loans_display static %}
 {% block title %}Verification {{ session.public_id }}{% endblock %}
 {% block workspace_content %}
-<div class="d-flex justify-content-between align-items-start mb-4">
+<div class="mb-3">
   <div>
     {% if is_count_owner %}<a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">&larr; Verification sessions</a>{% endif %}
-    <div class="mt-1">{% include "loans/verification/_guide_link.html" %}</div>
+
     <h1 class="h3 mt-2 mb-1">{{ session.scope_label }}</h1>
-    <p class="text-muted mb-0">{{ session.get_status_display }} &middot; {{ session.public_id }}</p>
+    <p class="text-muted mb-0">{{ session.get_status_display }} &middot; {{ session.started_at|date:"d M Y H:i" }}</p>
   </div>
-  {% if is_count_owner and session.status == 'OPEN' %}
-    <form method="post" action="{% url 'workspace_loans:pawn_physical_verification_complete' request.workspace.slug session.pk %}">
-      {% csrf_token %}
-      <button class="btn btn-success" {% if not detail.can_complete or session.blind_active or needs_recount %}disabled{% endif %}>Complete and freeze</button>
-      <div class="small text-muted mt-1">Completion approves and signs the report.</div>
-      {% if detail.pending_count %}<div class="small text-danger mt-1">Observe {{ detail.pending_count }} pending item{{ detail.pending_count|pluralize }} first.</div>{% endif %}
-    </form>
-  {% endif %}
 </div>
 
 {% if session.signed_report and is_count_owner %}
@@ -61,51 +53,71 @@
 {% if packet_counts.expected %}
 <section class="card card-body mb-3">
   <h2 class="h5">Packet reconciliation</h2>
-  <div class="d-flex gap-3 flex-wrap">
-    <span>Expected <strong>{{ packet_counts.expected }}</strong></span>
-    <span>Verified {{ packet_counts.verified|default:0 }}</span>
-    <span>Pending {{ packet_counts.pending|default:0 }}</span>
-    <span>Missing {{ packet_counts.missing|default:0 }}</span>
-    <span>Misplaced {{ packet_counts.misplaced|default:0 }}</span>
-    <span>Unexpected {{ packet_counts.unexpected|default:0 }}</span>
-    <span>Paid and held at start {{ packet_counts.paid|default:0 }}</span>
-  </div>
-  {% if session.status == 'OPEN' %}
-  <p class="small mt-2">Count a sealed packet without certifying its contents. Found confirms the recorded location where assigned. For changes, use the individual checks below. Leave this page to pause and reopen this session to resume.</p>
-  <form method="post">{% csrf_token %}
+  {% include 'loans/verification/_progress.html' with counts=packet_counts only %}
+  {% if session.status == 'OPEN' and detail.pending_count %}
+  <form method="get" action="{{ request.path }}" class="mt-3"
+        hx-get="{{ request.path }}" hx-target="#packet-list" hx-swap="outerHTML" hx-sync="this:replace"
+        hx-trigger="submit, input changed delay:350ms from:#packet-lookup">
+    <input type="hidden" name="show" value="{{ mode }}">
+    <div class="directory-search">
+      <button aria-label="Find packet"><i class="bi bi-upc-scan" aria-hidden="true"></i></button>
+      <input type="search" id="packet-lookup" name="lookup" maxlength="500" class="form-control" aria-label="Search loan or scan packet" placeholder="Search loan or scan packet" autocomplete="off" value="{{ lookup }}" {% if not form.errors and not request.GET.item and not request.GET.ticket and not request.GET.location and not request.POST %}autofocus{% endif %}>
+    </div>
+    <p class="small mb-0 mt-2">A sealed packet check confirms presence only. Found confirms its recorded location.</p>
+  </form>
+  {% endif %}
+</section>
+{% if session.status == 'OPEN' and detail.pending_count %}
+  {% include "loans/verification/_packets.html" %}
+{% endif %}
+{% endif %}
+{% if session.status == 'OPEN' and not detail.pending_count %}<h2 class="h5">Review count</h2>{% endif %}
+{% if detail.unresolved_count %}
+<div class="alert alert-danger">
+  {{ detail.unresolved_count }} unresolved discrepanc{{ detail.unresolved_count|pluralize:"y,ies" }} blocking storage transfer, full release, release and renew, and funding pledge for the affected collateral.
+  <a class="alert-link" href="?issues=1#observations">Review discrepancies</a>
+  {% if not detail.pending_count %}
+  <ul class="mb-0">{% for row in detail.observation_rows %}{% if row.blocks_operations %}
+    <li>{{ row.observation.collateral_item.loan.loan_number|default:"No ticket" }} &middot; {{ row.observation.collateral_item.description }} &middot; {{ row.observation.get_classification_display }}</li>
+  {% endif %}{% endfor %}</ul>
+  {% endif %}
+</div>
+{% endif %}
+
+  {% if is_count_owner and session.status == 'OPEN' %}
+    <form class="my-3" data-sign-count="{{ session.scope_label }} · {{ detail.observed_expected_count }} articles checked · {{ detail.unresolved_count }} unresolved. Signing freezes this report. Existing restrictions remain in force." method="post" action="{% url 'workspace_loans:pawn_physical_verification_complete' request.workspace.slug session.pk %}">
+      {% csrf_token %}
+      <button class="btn btn-success" {% if not detail.can_complete or session.blind_active or needs_recount %}disabled{% endif %}>Review and sign</button>
+      <div class="small text-muted mt-1">Completion approves and signs the report.</div>
+      {% if detail.pending_count %}<div class="small mt-1">Observe {{ detail.pending_count }} pending item{{ detail.pending_count|pluralize }} first.</div>{% endif %}
+    </form>
+  {% endif %}
+
+{% if session.status == 'OPEN' and is_count_owner %}
+<details class="mb-3" {% if request.POST.scan %}open{% endif %}>
+  <summary>Record unexpected stock or enter an exact scan</summary>
+  <form method="post" data-confirm-packet="Exact scan">{% csrf_token %}
     <div class="row g-2">
-      <div class="col-md-4"><label for="scan">Ticket, barcode or label QR</label><input id="scan" name="scan" maxlength="500" class="form-control" required autocomplete="off" autofocus {% if choices %}value="{{ request.POST.scan }}"{% endif %}></div>
+      <div class="col-md-4"><label for="scan">Ticket, barcode or label QR</label><input id="scan" name="scan" maxlength="500" class="form-control" required autocomplete="off"  {% if choices %}value="{{ request.POST.scan }}"{% endif %}></div>
       <div class="col-md-2"><label for="result">Result</label><select class="form-select" name="result" id="result">{% for value,label in form.fields.classification.choices %}<option value="{{ value }}" {% if request.POST.result == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
       <div class="col-md-3"><label for="actual_location">Observed location</label><select id="actual_location" class="form-select" name="actual_location"><option value="">No override</option>{% for loc in locations %}<option value="{{ loc.pk }}" {% if request.POST.actual_location == loc.pk|stringformat:"s" %}selected{% endif %}>{{ loc }}</option>{% endfor %}</select></div>
       <div class="col-md-3 align-self-end"><button class="btn btn-primary">Record packet</button></div>
     </div>
     {% if choices|length > 1 %}{% for item in choices %}<button name="choose" value="{{ item.pk }}" class="btn btn-outline-primary mt-2">{{ item.loan.license.license_number }} / {{ item.loan.series.code }} / {% if item.loan.loan_number %}{{ item.loan.loan_number }}{% else %}No ticket ({{ item.loan.get_state_display }}, article #{{ item.pk }}){% endif %} / Packet {{ item.packet_number }} / {{ item.current_storage_location.code|default:"No location" }}</button> {% endfor %}{% endif %}
   </form>
-  {% endif %}
-</section>
-{% endif %}
-<h2 class="h5">Article records</h2>
-<div class="row g-3 mb-4">
-  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Frozen items</div><div class="h4 mb-0">{{ detail.expected_count }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Observed</div><div class="h4 mb-0">{{ detail.observed_expected_count }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Pending</div><div class="h4 mb-0">{{ detail.pending_count }}</div></div></div></div>
-  <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Operational blockers</div><div class="h4 mb-0">{{ detail.unresolved_count }}</div></div></div></div>
-</div>
 
-{% if detail.unresolved_count %}
-<div class="alert alert-danger">
-  {{ detail.unresolved_count }} unresolved discrepancy{{ detail.unresolved_count|pluralize }} block storage transfer, full release, release and renew, and funding pledge for the affected collateral.
-</div>
+</details>
 {% endif %}
-
+<details class="mb-3" {% if not packet_counts.expected or form.errors or request.GET.item or request.GET.ticket or request.GET.location or request.GET.page or request.GET.pending %}open{% endif %}>
+<summary class="mb-2">Article records &middot; {{ detail.observed_expected_count }} of {{ detail.expected_count }} checked{% if session.status == 'OPEN' %} &middot; Check individual articles{% endif %}</summary>
 <div class="card mb-4">
-  <div class="card-header"><strong>Frozen expectations</strong>
+  <div class="card-header"><strong>Frozen items</strong>
     <a class="ms-3" href="?pending=1">Pending only</a>
-    <a class="ms-3" href="?">All expected</a>
+    <a class="ms-3" href="?page=1">All expected</a>
   </div>
   <div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead><tr><th>Loan / item</th><th>Expected location</th><th>Observation</th><th></th></tr></thead>
+    <table class="table align-middle mb-0 vault-table">
+      <thead><tr><th>Loan / item</th><th>Expected location</th><th>Observation</th><th>Actions</th></tr></thead>
       <tbody>
       {% for expectation in detail.expectations %}
         <tr>
@@ -139,7 +151,7 @@
   </div>
 </div>
 
-<nav class="mb-3">
+<nav aria-label="Expected articles" class="mb-3">
   {% if detail.expectations.has_previous %}<a href="{% querystring page=detail.expectations.previous_page_number %}">Previous items</a>{% endif %}
   {{ detail.expectations.number }} / {{ detail.expectations.paginator.num_pages }}
   {% if detail.expectations.has_next %}<a href="{% querystring page=detail.expectations.next_page_number %}">Next items</a>{% endif %}
@@ -161,25 +173,26 @@
       {{ form.non_field_errors }}
       {% for field in form %}
         <div class="mb-3">
-          <label class="form-label">{{ field.label }}</label>
+          <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
           {{ field }}
           {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
           {{ field.errors }}
         </div>
       {% endfor %}
-      <button class="btn btn-primary">Record immutable observation</button>
+      <button class="btn btn-primary">Save final observation</button>
     </form>
   </div>
 </div>
 {% endif %}
 
+</details>
 <div class="card">
   <div class="card-header" id="observations"><strong>Observations, resolutions and alerts</strong>
     <a class="ms-3" href="?issues=1#observations">Discrepancies ({{ detail.discrepancy_count }})</a>
     <a class="ms-3" href="?#observations">All results</a>
   </div>
   <div class="table-responsive">
-    <table class="table align-middle mb-0">
+    <table class="table align-middle mb-0 vault-table">
       <thead><tr><th>Item</th><th>Result</th><th>Observed / expected</th><th>Resolution and alert evidence</th></tr></thead>
       <tbody>
       {% for row in detail.observation_rows %}
@@ -260,9 +273,12 @@
     </table>
   </div>
 </div>
-<nav>
+<nav aria-label="Observations">
   {% if detail.observation_page.has_previous %}<a href="{% querystring results=detail.observation_page.previous_page_number %}#observations">Previous observations</a>{% endif %}
   {{ detail.observation_page.number }} / {{ detail.observation_page.paginator.num_pages }}
   {% if detail.observation_page.has_next %}<a href="{% querystring results=detail.observation_page.next_page_number %}#observations">Next observations</a>{% endif %}
 </nav>
+    <div class="mt-1">{% include "loans/verification/_guide_link.html" %}</div>
+{% include 'loans/verification/_confirm.html' %}
 {% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/verification.js' %}"></script>{% endblock %}

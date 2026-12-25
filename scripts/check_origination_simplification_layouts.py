@@ -239,7 +239,7 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
 
         def check_page(page, screen):
             if screen == "current-borrower-list":
-                summary = page.get_by_text("More filters", exact=True)
+                summary = page.get_by_text("Filters", exact=True)
                 control = page.get_by_role("combobox", name="Role", exact=True)
             elif screen == "current-borrower-detail":
                 summary = page.get_by_text("More", exact=True)

@@ -793,6 +793,9 @@ urlpatterns = [
         name="pawn_storage_location_label",
     ),
     path(
+        "setup/storage/packets/", pawn_custody_views.vault_packets, name="vault_packets"
+    ),
+    path(
         "setup/verification/",
         pawn_custody_views.pawn_physical_verification_list,
         name="pawn_physical_verification_list",

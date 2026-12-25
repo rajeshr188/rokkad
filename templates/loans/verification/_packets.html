@@ -1,0 +1,44 @@
+<div id="packet-list">
+  <div class="d-flex gap-3 mb-3 flex-wrap" aria-label="Packet views">
+    <a class="vault-tab" {% if mode == 'pending' %}aria-current="page"{% endif %} href="?show=pending&amp;lookup={{ lookup|urlencode }}">Pending</a>
+    <a class="vault-tab" {% if mode == 'found' %}aria-current="page"{% endif %} href="?show=found&amp;lookup={{ lookup|urlencode }}">Found</a>
+    <a class="vault-tab" {% if mode == 'issues' %}aria-current="page"{% endif %} href="?show=issues&amp;lookup={{ lookup|urlencode }}">Issues</a>
+  </div>
+  <div class="card mb-3">
+    {% for packet in packets %}{% with item=packet.item %}
+      <div class="vault-row">
+        <div><strong>{{ item.loan_number_snapshot|default:"No ticket" }}</strong> &middot; Packet {{ packet.packet_number }}
+          <div class="small text-muted">{{ item.collateral_item.loan.license.license_number }} / {{ item.collateral_item.loan.series.code }}</div>
+        </div>
+        <div>{% if packet.articles == 1 %}{{ item.item_description_snapshot }}{% else %}{{ packet.articles }} articles{% endif %}</div>
+        <div><i class="bi bi-geo-alt" aria-hidden="true"></i> {{ item.expected_location.code|default:"No location" }}</div>
+        {% if mode == 'pending' and not packet.checked and not item.custody_changed %}
+          <div class="vault-actions">
+            <form method="post" action="{{ request.path }}" data-confirm-packet="{{ item.loan_number_snapshot|default:'No ticket' }} / {{ item.collateral_item.loan.series.code }} / Packet {{ packet.packet_number }} / {{ item.expected_location.code|default:'No location' }}">
+              {% csrf_token %}
+              <input type="hidden" name="scan" value="{% url 'workspace_loans:pawn_collateral_scan' request.workspace.slug item.collateral_item.public_id %}">
+              <button class="btn btn-primary" name="result" value="FOUND">Found</button>
+            </form>
+            <details>
+              <summary class="btn btn-outline-primary">Report issue</summary>
+              <form class="mt-2" method="post" action="{{ request.path }}" data-confirm-packet="{{ item.loan_number_snapshot|default:'No ticket' }} / {{ item.collateral_item.loan.series.code }} / Packet {{ packet.packet_number }}">
+                {% csrf_token %}
+                <input type="hidden" name="scan" value="{% url 'workspace_loans:pawn_collateral_scan' request.workspace.slug item.collateral_item.public_id %}">
+                <label>Result<select name="result" class="form-select" required><option value="">Choose result</option><option value="MISSING">Missing</option><option value="MISPLACED">Misplaced</option></select></label>
+                <label>Found location<select class="form-select" name="actual_location"><option value="">None</option>{% for loc in locations %}<option value="{{ loc.pk }}">{{ loc }}</option>{% endfor %}</select></label>
+                <button class="btn btn-primary mt-2">Record packet</button>
+              </form>
+            </details>
+          </div>
+        {% elif mode == 'pending' %}<a href="?item={{ item.collateral_item_id }}#record-observation">Check articles individually</a>
+        {% elif mode == 'issues' %}<a href="?issues=1#observations">Review discrepancies</a>
+        {% else %}<span>Found</span>{% endif %}
+      </div>
+    {% endwith %}{% empty %}<p class="p-3 mb-0" role="status">No {{ mode }} packets{% if lookup %} match this search{% endif %}.</p>{% endfor %}
+  </div>
+  {% if packets.has_other_pages %}<nav aria-label="Packet pages">
+    {% if packets.has_previous %}<a href="{% querystring packets=packets.previous_page_number %}">Previous packets</a>{% endif %}
+    {{ packets.number }} / {{ packets.paginator.num_pages }}
+    {% if packets.has_next %}<a href="{% querystring packets=packets.next_page_number %}">Next packets</a>{% endif %}
+  </nav>{% endif %}
+</div>
