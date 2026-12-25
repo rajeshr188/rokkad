@@ -1,12 +1,14 @@
 from django.urls import path
 
 from . import views
+from .communication_views import conversation
 from .phone_views import customer_phone
 from .sandbox_views import party_sandbox_kyc
 
 app_name = "party"
 
 urlpatterns = [
+    path("<int:pk>/conversation/", conversation, name="conversation"),
     path(
         "<int:pk>/contacts/<int:contact_pk>/verification/",
         customer_phone,

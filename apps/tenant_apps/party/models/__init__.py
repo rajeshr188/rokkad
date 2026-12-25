@@ -1,4 +1,5 @@
 from .address import PartyAddress
+from .communication import Communication
 from .contact import PartyContactMethod
 from .document import PartyDocument, PartyIdentifier
 from .party import Party, PartyCodeSequence
@@ -18,6 +19,7 @@ __all__ = [
     "Party",
     "PartyPhoto",
     "PartyCodeSequence",
+    "Communication",
     "PartyPortalAccess",
     "PartyAddress",
     "PartyContactMethod",

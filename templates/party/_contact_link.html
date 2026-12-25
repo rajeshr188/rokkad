@@ -1,0 +1,5 @@
+{% if request.workspace.owner_id == request.user.pk and borrower %}
+{% url 'workspace_party:conversation' request.workspace.slug borrower as contact_url %}
+<a class="{% if menu %}dropdown-item{% else %}btn btn-outline-primary btn-sm{% endif %}" href="{{ contact_url }}{% if related %}?loan={{ related }}{% endif %}" hx-get="{{ contact_url }}{% if related %}?loan={{ related }}{% endif %}" hx-target="#contact-body" hx-push-url="false" aria-haspopup="dialog">{% if directory and party.primary_phone and party.maturity %}WhatsApp{% else %}Contact{% endif %}</a>
+{% if directory and party.primary_phone %}<a class="btn btn-sm btn-outline-secondary" href="{{ contact_url }}?mode=call" hx-get="{{ contact_url }}?mode=call" hx-target="#contact-body" hx-push-url="false" aria-haspopup="dialog">Call</a>{% endif %}
+{% endif %}

@@ -17,27 +17,51 @@
   </div>
   <form id="party-search-form" method="get" action="{{ request.path }}" class="app-filter-panel"
         hx-get="{{ request.path }}" hx-target="#party-results" hx-swap="outerHTML" hx-push-url="true"
-        hx-trigger="submit, input changed delay:400ms from:#party-search, change from:#party-role, change from:#party-status"
+        hx-trigger="submit, input changed delay:400ms from:#party-search, change from:#party-role, change from:#party-status, change from:#party-sort{% if loan_orders %}, change from:#has-overdue{% endif %}{% if can_contact %}, change from:#party-communication{% endif %}"
         hx-sync="#party-search-form:replace" hx-indicator="#party-loading">
     <label class="form-label fw-semibold" for="party-search">{% if single_loan_entry %}{% translate "Find a borrower" %}{% else %}{% translate "Find a customer or party" %}{% endif %}</label>
-    <div class="d-flex gap-2">
+    <div class="row g-2 align-items-center">
+    <div class="col-lg d-flex gap-2">
       <input id="party-search" class="form-control" type="search" name="q" value="{{ query }}" aria-describedby="party-search-help" autocomplete="off">
       <button class="btn btn-primary" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>{% translate "Search" %}</button>
     </div>
+    <div class="col-lg-auto d-flex align-items-center gap-2">
+      <label class="text-nowrap fw-medium" for="party-sort">{% translate "Sort by" %}</label>
+      <select id="party-sort" name="sort" class="form-select">
+        <option value="name">{% translate "Name (A to Z)" %}</option>
+        {% if loan_orders %}<optgroup label="Active pawn loans">
+          {% for key,label in loan_orders.items %}<option value="{{ key }}" {% if metric_key == key %}selected{% endif %}>{% if key == "overdue" %}Most overdue loans{% else %}{{ label }}{% endif %}{% if key != "earliest" and key != "ltv" and key != "longest" and key != "overdue" %} (highest){% endif %}</option>{% endfor %}
+        </optgroup>{% endif %}
+        <option value="name_desc" {% if request.GET.sort == "name_desc" %}selected{% endif %}>{% translate "Name (Z to A)" %}</option>
+        <option value="newest" {% if request.GET.sort == "newest" %}selected{% endif %}>{% translate "Newest added" %}</option>
+        <option value="oldest" {% if request.GET.sort == "oldest" %}selected{% endif %}>{% translate "Oldest added" %}</option>
+        <option value="code" {% if request.GET.sort == "code" %}selected{% endif %}>{% translate "Code (ascending)" %}</option>
+        <option value="code_desc" {% if request.GET.sort == "code_desc" %}selected{% endif %}>{% translate "Code (descending)" %}</option>
+      </select>
+    </div>
+    </div>
     <p id="party-search-help" class="form-text">{% translate "Search by name, code, phone, email, PAN or GSTIN." %}</p>
-    {% if single_loan_entry %}<details {% if role_key or status %}open{% endif %}><summary>{% translate "More filters" %}</summary>{% endif %}
+    {% if single_loan_entry %}<details {% if role_key or status or request.GET.communication or request.GET.overdue %}open{% endif %}><summary>{% translate "More filters" %}</summary>{% endif %}
     <div class="row g-3 align-items-end{% if single_loan_entry %} mt-1{% endif %}">
-      <div class="col-sm-5"><label class="form-label" for="party-role">{% translate "Role" %}</label>
+      {% if can_contact %}<div class="col-sm-4"><label class="form-label" for="party-communication">Communication</label>
+        <select id="party-communication" class="form-select" name="communication">
+          <option value="">All contacts</option>
+          <option value="due" {% if request.GET.communication == "due" %}selected{% endif %}>Follow-up due</option>
+          <option value="never" {% if request.GET.communication == "never" %}selected{% endif %}>Never contacted</option>
+          <option value="quiet" {% if request.GET.communication == "quiet" %}selected{% endif %}>Not contacted in 30 days</option>
+        </select></div>{% endif %}
+      <div class="col-sm"><label class="form-label" for="party-role">{% translate "Role" %}</label>
         <select id="party-role" class="form-select" name="role"><option value="">{% translate "All roles" %}</option>
           {% for key, label in role_options %}<option value="{{ key }}" {% if role_key == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-sm-5"><label class="form-label" for="party-status">{% translate "Status" %}</label>
+      <div class="col-sm"><label class="form-label" for="party-status">{% translate "Status" %}</label>
         <select id="party-status" class="form-select" name="status"><option value="">{% translate "All statuses" %}</option>
           {% for value, label in status_choices %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{% translate label %}</option>{% endfor %}
         </select>
       </div>
-      <div class="col-sm-2 d-flex flex-wrap gap-2">{% if single_loan_entry %}<button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button>{% endif %}<a class="btn btn-outline-secondary{% if not single_loan_entry %} w-100{% endif %}" href="{{ request.path }}">{% translate "Clear" %}</a></div>
+      {% if loan_orders %}<label class="col-sm-auto pb-2"><input class="form-check-input" type="checkbox" id="has-overdue" name="overdue" value="1" {% if request.GET.overdue == "1" %}checked{% endif %}> Has overdue loans</label>{% endif %}
+      <div class="col-sm-auto d-flex flex-wrap gap-2">{% if single_loan_entry %}<button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button>{% endif %}<a class="btn btn-outline-secondary{% if not single_loan_entry %} w-100{% endif %}" href="{{ request.path }}">{% translate "Clear" %}</a></div>
     </div>
     {% if single_loan_entry %}</details>{% endif %}
   </form>
@@ -56,22 +80,39 @@
         </div>
       </details>{% endif %}
     </div>
+    {% if metric_key %}<p class="small text-body-secondary">
+      Active pawn loans only. {% if metric_key == "total" %}Recorded principal left, unpaid interest and fees. Excludes unposted interest.{% elif metric_key == "recorded_interest" %}Recorded unpaid interest only. Excludes unposted estimates.{% elif metric_key == "interest" %}Unpaid interest including supported estimates through today. Confirm payoff before collection.{% elif metric_key == "ltv" %}Highest current LTV on any one active loan.{% elif metric_key == "outstanding" %}Unpaid principal only. Excludes interest and fees.{% endif %}
+      Borrowers with incomplete figures or no active loans appear last.
+    </p>{% endif %}
     <ul class="list-unstyled directory-records">
       {% for party in page_obj.object_list %}<li class="card directory-record">
         <div class="directory-identity">
           {% if party.profile_photo %}<img loading="lazy" src="{% url 'workspace_party:party_photo' workspace_slug=request.workspace.slug pk=party.pk %}" alt="" width="44" height="44" class="directory-avatar">{% else %}<span class="directory-avatar" aria-hidden="true">{{ party.display_name|first|upper }}</span>{% endif %}
           <div><a class="directory-name" href="{% url 'workspace_slug_party_detail' workspace_slug=request.workspace.slug pk=party.pk %}">{{ party.display_name }}</a>
             <div class="small text-muted">{{ party.party_code }}</div>
+            {% if metric_key %}
+            <div class="small mt-1">
+              {% if party.active_loans %}
+                {{ metric_label }} <strong>{% if party.rank_value == None %}Incomplete{% elif metric_key == "ltv" %}{{ party.rank_value|ratio_percent:2 }}%{% elif metric_key == "earliest" %}{{ party.rank_value|date:"d/m/Y" }}{% elif metric_key == "active" or metric_key == "overdue" %}{{ party.rank_value }}{% elif metric_key == "longest" %}{{ party.rank_value }} days{% else %}&#8377;{{ party.rank_value|indian_money }}{% endif %}</strong>
+                {% if metric_key != "active" %}<span class="text-body-secondary"> &middot; {{ party.active_loans }} active loan{{ party.active_loans|pluralize }}</span>{% endif %}
+              {% else %}No active loans{% endif %}
+            </div>
+            {% endif %}
+            {% if party.maturity.overdue %}<div class="small text-danger fw-semibold">{% if metric_key != "overdue" %}{{ party.maturity.overdue }} overdue{% if metric_key != "longest" %} · {% endif %}{% endif %}{% if metric_key != "longest" %}Oldest overdue {{ party.maturity.longest }} day{{ party.maturity.longest|pluralize }}{% endif %}</div>{% endif %}
+            {% if party.maturity.unknown %}<div class="small text-warning-emphasis">Incomplete maturity data</div>{% endif %}
             {% if party.relation_display %}<div class="small">{{ party.relation_display }}</div>{% endif %}
             {% if party.legal_name and party.legal_name != party.display_name %}<div class="small text-muted">{{ party.legal_name }}</div>{% endif %}
           </div>
         </div>
-        <dl class="directory-contact mb-0"><dt>{% translate "Contact" %}</dt><dd class="mb-0">{% if party.primary_phone %}{{ party.primary_phone|phone_display }}{% else %}{% translate "No phone recorded" %}{% endif %}{% if party.primary_email %}<div class="small">{{ party.primary_email }}</div>{% endif %}</dd></dl>
+        <dl class="directory-contact mb-0"><dt>{% translate "Contact" %}</dt><dd class="mb-0">{% if party.primary_phone %}{{ party.primary_phone|phone_display }}{% else %}{% translate "No phone recorded" %}{% endif %}{% if party.primary_email %}<div class="small">{{ party.primary_email }}</div>{% endif %}
+        {% if can_contact %}{% if party.last_contact %}<div class="small">Last contact · {{ party.last_contact|date:"d M Y" }}</div>{% endif %}
+        {% if party.next_contact %}<strong class="small">Follow-up · {{ party.next_contact|date:"d M Y" }}</strong>{% endif %}{% endif %}</dd></dl>
         <div><span class="badge {% if party.status == 'ACTIVE' %}text-bg-success{% elif party.status == 'BLOCKED' %}text-bg-danger{% else %}text-bg-secondary{% endif %}">{% translate party.get_status_display %}</span>
           <div class="small text-muted mt-1">{% translate party.get_party_type_display %}</div>
           {% for role in party.roles.all %}{% if role.status == 'ACTIVE' %}<div class="small">{{ role.role_type.label }}</div>{% endif %}{% endfor %}
         </div>
-        {% if can_edit_parties %}<a class="btn btn-outline-secondary" href="{% url 'workspace_slug_party_update' workspace_slug=request.workspace.slug pk=party.pk %}" aria-label="{% blocktranslate with name=party.display_name %}Edit {{ name }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}
+        <div class="d-flex flex-wrap gap-2">{% include "party/_contact_link.html" with borrower=party.pk directory=True %}
+        {% if can_edit_parties %}<a class="btn btn-outline-secondary" href="{% url 'workspace_slug_party_update' workspace_slug=request.workspace.slug pk=party.pk %}" aria-label="{% blocktranslate with name=party.display_name %}Edit {{ name }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}</div>
       </li>{% empty %}<li class="card app-empty">
         {% if single_loan_entry and not query and not role_key and not status %}<strong>{% translate "No borrowers yet" %}</strong>{% if can_create_parties %}<a href="{% url 'workspace_slug_party_create' request.workspace.slug %}">{% translate "Add your first borrower" %}</a>{% endif %}
         {% else %}<strong>{% translate "No matching records" %}</strong><p>{% translate "Check the spelling, try a phone number, or clear the filters." %}</p>{% endif %}

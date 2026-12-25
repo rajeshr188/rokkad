@@ -12,7 +12,11 @@ from apps.tenant_apps.loans.models import (
     PawnLoanCurrentBalance,
     current_tenant_workspace_id,
 )
-from .balances import PawnLoanBalance, get_pawn_loan_balance
+from .balances import (
+    PawnLoanBalance,
+    calculate_pawn_loan_balance,
+    get_pawn_loan_balance,
+)
 from .continuation import RECORDED_PROFILES
 from .current_position import (
     BeforeAcceptedBalanceDate,
@@ -134,7 +138,7 @@ def unpaid_month_count(charges, outstanding):
     return count
 
 
-def get_loan_summary(loan, *, as_of_date):
+def get_loan_summary(loan, *, as_of_date, complete_closed_prefetch=False):
     age = completed_months(loan.loan_date, as_of_date)
     if loan.state in {"DRAFT", "APPROVED"}:
         return LoanSummary(None, age, None, "Not yet disbursed", "Not yet disbursed")
@@ -162,7 +166,23 @@ def get_loan_summary(loan, *, as_of_date):
         return LoanSummary(current, age, None, months_basis, "Recorded balance")
     try:
         if loan.state != "ACTIVE":
-            balance = get_pawn_loan_balance(loan, as_of_date=as_of_date)
+            # Directory exports already load the complete immutable closed
+            # position. Use the same event fold without reloading each loan.
+            if (
+                complete_closed_prefetch
+                and loan.is_imported_closed_position
+                and loan.workspace_id == current_tenant_workspace_id()
+            ):
+                balance = calculate_pawn_loan_balance(
+                    loan,
+                    events=loan.loan_events.all(),
+                    collateral_items=tuple(loan.collateral_items.all()),
+                    policy_snapshot=loan.policy_snapshot,
+                    as_of_date=as_of_date,
+                    pending_delivery_blocks=False,
+                )
+            else:
+                balance = get_pawn_loan_balance(loan, as_of_date=as_of_date)
             return LoanSummary(
                 balance,
                 age,

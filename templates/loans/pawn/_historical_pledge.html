@@ -1,0 +1,2 @@
+<strong class="small">Pledged at issue · retained record</strong>
+{% for article in row.pledged_articles %}<div class="small text-break">{{ article }}</div>{% empty %}<div class="small">{% if row.review_source %}Source link needs review{% else %}Article details unknown{% endif %}</div>{% endfor %}

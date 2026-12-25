@@ -94,7 +94,8 @@ class CounterAmountTests(native.MonitoringPresentationTests):
             read.assert_not_called()
         page = client.get(url, {"amounts": "1", "borrower": self.loan.borrower_id})
         self.assertContains(page, "1,080")
-        self.assertContains(page, "Principal pending")
+        self.assertContains(page, "Principal at entry")
+        self.assertContains(page, "Principal left")
         self.assertContains(page, "Record payment")
         self.assertContains(page, "return_to=")
 

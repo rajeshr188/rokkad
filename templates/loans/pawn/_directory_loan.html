@@ -12,28 +12,40 @@
         {% else %}
         <a class="directory-borrower" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ loan.borrower_id }}" title="View all loans for {{ loan.borrower.display_name }}" aria-label="View loans for {{ loan.borrower.display_name }}">{{ loan.borrower.display_name }}</a>
         {% endif %}
+        {% if review_mode %}<div class="small text-body-secondary">{% if row.review_source %}Source link needs review{% else %}Keep closed. Check the original ticket or pledge register.{% endif %}</div>{% endif %}
         <div class="directory-borrower-meta text-body-secondary">
           {% if loan.borrower.party_code %}<span>{{ loan.borrower.party_code }}</span>{% endif %}
           {% if loan.borrower.primary_phone %}<a href="tel:{{ loan.borrower.primary_phone }}"><i class="bi bi-telephone" aria-hidden="true"></i> &bull;&bull;&bull;&bull; {{ loan.borrower.primary_phone|slice:"-4:" }}</a>{% endif %}
         </div>
       </div>
     </div>
-    {% if row.display_balance and row.accepted_balance %}
-    {% with amount=row.display_balance %}
-    <dl class="directory-loan-facts register-money">
-      <div><dt>Principal left</dt><dd>&#8377;{{ amount.principal_outstanding|indian_money }}</dd></div>
-      <div><dt>Interest</dt><dd>&#8377;{{ amount.interest_outstanding|indian_money }}</dd></div>
-      <div><dt>Recorded total</dt><dd class="fw-semibold">&#8377;{{ amount.total_due|indian_money }}</dd></div>
+    <dl class="directory-loan-facts{% if loan.state == 'ACTIVE' %} directory-active-facts register-money{% endif %}">
+      <div><dt>{% translate "Principal at entry" %}</dt><dd>{% if row.principal_at_entry != None %}&#8377;{{ row.principal_at_entry|indian_money }}{% else %}Unknown{% endif %}</dd></div>
+      {% if loan.state == "ACTIVE" %}
+      <div><dt>Principal left</dt><dd class="directory-principal">{% if row.principal_left != None %}&#8377;{{ row.principal_left|indian_money }}{% else %}Unavailable{% endif %}</dd></div>
+      {% if sort_metric == "Interest to date" %}
+      <div><dt>Interest to date</dt><dd>{% if row.metric != None %}&#8377;{{ row.metric|indian_money }}{% else %}Unavailable{% endif %}</dd></div>
+      {% elif row.accepted_balance %}
+      <div><dt>Recorded interest</dt><dd>{% if row.display_balance %}&#8377;{{ row.display_balance.interest_outstanding|indian_money }}{% else %}Unavailable{% endif %}</dd></div>
+      {% else %}
+      <div><dt>Loan date</dt><dd>{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd></div>
+      {% endif %}
+      {% if row.accepted_balance and sort_metric != "LTV" and sort_metric != "Interest to date" %}
+      <div><dt>Recorded total</dt><dd class="fw-semibold">{% if row.display_balance %}&#8377;{{ row.display_balance.total_due|indian_money }}{% else %}Unavailable{% endif %}</dd></div>
+      {% else %}
+      <div><dt><abbr title="Loan-to-value">LTV</abbr></dt><dd>{% if row.directory_ltv != None %}{{ row.directory_ltv|ratio_percent:2 }}%{% else %}Unavailable{% endif %}</dd></div>
+      {% endif %}
+      {% else %}
+      <div><dt>Loan date</dt><dd>{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd></div>
+      {% if loan.is_imported_closed_position %}
+      <div><dt>Principal left</dt><dd>{% if row.closed_principal_left != None %}&#8377;{{ row.closed_principal_left|indian_money }}{% else %}Unavailable{% endif %}</dd></div>
+      {% else %}<div><dt>LTV</dt><dd aria-label="Not applicable">&mdash;</dd></div>{% endif %}
+      {% endif %}
     </dl>
-    {% endwith %}
-    {% else %}
-    <dl class="directory-loan-facts">
-      <div><dt>{% if loan.is_imported_closed_position %}{% translate "Original principal" %}{% else %}{% translate "Principal at entry" %}{% endif %}</dt><dd class="directory-principal">{% if loan.principal_amount != None %}₹{{ loan.principal_amount|indian_money }}{% else %}{% translate "Unknown" %}{% endif %}</dd></div>
-      <div><dt>{% translate "Loan date" %}</dt><dd>{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</dd></div>
-      <div><dt><abbr title="{% translate 'Loan-to-value' %}">{% translate "LTV" %}</abbr></dt><dd>{% if loan.state == 'ACTIVE' %}{% if row.directory_ltv != None %}{{ row.directory_ltv|ratio_percent:2 }}%{% else %}{% translate "Unavailable" %}{% endif %}{% else %}<span aria-label="{% translate 'Not applicable' %}">&mdash;</span>{% endif %}</dd></div>
-    </dl>
-    {% endif %}
     <div class="directory-loan-actions dropdown">
+      {% if review_mode %}
+      <a class="btn btn-sm btn-outline-secondary" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}">Review loan</a>
+      {% else %}
       {% if row.accepted_balance and row.accepted_balance.total_due and can_collect %}
         {% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as detail_url %}
         {% with quote=detail_url|add:'?tab=payments&action=payoff#payoff-action' %}
@@ -46,6 +58,7 @@
         {% translate "Actions" %}
       </button>
       <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="loan-actions-{{ loan.pk }}">
+        {% if request.workspace.owner_id == request.user.pk %}<li>{% include "party/_contact_link.html" with borrower=loan.borrower_id related=loan.pk menu=True %}</li>{% endif %}
         <li><a class="dropdown-item" href="{% counter_url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk from_page=True %}" aria-label="Open {{ loan.display_reference }}">{% if loan.state == 'DRAFT' or loan.state == 'APPROVED' %}{% translate "Review loan" %}{% else %}{% translate "Open loan" %}{% endif %}</a></li>
         {% if row.select_labels %}
           <li><a class="dropdown-item" href="{% url 'workspace_loans:loan_collateral_label' request.workspace.slug loan.pk %}?action=PRINT" target="_blank" rel="noopener">{% translate "Print collateral label" %}</a></li>
@@ -75,6 +88,7 @@
           <li>{% include "loans/pawn/_second_reminder_action.html" with button_class="dropdown-item" %}</li>
         {% endif %}
       </ul>
+      {% endif %}
     </div>
   </div>
   <details class="directory-loan-collateral">
@@ -85,13 +99,16 @@
       {% elif row.accepted_balance.interest_review_required %}<strong> &middot; Interest review required</strong>
       {% elif row.display_balance and not row.display_balance.total_due and row.accepted_balance %}<strong> &middot; Paid, check pickup</strong>
       {% endif %}
-      &middot; Articles{% if row.accepted_balance %} and original principal{% endif %}
+      &middot; Articles{% if row.accepted_balance and not sort_metric %} and LTV{% endif %}
     </summary>
-    {% if row.accepted_balance %}<dl class="small mb-0 d-flex flex-wrap gap-2">
-      <dt>Principal at entry</dt><dd>&#8377;{{ loan.principal_amount|indian_money }}</dd>
+    {% if row.accepted_balance and sort_metric != "LTV" and sort_metric != "Interest to date" %}<dl class="small mb-0 d-flex flex-wrap gap-2">
       <dt>LTV</dt><dd>{% if row.directory_ltv != None %}{{ row.directory_ltv|ratio_percent:2 }}%{% else %}{% translate "Unavailable" %}{% endif %}</dd>
     </dl>{% endif %}
-    {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}
+    {% if loan.is_imported_closed_position %}
+      {% include "loans/pawn/_historical_pledge.html" with row=row only %}
+    {% else %}
+      {% include "loans/pawn/_collateral_preview.html" with preview=row.collateral_preview only %}
+    {% endif %}
     {% if loan.is_imported_closed_position %}<p class="small text-body-secondary mb-0 mt-1">Accepted closed position. Earlier financial transactions are unavailable; retained source documents remain available.</p>{% endif %}
   </details>
   {% include "loans/pawn/_directory_amounts.html" %}
