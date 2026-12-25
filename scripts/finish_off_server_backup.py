@@ -261,9 +261,10 @@ def main():
     )
     with backup_lock(folder / ".backup.lock"):
         now = datetime.now(timezone.utc)
-        original = local.inspect_completed_backups(folder, now)
-        remote = plan_remote(client, config, now)
-        local_plan = covered_local_plan(original, remote)
+        with p.stage("retention_plan"):
+            original = local.inspect_completed_backups(folder, now)
+            remote = plan_remote(client, config, now)
+            local_plan = covered_local_plan(original, remote)
         latest = json.loads((folder / "latest.json").read_text())
         matching = [
             row
@@ -285,13 +286,14 @@ def main():
         unique = {row["key"]: row for row in verify}
         for row in unique.values():
             marker = row["marker"]
-            p.download_verified(
-                client,
-                marker["artifact_key"],
-                None,
-                marker["artifact_sha256"],
-                marker["artifact_bytes"],
-            )
+            with p.stage("latest_readback" if row is matching[-1] else "expiry_readback"):
+                p.download_verified(
+                    client,
+                    marker["artifact_key"],
+                    None,
+                    marker["artifact_sha256"],
+                    marker["artifact_bytes"],
+                )
         report = {
             "checked_at": now.isoformat(),
             "policy": POLICY,
@@ -337,19 +339,20 @@ def main():
             for path, fingerprint in original["fingerprints"].items():
                 if local.regular(path, folder) != fingerprint:
                     raise ValueError("Local evidence changed; all expiry refused")
-            apply_remote(client, remote)
-            # Covered candidates belong only to the retained remote set.
-            recheck_remote(
-                client,
-                {
-                    "records": [
-                        row
-                        for row in remote["records"]
-                        if row["key"] in remote["retained"]
-                    ]
-                },
-            )
-            local.apply_plan(folder, local_plan)
+            with p.stage("apply_retention"):
+                apply_remote(client, remote)
+                # Covered candidates belong only to the retained remote set.
+                recheck_remote(
+                    client,
+                    {
+                        "records": [
+                            row
+                            for row in remote["records"]
+                            if row["key"] in remote["retained"]
+                        ]
+                    },
+                )
+                local.apply_plan(folder, local_plan)
         report["free_bytes"] = shutil.disk_usage(folder).free
         report["low_space"] = report["free_bytes"] < 8 * 1024**3
         with audit.open("a") as log:

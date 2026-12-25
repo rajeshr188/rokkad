@@ -23,6 +23,20 @@ publisher = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(publisher)
 
 
+class StageTests(unittest.TestCase):
+    def test_failure_is_propagated_without_logging_private_details(self):
+        output = io.StringIO()
+        with patch.object(sys, "stderr", output):
+            with publisher.stage("upload"):
+                pass
+            with self.assertRaises(OSError), publisher.stage("publication_readback"):
+                raise OSError("sensitive location")
+        self.assertNotIn("sensitive", output.getvalue())
+        rows = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertEqual([r["event"] for r in rows], ["start", "complete", "start", "failed"])
+        self.assertTrue(all(r["elapsed_ms"] >= 0 for r in rows))
+
+
 class Missing(Exception):
     response = {"Error": {"Code": "NoSuchKey"}}
 

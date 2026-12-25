@@ -7,6 +7,14 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Backup transfer diagnostics - 25 December 2026
+
+Local operator scripts emit fixed stage names, outcome and elapsed milliseconds
+on stderr for encryption, transfer, readbacks and retention. An interrupted
+stage may have only a start record. Full readbacks remain independent.
+The current R2 metadata and host lock do not prove object immutability.
+No change to production, scheduling, expiry rules or backup traffic.
+
 ## Automatic monitoring scope - 25 December 2026
 
 The [monitoring worker](flows/loan-health-monitoring.md#automatic-workspace-selection)
