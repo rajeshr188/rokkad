@@ -46,7 +46,7 @@
   {% uses_single_loan_entry request.workspace as single_loan_entry %}
   <section id="loan-results" data-review-mode="{{ review_mode|yesno:'true,false' }}" aria-labelledby="loan-results-title" tabindex="-1" data-search-feedback="loan" data-focus-on-submit data-selection-scope="{{ selection_scope }}" data-selection-key="{{ selection_storage_key }}" data-selection-max="{{ settlement_limit|default:max_selected_loans }}" data-group-max="{{ max_selected_loans }}">
   <nav class="directory-views" aria-label="Loan quick views">
-    {% for view in quick_views %}{% if review_mode %}{% querystring records=None state=view.value page=None as view_url %}{% else %}{% querystring state=view.value page=None as view_url %}{% endif %}<a class="btn btn-sm {% if view.active %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if view.active %}aria-current="page"{% endif %} href="{{ view_url }}">{{ view.label }}</a>{% endfor %}
+    {% for view in quick_views %}{% querystring records=None state=view.value page=None as view_url %}<a class="btn btn-sm {% if view.active %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if view.active %}aria-current="page"{% endif %} href="{{ view_url }}">{{ view.label }}</a>{% endfor %}
     <a class="btn btn-sm {% if review_mode %}btn-primary{% else %}btn-outline-secondary{% endif %}" {% if review_mode %}aria-current="page"{% endif %} href="{{ request.path }}?records=review">Needs review</a>
   </nav>
     {% if review_mode %}
@@ -63,7 +63,7 @@
       <div class="alert alert-danger" role="alert"><ul class="mb-0">{% for field in loan_filter.form %}{% for error in field.errors %}<li><a href="#{{ field.id_for_label }}" data-filter-error>{{ field.label }}: {{ error }}</a></li>{% endfor %}{% endfor %}{% for error in loan_filter.form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
     {% else %}
       <div class="directory-results-toolbar">
-        <div><h2 id="loan-results-title" class="h6 mb-0{% if page_obj.has_other_pages %} visually-hidden-focusable{% endif %}" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} loan record found{% plural %}{{ total }} loan records found{% endblocktranslate %}</h2></div>
+        <div><h2 id="loan-results-title" class="h6 mb-0{% if page_obj.has_other_pages %} visually-hidden-focusable{% endif %}" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} result found{% plural %}{{ total }} results found{% endblocktranslate %}</h2></div>
       {% include "loans/pawn/_directory_pagination.html" with position="top" %}
         <div class="directory-results-options">
           {% if review_mode %}
@@ -119,7 +119,7 @@
       <p class="small text-body-secondary">Current balances are calculated only for active loans on this page. Eligible unposted interest is included where supported; retained contracts may show recorded debt only. Unavailable amounts are not zero.</p>
       <p class="small text-body-secondary">Open loans appear before completed records. Sorting applies within each group and to the Excel export. Recently added uses the date a record entered Rokkad. Principal includes labelled source claims where available.</p>
       {% if has_retained_source_rows %}<p class="small text-body-secondary">Unlinked source records preserve the original claims. They do not contribute to current balances.</p>{% endif %}
-      {% if historical_mapping_filter %}<p class="alert alert-info py-2">Customer selection, licence, series, exact ticket and metal filters show loans with local mappings. To find unadmitted source records, clear these filters and search the original loan number or customer name.</p>{% endif %}
+      {% if historical_mapping_filter %}<p class="alert alert-info py-2">Customer selection, licence, series, exact ticket and metal filters show loans with local mappings. To find unadmitted source records, open Needs review, clear these filters and search the original loan number or customer name.</p>{% endif %}
 <p>Excel includes every matching page, separate loan-age and unpaid-interest months, principal, interest, fees, collateral and totals.</p></details>
   </section>
   {% endpartialdef results %}
