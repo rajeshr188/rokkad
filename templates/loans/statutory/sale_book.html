@@ -1,0 +1,29 @@
+{% extends "base_tenant.html" %}
+{% load loans_display %}
+{% block title %}Auction sale book (Form G){% endblock %}
+{% block workspace_content %}
+<a href="{% url 'workspace_loans:statutory_guide' request.workspace.slug %}">← Statutory registers and returns</a>
+<h1 class="h3 mt-3">Auction sale book (Form G)</h1>
+<p>Review completed sales against the signed auction records. Confirm the actual venue, auctioneer’s business address, buyer’s address and auctioneer’s signature separately.</p>
+<form method="get" class="row g-3 mb-4 align-items-end">
+{% for field in form %}<div class="col-md-4">{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endfor %}
+<div class="col-md-3"><button class="btn btn-primary">View sales</button></div></form>
+{% if page != None %}
+<h2 class="h5">{{ page.paginator.count }} completed sale{{ page.paginator.count|pluralize }}</h2>
+{% for sale in page %}
+<article class="card card-body mb-2 text-break">
+<h3 class="h6"><a href="{% url 'workspace_slug_loan_detail' request.workspace.slug sale.loan_id %}">{{ sale.loan.loan_number }}</a> · {{ sale.loan.series.code }} · {{ sale.auction_number }}</h3>
+<div class="row"><div class="col-md-6">
+Pledged {{ sale.loan.loan_date|date:"d/m/Y" }} · Loan {{ sale.loan.principal_amount|indian_money }}<br>
+Pawner on catalogue · {{ sale.statutory_notice.snapshot.borrower_name|default:"Check source" }}<br>
+Buyer · {{ sale.buyer_name|default:"Check source" }}</div>
+<div class="col-md-6">Sold {% firstof sale.current_state_sale.effective_date sale.loan_event.effective_date "Check source" %} · Gross sale
+{% if sale.current_state_sale.gross_proceeds %}{{ sale.current_state_sale.gross_proceeds|indian_money }}{% else %}Check source{% endif %}<br>
+Advertised venue · {{ sale.statutory_notice.snapshot.sale_place|default:"Check source" }}<br>
+Listed auctioneer · {{ sale.statutory_notice.snapshot.auctioneer_name|default:"Check source" }}</div></div>
+</article>
+{% empty %}<p>No completed sales in this selection.</p>{% endfor %}
+{% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+{% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+{% endif %}
+{% endblock %}

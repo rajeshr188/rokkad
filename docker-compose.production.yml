@@ -13,6 +13,7 @@ services:
       DJANGO_SETTINGS_MODULE: ${ROKKAD_PRODUCTION_SETTINGS:-django_project.settings.prod}
     ports: ["127.0.0.1:8000:8000"]
     volumes:
+      - /run/rokkad-health:/run/rokkad-health:ro
       - media:/var/www/rokkad/media
       - staticfiles:/var/www/rokkad/static
     mem_limit: 768m
@@ -34,8 +35,9 @@ services:
     profiles: [monitoring]
     env_file: .env.production.runtime
     environment:
+      ROKKAD_HEALTH_RECEIPTS: "1"
       DJANGO_SETTINGS_MODULE: ${ROKKAD_PRODUCTION_SETTINGS:-django_project.settings.prod}
-      ROKKAD_MONITOR_WORKSPACE_IDS: ${ROKKAD_MONITOR_WORKSPACE_IDS:-${ROKKAD_MONITOR_WORKSPACE_ID:-}}
+      ROKKAD_MONITOR_WORKSPACE_IDS: ${ROKKAD_MONITOR_WORKSPACE_IDS-${ROKKAD_MONITOR_WORKSPACE_ID-eligible}}
       ROKKAD_MONITOR_BATCH_SIZE: ${ROKKAD_MONITOR_BATCH_SIZE:-10}
       ROKKAD_MONITOR_BUSY_SECONDS: ${ROKKAD_MONITOR_BUSY_SECONDS:-5}
       ROKKAD_MONITOR_REPEAT_SECONDS: ${ROKKAD_MONITOR_REPEAT_SECONDS:-300}
@@ -56,6 +58,7 @@ services:
     profiles: [reports]
     env_file: .env.production.runtime
     environment:
+      ROKKAD_HEALTH_RECEIPTS: "1"
       DJANGO_SETTINGS_MODULE: ${ROKKAD_PRODUCTION_SETTINGS:-django_project.settings.prod}
       PYTHONDONTWRITEBYTECODE: "1"
     # Explicitly admit authorized queued report requests across Workspaces.

@@ -135,11 +135,19 @@ class OriginationGuidanceTests(SimpleTestCase):
         "apps.tenant_apps.loans.selectors.borrower_position.get_current_state_position_overrides",
         return_value=SimpleNamespace(positions={}, errors={}),
     )
+    @patch(
+        "apps.tenant_apps.loans.selectors.borrower_position.unresolved_verifications"
+    )
     def test_borrower_card_covers_all_loans_and_never_treats_missing_as_zero(
-        self, overrides, balance, prefetch, loans, party, access
+        self, unresolved, overrides, balance, prefetch, loans, party, access
     ):
         access.return_value = self.workspace, self.access
-        party.return_value = SimpleNamespace(pk=33, workspace_id=7)
+        party.return_value = SimpleNamespace(
+            pk=33, workspace_id=7, display_name="Review", party_code="RV33"
+        )
+        unresolved.return_value.filter.return_value.values_list.return_value.distinct.return_value.count.return_value = (
+            1
+        )
         rows = [SimpleNamespace(pk=pk) for pk in range(1, 26)]
         loans.return_value = rows
         balance.return_value = SimpleNamespace(
@@ -149,11 +157,17 @@ class OriginationGuidanceTests(SimpleTestCase):
                 principal_outstanding=Decimal(100),
                 interest_outstanding=Decimal(20),
                 fees_outstanding=Decimal(5),
+                due_date=datetime(2000, 1, 1).date(),
                 total_due=Decimal(125),
             ),
         )
         response = borrower_outstanding(self.request(borrower=33))
         self.assertContains(response, "25 active loans")
+        self.assertContains(response, "25 ordinary loans past maturity")
+        self.assertContains(
+            response, "1 active loan with unresolved custody exceptions"
+        )
+        self.assertContains(response, "RV33")
         self.assertContains(response, "3,125")
         self.assertEqual(response["Cache-Control"].find("no-store") >= 0, True)
         loans.assert_called_once_with(

@@ -1,5 +1,5 @@
 {% extends "base_tenant.html" %}
-{% load loans_display tz %}
+{% load loans_display tz counter_navigation %}
 {% block title %}Live rate impact | {{ workspace.name }}{% endblock %}
 {% block workspace_content %}
 <div class="app-heading mb-4">
@@ -28,7 +28,7 @@
         {% if request.GET %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:live_rate_impact' workspace.slug %}">Reset</a>{% endif %}
       </div>
     </div>
-    <p class="small text-body-secondary mt-3 mb-0">Leave a price blank to use the latest buying price. Trial prices apply only to this comparison. The LTV filter uses trial prices when entered and latest prices otherwise.</p>
+    <p class="small text-body-secondary mt-3 mb-0">Choose a fall from current prices or enter custom prices. Leave a price blank to use the latest buying price. Trial prices apply only to this comparison. The LTV filter uses trial prices when entered and latest prices otherwise.</p>
   </form>
 
   {% if impact %}
@@ -46,7 +46,25 @@
       <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Unavailable for comparison</dt><dd class="h5 mb-0">{{ impact.unavailable_count }}</dd></div></div>
       <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Higher / lower LTV band</dt><dd class="h5 mb-0">{{ higher_count }} / {{ lower_count }}</dd></div></div>
     </dl>
+    <p>Known recorded dues &#8377;{{ impact.known_due|indian_money }} including &#8377;{{ impact.excluded_due|indian_money }} outside comparison.</p>
+    {% if impact.custody_count %}
+      <p class="alert alert-warning">Unresolved physical verification on {{ impact.custody_count }} loan{{ impact.custody_count|pluralize }}.
+        Known dues &#8377;{{ impact.custody_due|indian_money }} remain outstanding. Security is uncertain until resolved. This is not a confirmed loss. <a href="{% url 'workspace_loans:pawn_physical_verification_list' workspace.slug %}">Review counts</a></p>
+    {% endif %}
     {% if impact.rows %}
+      <div class="mb-2">{% for metal, rate in trial_rates.items %}<span class="me-3">Trial {{ metal }} &#8377;{{ rate|indian_money }}/g</span>{% endfor %}</div>
+      <div class="row g-2 mb-2">
+        {% for scenario in comparisons %}
+          <section class="col-md"><div class="border rounded p-3">
+            <h2 class="h6">{{ scenario.basis }} &middot; {{ scenario.affected }} loans below recorded dues</h2>
+            <strong>Individual shortfalls &#8377;{{ scenario.deficit|indian_money }}</strong>
+            <div>Affected principal &#8377;{{ scenario.affected_principal|indian_money }}</div>
+            <div>All comparable collateral &#8377;{{ scenario.collateral|indian_money }} &middot; principal LTV {{ scenario.principal_ltv|ratio_percent:2 }}%</div>
+          </div></section>
+        {% endfor %}
+      </div>
+      <p class="small">Totals cover all comparable loans before filters. Shortfalls add only positive gaps between recorded dues and metal value on each loan. Excludes sale costs.
+        <a href="{% querystring band='short' above=None page=None %}">Inspect individual shortfalls</a></p>
       <p>Portfolio LTV across all comparable balances including recorded interest and fees
         <strong>{{ impact.current_ltv|ratio_percent:2 }}%</strong>{% if trial_rates %} at latest prices and <strong>{{ impact.trial_ltv|ratio_percent:2 }}%</strong> at trial prices{% endif %}.
         Loans are ranked by highest {% if trial_rates %}trial{% else %}current{% endif %} LTV first.</p>
@@ -66,8 +84,9 @@
           <tbody>
             {% for row in page %}
               <tr>
-                <th scope="row"><a href="{% url 'workspace_slug_loan_detail' workspace.slug row.loan_id %}">{{ row.loan_number }}</a></th>
-                <td class="text-end">{{ row.exposure|indian_money }}</td>
+                <th scope="row"><a href="{% counter_url 'workspace_slug_loan_detail' workspace.slug row.loan_id from_page=True %}">{{ row.loan_number }}</a><div class="small">{{ row.borrower }}</div></th>
+                <td class="text-end">{{ row.exposure|indian_money }}<div class="small">Principal {{ row.principal|indian_money }}</div>
+                  {% if row.shortfall %}<strong class="text-danger">{% if trial_rates %}Trial {% endif %}Shortfall {{ row.shortfall|indian_money }}</strong>{% endif %}</td>
                 <td class="text-end">
                   <strong>{{ row.current_ltv|ratio_percent:2 }}%</strong> <span class="small">{{ row.current_band_label }}</span>
                   <div class="small text-body-secondary">{{ row.current_value|indian_money }} collateral</div>

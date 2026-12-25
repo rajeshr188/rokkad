@@ -7,11 +7,11 @@ from types import SimpleNamespace
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
+from .document_assets import revision_assets as _revision_assets
 from .action_access import require_loan_action
 
 from apps.tenant_apps.loans.documents import (
     ConfigurableDocumentRenderer,
-    DocumentAsset,
     DocumentLayoutValidator,
     legacy_print_profile,
 )
@@ -306,30 +306,6 @@ def _issue_precision_ticket(
         source_snapshot=prepared.source_snapshot,
     )
     return ConfigurableDocumentIssueResult(issue)
-
-
-def _revision_assets(revision):
-    values = []
-    for asset in revision.assets.all():
-        asset.file.open("rb")
-        try:
-            content = asset.file.read()
-        finally:
-            asset.file.close()
-        values.append(
-            DocumentAsset(
-                asset.key,
-                asset.kind,
-                asset.mime_type,
-                content,
-                asset.workspace_id,
-                asset.sha256,
-                asset.width,
-                asset.height,
-                asset.page_count,
-            )
-        )
-    return tuple(values)
 
 
 @transaction.atomic

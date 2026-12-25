@@ -76,7 +76,10 @@ from apps.tenant_apps.loans.web.origination import (
 from apps.tenant_apps.loans.web.counter_work import overdue_payments
 from apps.tenant_apps.loans.web.rate_impact import live_rate_impact
 from apps.tenant_apps.loans.web import statutory_notices
-from apps.tenant_apps.loans.web.loan_collateral_label import loan_collateral_label
+from apps.tenant_apps.loans.web.loan_collateral_label import (
+    loan_collateral_label,
+    ticket_and_labels,
+)
 from apps.tenant_apps.loans.web import pledge_book
 from apps.tenant_apps.loans.web import pledge_books
 from apps.tenant_apps.loans.web import loan_report_jobs
@@ -204,6 +207,7 @@ urlpatterns = [
         auctioneer_handover.export,
         name="auctioneer_handover_export",
     ),
+    path("statutory/sale-book/", statutory_notices.sale_book, name="sale_book"),
     path("statutory/pledge-book/", pledge_book.preview, name="pledge_book_preview"),
     path(
         "statutory/pledge-book/download/",
@@ -224,6 +228,11 @@ urlpatterns = [
         "statutory/pledge-book/reports/<uuid:public_id>/download/",
         pledge_book.report_download,
         name="pledge_book_report_download",
+    ),
+    path(
+        "statutory/pledge-book/review/<int:loan_pk>/",
+        pledge_books.review,
+        name="register_review",
     ),
     path("statutory/books/", pledge_books.books, name="pledge_books"),
     path(
@@ -496,6 +505,11 @@ urlpatterns = [
         "internal/<int:pk>/collateral/<int:item_pk>/label.pdf",
         pawn_custody_views.pawn_collateral_label_pdf,
         name="pawn_collateral_label_pdf",
+    ),
+    path(
+        "internal/<int:pk>/ticket-and-labels/",
+        ticket_and_labels,
+        name="ticket_and_labels",
     ),
     path(
         "internal/<int:pk>/collateral/label.pdf",

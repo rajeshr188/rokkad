@@ -424,15 +424,21 @@ class MonitoringConcurrencyTests(TransactionTestCase):
         migration = loader.get_migration("loans", "0007_monitoring_policy_amendments")
         operation = migration.operations[-1]
         state = loader.project_state((migration.app_label, migration.name))
-        # Historical characterization must not leave the current database with
-        # the superseded strong Workspace lock for later concurrency tests.
-        current_guard = loader.get_migration(
-            "loans", "0086_monitoring_policy_lock_mode"
-        ).operations[0]
+        # Restore the installed definition, including schedule replacements
+        # added after the lock-mode change. Kept databases run this suite again.
+        query = (
+            "SELECT pg_get_functiondef('loans_guard_monitoring_policy()'::regprocedure)"
+        )
+        with connection.cursor() as cursor:
+            cursor.execute(query)
+            installed = cursor.fetchone()[0]
+        self.assertIn("replaces_scheduled", installed)
 
         def restore_current_guard():
-            with connection.schema_editor() as editor:
-                current_guard.database_forwards("loans", editor, state, state)
+            with connection.cursor() as cursor:
+                cursor.execute(installed)
+                cursor.execute(query)
+                self.assertEqual(cursor.fetchone()[0], installed)
 
         self.addCleanup(restore_current_guard)
         # Reinstall this migration's guard and data upgrade atomically; do not

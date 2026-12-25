@@ -47,7 +47,7 @@ def allocate_principal_by_rate(principal, tranches):
 def project_simple_interest(*, loan_date, payoff_date, terms, position):
     """Return additional paise interest and the position after recognizing it.
 
-    A payment changes the following period's basis. The open period keeps its
+    The agreement determines the next period basis. The open period keeps its
     starting principal and charges only the increase over its prior calculation.
     """
     if position.through is not None and payoff_date < position.through:
@@ -55,6 +55,12 @@ def project_simple_interest(*, loan_date, payoff_date, terms, position):
     if terms["interest_method"] != "SIMPLE":
         raise ValueError("A payoff estimate requires known simple interest rules.")
 
+    basis = terms.get("interest_basis", "OUTSTANDING")
+    if basis not in ("ORIGINAL", "OUTSTANDING"):
+        raise ValueError("Unknown agreed interest basis.")
+    fixed = basis == "ORIGINAL"
+    if fixed and not any(item.principal for item in position.tranches):
+        return Decimal("0.00"), position
     target_period = charge_count(loan_date, payoff_date) + 1
     first_period = (
         1 if position.through is None else charge_count(loan_date, position.through) + 1
@@ -92,14 +98,17 @@ def project_simple_interest(*, loan_date, payoff_date, terms, position):
                 currency_quantum=quantum,
             )[1]
 
+        # For original-basis loans the opening allocation remains the base
+        # across periods, including fully allocated items until final payoff.
+        next_base = item.period_principal if fixed else item.principal
         continued_period = target_period == first_period
         if continued_period:
             gross = charge(item.period_principal, target_fraction)
         else:
             gross = (
                 charge(item.period_principal, one)
-                + (target_period - first_period - 1) * charge(item.principal, one)
-                + charge(item.principal, target_fraction)
+                + (target_period - first_period - 1) * charge(next_base, one)
+                + charge(next_base, target_fraction)
             )
         if previous_fraction is not None:
             gross -= charge(item.period_principal, previous_fraction)
@@ -109,7 +118,7 @@ def project_simple_interest(*, loan_date, payoff_date, terms, position):
             replace(
                 item,
                 period_principal=(
-                    item.period_principal if continued_period else item.principal
+                    item.period_principal if continued_period else next_base
                 ),
                 advance_remaining=item.advance_remaining - advance_used,
             )

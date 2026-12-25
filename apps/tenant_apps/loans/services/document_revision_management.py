@@ -14,6 +14,7 @@ from apps.tenant_apps.loans.models import (
     LoanDocumentPrintProfileRevision,
 )
 from .action_access import require_setup_administration
+from .ticket_compatibility import lock_ticket_settings
 from .document_layouts import LoanDocumentLayoutService, _require_workspace
 from .print_profiles import LoanDocumentPrintProfileService
 
@@ -134,6 +135,8 @@ def apply_revision_action(*, revision, action, review_token, actor, request=None
     _require_workspace(revision.workspace_id)
     require_setup_administration(revision.workspace_id, actor)
     _owner_and_service(revision)
+    if action == "retire":
+        lock_ticket_settings(revision.workspace_id)
     owner_field = (
         "layout" if isinstance(revision, LoanDocumentLayoutRevision) else "profile"
     )

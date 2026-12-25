@@ -52,6 +52,20 @@ class ResolvedPawnDraftEconomics:
     confirmed_ltv_exception: bool = False
     current_settings_values: dict | None = None
 
+    @property
+    def metal_sensitivity(self):
+        values = [row.calculated_metal_value for row in self.economics.tranches]
+        if not values or any(value is None or value <= 0 for value in values):
+            return None
+        metal = sum(values)
+        principal = self.economics.gross_principal
+        return {
+            "value": metal,
+            "percentage": principal * 100 / metal,
+            "margin": metal - principal,
+            "stressed_margin": metal * Decimal("0.85") - principal,
+        }
+
 
 def resolve_pawn_draft_economics(
     *,
@@ -100,6 +114,10 @@ def resolve_pawn_draft_economics(
         if current_terms is not None
         else {name: getattr(policy, name) for name in POLICY_FIELDS}
     )
+    if defaults is not None and policy_terms["interest_method"] == "SIMPLE":
+        policy_terms["interest_basis"] = defaults.values.get(
+            "interest_basis", "OUTSTANDING"
+        )
     from .ltv_exceptions import effective_ltv
 
     if historical_context is not None and ltv_override_ratio is not None:

@@ -394,9 +394,7 @@ class StatutoryNoticeTests(WorkspaceTestCase):
         client.force_login(self.actor)
         guide_url = reverse("workspace_loans:statutory_guide", args=[self.tenant.slug])
         guide = client.get(guide_url)
-        reports_url = reverse(
-            "workspace_loans:pawn_loan_reports", args=[self.tenant.slug]
-        )
+        sales_url = reverse("workspace_loans:sale_book", args=[self.tenant.slug])
         handovers_url = reverse(
             "workspace_loans:auctioneer_handovers", args=[self.tenant.slug]
         )
@@ -408,8 +406,10 @@ class StatutoryNoticeTests(WorkspaceTestCase):
             "workspace_loans:pawn_release_list", args=[self.tenant.slug]
         )
         self.assertContains(guide, f'href="{releases_url}"')
-        self.assertContains(guide, f'href="{reports_url}?section=cash_daybook"')
-        self.assertContains(guide, f'href="{reports_url}?section=monthly_business"')
+        self.assertContains(guide, f'href="{sales_url}"')
+        self.assertNotContains(guide, "Form M")
+        self.assertNotContains(guide, "Historical records")
+        self.assertContains(client.get(sales_url), "Auction sale book")
         self.assertContains(guide, "Review surplus")
         self.assertContains(guide, f'href="{handovers_url}"')
         url = reverse(

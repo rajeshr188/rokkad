@@ -349,7 +349,7 @@ class DashboardHttpTests(WorkspaceTestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.context["dashboard_view"], "home")
         self.assertContains(response, "Cashbook")
-        self.assertContains(response, "Print pledge book")
+        self.assertContains(response, "Pledge book (Form E)")
         self.assertNotContains(response, "Release pledge")
         self.assertNotContains(response, "Find loan for payment")
         monitoring = self.client.get(

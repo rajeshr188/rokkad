@@ -369,6 +369,77 @@ class OwnerCopyTests(PortabilityFixture):
             client.post(url(self.b, "restore_copy"), post).status_code, 400
         )
 
+    def test_restored_recount_preserves_history_without_importing_access(self):
+        from django.core.signing import BadSignature
+        from apps.orgs.models import Membership
+        from apps.tenant_apps.loans.services import physical_verification as vault
+        from apps.tenant_apps.loans.services.verification_report import verified_count
+        from apps.tenant_apps.loans.tests.test_collateral_media import create_counter
+
+        with self.scoped():
+            loan = self.originate()
+            counter = create_counter(self.a)
+            session = vault.start_physical_verification(
+                actor=self.actor, counter_ids=[counter.pk], blind=True
+            )
+            vault.count_action(session.pk, actor=self.actor, action="reveal")
+            observation = vault.record_physical_verification_observation(
+                session.pk,
+                actor=counter.user,
+                collateral_item_id=loan.collateral_items.get().pk,
+                classification="MISSING",
+            )
+            vault.count_action(
+                session.pk,
+                actor=self.actor,
+                action="assign",
+                observation_id=observation.pk,
+                reviewer=self.actor.pk,
+            )
+            vault.count_action(
+                session.pk,
+                actor=self.actor,
+                action="recount",
+                observation_id=observation.pk,
+                result="PRESENT",
+                notes="Under tray",
+            )
+            vault.complete_physical_verification(session.pk, actor=self.actor)
+            vault.resolve_physical_verification_discrepancy(
+                observation.pk,
+                actor=self.actor,
+                outcome="CONFIRMED_FOUND",
+                reason="Found under tray",
+            )
+            session.refresh_from_db()
+            original = verified_count(session)
+            data = self.export()
+        with self.scoped(self.b):
+            self.restore(data)
+            obs = loans.PawnPhysicalVerificationObservation.objects.get()
+            restored = obs.session
+            self.assertEqual(verified_count(restored), original)
+            self.assertEqual(restored.counter_membership_ids, [])
+            self.assertFalse(
+                Membership.objects.filter(company=self.b, user=counter.user).exists()
+            )
+            self.assertEqual(restored.count_policy["roster"], [counter.user.username])
+            self.assertEqual(obs.recorded_by_id, counter.user_id)
+            self.assertNotEqual(obs.pk, observation.pk)
+            self.assertEqual(restored.recounts[obs.pk]["result"], "PRESENT")
+            self.assertEqual(obs.resolution.outcome, "CONFIRMED_FOUND")
+            restored.count_events[-1]["result"] = "ABSENT"
+            with self.assertRaises(BadSignature):
+                verified_count(restored)
+            restored.refresh_from_db()
+            restored.public_id = session.public_id
+            with self.assertRaises(BadSignature):
+                verified_count(restored)
+            restored.refresh_from_db()
+            restored.signed_report += "x"
+            with self.assertRaises(BadSignature):
+                verified_count(restored)
+
     def test_renewal_vault_reservations_and_original_ticket(self):
         from apps.tenant_apps.loans.services.current_state_renewal import (
             preview_current_state_renewal,
@@ -443,6 +514,12 @@ class OwnerCopyTests(PortabilityFixture):
                 actor=self.actor,
             )
             complete_physical_verification(session.pk, actor=self.actor)
+            from apps.tenant_apps.loans.services.verification_report import (
+                verified_count,
+            )
+
+            session.refresh_from_db()
+            original_report = verified_count(session)
         client = WorkspaceClient(self.a)
         client.force_login(self.actor)
 
@@ -489,6 +566,10 @@ class OwnerCopyTests(PortabilityFixture):
             renewal = loans.PawnLoanRenewal.objects.get()
             old = renewal.source_loan
             observed = loans.PawnPhysicalVerificationObservation.objects.get()
+            self.assertNotEqual(observed.session.public_id, session.public_id)
+            self.assertNotEqual(observed.collateral_item_id, item.pk)
+            self.assertEqual(observed.session.signed_report, session.signed_report)
+            self.assertEqual(verified_count(observed.session), original_report)
             self.assertEqual(observed.sealed_packet, 2)
             self.assertEqual(observed.expectation.packet_number, 2)
             self.assertEqual(observed.session.scope_series, old.series)

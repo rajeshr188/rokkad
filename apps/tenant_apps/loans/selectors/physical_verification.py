@@ -11,21 +11,29 @@ from apps.tenant_apps.loans.integrations.notice_delivery import (
 from apps.tenant_apps.loans.models import LoanOperationalNotice, PawnCollateralItem
 
 
+def count_contributions(session, rows=None):
+    observations = session.observations.filter(expectation__isnull=False)
+    if rows is not None:
+        observations = observations.filter(expectation__in=rows)
+    return list(
+        observations.values("recorded_by__username")
+        .annotate(articles=Count("pk"))
+        .order_by("recorded_by__username")
+    )
+
+
 def vault_stock(workspace, *, ticket="", group="", totals_required=True):
     """Always use physical custody. A zero recorded balance does not release a packet."""
     held = PawnCollateralItem.objects.filter(
         workspace=workspace, custody_state="IN_VAULT"
     )
-    paid = Q(
-        loan__current_balance__source="CURRENT_STATE",
-        loan__current_balance__principal_outstanding=0,
-        loan__current_balance__interest_outstanding=0,
-        loan__current_balance__fees_outstanding=0,
-        loan__current_balance__interest_review_required=False,
-    )
+    from django.utils import timezone
+    from .risk_portfolio import settled_loan_ids
+
+    paid = Q(loan_id__in=settled_loan_ids(workspace.pk, timezone.localdate()))
     unplaced = Q(current_storage_location__isnull=True)
     from django.db.models.functions import Concat
-    from django.db.models import Value, CharField
+    from django.db.models import Case, When, Value, CharField
 
     packet = Concat("loan_id", Value("/"), "packet_number", output_field=CharField())
     totals = (
@@ -40,7 +48,9 @@ def vault_stock(workspace, *, ticket="", group="", totals_required=True):
     if group == "unplaced":
         held = held.filter(unplaced)
     elif group == "paid":
-        held = held.filter(paid)
+        # Keep this as a membership test, as in the totals. On a freshly
+        # populated workspace a semi-join can rescan every balance per item.
+        held = held.filter(Case(When(paid, then=True), default=False))
     if ticket:
         held = held.filter(loan__loan_number__iexact=ticket)
     return totals, held.annotate(paid_held=paid).select_related(
@@ -79,9 +89,9 @@ class PhysicalVerificationDetail:
 
 
 def get_physical_verification_detail(
-    session, *, page=1, results=1, pending=False, discrepancies=False
+    session, *, page=1, results=1, pending=False, discrepancies=False, rows=None
 ) -> PhysicalVerificationDetail:
-    expected = session.expectations.all()
+    expected = session.expectations.all() if rows is None else rows
     counts = expected.aggregate(total=Count("pk"), checked=Count("observation"))
     if pending:
         expected = expected.filter(observation__isnull=True)
@@ -95,6 +105,8 @@ def get_physical_verification_detail(
         40,
     ).get_page(page)
     observations = session.observations.all()
+    if rows is not None:
+        observations = observations.filter(expectation__in=rows)
     issues = observations.exclude(classification="FOUND")
     issue_counts = issues.aggregate(
         total=Count("pk"),
@@ -181,14 +193,15 @@ __all__ = [
 ]
 
 
-def packet_counts(session):
+def packet_counts(session, rows=None):
     """Count each frozen packet once per applicable exception category."""
     from collections import Counter
     from django.db.models import Max
 
     totals = Counter()
+    expected = session.expectations.all() if rows is None else rows
     groups = (
-        session.expectations.filter(packet_number__isnull=False)
+        expected.filter(packet_number__isnull=False)
         .order_by()
         .values("collateral_item__loan_id", "packet_number")
         .annotate(
@@ -211,12 +224,16 @@ def packet_counts(session):
             if row[key]:
                 totals[key] += 1
     totals["unexpected"] = (
-        session.observations.filter(
-            classification="UNEXPECTED", sealed_packet__isnull=False
+        0
+        if rows is not None
+        else (
+            session.observations.filter(
+                classification="UNEXPECTED", sealed_packet__isnull=False
+            )
+            .order_by()
+            .values("collateral_item__loan_id", "sealed_packet")
+            .distinct()
+            .count()
         )
-        .order_by()
-        .values("collateral_item__loan_id", "sealed_packet")
-        .distinct()
-        .count()
     )
     return dict(totals)

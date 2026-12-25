@@ -1,0 +1,7 @@
+{% load i18n %}
+<p class="fw-semibold mb-1">{% if profile.stock_mode == "PREPRINTED" %}{% translate "Preprinted stationery" %}{% else %}{% translate "Plain paper" %}{% endif %} · {{ profile.paper_size }} · {% if profile.orientation == "LANDSCAPE" %}{% translate "Landscape" %}{% else %}{% translate "Portrait" %}{% endif %} · {% if profile.duplex == "DUPLEX" %}{% translate "Double-sided" %}{% else %}{% translate "One-sided" %}{% endif %}</p>
+<p class="mb-1">
+  {% if profile.duplex == "DUPLEX" and profile.sheets|length == 4 or profile.duplex != "DUPLEX" and profile.sheets|length == 2 %}{% translate "Two sheets" %}{% else %}{% translate "One sheet" %}{% endif %} ·
+  {% for face in profile.sheets %}{% for side in face %}{% if side == 'ORIGINAL_FRONT' %}{% translate "Original" %}{% elif side == 'DUPLICATE_FRONT' %}{% translate "Duplicate" %}{% elif side == 'ORIGINAL_TERMS' %}{% translate "Terms on reverse" %}{% else %}{% translate "Duplicate reverse" %}{% endif %}{% if not forloop.last %} + {% endif %}{% endfor %}{% if face|length == 2 %} {% translate "side by side" %}{% endif %}{% if not forloop.last %} → {% endif %}{% endfor %}
+</p>
+<p class="mb-1">{% if profile.stock_mode == "PREPRINTED" %}{% translate "Front artwork is already on the paper. Fields and enabled logos print. Alignment guides stay off the paper." %}{% else %}{% translate "Any artwork in the design prints with the details." %}{% if profile.duplex != "DUPLEX" %} {% translate "Use this setting when only the back is preprinted." %}{% endif %}{% endif %}</p>

@@ -72,10 +72,17 @@ def _encode(values):
 
 
 def _clean_values(values):
-    if not isinstance(values, dict) or values.keys() - set(SETTING_FIELDS):
+    if not isinstance(values, dict) or values.keys() - set(SETTING_FIELDS) - {
+        "interest_basis"
+    }:
         raise ValidationError("Choose supported lending settings.")
     result = {}
     for name, value in values.items():
+        if name == "interest_basis":
+            if value not in ("ORIGINAL", "OUTSTANDING"):
+                raise ValidationError("Choose a supported interest basis.")
+            result[name] = value
+            continue
         if value is None and name == "default_tenure_months":
             result[name] = None
             continue
@@ -204,6 +211,8 @@ def resolve_current_lending_defaults(*, workspace_id, license_id=None, series_id
         local_values = {}
         if row is not None:
             local_values = _clean_values(row.overrides)
+            if scope != (None, None) and "interest_basis" in local_values:
+                raise ValidationError("Interest basis belongs to the Workspace.")
             for metal, name in RATE_FIELDS.items():
                 if name in local_values:
                     legacy_rates.pop(metal, None)
@@ -290,6 +299,10 @@ def save_current_lending_defaults(
             "Lending defaults changed. Reload this scope before saving."
         )
     values = _encode(_clean_values(overrides))
+    if license_id is not None and "interest_basis" in values:
+        raise ValidationError("Interest basis belongs to the Workspace.")
+    if license_id is None and "interest_basis" in before.local_values:
+        values.setdefault("interest_basis", before.local_values["interest_basis"])
     if license_id is None and (
         any(name not in values for name in POLICY_FIELDS)
         or not any(name in values for name in RATE_FIELDS.values())

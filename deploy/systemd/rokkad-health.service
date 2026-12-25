@@ -1,0 +1,14 @@
+[Unit]
+Description=Collect Rokkad platform health
+After=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/rokkad/health.env
+ExecStart=/usr/bin/python3 -B /usr/local/lib/rokkad/collect_system_health.py
+RuntimeDirectory=rokkad-health
+RuntimeDirectoryPreserve=yes
+RuntimeDirectoryMode=0755
+TimeoutStartSec=80
+UMask=0077
+Nice=10

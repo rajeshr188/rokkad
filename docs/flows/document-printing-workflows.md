@@ -1,31 +1,116 @@
 ---
 status: active
 owner: project
-updated: 2026-10-21
+updated: 2026-12-24
 tags: [flows, loans, documents, printing, onboarding, guide]
 related: [loan-document-printing.md, loans-document-layout-operator-guide.md, ../implementation/document-printing-system-review-20261020.md]
 ---
 
 # Document printing workflows: setup, customization and daily use
 
-This guide describes supported printing capabilities and the three guided ticket
-paths implemented in the local ticket-setup checkout. That checkout is not yet
-integrated or deployed; an older installation may expose the same designers and
-paper settings without the three-choice entry page. JCL/JSK descriptions refer to
-their retained accepted configurations, not a new inspection of live assignments.
+## Standard in practice
 
-Open **Settings → Documents & printing** in the intended Workspace. An Owner or
-authorized setup administrator configures templates; ordinary staff use document
-actions under their existing permissions. Custom ticket setup is optional. A
-built-in ticket remains available for an eligible approved loan.
+Open Documents & printing or Review pawn ticket and print a sample during
+first-loan setup. Review the register, trading details and licence. Choose
+the loaded paper, optional regional name and logo. Download the full sample.
+Verify both copies at actual size before confirming. Returning from first-loan
+setup preserves the wizard. Restore previous setup applies to the same
+register and session while the saved settings still match.
+
+For repeat printing use the saved loan. Print ticket and labels opens
+separate jobs for different paper. If a PDF fails, retry from the same
+loan without repeating origination or payout.
+See [practice and release limits](../implementation/standard-ticket-integration.md).
+
+## Check the current setup first
+
+Changing a layout, paper or active revision checks the final combination
+for affected defaults and registers before saving. If a change conflicts
+with inherited settings, the previous assignments remain. Review design
+and paper together, including any register overrides. Restoring a previous
+setup follows the same checks. Reprint an issued ticket from its stored PDF.
+The [Standard samples](../product-review/printing/standard/index.html)
+are offline proofs only.
+
+Owners and authorised setup administrators can change printing settings.
+Counter staff use the existing loan document permissions. Setup is optional.
+
+Open **Settings / Documents & printing**, select the register and choose **Show settings**.
+Check the design, paper source, copies and background before opening **Preview
+& print sample**. The workspace default can differ from individual registers.
+Classic A4 uses its own paper. The built-in two-sheet A5 choice is a fallback
+for configurable tickets.
+
+Use **Edit a copy** to keep the selected paper and register while changing a
+design. **Change paper or register** opens a separate selection step. Review
+the affected registers, print a sample at 100% and activate explicitly.
+Cancelling leaves the draft available and keeps the current setup. If another
+owner changes the assignments, reload the review and check the scope again.
+
+To restore a published pair, open its saved design, select **Use this template**,
+choose the earlier paper and scope and repeat the test and activation. Explicitly
+assigning a pair to a register creates an override. Review retirement impact
+before removing existing assignments to return to inherited or built-in settings.
+
+From a current loan use **Documents & history** to preview, open, download or
+retrieve a previous issue. If printing fails, reopen the saved PDF or retry
+from the loan. Never repeat the payout to obtain another print.
+
+## Choose by what is already on the sheet
+
+Open **Manage paper settings** and create a separate profile for a second
+paper supply. Keep the existing profile available. Use **Change paper or
+register** on the review page to select the profile and confirm the scope.
+Previewing and saving a draft leave the active assignment alone.
+
+| Paper loaded | Paper stock | Composition | Expected output |
+| --- | --- | --- | --- |
+| Blank A4 with digital fronts and backs | Plain | A4 landscape side-by-side (duplex) | One sheet. Original and Duplicate on page one, Terms and D3 on page two |
+| A4 with only the reverse printed | Plain | A4 landscape side-by-side (simplex) | One front with the complete artwork. Check the feed direction |
+| Two preprinted A5 fronts | Preprinted stationery | A5 Original + Duplicate (simplex) | Original then Duplicate on separate forms, with guide backgrounds suppressed |
+
+**Plain** prints the designed front. Choose **Preprinted stationery** only
+when the front artwork is already present. Check that the signature areas
+and business name match the chosen stock. Duplex needs both logical backs.
+
+Choose **Actual size** and print at 100%. For landscape duplex, start with
+a marked test sheet and the long-edge setting. Driver behaviour varies.
+The PDF keeps Terms on the left and D3 on the right. It cannot flip or
+reorder the sheet for the printer. Turn and cut the test, confirm both
+reverse pairings and orientation, check signature areas, margins and scan
+the codes. Compare the wording to approved stationery. Activate only after
+checking the register impact. A saved profile does not change the driver.
+
+## Add an optional shop logo
+
+On an editable precision ticket draft, open **Shop logo** in the paper
+review. Classic A4 stays fixed. Choose the Business Profile image or a
+ticket-only PNG or JPEG up to 5 MB. With no profile image, upload is
+selected. Choose Original, Duplicate or both. Leave dimensions blank for
+automatic placement or supply width and both offsets in millimetres.
+The image keeps its proportions. Automatic placement checks frame space
+but cannot read existing artwork, handwriting areas or printer margins.
+
+**Save logo to draft** copies the image into the revision. Changing Business
+Profile later does not update the ticket. Select the profile source again
+to refresh it. Removing a logo removes its frame and leaves the stored
+image available in the design assets. Check those assets before sharing
+a design. On preprinted forms a logo still prints, so check for duplicate
+branding and confirm the fit before activation.
+
+In the editor, focus a frame and use arrows to move it. Shift with an arrow
+uses the finest step. Escape on the frame restores its saved position.
+Enter opens the numeric fields. Save each block before switching copies.
+Check any overlap warning and both print previews, including the Tamil
+sample. The preview can identify the copy and frame for fitting errors.
 
 ## 1. Choose the workflow that matches your paper
 
 | Choice | Paper loaded into printer | What Rokkad prints | Starting point |
 | --- | --- | --- | --- |
-| Use Rokkad's ready-made ticket | Blank A4 or A5 | A complete ready-made ticket with actual agreement details | No artwork upload; optional visual customization |
-| Print my own form on blank paper — like JCL | Blank paper | Your form artwork and the agreement values together | Your blank form PDF/image; align fields over it |
-| Fill my preprinted stationery — like JSK | Stationery already containing the form | Values only, positioned in existing spaces | Optional blank stationery scan as an alignment guide |
+| Use a ready-made ticket | Blank A4 or A5 | A complete ready-made ticket with actual agreement details | No artwork upload; optional visual customization |
+| Print my own form on blank paper | Blank paper | Your form artwork and the agreement values together | Your blank form PDF/image; align fields over it |
+| Fill my preprinted stationery | Stationery already containing the form | Values only, positioned in existing spaces | Optional blank stationery scan as an alignment guide |
 
 Paper size alone does not choose a workflow: an A5 data-only PDF is different
 from a complete A5 form. A4 landscape can already contain two logical tickets;
@@ -73,10 +158,10 @@ Review the current effective settings before changing an existing Workspace.
 
 For **Compact A5**:
 
-1. Choose **Use Rokkad's ready-made ticket**, give it a recognizable name and select
+1. Choose **Use a ready-made ticket**, give it a recognizable name and select
    A4 landscape (one sheet, Original left and Duplicate right) or A5 portrait
    (two sheets, Original first and Duplicate second). Both defaults are one-sided.
-2. **Update sample selection** after changing paper. **Open fictional sample PDF**
+2. After changing paper, **Open fictional sample PDF**
    shows the selected composition without creating a Party, loan or official issue.
 3. Continue to save an editable draft and open the activation review. No paper
    profile needs to be created manually. Use the visual editor if you want to
@@ -356,8 +441,8 @@ an unused complete-workflow import can be removed through their own review pages
 **Published** means a revision is available, not necessarily in use. Saved-layout
 and paper lists/details show **Workspace default**, **Licence … default** (layouts
 only), **Series …** or **Published — unassigned**. A Workspace default may be
-overridden for a particular series: use **Current ticket settings**, select that
-series and choose **Show effective settings** to see its actual layout and paper.
+overridden for a particular series: use **New tickets for**, select that
+series and choose **Show settings** to see its actual layout and paper.
 An unassigned published revision may still be referenced by historical issues.
 
 To stop using a published revision, choose **Review retirement**, inspect its

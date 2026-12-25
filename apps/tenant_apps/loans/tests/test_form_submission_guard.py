@@ -1,5 +1,6 @@
 """Shared pending-submit feedback stays scoped to ordinary POST forms."""
 
+import re
 from pathlib import Path
 
 from django.test import SimpleTestCase
@@ -44,9 +45,20 @@ class SharedFormSubmissionGuardTests(SimpleTestCase):
                 self.assertIn('data-submit-guard="off"', self.source(path))
 
         pledge_book = self.source("templates/loans/statutory/pledge_book.html")
-        self.assertIn('value="pdf" data-submit-guard="off"', pledge_book)
-        self.assertIn('type="submit">View entries</button>', pledge_book)
-        self.assertNotIn('<form data-submit-guard="off"', pledge_book)
+        filters = pledge_book.split('<form id="pledge-book-filters"', 1)[1].split(
+            "</form>", 1
+        )[0]
+        self.assertNotIn("data-submit-guard", filters.split(">", 1)[0])
+        buttons = re.findall(r'<button\b[^>]*type="submit"[^>]*>', filters)
+        self.assertEqual(len(buttons), 3)
+        for button in buttons:
+            if 'name="format"' in button:
+                self.assertIn('data-submit-guard="off"', button)
+            else:
+                self.assertNotIn("data-submit-guard", button)
+        self.assertCountEqual(
+            re.findall(r'name="format" value="(\w+)"', filters), ["pdf", "xlsx"]
+        )
 
     def test_guided_import_uses_shared_guard_without_the_retired_controller(self):
         for path in (

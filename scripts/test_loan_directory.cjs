@@ -21,7 +21,8 @@ function harness(prefix = 'loan') {
   const next = {value: ''};
   node('navbar-language').closest = () => ({querySelector: () => next});
   const window = {location: {origin: 'https://example.test', href: 'https://example.test/loans/', pathname: '/loans/', search: '?q=test', assign: url => redirects.push(url)}};
-  vm.runInNewContext(source, {window, URL, document: {getElementById: id => nodes[id], addEventListener: (name, fn) => {listeners[name] = fn;}}});
+  window.addEventListener = (name, fn) => {listeners[name] = fn;};
+  vm.runInNewContext(source, {window, location: window.location, URL, document: {getElementById: id => nodes[id], addEventListener: (name, fn) => {listeners[name] = fn;}}});
   const emit = (name, detail = {}) => {
     const event = {detail: {target: results, ...detail}};
     listeners[name](event);

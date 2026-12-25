@@ -1,0 +1,29 @@
+{% extends "platform_console/base.html" %}
+{% block title %}System health | Rokkad{% endblock %}
+{% block console_content %}
+<section aria-labelledby="health-title">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h2 id="health-title" class="h4 mb-1">System health</h2>
+      <p class="small text-body-secondary mb-0">{% if sampled %}Collected {{ sampled|date:"d M Y, H:i:s T" }}{% else %}Waiting for the first health report{% endif %}</p>
+    </div>
+    <a href="{% url 'platform_health' %}" class="btn btn-outline-primary btn-sm">Refresh</a>
+  </div>
+  {% if not sampled %}<p class="alert alert-warning">Health data is unavailable. Check the host collector and its read-only folder.</p>
+  {% elif stale %}<p class="alert alert-warning">The collector has missed updates. Current service status is unknown.</p>
+  {% elif issues %}<p class="alert alert-warning py-2" role="status">Review {{ issues }} of {{ checks|length }} checks.</p>{% endif %}
+  <ul class="list-group mb-3">
+    {% for row in checks %}
+    <li class="list-group-item py-3">
+      <div class="row align-items-center gy-1 gx-2">
+        <div class="col-8 col-md-4 fw-semibold">{{ row.label }}</div>
+        <div class="col-4 col-md-2 text-end text-md-start"><span class="badge text-bg-{{ row.style }}">{{ row.status }}</span></div>
+        <div class="col-12 col-md-4 small">{{ row.detail }}</div>
+        <div class="col-12 col-md-2 small text-body-secondary text-md-end">{% if row.observed %}<time title="{{ row.observed|date:'d M Y H:i:s T' }}" datetime="{{ row.observed|date:'c' }}">{% if row.recent %}{{ row.recent }}{% else %}{{ row.observed|timesince }} ago{% endif %}</time>{% endif %}</div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="small text-body-secondary">Refresh reads the latest report without running jobs. Backup status reflects remote verification. A full restore requires a separate test.</p>
+</section>
+{% endblock %}

@@ -74,6 +74,13 @@ def prepare_ticket_document(*, loan, layout, actor, address_id=None, preview=Fal
     require_loan_action(loan, actor, "data.view")
     if layout.schema_version != 4 or layout.document_type != "loan_ticket":
         raise ValueError("Extended ticket evidence requires a precision ticket layout.")
+    if layout.standard:
+        from .standard_ticket import digest
+
+        if layout.standard["licence"] != digest(loan.license.license_number.strip()):
+            raise ValueError(
+                "Licence changed. Review Standard printing for this register."
+            )
     approval = loan.approval_snapshots.order_by("-version").first()
     payload = PawnLoanDocumentProjectionBuilder.loan_ticket(loan)
     if approval is None:

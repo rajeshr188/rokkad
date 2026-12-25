@@ -1,11 +1,12 @@
-"""One reviewed ticket per request. Reuse ordinary payment and handover commands."""
+"""Reviewed tickets with separate payments or one atomic collection. Reuse ordinary payment and handover commands."""
 
 from django.core import signing
 from django.db import transaction
 from django.utils import timezone
 
 from ..access import LOANS_OWNER_ACTION
-from ..models import PawnLoan, PawnLoanCurrentBalance
+from ..models import PawnLoan, PawnLoanCurrentBalance, PawnReleaseBatchLine
+from .release_batches import MAX_BATCH_LOANS, QUOTE_SECONDS, claim_release_batch
 from .action_access import require_workspace_action
 from .current_state_closure import (
     ReleaseInterestConfirmationRequired,
@@ -19,7 +20,7 @@ from .current_state_payoff import suggest_current_state_interest
 from .pawn_auctions import open_pawn_loan_auction
 
 MAX_SELECTION = 200
-PAGE_SIZE = 20
+PAGE_SIZE = 50
 SALT = "loans.independent-settlement.v1"
 
 
@@ -88,10 +89,67 @@ def settle(
     *, workspace, actor, loan_id, day, token, actual, difference, returned, confirmed
 ):
     require_workspace_action(workspace, actor, LOANS_OWNER_ACTION, "loan.release")
+    return _settle(
+        workspace, actor, loan_id, day, token, actual, difference, returned, confirmed
+    )
+
+
+@transaction.atomic
+def settle_group(
+    *, workspace, actor, rows, request_key, paid_by, payment_reference, total
+):
+    require_workspace_action(workspace, actor, LOANS_OWNER_ACTION, "loan.release")
+    if not 2 <= len(rows) <= MAX_BATCH_LOANS:
+        raise ValueError(f"Select 2 to {MAX_BATCH_LOANS} tickets for a single payment.")
+    rows = sorted(rows, key=lambda row: row["loan_id"])
+    if len({row["loan_id"] for row in rows}) != len(rows):
+        raise ValueError("Remove duplicate tickets.")
+    day = rows[0]["day"]
+    if any(
+        row["day"] != day or not row["returned"] or not row["confirmed"] for row in rows
+    ):
+        raise ValueError("Confirm every return on the same date for a single payment.")
+    if total <= 0 or len(paid_by) > 255 or len(payment_reference) > 100:
+        raise ValueError("Check the payment amount, payer and reference.")
+    facts = [actor.pk, rows, paid_by, payment_reference, total]
+    batch, created = claim_release_batch(
+        workspace, actor, request_key, facts, day, total, paid_by, payment_reference
+    )
+    if not created:
+        return batch
+    # Acquire the full set before touching shared numbering or custody records.
+    locked = list(
+        PawnLoan.objects.select_for_update()
+        .filter(workspace=workspace, pk__in=[row["loan_id"] for row in rows])
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+    if len(locked) != len(rows):
+        raise PawnLoan.DoesNotExist
+    collected = sum(_settle(workspace, actor, batch=batch, **row) for row in rows)
+    if collected != total:
+        raise ValueError("The payment total changed. Review all tickets again.")
+    return batch
+
+
+def _settle(
+    workspace,
+    actor,
+    loan_id,
+    day,
+    token,
+    actual,
+    difference,
+    returned,
+    confirmed,
+    batch=None,
+):
     if not confirmed:
         raise ValueError("Confirm the actual payment and packet status.")
     try:
-        approved = signing.loads(token, salt=SALT, max_age=1800)
+        approved = signing.loads(
+            token, salt=SALT, max_age=QUOTE_SECONDS if batch else 1800
+        )
     except signing.BadSignature as exc:
         raise ValueError("Review this ticket again before settling.") from exc
     loan = PawnLoan.objects.select_for_update().get(pk=loan_id, workspace=workspace)
@@ -126,16 +184,32 @@ def settle(
             reason=f"Full settlement {day}. {decision}. Suggested interest {row['interest']:.2f}, accepted {actual:.2f}.",
         )
     if returned:
-        close_current_state_loan(
+        if batch and balance.total_due <= 0:
+            raise ValueError("Record pickups without payment separately.")
+        result = close_current_state_loan(
             loan.pk,
             actor=actor,
             effective_date=day,
-            request_key=None,
+            request_key=f"batch:{batch.request_key}:{loan.pk}" if batch else None,
+            paid_by=batch.paid_by if batch else "",
             expected_revision=balance.revision,
             settlement_amount=balance.total_due,
             confirmed_borrower_id=loan.borrower_id,
             expected_custody_revision=row["custody"],
         )
+        if batch:
+            borrower = loan.borrower.display_name
+            PawnReleaseBatchLine.objects.create(
+                workspace=workspace,
+                batch=batch,
+                release=result.release,
+                borrower_name=borrower,
+                collector_name=borrower,
+                collector_is_borrower=True,
+                relationship="",
+                authorization_note="",
+            )
+            return result.release.settlement_amount
         return "Returned"
     if not balance.total_due:
         raise ValueError("No receipt to record. Review this loan individually.")

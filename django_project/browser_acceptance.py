@@ -67,6 +67,89 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         self.workspace = self._workspace("Browser Counter")
         self._setup_loans()
 
+    def test_ticket_setup_uses_current_paper_with_and_without_script(self):
+        """Keyboard changes and retry never require an owner to save a draft."""
+        import fitz
+        from playwright.sync_api import expect, sync_playwright
+
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch()
+            try:
+                for width, scripted in ((1280, True), (390, True), (390, False)):
+                    with self.subTest(width=width, scripted=scripted):
+                        context = browser.new_context(
+                            viewport={"width": width, "height": 820},
+                            java_script_enabled=scripted,
+                        )
+                        _use_offline_bootstrap(context)
+                        context.add_cookies(
+                            [
+                                {
+                                    "name": "sessionid",
+                                    "value": self.client.cookies["sessionid"].value,
+                                    "url": self.live_server_url,
+                                }
+                            ]
+                        )
+                        page = context.new_page()
+                        home = self.live_server_url + self._loan_url(
+                            "document_layout_list"
+                        )
+                        page.goto(home)
+                        expect(page.locator("#current-ticket")).to_have_text(
+                            "Classic A4"
+                        )
+                        page.get_by_text("Change setup", exact=True).click()
+                        page.get_by_text(
+                            "Other ticket designs and advanced configuration"
+                        ).click()
+                        page.get_by_text(
+                            "Classic A4 and Compact A5", exact=True
+                        ).click()
+                        name = page.locator("#id_name")
+                        name.fill("Fictional counter")
+                        paper = page.locator("#id_preset")
+                        for key in ("End", "Home", "End"):
+                            paper.press(key)
+                        expect(paper).to_have_value("A5_BOTH_SIMPLEX")
+                        if scripted:
+                            expect(page.locator("#paper-result")).to_contain_text(
+                                "Two A5"
+                            )
+                        sample = page.locator('button[value="sample"]')
+                        endpoint = page.url
+                        context.route(
+                            endpoint, lambda route: route.fulfill(status=503), times=1
+                        )
+                        with context.expect_event(
+                            "response",
+                            predicate=lambda r: r.status == 503,
+                            timeout=10000,
+                        ):
+                            sample.press("Enter")
+                        expect(name).to_have_value("Fictional counter")
+                        with context.expect_event(
+                            "response",
+                            predicate=lambda r: "sample.pdf?" in r.url
+                            and r.status == 200,
+                            timeout=10000,
+                        ) as response:
+                            sample.press("Enter")
+                        self.assertIn("preset=A5_BOTH_SIMPLEX", response.value.url)
+                        pdf = page.request.get(response.value.url)
+                        with fitz.open(stream=pdf.body(), filetype="pdf") as doc:
+                            self.assertEqual(len(doc), 2)
+                            self.assertAlmostEqual(
+                                doc[0].rect.width * 25.4 / 72, 148, places=1
+                            )
+                        page.get_by_text("Cancel", exact=True).click()
+                        expect(page.locator("#current-ticket")).to_have_text(
+                            "Classic A4"
+                        )
+                        context.close()
+            finally:
+                browser.close()
+
     def test_first_time_lending_setup_and_ticket(self):
         self._first_time_lending_setup_and_ticket(1440, 1000)
 
@@ -145,19 +228,15 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             fill(
                 {
                     "name": "Browser licence",
+                    "business_name": "Malar Finance",
+                    "business_address": "Fictional Street, Vellore",
                     "license_number": "BROWSER-MVP-01",
                     "issuing_authority": "Fictional acceptance authority",
                     "issued_on": (self.today - timedelta(days=30)).isoformat(),
                     "expires_on": (self.today + timedelta(days=365)).isoformat(),
                 }
             )
-            page.locator('[name="supporting_document"]').set_input_files(
-                {
-                    "name": "fixture-licence.pdf",
-                    "mimeType": "application/pdf",
-                    "buffer": b"%PDF-1.4\n%%EOF",
-                }
-            )
+            expect(page.locator('[name="supporting_document"]')).to_have_count(0)
             page.get_by_role("button", name="Save and continue", exact=True).click()
             expect(page.locator('[name="supporting_document"]')).to_have_count(0)
 
@@ -278,15 +357,18 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             page.get_by_role(
                 "link", name="Review pawn ticket and print a sample", exact=True
             ).click()
-            sample = page.get_by_role("link", name="Preview Classic A4 sample")
-            sample_pdf = page.request.get(
-                self.live_server_url + sample.get_attribute("href")
+            expect(page.locator("#standard-options")).to_be_visible()
+            expect(
+                page.get_by_role("link", name="Back to first loan setup")
+            ).to_be_visible()
+            capture("04a-standard")
+            page.get_by_role("button", name="Review & print sample").click()
+            with page.expect_download() as download:
+                page.get_by_role("link", name="Download sample PDF").click()
+            self.assertTrue(
+                Path(download.value.path()).read_bytes().startswith(b"%PDF")
             )
-            self.assertEqual(sample_pdf.status, 200)
-            self.assertTrue(sample_pdf.body().startswith(b"%PDF"))
-            page.get_by_role(
-                "link", name="Back to first loan setup", exact=True
-            ).click()
+            page.get_by_role("button", name="Use for B in practice").click()
             expect(
                 steps.get_by_role("link", name="Ticket and first loan")
             ).to_have_attribute("aria-current", "step")
@@ -318,7 +400,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 }
             )
             expect(page.locator('[name="payout_review"]')).not_to_have_value("")
-            page.locator('[name="confirmed"]').check()
+            expect(page.locator('[name="confirmed"]')).to_have_count(0)
             page.get_by_role("button", name="Save Loan", exact=True).click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
@@ -326,6 +408,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             pdf = page.request.get(self.live_server_url + ticket.get_attribute("href"))
             self.assertEqual(pdf.status, 200)
             self.assertTrue(pdf.body().startswith(b"%PDF"))
+            import fitz
+
+            with fitz.open(stream=pdf.body(), filetype="pdf") as doc:
+                self.assertIn("PRACTICE", doc[0].get_text())
+                self.assertIn("FIRST-00001", doc[0].get_text())
         workspace = Company.objects.get(slug=workspace_slug)
         subscription = Subscription.objects.get(company=workspace)
         self.assertTrue(subscription.events.filter(event_type="trial.started").exists())
@@ -680,10 +767,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     ),
                 ),
             )
+            numbers = []
             for _ in range(2):
-                originate_current_state_loan(
+                last = originate_current_state_loan(
                     command, actor=self.owner, initial_interest=20
                 )
+                numbers.append(last.loan_number)
         with sync_playwright() as playwright, playwright.chromium.launch() as browser:
             context = browser.new_context(viewport={"width": 1440, "height": 1000})
             _use_offline_bootstrap(context)
@@ -698,10 +787,57 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             )
             page = context.new_page()
 
+            edit_url = reverse(
+                "workspace_loans:current_state_edit",
+                args=[self.workspace.slug, last.pk],
+            )
+            page.goto(self.live_server_url + edit_url)
+            expect(page.locator("#loan-details")).not_to_contain_text("Product:")
+            page.locator("#add-collateral").click()
+            page.locator("#add-collateral").click()
+            page.locator("[data-remove-article]").first.click()
+            expect(page.locator("[data-new-article]")).to_have_count(1)
+            for key, value in {
+                "description": "Omitted coin",
+                "quantity": "1",
+                "gross_weight": "2",
+                "net_weight": "2",
+                "purity_percentage": "90",
+                "allocated_principal": "100",
+                "monthly_interest_rate": "3",
+            }.items():
+                page.locator(f'[name="collateral-1-{key}"]').fill(value)
+            page.locator('[name="collateral-1-metal"]').select_option("SILVER")
+            expect(page.locator('[name="principal_outstanding"]')).to_have_value(
+                "600.00"
+            )
+            page.locator('[name="collateral-0-allocated_principal"]').fill("400")
+            expect(page.locator('[name="principal_outstanding"]')).to_have_value(
+                "500.00"
+            )
+            page.locator('[name="reason"]').fill(
+                "Omitted from original ticket, no extra advance"
+            )
+            page.get_by_role("button", name="Save Changes").click()
+            expect(page.locator("body")).to_contain_text(
+                "Loan changes saved.", timeout=10000
+            )
+            page.goto(self.live_server_url + self._loan_url("settlements"))
+            search = page.locator("#settlement-picker .select2-search__field")
+            for number in numbers:
+                search.fill("Second release")
+                page.locator(".select2-results__option").filter(
+                    has_text=number
+                ).last.click()
+            expect(
+                page.locator("#settlement-picker .select2-selection__choice")
+            ).to_have_count(2)
+            page.get_by_role("button", name="Add and review").click()
+            expect(page.locator(".actual")).to_have_count(2)
             page.goto(self.live_server_url + self._loan_url("pawn_loan_list"))
             page.locator("[data-loan-select]").first.check()
             page.locator("[data-loan-select]").nth(1).check()
-            page.get_by_role("button", name="Settle independently").click()
+            page.get_by_role("button", name="Bulk Settlement").click()
             page.locator("#select-page").check()
             page.locator("#mark-return").click()
             page.locator(".returned").last.uncheck()
@@ -714,18 +850,25 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             page.locator("#confirm-rows").check()
             expect(page.locator("#totals")).to_contain_text("1035.00")
             page.locator("#submit-rows").click()
-            expect(page.locator("#progress")).to_contain_text(
-                "2 of 2 saved", timeout=15000
-            )
-            page.reload()
+            result = page.locator("#settlement-result")
+            expect(result).to_be_visible(timeout=15000)
+            expect(result).to_contain_text("2 settlements saved")
+            expect(result).to_contain_text("\u20b91,035.00 collected")
+            expect(result).to_contain_text("1 paid and awaiting pickup")
+            expect(page.locator("#settlements")).to_be_hidden()
+            page.get_by_text("Review pending pickups").click()
             expect(page.locator(".outcome")).to_have_text("Paid, still held")
             page.locator("#select-page").check()
             page.locator("#mark-return").click()
             page.locator("#confirm-rows").check()
             page.locator("#submit-rows").click()
-            expect(page.locator("#progress")).to_contain_text(
-                "1 of 1 saved", timeout=15000
-            )
+            expect(result).to_contain_text("1 settlement saved", timeout=15000)
+            expect(result).to_contain_text("No additional payment collected")
+            page.reload()
+            expect(result).to_contain_text("closed")
+            page.get_by_text("New bulk settlement").click()
+            expect(page.locator("#settlement-picker")).to_be_visible()
+            expect(page.locator("#settlements")).to_have_count(0)
         with workspace_context(self.workspace.pk):
             self.assertEqual(PawnLoan.objects.filter(state="CLOSED").count(), 2)
 
@@ -883,13 +1026,15 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 page.locator(f'[name="{field}"]').fill(value)
             capture("01-earlier-loan")
             expect(page.locator('[name="payout_review"]')).not_to_have_value("")
-            page.locator('[name="confirmed"]').check()
+            expect(page.locator('[name="confirmed"]')).to_have_count(0)
             page.get_by_role("button", name="Save Loan").click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
             self.assertIn("PL-A-00007", pdf_text(ticket.get_attribute("href")))
             total_due = page.get_by_role("region", name="Total recorded due")
-            expect(total_due.get_by_role("paragraph")).to_have_text("₹500")
+            expect(
+                total_due.get_by_role("paragraph").filter(has_text="₹500")
+            ).to_have_text("₹500")
             page.get_by_text("Original payout", exact=True).click()
             expect(
                 page.get_by_text("Actual cash paid at issue", exact=True)
@@ -912,7 +1057,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             ).to_be_visible()
             expect(
                 page.locator(".workspace-quick-actions").get_by_role(
-                    "link", name="Close / release loans"
+                    "link", name="Bulk Settlement"
                 )
             ).to_be_visible()
             page.keyboard.press("Escape")
@@ -940,12 +1085,23 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             page.get_by_role(
                 "checkbox", name=f"Select loan {later.loan_number}"
             ).check()
-            page.get_by_role("button", name="Close / release selected").click()
-            total = page.get_by_role("heading", name="Total to collect: INR 900")
-            expect(total).to_be_visible()
+            page.get_by_role("button", name="Bulk Settlement").click()
+            page.locator("#select-page").check()
+            page.locator("#single-payment").check()
+            page.locator("#confirm-rows").check()
+            expect(page.locator("#submit-rows")).to_be_disabled()
+            page.locator("#mark-return").click()
+            page.locator("#group-reference").fill("Counter-900")
+            page.locator("#group-payer").fill(borrower.display_name)
+            expect(page.locator("#totals")).to_contain_text("900.00")
             capture("03-bulk-review")
-            page.locator('[name="payment_and_handover_confirmed"]').check()
-            page.get_by_role("button", name="Complete selected releases").click()
+            page.set_viewport_size({"width": 390, "height": 844})
+            capture("03-bulk-phone")
+            page.set_viewport_size({"width": width, "height": height})
+            page.locator("#confirm-rows").check()
+            page.get_by_role("button", name="Complete settlements").click()
+            expect(page.locator("#result-amount")).to_contain_text("900.00 collected")
+            page.get_by_text("View single payment and receipts").click()
             expect(
                 page.get_by_role("heading", name="Recorded collection: INR 900")
             ).to_be_visible()
@@ -960,11 +1116,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 receipt_text = pdf_text(receipt.get_attribute("href"))
                 self.assertIn(number, receipt_text)
                 self.assertIn(f"Amount received\nINR {amount}", receipt_text)
-            page.get_by_role("link", name="Start another bulk release").click()
-            expect(
-                page.get_by_role("heading", name="Close / release loans")
-            ).to_be_visible()
-            expect(page.locator("#closing-loans option")).to_have_count(0)
+            page.get_by_role("link", name="New bulk settlement").click()
+            expect(page.locator("#settlement-picker")).to_be_visible()
+            expect(page.locator("#settlements")).to_have_count(0)
             release_results = (
                 self.live_server_url
                 + self._loan_url("pawn_release_list")
@@ -1136,7 +1290,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     }
                 )
                 expect(page.locator('[name="payout_review"]')).not_to_have_value("")
-                page.locator('[name="confirmed"]').check()
+                expect(page.locator('[name="confirmed"]')).to_have_count(0)
                 capture("01-review-payout")
                 page.get_by_role("button", name="Save Loan", exact=True).click()
                 ticket = page.get_by_role("link", name="Print loan ticket")
@@ -1918,7 +2072,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(preferences).to_be_hidden()
                 preferences_toggle.click()
                 expect(preferences.locator("#userDropdown")).to_be_visible()
-                expect(preferences.get_by_label("Language", exact=True)).to_be_visible()
+                expect(
+                    preferences.get_by_role(
+                        "button", name="Language English", exact=True
+                    )
+                ).to_be_visible()
                 expect(preferences.locator("#color-mode-toggle")).to_be_visible()
                 expect(workspace_menu).to_be_hidden()
                 self.assertLessEqual(
@@ -2159,6 +2317,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         ).click()
                         page.wait_for_load_state("networkidle")
                         visit("workspace_rates:rate_create")
+                        expect(page.locator('[name="reason"]')).to_have_count(0)
                         page.locator('[name="rate_source"]').select_option(
                             label=f"UX Source {width}"
                         )
@@ -2488,6 +2647,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         selected_series = page.locator("#id_series").input_value()
                         description = page.locator('[name="collateral-0-description"]')
                         description.fill("")
+                        expect(
+                            page.locator(
+                                '[data-amounts-result][data-state="calculated"]'
+                            )
+                        ).to_be_visible(timeout=15000)
                         page.get_by_role(
                             "button", name="Save draft", exact=True
                         ).click()
@@ -2535,6 +2699,11 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         expect(page.locator("[data-summary-items]")).to_contain_text(
                             "Photo selected"
                         )
+                        expect(
+                            page.locator(
+                                '[data-amounts-result][data-state="calculated"]'
+                            )
+                        ).to_be_visible(timeout=15000)
                         page.get_by_role(
                             "button", name="Save draft", exact=True
                         ).click()

@@ -14,7 +14,10 @@ from apps.tenant_apps.loans.documents import (
     starter_layout,
 )
 from apps.tenant_apps.loans.documents.integrity import get_document_integrity_findings
-from apps.tenant_apps.loans.documents.packs import export_layout_pack, import_layout_pack
+from apps.tenant_apps.loans.documents.packs import (
+    export_layout_pack,
+    import_layout_pack,
+)
 from apps.tenant_apps.loans.models import (
     LoanDocumentIssue,
     LoanDocumentLayoutRevision,
@@ -57,7 +60,9 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
         super().setUp()
         self.actor = self.tenant.owner
         role, _ = Role.objects.get_or_create(name="Admin")
-        Membership.objects.get_or_create(user=self.actor, company=self.tenant, defaults={"role": role})
+        Membership.objects.get_or_create(
+            user=self.actor, company=self.tenant, defaults={"role": role}
+        )
         self.license = LoanLicense.objects.create(
             workspace=self.tenant,
             name="Document License",
@@ -90,20 +95,38 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
         revision = self._create_revision()
         definition = built_in_print_profile("A4_SIDE_BY_SIDE").canonical_dict()
         profile = LoanDocumentPrintProfileService.create_profile(
-            workspace=self.tenant, document_type="loan_ticket", name=definition["name"],
-            definition=definition, actor=self.actor)
+            workspace=self.tenant,
+            document_type="loan_ticket",
+            name=definition["name"],
+            definition=definition,
+            actor=self.actor,
+        )
         commands = []
-        for service, item in ((LoanDocumentLayoutService, revision),
-                              (LoanDocumentPrintProfileService, profile)):
-            commands.extend((
-                partial(service.clone_revision, revision=item),
-                partial(service.update_draft, revision=item, definition=item.definition),
-                partial(service.publish, revision=item),
-                partial(service.retire, revision=item),
-                partial(service.assign, revision=item, workspace=self.tenant),
-            ))
-        commands.append(partial(LoanDocumentLayoutService.add_asset, revision=revision,
-                                key="logo", kind="IMAGE", content=b"denied", filename="logo.png"))
+        for service, item in (
+            (LoanDocumentLayoutService, revision),
+            (LoanDocumentPrintProfileService, profile),
+        ):
+            commands.extend(
+                (
+                    partial(service.clone_revision, revision=item),
+                    partial(
+                        service.update_draft, revision=item, definition=item.definition
+                    ),
+                    partial(service.publish, revision=item),
+                    partial(service.retire, revision=item),
+                    partial(service.assign, revision=item, workspace=self.tenant),
+                )
+            )
+        commands.append(
+            partial(
+                LoanDocumentLayoutService.add_asset,
+                revision=revision,
+                key="logo",
+                kind="IMAGE",
+                content=b"denied",
+                filename="logo.png",
+            )
+        )
         Membership.objects.filter(user=self.actor, company=self.tenant).delete()
         with patch("django.db.models.fields.files.FieldFile.save") as save_file:
             for actor in (None, self.actor):
@@ -112,8 +135,15 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
                         with CaptureQueriesContext(connection) as queries:
                             with self.assertRaises(PermissionDenied):
                                 command(actor=actor)
-                        self.assertFalse(any(q["sql"].lstrip().upper().startswith(
-                            ("INSERT ", "UPDATE ", "DELETE ")) for q in queries))
+                        self.assertFalse(
+                            any(
+                                q["sql"]
+                                .lstrip()
+                                .upper()
+                                .startswith(("INSERT ", "UPDATE ", "DELETE "))
+                                for q in queries
+                            )
+                        )
             save_file.assert_not_called()
 
     def test_publish_is_immutable_and_clone_creates_next_draft(self):
@@ -137,9 +167,7 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
 
     def test_publish_fails_when_layout_asset_is_missing(self):
         definition = starter_layout("loan_ticket").canonical_dict()
-        definition["blocks"].insert(
-            1, {"type": "image", "asset_key": "business.logo"}
-        )
+        definition["blocks"].insert(1, {"type": "image", "asset_key": "business.logo"})
         revision = LoanDocumentLayoutService.create_layout(
             workspace=self.tenant,
             document_type="loan_ticket",
@@ -165,24 +193,32 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
             revision=workspace_revision, workspace=self.tenant, actor=self.actor
         )
         LoanDocumentLayoutService.assign(
-            revision=license_revision, workspace=self.tenant,
-            license=self.license, actor=self.actor,
+            revision=license_revision,
+            workspace=self.tenant,
+            license=self.license,
+            actor=self.actor,
         )
         LoanDocumentLayoutService.assign(
-            revision=series_revision, workspace=self.tenant,
-            license=self.license, series=self.series, actor=self.actor,
+            revision=series_revision,
+            workspace=self.tenant,
+            license=self.license,
+            series=self.series,
+            actor=self.actor,
         )
 
         self.assertEqual(
             LoanDocumentLayoutService.resolve(
-                workspace=self.tenant, document_type="loan_ticket",
-                license=self.license, series=self.series,
+                workspace=self.tenant,
+                document_type="loan_ticket",
+                license=self.license,
+                series=self.series,
             ).pk,
             series_revision.pk,
         )
         self.assertEqual(
             LoanDocumentLayoutService.resolve(
-                workspace=self.tenant, document_type="loan_ticket",
+                workspace=self.tenant,
+                document_type="loan_ticket",
                 license=self.license,
             ).pk,
             license_revision.pk,
@@ -275,7 +311,9 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
 
         content = export_layout_pack(source)
         imported = import_layout_pack(
-            workspace=self.tenant, content=content, actor=self.actor,
+            workspace=self.tenant,
+            content=content,
+            actor=self.actor,
             name=f"Imported {uuid.uuid4().hex[:6]}",
         )
 
@@ -333,9 +371,7 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
             workspace=self.tenant,
             document_type="loan_ticket",
             name=f"Logical fronts {uuid.uuid4().hex[:6]}",
-            definition=starter_layout(
-                "loan_ticket", schema_version=3
-            ).canonical_dict(),
+            definition=starter_layout("loan_ticket", schema_version=3).canonical_dict(),
             actor=self.actor,
         )
         revision = LoanDocumentLayoutService.publish(
@@ -419,9 +455,7 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
         layout_revision = LoanDocumentLayoutService.publish(
             revision=layout_revision, actor=self.actor
         )
-        profile_definition = built_in_print_profile(
-            "A5_BOTH_DUPLEX"
-        ).canonical_dict()
+        profile_definition = built_in_print_profile("A5_BOTH_DUPLEX").canonical_dict()
         profile_definition["name"] = "Missing backs"
         profile_revision = LoanDocumentPrintProfileService.create_profile(
             workspace=self.tenant,
@@ -439,13 +473,23 @@ class LoanDocumentLayoutPersistenceTests(WorkspaceTestCase):
             series=self.series,
             actor=self.actor,
         )
-        # A later layout change can still create an incompatible effective
-        # pair; diagnostics must catch it before issuance.
-        LoanDocumentLayoutService.assign(
-            revision=layout_revision,
+        with self.assertRaisesMessage(DocumentLayoutServiceError, "incompatible"):
+            LoanDocumentLayoutService.assign(
+                revision=layout_revision,
+                workspace=self.tenant,
+                series=self.series,
+                actor=self.actor,
+            )
+        # Diagnostics must still recognize a mismatch saved before the guard.
+        from apps.tenant_apps.loans.models import LoanDocumentLayoutAssignment
+
+        LoanDocumentLayoutAssignment.objects.create(
             workspace=self.tenant,
+            revision=layout_revision,
+            document_type="loan_ticket",
+            license=self.series.license,
             series=self.series,
-            actor=self.actor,
+            created_by=self.actor,
         )
 
         self.assertIn(

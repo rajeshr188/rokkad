@@ -1,0 +1,95 @@
+{% extends "base_tenant.html" %}
+{% load i18n %}
+{% block title %}Rokkad Standard · Loan tickets{% endblock %}
+{% block workspace_content %}
+{% url 'workspace_loans:document_layout_list' request.workspace.slug as dashboard %}
+{% url 'workspace_loans:ticket_setup' request.workspace.slug as setup %}
+{% url 'workspace_loans:license_list' request.workspace.slug as licences %}
+{% if request.GET.setup_step == "review" %}<a class="small" href="{% url 'workspace_slug_settings_setup' request.workspace.slug %}?step=review&amp;path={{ request.GET.setup_path|urlencode }}">Back to first loan setup</a> · {% endif %}
+<a class="small" href="{{ dashboard }}{% if series %}?series={{ series.pk }}{% endif %}">← Documents &amp; printing</a>
+<div class="d-flex flex-wrap align-items-center justify-content-between my-3 gap-2">
+<h1 class="h3 mb-0">{% if approval %}Review your loan ticket{% else %}Rokkad Standard{% endif %}</h1>
+<span class="badge text-bg-warning">{% if practice %}Practice only{% else %}Sample only{% endif %} · Wording pending approval</span>
+</div>
+{% if error %}<div role="alert" class="alert alert-warning">{{ error }} No settings changed.
+{% if series and not thumb and not series.license.business_address %}<a class="alert-link" href="{% url 'workspace_loans:license_update' request.workspace.slug series.license_id %}">Edit licence</a>{% endif %}</div>{% endif %}
+{% if changed %}<p class="alert alert-info">Your details have changed. The sample uses the latest information. Your saved ticket stays as it was until you confirm.</p>{% endif %}
+{% if not approval and registers|length > 1 or not series and registers %}
+<form method="get" class="d-flex align-items-center flex-wrap gap-2 mb-3">
+{% if saved %}<input type="hidden" name="previous" value="{{ saved.pk }}">{% endif %}
+<label for="register">Register</label>
+<select id="register" class="form-select w-auto mw-100" name="series">
+{% for item in registers %}<option value="{{ item.pk }}" {% if series.pk == item.pk %}selected{% endif %}>{{ item.code }} · {{ item.license.license_number }}</option>{% endfor %}
+</select><button class="btn btn-outline-primary">Show register</button>
+</form>
+{% endif %}
+{% if series %}
+<div class="row g-3">
+<section class="col-lg-6">
+<div class="card card-body">
+<p class="small mb-2">Register <strong>{{ series.code }}</strong> · Currently {{ current.design.layout.name|default:"Classic A4" }}{% if current.design %} · {{ current.paper.profile.name|default:"Separate A5" }}{% endif %}</p>
+<h2 class="h5">{{ series.license.business_name|default:request.loans_workspace.name }}</h2>
+<p class="mb-0 text-break">{{ series.license.business_address|default:"Address required" }}{% if request.loans_workspace.business_phone %} · {{ request.loans_workspace.business_phone }}{% endif %}</p>
+<p class="small mb-2 text-break">Licence {{ series.license.license_number }} {% if series.license.proprietor_name %}· {{ series.license.proprietor_name }}{% endif %} · <a href="{{ licences }}#license-register">Review details</a></p>
+{% if approval %}
+<div class="border-top pt-3 mt-1">
+<h2 class="h5">{{ paper_label }}</h2>
+<p>Check both copies, signatures, QR codes and Tamil text. Print at actual size (100%). For duplex, check Conditions behind Original and D3 behind Duplicate.</p>
+<a class="btn btn-outline-primary mb-3" download="Standard-sample.pdf" href="data:application/pdf;base64,{{ pdf }}">Download sample PDF</a>
+<p class="small">Only new tickets for <strong>{{ series.code }}</strong> will change. Other registers and issued PDFs stay the same.</p>
+{% if practice %}
+<form method="post" action="{{ setup }}?series={{ series.pk }}{% if request.GET.setup_step == "review" %}&amp;setup_step=review&amp;setup_path={{ request.GET.setup_path|urlencode }}{% endif %}">{% csrf_token %}
+<input type="hidden" name="workflow" value="standard"><input type="hidden" name="approval" value="{{ approval }}">
+<button class="btn btn-primary" name="action" value="confirm">Use for {{ series.code }} in practice</button>
+</form>
+{% else %}<p>Activation is disabled until the wording is independently approved.</p>{% endif %}
+<a href="{{ setup }}?series={{ series.pk }}" class="d-inline-block mt-3">Change options</a> · <a href="{{ dashboard }}?series={{ series.pk }}">Cancel</a>
+</div>
+{% else %}
+{% if saved %}<p>Reviewing saved branding from {{ saved.layout.name }} with the selected register’s current licence.</p>{% endif %}
+<form id="standard-options" class="border-top pt-3 mt-1" action="{{ setup }}?series={{ series.pk }}{% if request.GET.setup_step == "review" %}&amp;setup_step=review&amp;setup_path={{ request.GET.setup_path|urlencode }}{% endif %}{% if saved %}&amp;previous={{ saved.pk }}{% endif %}" method="post" enctype="multipart/form-data">
+{% csrf_token %}<input type="hidden" name="workflow" value="standard">{{ form.non_field_errors }}
+{% for field in form %}<div class="mb-3" id="row-{{ field.name }}"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+<button class="btn btn-primary" name="action" value="review">Review &amp; print sample</button>
+<a class="btn btn-link" href="{{ dashboard }}?series={{ series.pk }}">Cancel</a>
+<p class="small mt-2 mb-0">Review saves an inactive copy. Your current ticket stays in use.</p>
+</form>
+{% endif %}
+</div>
+</section>
+<section class="col-lg-6" aria-labelledby="sample-title">
+<div class="card card-body text-center">
+<h2 class="h6" id="sample-title">Original · {{ paper_label|default:"Ticket sample" }}</h2>
+<p class="small mb-2" role="status" id="sample-note">Borrower and loan use fictional data.</p>
+{% if thumb %}<div id="sample-art"><img class="img-fluid border shadow-sm" style="max-height:465px" alt="Sample original with your business details" src="data:image/png;base64,{{ thumb }}">
+{% if not approval %}<div class="mt-2"><a download="Standard-sample.pdf" href="data:application/pdf;base64,{{ pdf }}">Download both copies</a></div>{% endif %}</div>
+{% else %}<p>Check your details before printing. <a href="{{ licences }}#license-register">Open Licenses &amp; numbering</a></p>{% endif %}
+</div></section>
+</div>
+{% else %}
+<p>Add a licence with a business address and an active register to see your own ticket with fictional data.</p>
+<a class="btn btn-primary" href="{{ licences }}#license-register">Licenses &amp; numbering</a>
+{% endif %}
+{% if not approval %}
+<details class="mt-3 border-top pt-3"><summary>Other ticket designs and advanced configuration</summary>
+<div class="d-flex flex-wrap gap-3 py-3">
+<a href="{{ setup }}?workflow=own_form&amp;series={{ series.pk }}">Use my own artwork</a>
+<a href="{{ setup }}?workflow=preprinted&amp;series={{ series.pk }}">Use existing preprinted stationery</a>
+<a href="{{ setup }}?workflow=ready_made&amp;series={{ series.pk }}">Classic A4 and Compact A5</a>
+<a href="{{ dashboard }}?series={{ series.pk }}#advanced">Advanced configuration</a></div></details>
+<script>
+(() => {
+ const form = document.getElementById('standard-options');
+ if (!form) return;
+ const toggle = () => {document.getElementById('row-upload').hidden = form.elements.branding.value !== 'ticket'};
+ toggle();
+ form.addEventListener('input', () => {
+   toggle();
+   const art = document.getElementById('sample-art');
+   if (art) art.hidden=true;
+   document.getElementById('sample-note').textContent='Choose Review & print sample to see your changes.';
+ });
+})();
+</script>
+{% endif %}
+{% endblock %}

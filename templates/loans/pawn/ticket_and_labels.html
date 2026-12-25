@@ -1,0 +1,21 @@
+{% extends 'base_tenant.html' %}
+{% block title %}Print ticket and labels · {{ loan.loan_number }}{% endblock %}
+{% block workspace_content %}
+<a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">← Return to loan</a>
+<h1 class="h3 mt-3">Print ticket and labels</h1>
+<p class="text-break">{{ loan.loan_number }} · {{ loan.borrower.display_name }}</p>
+<p>Use two print jobs so each printer uses the right paper. Each PDF opens in a new tab. Return here for the next step.</p>
+<div class="row g-3">
+<section class="col-md-6"><div class="card card-body">
+<h2 class="h5">1. Loan ticket</h2>
+<p>Use the register’s ticket paper. The first print saves the PDF. Reprints open the saved copy.</p>
+<a class="btn btn-primary" target="_blank" rel="noopener" hx-boost="false" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Print loan ticket</a>
+</div></section>
+<section class="col-md-6"><div class="card card-body">
+<h2 class="h5">2. Collateral labels</h2>
+<p>For a single packet, print one 100 × 60 mm label listing all articles. For separate packets or long descriptions, use individual labels.</p>
+<a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:loan_collateral_label' request.workspace.slug loan.pk %}?action=PRINT">Print combined label</a>
+<ul class="list-unstyled mt-3 mb-0">{% for item in loan.collateral_items.all %}<li class="mb-2 text-break"><a target="_blank" rel="noopener" href="{% url 'workspace_loans:pawn_collateral_label_pdf' request.workspace.slug loan.pk item.pk %}?action=PRINT">Print label {{ forloop.counter }} · {{ item.description }}</a></li>{% endfor %}</ul>
+</div></section>
+</div>
+{% endblock %}

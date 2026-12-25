@@ -54,7 +54,10 @@ class TicketSetupForm(forms.Form):
     name = forms.CharField(label="Ticket name", max_length=120, initial="Loan ticket")
     preset = forms.ChoiceField(
         label="Paper and copies",
-        choices=TICKET_PAPER_PRESETS,
+        choices=(
+            ("A4_SIDE_BY_SIDE", "A4 landscape - one sheet"),
+            ("A5_BOTH_SIMPLEX", "A5 portrait - two sheets"),
+        ),
         initial="A4_SIDE_BY_SIDE",
     )
 
@@ -64,13 +67,12 @@ class TicketSetupForm(forms.Form):
             "workflow", "ready_made"
         )
         design = self.data.get("ready_made_design") or self.initial.get(
-            "ready_made_design", "compact_a5"
+            "ready_made_design"
         )
         if workflow != "ready_made":
             self.fields["ready_made_design"].widget = forms.HiddenInput()
         elif design == "classic_a4":
             for name in ("name", "preset"):
-                self.fields[name].widget = forms.HiddenInput()
                 self.fields[name].required = False
         for field in self.fields.values():
             field.widget.attrs["class"] = (
@@ -123,6 +125,14 @@ class TicketArtworkForm(forms.Form):
 @never_cache
 @require_http_methods(["GET", "POST"])
 def ticket_setup(request):
+    if request.POST.get("workflow") == "standard" or (
+        request.method == "GET"
+        and request.GET.get("workflow", "standard") == "standard"
+        and not {"ready_made_design", "preset", "name"}.intersection(request.GET)
+    ):
+        from .standard_ticket import standard_setup
+
+        return standard_setup(request)
     workflow = request.GET.get("workflow", "ready_made")
     if workflow not in dict(TICKET_WORKFLOWS):
         workflow = "ready_made"
@@ -134,12 +144,16 @@ def ticket_setup(request):
     preset = "A5_BOTH_SIMPLEX" if workflow == "preprinted" else "A4_SIDE_BY_SIDE"
     form = TicketSetupForm(
         (
-            request.POST
-            if request.method == "POST"
+            {**request.POST.dict(), "name": "Sample"}
+            if request.POST.get("action") in {"sample", "alignment"}
             else (
-                request.GET
-                if "name" in request.GET or "preset" in request.GET
-                else None
+                request.POST
+                if request.method == "POST"
+                else (
+                    request.GET
+                    if "name" in request.GET or "preset" in request.GET
+                    else None
+                )
             )
         ),
         initial={"workflow": workflow, "preset": preset, "ready_made_design": design},
@@ -148,7 +162,21 @@ def ticket_setup(request):
         preset = form.cleaned_data["preset"]
         workflow = form.cleaned_data["workflow"]
         design = form.cleaned_data["ready_made_design"]
-        if request.method == "POST" and request.POST.get("action") != "preview":
+        action = request.POST.get("action")
+        if action in {"sample", "alignment"}:
+            params = {"workflow": workflow, "ready_made_design": design}
+            endpoint = "ticket_setup_sample"
+            if design != "classic_a4":
+                params["preset"] = preset
+                if action == "alignment":
+                    endpoint = "ticket_alignment"
+                    params = {"preset": preset}
+            url = reverse(
+                f"workspace_loans:{endpoint}",
+                kwargs={"workspace_slug": request.workspace.slug},
+            )
+            return redirect(f"{url}?{urlencode(params)}")
+        if request.method == "POST" and action != "preview":
             if workflow == "ready_made" and design == "classic_a4":
                 if LoanDocumentLayoutAssignment.objects.filter(
                     workspace=request.loans_workspace,
@@ -220,6 +248,8 @@ def _prepare_ticket_draft(request, form, workflow, preset):
             if workflow == "ready_made"
             else {"workflow": workflow, "paper": preset}
         )
+        if request.GET.get("series"):
+            params["series"] = request.GET["series"]
         return redirect(url + "?" + urlencode(params))
     except (ValueError, ValidationError) as exc:
         error = str(exc)

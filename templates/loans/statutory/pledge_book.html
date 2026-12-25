@@ -2,38 +2,40 @@
 {% load loans_display %}
 {% block title %}Pledge book (Form E){% endblock %}
 {% block workspace_content %}
-<a href="{% url 'workspace_loans:statutory_guide' request.workspace.slug %}">&larr; Statutory forms &amp; notices</a>
+<a href="{% url 'workspace_loans:statutory_guide' request.workspace.slug %}">&larr; Statutory registers &amp; returns</a>
 <h1 class="h3 mt-3">Pledge book (Form E)</h1>
-<p>Choose the licence, series and period, then download the current register. Choose which pages to print in your PDF viewer. All columns are retained; longer particulars use additional space.</p>
-<p class="small text-body-secondary">Compact downloads support up to 10,000 eligible loans. Drafts and unpaid approvals are excluded. Screen review shows at most 100 entries. Recorded repayments and closure dates are included through the chosen activity date.</p>
+<p>View issued pledges by licence and series. Expand a pledge for payments, articles and supporting evidence.</p>
 <form id="pledge-book-filters" method="post" action="{% url 'workspace_loans:pledge_book_prepare' request.workspace.slug %}" class="card card-body mb-4">
 {% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}">
 {{ form.non_field_errors }}
-<div class="row g-3">{% for field in form %}<div class="col-md-4">{{ field.label_tag }} {{ field }}{{ field.errors }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}</div>{% endfor %}</div>
-<div class="d-flex flex-wrap gap-2 mt-3">{% if can_export %}<button class="btn btn-primary" type="submit" name="format" value="pdf" data-submit-guard="off">Download PDF</button><button class="btn btn-outline-primary" type="submit" name="format" value="xlsx" data-submit-guard="off">Download Form E Excel</button>{% endif %}<button class="btn btn-outline-secondary" type="submit">View entries</button></div>
-<p class="form-text mb-0 mt-2">Compact layouts save paper and have ordinary PDF page numbers. Reports over 1,000 entries are prepared in the background; their private download remains available for 24 hours. Original spacious layouts support up to 100 entries and retain room for handwriting. Neither download opens a physical book or assigns permanent book pages.</p>
+<div class="row g-3">{% for field in form.visible_fields %}{% if forloop.counter < 5 %}<div class="col-sm-6 col-xl-3">{{ field.label_tag }} {{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>
+<details class="mt-3" {% if form.cutoff.errors or form.layout.errors %}open{% endif %}><summary>Activity date and PDF options</summary>
+<div class="row mt-2"><div class="col-sm-6">{{ form.cutoff.label_tag }} {{ form.cutoff }}{{ form.cutoff.errors }}</div><div class="col-sm-6">{{ form.layout.label_tag }} {{ form.layout }}{{ form.layout.errors }}</div></div>
+<small>Compact PDF supports 10,000 entries. PDFs over 1,000 entries are prepared in the background. Spacious layouts support 100 entries.</small></details>
+<div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-primary" type="submit">View register</button>
+{% if can_export %}<button class="btn btn-outline-primary" type="submit" name="format" value="pdf" data-submit-guard="off">Download PDF</button><button class="btn btn-outline-primary" type="submit" name="format" value="xlsx" data-submit-guard="off">Download Form E Excel</button>{% endif %}</div>
 </form>
 {% if recent_reports %}<details class="mb-4"><summary>Your recent PDFs</summary><ul class="mt-2">{% for job in recent_reports %}<li><a href="{% url 'workspace_loans:pledge_book_report_status' request.workspace.slug job.public_id %}">{{ job.created_at|date:"d/m/Y H:i" }} &middot; {{ job.parameters.start }} to {{ job.parameters.end }} &middot; {% if job.status == 'READY' %}Ready to download{% elif job.status == 'QUEUED' or job.status == 'RUNNING' %}Preparing{% else %}Needs attention{% endif %}</a></li>{% endfor %}</ul></details>{% endif %}
-<details class="mb-4"><summary>Permanent physical books and exact reprints</summary><p class="mt-2">Keep the reviewed-entry workflow when you need fixed physical page references, saved print batches and a daily annotation aid. Existing saved PDFs remain unchanged.</p><a href="{% url 'workspace_loans:pledge_books' request.workspace.slug %}">Open saved books, pending pledges and daily activity</a></details>
 {% if report %}
 <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
 <h2 class="h5 mb-0">{{ report.pending_count }} eligible entries for {{ report.license.license_number }}</h2>
-{% if can_export %}<button class="btn btn-outline-primary" type="submit" form="pledge-book-filters" name="format" value="pdf" data-submit-guard="off">Download selected layout PDF</button>{% endif %}
-</div>
-{% if report.pending_count > report.entries|length %}<p class="alert alert-info">Showing the first {{ report.entries|length }} entries. Download PDF includes all {{ report.pending_count }} eligible entries in the selected scope.</p>{% endif %}
-<p class="small text-body-secondary">Activity through {{ report.cutoff|date:"d/m/Y" }}, using records available at generation time. Late-recorded events are included. No permanent page numbers have been assigned.</p>
-<div class="alert alert-warning"><strong>Coverage needs review.</strong> {{ report.archive_count }} archived closed-loan source records in this Workspace are excluded because their licence/series mapping is not established. {{ report.excluded_count }} other loans in the selected range have no eligible payout evidence. This is not a complete reconstruction of the old pledge book.</div>
-<p>Print at <strong>actual size (100%)</strong>, using the PDF's paper size and orientation. Compact A4/A3 landscape keeps all columns on each sheet. Original facing portrait pages should be filed Left/Right together. Long entries use more space or continuation pages; no fixed entry count is forced. Keep the evidence notes with the register.</p>
+<button class="btn btn-sm btn-outline-secondary" form="pledge-book-filters">Refresh register</button></div>
+{% if has_next or page > 1 %}<nav class="d-flex align-items-center gap-3 mb-3">{% if page > 1 %}<a href="{% querystring page=page|add:'-1' %}">← Previous</a>{% endif %}Page {{ page }}{% if has_next %}<a href="{% querystring page=page|add:'1' %}">Next →</a>{% endif %} <small>Exports cover the selected period, subject to file limits.</small></nav>{% endif %}
+<p class="small text-body-secondary">Activity through {{ report.cutoff|date:"d/m/Y" }}, using records available at generation time. Late-recorded events are included.</p>
+{% if report.archive_count or report.excluded_count %}<div class="alert alert-warning"><strong>Coverage needs review.</strong> {{ report.archive_count }} archived closed-loan source records in this Workspace are excluded because their licence/series mapping is not established. {{ report.excluded_count }} other loans in the selected range have no eligible payout evidence. This is not a complete reconstruction of the old pledge book.</div>
+{% endif %}
 <div class="list-group mb-4">{% for entry in report.entries %}
-<article class="list-group-item p-3">
-<div class="d-flex justify-content-between flex-wrap gap-2"><h3 class="h5"><a href="{% url 'workspace_slug_loan_detail' request.workspace.slug entry.loan_id %}">{{ entry.number }}</a> <span class="small text-body-secondary">{{ entry.date|date:"d/m/Y" }} &middot; {{ entry.series }}</span></h3><strong>{{ entry.principal|indian_money }}</strong></div>
-<div class="row"><div class="col-md-6"><p><strong>Pawner:</strong> {{ entry.borrower }}<br>{{ entry.address|linebreaksbr }}</p><p><strong>Agreed period:</strong> {{ entry.tenure }}<br><strong>Interest:</strong><br>{{ entry.rates|linebreaksbr }}</p></div><div class="col-md-6"><p>{{ entry.descriptions|linebreaksbr }}</p><p><strong>Original article values:</strong><br>{{ entry.valuations|linebreaksbr }}</p></div></div>
-<details><summary>Payments, redemption and evidence notes</summary>
+<details class="list-group-item p-3 text-break">
+<summary><strong>{{ entry.number }}</strong> · {{ entry.series }} · {{ entry.date|date:"d/m/Y" }} · {{ entry.borrower }} · <strong>{{ entry.principal|indian_money }}</strong>
+<span class="small text-body-secondary">{{ entry.activity|truncatechars:65 }}</span></summary>
+<div class="my-2"><a href="{% url 'workspace_slug_loan_detail' request.workspace.slug entry.loan_id %}">Open loan</a>{% if can_manage and not entry.on_paper %} · <a href="{% url 'workspace_loans:register_review' request.workspace.slug entry.loan_id %}">Review original evidence</a>{% endif %}</div>
+<div class="row"><div class="col-md-6"><p><strong>Pawner:</strong> {{ entry.borrower }}<br><strong>Address:</strong> {{ entry.address|linebreaksbr }}</p><p><strong>Agreed period:</strong> {{ entry.tenure }}<br><strong>Interest:</strong><br>{{ entry.rates|linebreaksbr }}</p></div><div class="col-md-6"><p>{{ entry.descriptions|linebreaksbr }}</p><p><strong>Original article values:</strong><br>{{ entry.valuations|linebreaksbr }}</p></div></div>
+
 <p class="mt-2"><strong>Payments:</strong><br>{{ entry.payments|default:"No later payments in the available evidence."|linebreaksbr }}</p>
 <p><strong>Redemption / auction:</strong><br>{{ entry.closures|default:"No redemption or auction event shown."|linebreaksbr }}</p>
 <p><strong>Separate article owner:</strong> {{ entry.owner }}<br><strong>Redeemer / purchaser:</strong> {{ entry.recipients|default:"Not recorded"|linebreaksbr }}</p>
 <p class="small">Source: {{ entry.source }}</p><ul>{% for warning in entry.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
 </details>
-</article>{% empty %}<p class="list-group-item">No eligible payout entries in this selection.</p>{% endfor %}</div>
+{% empty %}<p class="list-group-item">No eligible payout entries in this selection.</p>{% endfor %}</div>
 {% endif %}
 {% endblock %}

@@ -20,6 +20,12 @@ from apps.tenant_apps.loans.services import servicing_bundle
 from apps.tenant_apps.loans.services.event_recording import _fingerprint
 from apps.tenant_apps.loans.services.opening_evidence import read_opening_evidence
 
+from django.core.signing import BadSignature
+from apps.tenant_apps.loans.services.verification_report import (
+    bind_restored_count,
+    check_restored_observations,
+)
+
 from .business_package import MAX_FILE, MAX_MEDIA
 from .copy_file import MAX_COPY, CopyError, seal, unseal
 from .models import BusinessPackageReceipt, SimpleBusinessWorkbookJob
@@ -236,6 +242,11 @@ def _rows(archive, model, counts):
         with archive.open(name + ".jsonl") as rows:
             for _ in range(counts[name]):
                 row = json.loads(rows.readline(MAX_ROW + 1))
+                if name == "PawnPhysicalVerificationSession":
+                    row.setdefault("counter_membership_ids", "[]")
+                    row.setdefault("count_policy", {})
+                    row.setdefault("count_events", [])
+                    row.setdefault("signed_report", "")
                 if additions and additions.keys().isdisjoint(row):
                     row.update(additions)
                 yield row
@@ -451,7 +462,7 @@ def _insert(archive, manifest, workspace, ids, saved):
         fields = [f for f in model._meta.concrete_fields if not f.generated]
         quote = connection.ops.quote_name
         columns = ", ".join(quote(f.column) for f in fields)
-        sql = f"INSERT INTO {quote(model._meta.db_table)} ({columns}) VALUES ({', '.join(['%s']*len(fields))})"
+        sql = f"INSERT INTO {quote(model._meta.db_table)} ({columns}) VALUES ({', '.join(['%s'] * len(fields))})"
         with connection.cursor() as cursor:
             for row in _rows(archive, model, manifest["counts"]):
                 if (
@@ -488,6 +499,36 @@ def _insert(archive, manifest, workspace, ids, saved):
                         value = field.to_python(raw)
                     values[field.attname] = value
                 obj = model(**values)
+                if model is loans.PawnPhysicalVerificationSession:
+                    if obj.status == "COMPLETED":
+                        if not obj.signed_report:
+                            raise CopyError(
+                                "Historical unsigned vault count. Keep the original workspace. "
+                                "This version cannot restore unsigned completions."
+                            )
+                        source = model(
+                            **{
+                                **values,
+                                "workspace_id": manifest["workspace"],
+                                "public_id": row["public_id"],
+                            }
+                        )
+                        try:
+                            bind_restored_count(source, obj, ids)
+                        except (BadSignature, KeyError, TypeError, ValueError) as exc:
+                            raise CopyError(
+                                "The original vault report could not be verified."
+                            ) from exc
+                    elif (
+                        obj.counter_membership_ids
+                        or obj.count_events
+                        or obj.signed_report
+                        or obj.count_policy.get("blind")
+                        or obj.count_policy.get("restore")
+                    ):
+                        raise CopyError(
+                            "Complete the shared vault count before making a recovery copy."
+                        )
                 if model is loans.PawnLoan and (
                     obj.policy_snapshot_id or obj.disbursal_snapshot_id
                 ):
@@ -643,6 +684,12 @@ def _reconcile(archive, workspace, counts, ids):
                     and original["workflow_source"] == "RENEWAL"
                 ):
                     expected = str(ids["PawnLoanRenewal"][int(expected)])
+                if (
+                    table is loans.PawnPhysicalVerificationSession
+                    and key == "counter_membership_ids"
+                ):
+                    # Historical names are signed. Destination membership grants must be empty.
+                    expected = "[]"
                 if actual[key] != expected:
                     raise CopyError(
                         f"Check {table.__name__} {field.name}. The restored value differs from the copy."
@@ -660,6 +707,15 @@ def _restore(archive, workspace, actor, checksum, saved):
         raise CopyError("This copy requires a different Cloud version.")
     ids = _allocate(archive, tables, counts)
     public = _insert(archive, manifest, workspace, ids, saved)
+    for session in loans.PawnPhysicalVerificationSession.objects.filter(
+        workspace=workspace, status="COMPLETED"
+    ).iterator(chunk_size=10):
+        try:
+            check_restored_observations(session)
+        except (BadSignature, KeyError, TypeError, ValueError) as exc:
+            raise CopyError(
+                "The restored vault observations do not match the signed report."
+            ) from exc
     for register in manifest["registers"]:
         register["series_id"] = ids["LoanSeries"][register["series_id"]]
         AuditLog.log(

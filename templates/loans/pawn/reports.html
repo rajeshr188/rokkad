@@ -2,7 +2,7 @@
 {% load loans_display i18n static %}
 {% block title %}{% translate "Operational reports" %}{% endblock %}
 {% block workspace_content %}
-<a class="btn btn-outline-primary mb-3" href="{% url 'workspace_loans:statutory_guide' request.workspace.slug %}">Statutory forms &amp; notices</a>
+<a class="btn btn-outline-primary mb-3" href="{% url 'workspace_loans:statutory_guide' request.workspace.slug %}">Statutory registers &amp; returns</a>
 <div class="mb-4"><a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}">&larr; {% translate "Loans" %}</a><h1 class="h3 mt-2">{% translate "Operational reports" %}</h1><p class="text-body-secondary">{% translate "Choose a report, review its records, then open the loan or document for details." %}</p></div>
 <p class="small text-body-secondary">These reports cover ordinary pawn loans. <a href="{% url 'workspace_loans:khata_reports' request.workspace.slug %}">Khata cash &amp; custody reports</a> and the <a href="{% url 'workspace_loans:khata_list' request.workspace.slug %}">khata register</a> cover khata operations separately.</p>
 <form method="get" class="card card-body mb-4">

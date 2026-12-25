@@ -78,12 +78,33 @@
 :where(a,button,input,select,textarea,summary):focus-visible,
 .btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible { outline: 3px solid var(--rk-focus); outline-offset: 3px; }
 .rokkad-workspace { --rk-ink: var(--rk-text); --rk-line: var(--rk-border); }
-.card { --bs-card-bg: var(--rk-surface); }
+.card {
+  --bs-card-bg: var(--rk-surface);
+  --bs-card-color: var(--rk-text);
+}
+/* Keep ordinary card surfaces and text paired even with cached framework styles. */
+[data-bs-theme] .card:where(:not([class*="bg-"])) {
+  background-color: var(--rk-surface);
+  color: var(--rk-text);
+}
 .dropdown-menu { --bs-dropdown-bg: var(--rk-surface); --bs-dropdown-link-hover-bg: var(--rk-accent-bg); }
 .offcanvas { --bs-offcanvas-bg: var(--rk-surface); }
 .modal { --bs-modal-bg: var(--rk-surface); }
 .table { --bs-table-bg: var(--rk-surface); }
 .form-control, .form-select { background-color: var(--rk-surface); }
+/* Keep field names and live appraisal guidance readable in embedded browsers. */
+[data-bs-theme] .rokkad-workspace form :is(.form-label, legend),
+[data-bs-theme] .rokkad-workspace form .form-text {
+  color: var(--rk-text) !important;
+  -webkit-text-fill-color: currentColor;
+}
+[data-bs-theme] .rokkad-workspace form .form-label {
+  font-weight: 600;
+}
+[data-bs-theme] .rokkad-workspace form .form-label .text-body-secondary {
+  color: var(--rk-muted) !important;
+  font-weight: 400;
+}
 .btn-outline-secondary { --bs-btn-color: var(--rk-muted); --bs-btn-border-color: var(--rk-control-border); }
 .invoice-container { color: var(--rk-text); }
 

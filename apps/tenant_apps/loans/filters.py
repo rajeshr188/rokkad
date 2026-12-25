@@ -63,6 +63,13 @@ class PawnLoanSearchForm(forms.Form):
 
 class PawnLoanFilter(django_filters.FilterSet):
     IMPORT_ALIAS_CANDIDATE_LIMIT = 500
+    sort = django_filters.ChoiceFilter(
+        method="filter_records",
+        label=_("Loan date order"),
+        choices=[("oldest", _("Oldest first"))],
+        empty_label=_("Newest first"),
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
     records = django_filters.ChoiceFilter(
         method="filter_records",
         label=_("Records"),
@@ -99,6 +106,7 @@ class PawnLoanFilter(django_filters.FilterSet):
                 "type": "search",
                 "autocomplete": "off",
                 "aria-describedby": "loan-search-help",
+                "placeholder": _("Ticket, name or phone"),
             }
         ),
     )

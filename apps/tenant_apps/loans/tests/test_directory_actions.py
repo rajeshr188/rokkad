@@ -29,6 +29,14 @@ from . import test_release_batches as fixtures
 
 
 class DirectoryActionTests(fixtures.ReleaseBatchFixture):
+    def test_sort_orders_the_filtered_register_before_pagination(self):
+        url = reverse("loans:pawn_loan_list")
+        response = self.client.get(url, {"sort": "oldest", "state": "ACTIVE"})
+        self.assertEqual(response.status_code, 200)
+        dates = [row["loan"].loan_date for row in response.context["directory_rows"]]
+        self.assertEqual(dates, sorted(dates))
+        self.assertContains(response, "sort=oldest")
+
     def test_default_list_is_active_and_skips_historical_admission_checks(self):
         draft = self.draft()
         url = reverse("loans:pawn_loan_list")
@@ -114,6 +122,12 @@ class DirectoryActionTests(fixtures.ReleaseBatchFixture):
         rows = {r["loan"].pk: r for r in response.context["directory_rows"]}
         self.assertTrue(rows[self.loans[0].pk]["select_close"])
         self.assertTrue(rows[self.loans[0].pk]["select_labels"])
+        label = reverse(
+            "workspace_loans:loan_collateral_label",
+            args=[self.tenant.slug, self.loans[0].pk],
+        )
+        self.assertContains(response, f'href="{label}?action=PRINT"')
+        self.assertContains(response, "Print collateral label</a>")
         self.assertFalse(rows[approved.pk]["select_close"])
         self.assertTrue(rows[approved.pk]["select_labels"])
         self.assertFalse(rows[draft.pk]["selectable"])

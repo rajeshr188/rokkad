@@ -5,7 +5,7 @@ from django import forms
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists, OuterRef, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -125,16 +125,12 @@ def _loan_choice_label(loan):
     return f"{loan.loan_number} — {loan.borrower.display_name} — Loan amount {amount}"
 
 
-@loans_action_required("loan.release")
-@require_GET
-@never_cache
-def search(request):
-    query = request.GET.get("q", "").strip()[:100]
+def active_release_loans(workspace):
     outstanding = PawnCollateralItem.objects.filter(
-        loan_id=OuterRef("pk"), workspace=request.loans_workspace
+        loan_id=OuterRef("pk"), workspace=workspace
     ).exclude(custody_state="WITH_CUSTOMER")
-    loans = (
-        PawnLoan.objects.filter(workspace=request.loans_workspace, state="ACTIVE")
+    return (
+        PawnLoan.objects.filter(workspace=workspace, state="ACTIVE")
         .filter(
             Exists(outstanding),
         )
@@ -142,8 +138,22 @@ def search(request):
         .prefetch_related("series__number_sequences")
         .order_by("loan_number", "pk")
     )
+
+
+@loans_action_required("loan.release")
+@require_GET
+@never_cache
+def search(request):
+    query = request.GET.get("q", "").strip()[:100]
+    loans = active_release_loans(request.loans_workspace)
     if query:
-        loans = loans.filter(loan_number__icontains=query)
+        criteria = Q(loan_number__icontains=query)
+        if request.GET.get("purpose") == "independent":
+            from ..access import LOANS_OWNER_ACTION
+
+            request.loans_workspace_access.require(LOANS_OWNER_ACTION)
+            criteria |= Q(borrower__display_name__icontains=query)
+        loans = loans.filter(criteria)
     page = Paginator(loans, 50).get_page(request.GET.get("page", 1))
     return JsonResponse(
         {

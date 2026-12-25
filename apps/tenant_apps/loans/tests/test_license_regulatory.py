@@ -27,7 +27,6 @@ from apps.tenant_apps.loans.services import (
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.tests.factories import ensure_test_product_version
 
-
 TEST_MEDIA_ROOT = tempfile.mkdtemp(prefix="rokkad-license-regulatory-")
 
 
@@ -67,10 +66,10 @@ class LoanLicenseRegulatoryTests(WorkspaceTestCase):
             email=f"regulatory-{uuid.uuid4().hex[:8]}@example.com",
         )
         role, _ = Role.objects.get_or_create(name="Admin")
-        Membership.objects.get_or_create(user=self.user, company=self.tenant, defaults={"role": role})
-        audit = patch(
-            "apps.tenant_apps.loans.services.license_series.AuditLog.log"
+        Membership.objects.get_or_create(
+            user=self.user, company=self.tenant, defaults={"role": role}
         )
+        audit = patch("apps.tenant_apps.loans.services.license_series.AuditLog.log")
         audit.start()
         self.addCleanup(audit.stop)
 
@@ -127,24 +126,43 @@ class LoanLicenseRegulatoryTests(WorkspaceTestCase):
 
     def test_printed_business_details_are_separate_and_retained_in_revisions(self):
         license = create_license(
-            workspace=self.tenant, name="Staff label", license_number="PRINT-1",
-            business_name="Sample Pawnbrokers", business_address="12 First Street\nVellore",
-            issued_on=date(2026, 1, 1), expires_on=date(2027, 1, 1),
-            supporting_document=self.document(), actor=self.user,
+            workspace=self.tenant,
+            name="Staff label",
+            license_number="PRINT-1",
+            business_name="Sample Pawnbrokers",
+            business_address="12 First Street\nVellore",
+            issued_on=date(2026, 1, 1),
+            expires_on=date(2027, 1, 1),
+            supporting_document=self.document(),
+            actor=self.user,
         )
         initial = license.revisions.get(revision_number=1)
-        changed = update_license(license, actor=self.user, business_name="Updated Pawnbrokers",
-                                 business_address="34 Second Street\nVellore")
-        renewal = renew_license(changed, actor=self.user, issued_on=date(2027, 1, 2),
-                                expires_on=date(2028, 1, 1), supporting_document=self.document("renewal.pdf"))
+        changed = update_license(
+            license,
+            actor=self.user,
+            business_name="Updated Pawnbrokers",
+            business_address="34 Second Street\nVellore",
+        )
+        renewal = renew_license(
+            changed,
+            actor=self.user,
+            issued_on=date(2027, 1, 2),
+            expires_on=date(2028, 1, 1),
+            supporting_document=self.document("renewal.pdf"),
+        )
         initial.refresh_from_db()
         self.assertEqual(initial.business_name, "Sample Pawnbrokers")
         self.assertEqual(initial.business_address, "12 First Street\nVellore")
         self.assertEqual(renewal.name, "Staff label")
         self.assertEqual(renewal.business_name, "Updated Pawnbrokers")
-        self.assertEqual(renewal.revisions.get(revision_number=3).business_address, "34 Second Street\nVellore")
+        self.assertEqual(
+            renewal.revisions.get(revision_number=3).business_address,
+            "34 Second Street\nVellore",
+        )
         with self.assertRaises(DatabaseError), transaction.atomic():
-            LoanLicenseRevision.objects.filter(pk=initial.pk).update(business_address="Rewritten")
+            LoanLicenseRevision.objects.filter(pk=initial.pk).update(
+                business_address="Rewritten"
+            )
 
     def test_renewal_requires_supported_document(self):
         license = self.create_license()
@@ -161,7 +179,9 @@ class LoanLicenseRegulatoryTests(WorkspaceTestCase):
                 license,
                 issued_on=date(2027, 1, 2),
                 expires_on=date(2028, 1, 1),
-                supporting_document=SimpleUploadedFile("bad.txt", b"not legal evidence"),
+                supporting_document=SimpleUploadedFile(
+                    "bad.txt", b"not legal evidence"
+                ),
                 actor=self.user,
             )
 
@@ -183,7 +203,11 @@ class LoanLicenseRegulatoryTests(WorkspaceTestCase):
         by_id = {row.license.pk: row for row in rows}
         self.assertEqual(by_id[ready.pk].status, "READY")
         self.assertEqual(by_id[missing.pk].status, "EXPIRED")
-        self.assertIn("Current license document is missing.", by_id[missing.pk].blockers)
+        self.assertEqual(by_id[missing.pk].blockers, ("License is expired.",))
+        valid = get_loan_license_register(self.tenant.pk, as_of_date=date(2025, 6, 1))
+        optional = next(row for row in valid if row.license.pk == missing.pk)
+        self.assertEqual(optional.status, "READY")
+        self.assertFalse(optional.blockers)
 
         pdf = render_loan_license_register_pdf(
             workspace=self.tenant,
@@ -232,7 +256,9 @@ class LoanLicenseRegulatoryTests(WorkspaceTestCase):
         loan.refresh_from_db()
         self.assertEqual(loan.license_revision_id, initial.pk)
         identity = dict(PawnLoanDocumentProjectionBuilder._identity_rows(loan))
-        self.assertEqual(identity["License source ID"], f"LoanLicenseRevision:{initial.pk}")
+        self.assertEqual(
+            identity["License source ID"], f"LoanLicenseRevision:{initial.pk}"
+        )
         self.assertEqual(identity["License validity"], "2026-01-01 to 2027-01-01")
         with self.assertRaises(DatabaseError), transaction.atomic():
             PawnLoan.objects.filter(pk=loan.pk).update(license_revision=renewal)

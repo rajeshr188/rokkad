@@ -19,10 +19,12 @@
     <p>{% translate "Exclude tax and making charges. Divide a price per 10 grams by 10, or a price per kilogram by 1,000. The source tax flag does not convert prices." %}</p>
     <div class="row"><div class="col-md-6">{% include 'components/forms/accessible.html#field' with field=form.buying_rate %}</div><div class="col-md-6">{% include 'components/forms/accessible.html#field' with field=form.selling_rate %}</div></div>
     <p class="small text-body-secondary">{% translate "Buying price is used for collateral valuation. Selling price is reference information." %}</p>
+  {% if form.reason %}
   </fieldset>
   <fieldset class="card card-body mb-3"><legend class="h5">{% translate "3. Time and evidence" %}</legend>
+  {% endif %}
     {% include 'components/forms/accessible.html#field' with field=form.effective_at %}
-    {% include 'components/forms/accessible.html#field' with field=form.reason %}
+    {% if form.reason %}{% include 'components/forms/accessible.html#field' with field=form.reason %}{% endif %}
   </fieldset>
   <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" type="submit">{% if form.instance.pk %}{% translate "Save correction" %}{% else %}{% translate "Save Rate" %}{% endif %}</button><a class="btn btn-outline-secondary" {% url 'workspace_rates:rate_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">{% translate "Cancel" %}</a></div>
 </form></section>

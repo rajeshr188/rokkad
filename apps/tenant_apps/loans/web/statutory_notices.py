@@ -59,6 +59,32 @@ def _style(form):
 
 @loans_workspace_required
 @require_GET
+def sale_book(request):
+    from django.core.paginator import Paginator
+    from .pledge_book import RegisterFilter
+
+    workspace = request.loans_workspace
+    form = RegisterFilter(request.GET or None, workspace=workspace)
+    page = None
+    if form.is_valid():
+        sales = PawnLoanAuction.objects.filter(
+            workspace=workspace,
+            loan__workspace=workspace,
+            state="COMPLETED",
+            loan__license=form.cleaned_data["license"],
+        ).select_related("loan__series", "loan_event", "statutory_notice")
+        if form.cleaned_data["series"]:
+            sales = sales.filter(loan__series=form.cleaned_data["series"])
+        page = Paginator(sales.order_by("-completed_at", "-pk"), 50).get_page(
+            request.GET.get("page")
+        )
+    return _private(
+        render(request, "loans/statutory/sale_book.html", {"form": form, "page": page})
+    )
+
+
+@loans_workspace_required
+@require_GET
 def guide(request):
     return _private(
         render(

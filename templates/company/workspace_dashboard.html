@@ -37,8 +37,10 @@
 </form>
 {% if single_loan_entry %}
 <div class="d-flex flex-wrap gap-2 mt-3" aria-label="Counter shortcuts">
-  {% if 'loan.release' in dashboard_actions and workspace_can_write %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:loan_closing_create' workspace.slug from_page=True %}">Release pledge</a>{% endif %}
-  <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pledge_books' workspace.slug %}">Print pledge book</a>
+  {% if 'loan.release' in dashboard_actions and workspace_can_write %}
+  {% if workspace.owner_id == request.user.pk %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:settlements' workspace.slug %}">Bulk Settlement</a>
+  {% else %}<a class="btn btn-outline-secondary" href="{% counter_url 'workspace_loans:loan_closing_create' workspace.slug from_page=True %}">Release pledge</a>{% endif %}{% endif %}
+  <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pledge_book_preview' workspace.slug %}">Pledge book (Form E)</a>
 </div>
 {% endif %}
 {% if dashboard_view == 'home' %}

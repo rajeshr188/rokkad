@@ -17,6 +17,8 @@ import re
 import shutil
 import stat
 import subprocess
+import sys
+import time
 import tarfile
 import tempfile
 import uuid
@@ -199,6 +201,30 @@ def upload_encrypted(
     return digest.hexdigest(), size
 
 
+@contextmanager
+def stage(name):
+    """Flush fixed stage names before blocking calls. Never log inputs or exceptions."""
+    started = time.monotonic()
+
+    def emit(event):
+        record = {
+            "backup_stage": name,
+            "event": event,
+            "elapsed_ms": int((time.monotonic() - started) * 1000),
+        }
+        with suppress(OSError):
+            print(json.dumps(record), file=sys.stderr, flush=True)
+
+    emit("start")
+    try:
+        yield
+    except BaseException:
+        emit("failed")
+        raise
+    else:
+        emit("complete")
+
+
 def download_verified(client, key, destination, digest, size, *, prefix=PREFIX):
     """Verify the remote stream, optionally saving a copy for restore."""
     if (
@@ -293,13 +319,14 @@ def publish(
             )
         if not existing.get("artifact_key", "").startswith(base):
             raise ValueError("Existing artifact is outside its exact completion scope")
-        download_verified(
-            client,
-            existing["artifact_key"],
-            None,
-            existing["artifact_sha256"],
-            existing["artifact_bytes"],
-        )
+        with stage("existing_readback"):
+            download_verified(
+                client,
+                existing["artifact_key"],
+                None,
+                existing["artifact_sha256"],
+                existing["artifact_bytes"],
+            )
         return existing
     artifact_key = base + uuid.uuid4().hex + ".tar.age"
 
@@ -311,26 +338,35 @@ def publish(
             raise ValueError("Source backup changed during encryption; upload refused")
 
     if streaming:
-        digest, size = upload_encrypted(
-            client, artifact_key, dump, deployment, config["recipient"], check_source
-        )
+        with stage("stream_encrypt_upload"):
+            digest, size = upload_encrypted(
+                client,
+                artifact_key,
+                dump,
+                deployment,
+                config["recipient"],
+                check_source,
+            )
     else:
         ciphertext = staging / "recovery.tar.age"
-        encrypt(dump, deployment, ciphertext, config["recipient"])
-        check_source()
-        digest = sha256(ciphertext)
-        size = ciphertext.stat().st_size
-        if size > MAX_ARCHIVE_BYTES:
-            raise ValueError("Archive exceeds the operational backup size limit")
-        with ciphertext.open("rb") as body:
-            client.put_object(
-                Bucket=BUCKET,
-                Key=artifact_key,
-                Body=body,
-                ContentLength=size,
-                ContentType="application/octet-stream",
-            )
-    download_verified(client, artifact_key, None, digest, size)
+        with stage("encrypt_and_check"):
+            encrypt(dump, deployment, ciphertext, config["recipient"])
+            check_source()
+            digest = sha256(ciphertext)
+            size = ciphertext.stat().st_size
+            if size > MAX_ARCHIVE_BYTES:
+                raise ValueError("Archive exceeds the operational backup size limit")
+        with stage("upload"):
+            with ciphertext.open("rb") as body:
+                client.put_object(
+                    Bucket=BUCKET,
+                    Key=artifact_key,
+                    Body=body,
+                    ContentLength=size,
+                    ContentType="application/octet-stream",
+                )
+    with stage("publication_readback"):
+        download_verified(client, artifact_key, None, digest, size)
     marker = {
         **expected,
         "artifact_key": artifact_key,

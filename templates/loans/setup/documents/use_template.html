@@ -3,41 +3,46 @@
 {% block title %}{% translate "Use this template" %}{% endblock %}
 {% block workspace_content %}
 {% include "loans/setup/_navigation.html" %}
-<h1 class="h3">{% translate "Use this template" %}</h1>
-<p class="text-muted">{% translate "Choose a ticket → Paper and copies → Test print → Activate" %}</p>
-<p>{{ revision.layout.name }} · {% translate "Revision" %} {{ revision.version }}</p>
-<p>{% translate "Choose the paper settings and where this template should be used. Drafts will be published and both assignments saved together." %}</p>
+<h1 class="h3">{% translate "Review loan ticket printing" %}</h1>
+<p><strong>{{ revision.layout.name }}</strong> &middot; <a href="{% url 'workspace_loans:document_layout_list' request.workspace.slug %}{% if request.GET.series %}?series={{ request.GET.series|urlencode }}{% endif %}">{% translate "Cancel without activating" %}</a></p>
+{% if revision.state == 'DRAFT' %}<p class="small">{% translate "Your draft stays available if you cancel. The current ticket will continue to print." %}</p>{% endif %}
 {% if revision.state == 'DRAFT' and revision.definition.layout_mode == 'ABSOLUTE_OVERLAY' %}
-<section class="card card-body mb-3">
+<details class="mb-3"><summary>{% translate "Adjust artwork and fields" %}</summary>
   <h2 class="h5">{% translate "Customize before activation" %}</h2>
   <p>{% translate "Review the business fields, wording, artwork and signing spaces on both copies. The editor opens in a separate tab; save changes there, return here and reload this review before activating." %}</p>
   <p class="mb-0"><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_overlay_designer' request.workspace.slug revision.pk %}">{% translate "Open visual editor" %}</a> <a class="btn btn-outline-secondary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug revision.pk %}">{% translate "Manage artwork and template" %}</a></p>
-</section>
+</details>
 {% endif %}
-<div class="row g-4">
+<div class="row g-3">
   <div class="col-lg-5">
+    {% if not profile or editing_selection %}
     <form method="get" class="card card-body">
       {{ form.as_p }}
       <button class="btn btn-outline-primary">{% translate "Review selection" %}</button>
     </form>
-    <p class="mt-3"><a href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">{% translate "Manage paper settings" %}</a></p>
-    <a href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug revision.pk %}">{% translate "Back to template" %}</a>
+    {% else %}
+    <section class="card card-body border-primary">
+      <h2 class="h5">{% translate "Paper and copies" %}</h2>
+      {% include "loans/setup/documents/_paper_summary.html" %}
+      <p class="mt-2"><strong>{% if series %}{{ series.license.license_number }} / {{ series.code }}{% else %}{% translate "Workspace default" %}{% endif %}</strong></p>
+      <a href="?change=1&amp;profile={{ profile_value|urlencode }}&amp;series={{ series.pk|default:'' }}">{% translate "Change paper or register" %}</a>
+    </section>
+    {% endif %}
+    {% if profile and not editing_selection and logo_form or logo and not editing_selection and profile %}
+      {% include "loans/setup/documents/_ticket_logo.html" %}
+    {% endif %}
+    <details class="my-2"><summary>{% translate "Advanced settings" %}</summary><p class="mt-3"><a href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">{% translate "Manage paper settings" %}</a></p>
+    <a href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug revision.pk %}">{% translate "Back to template" %}</a></details>
   </div>
-  {% if profile %}
+  {% if profile and not editing_selection %}
   <div class="col-lg-7"><section class="card card-body" aria-labelledby="selection-heading">
     <h2 class="h5" id="selection-heading">{% translate "Review before use" %}</h2>
-    <dl>
-      <dt>{% translate "Use for" %}</dt><dd>{% if series %}{{ series.license.license_number }} / {{ series.code }}{% else %}{% translate "Workspace default" %}{% endif %}</dd>
-      <dt>{% translate "Paper and copies" %}</dt><dd>{% if profile_revision %}{{ profile_revision.profile.name }} · {% translate "Revision" %} {{ profile_revision.version }}{% else %}{% translate "Standard paper preset" %}{% endif %}</dd>
-      <dt>{% translate "Paper" %}</dt><dd>{{ profile.paper_size }} · {% if profile.orientation == 'LANDSCAPE' %}{% translate "Landscape" %}{% else %}{% translate "Portrait" %}{% endif %} · {% if profile.duplex == 'DUPLEX' %}{% translate "Double-sided" %}{% else %}{% translate "One-sided" %}{% endif %}</dd>
-      <dt>{% translate "Paper stock" %}</dt><dd>{% if profile.stock_mode == 'PREPRINTED' %}{% translate "Preprinted stationery — backgrounds will not print" %}{% else %}{% translate "Plain paper — backgrounds will print" %}{% endif %}</dd>
-      <dt>{% translate "Copies" %}</dt><dd>{% for sheet in sheets %}{{ sheet|join:' + ' }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</dd>
-      <dt>{% translate "Layout scaling" %}</dt><dd>{% if profile.scaling_policy == 'ACTUAL_SIZE' %}{% translate "Actual size" %}{% else %}{% translate "Fit proportionally to the profile slot" %}{% endif %}</dd>
-    </dl>
+    <p class="small">{% if profile.scaling_policy == 'ACTUAL_SIZE' %}{% translate "Actual size" %}{% else %}{% translate "The ticket is scaled to fit the selected sheet." %}{% endif %}</p>
     {% if flip_guidance %}<p>{{ flip_guidance }}</p>{% endif %}
     {% if profile.printer_guidance %}<p>{{ profile.printer_guidance }}</p>{% endif %}
     <p>{% translate "Print the PDF at 100% scale on the intended paper. Check alignment and clipping; for double-sided printing, also check the reverse orientation." %}</p>
     <h3 class="h6">{% translate "Test print before activation" %}</h3>
+    <p class="small"><a target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1&amp;sample_case=tamil&amp;{% if preset %}preset={{ preset }}{% else %}profile={{ profile_revision.pk }}{% endif %}&amp;mode=print">{% translate "Check Tamil text" %}</a> &middot; {% translate "Inspect glyphs, line breaks and spacing on each copy." %}</p>
     <p><a target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_alignment' request.workspace.slug %}?{% if preset %}preset={{ preset }}{% else %}profile={{ profile_revision.pk }}{% endif %}">{% translate "Printer alignment ruler and grid" %}</a></p>
     <p>{% translate "This sample uses fictional customer and loan details. It creates no loan or official document." %}</p>
     <p><a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:document_layout_preview' request.workspace.slug revision.pk %}?sample=1&{% if preset %}preset={{ preset }}{% else %}profile={{ profile_revision.pk }}{% endif %}&mode=print">{% translate "Print preview" %} — {% translate "fictional sample" %}</a>
@@ -55,22 +60,27 @@
       </form>
       <p class="small text-muted mt-2">{% translate "This list shows the latest 20 approved loans. Other eligible sources can be previewed from their loan pages or the editor. Imported copies have a separate labeled action." %}</p>
     </details>{% endif %}
-    {% include "loans/setup/documents/_sample_cases.html" %}
-    <details class="mb-3"><summary>{% translate "Which series will use these settings?" %}</summary>
-      <p class="small mt-2">{% translate "This is a configuration preview. Activation rechecks every affected series; exact saved reprints keep their historical PDFs." %}</p>
+    <details class="mb-3"><summary>{% translate "Check long text, photos or regional language" %}</summary>
+    {% include "loans/setup/documents/_sample_cases.html" %}</details>
+    <details open class="mb-3"><summary>{% translate "Which registers will change?" %}</summary>
+      <p class="small mt-2">{% translate "This is a configuration preview. Activation rechecks every affected register. Reprints keep their saved PDFs." %}</p>
       {% if scope_review.truncated %}<p>{% blocktranslate with total=scope_review.total %}Showing the first 100 of {{ total }} series. Activation validates all series.{% endblocktranslate %}</p>{% endif %}
-      <div class="table-responsive"><table class="table table-sm"><thead><tr><th>{% translate "Series" %}</th><th>{% translate "Template" %}</th><th>{% translate "Paper settings" %}</th></tr></thead><tbody>
-      {% for row in scope_review.rows %}<tr><td>{{ row.series.license.license_number }} / {{ row.series.code }}{% if row.error %}<p class="text-danger">{{ row.error }}</p>{% endif %}</td><td>{{ row.layout_name }}<br><small>{% if row.keep_layout %}{% translate "Existing override retained" %}{% else %}{% translate "Selected template" %}{% endif %}</small></td><td>{{ row.paper_name }}<br><small>{% if row.keep_paper %}{% translate "Existing series override retained" %}{% else %}{% translate "Selected paper settings" %}{% endif %}</small></td></tr>{% empty %}<tr><td colspan="3">{% translate "No series yet. These defaults will be available to future series without narrower overrides." %}</td></tr>{% endfor %}
+      <div class="table-responsive"><table class="table table-sm"><thead><tr><th>{% translate "Register" %}</th><th>{% translate "Template" %}</th><th>{% translate "Paper settings" %}</th></tr></thead><tbody>
+      {% for row in scope_review.rows %}<tr><td>{{ row.series.license.license_number }} / {{ row.series.code }}{% if row.error %}<p class="text-danger">{{ row.error }}</p>{% endif %}</td><td>{{ row.layout_name }}<br><small>{% if row.keep_layout %}{% translate "Existing setting kept" %}{% else %}{% translate "Selected template" %}{% endif %}</small></td><td>{{ row.paper_name }}<br><small>{% if row.keep_paper %}{% translate "Register setting kept" %}{% else %}{% translate "Selected paper settings" %}{% endif %}</small></td></tr>{% empty %}<tr><td colspan="3">{% translate "No series yet. These defaults will be available to future series without narrower overrides." %}</td></tr>{% endfor %}
       </tbody></table></div>
     </details>
     <details class="mb-3"><summary>{% translate "Reuse this design and paper in another Workspace" %}</summary><p class="mt-2">{% translate "The workflow ZIP contains this layout, uploaded artwork and selected paper definition. It contains no customer records or active assignments. Review static business wording and stationery declarations in the destination before activation." %}</p><a href="{% url 'workspace_loans:ticket_workflow_export' request.workspace.slug revision.pk %}?profile={{ profile_value|urlencode }}">{% translate "Export complete workflow ZIP" %}</a></details>
-    <p>{% translate "Existing licence and series overrides remain in effect. Previously issued tickets keep their saved PDFs; this selection applies to new document issues." %}</p>
+    <p>{% translate "Only new tickets use these settings. To restore an earlier published setup, choose its design and paper again and review the same registers." %}</p>
     <form method="post">{% csrf_token %}
       <input type="hidden" name="profile" value="{{ profile_value }}">
       <input type="hidden" name="series" value="{{ series.pk|default:'' }}">
+      <input type="hidden" name="review_key" value="{{ review_key }}">
       <input type="hidden" name="layout_hash" value="{{ revision.content_hash }}">
       <input type="hidden" name="profile_hash" value="{{ profile.content_hash }}">
-      <button class="btn btn-success">{% translate "Use this template" %}</button>
+      {% if logo and profile.stock_mode == 'PREPRINTED' %}
+      <p><label><input type="checkbox" name="logo_on_stock" required> {% translate "I checked that the logo fits the printed stationery without duplicating existing branding." %}</label></p>
+      {% endif %}
+      <button class="btn btn-success" {% if logo_action %}disabled{% endif %}>{% translate "Use this template" %} &middot; {% translate "Activate" %}</button>
     </form>
   </section></div>
   {% endif %}
