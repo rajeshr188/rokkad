@@ -230,6 +230,13 @@ class ClosedSourceDetailTests(WorkspaceTestCase):
         url = reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
         with self.restricted():
             response = self.client.get(url, {"records": "review"})
+            from apps.tenant_apps.loans.selectors.release_inventory import (
+                loan_identity_inventory,
+            )
+
+            inventory = loan_identity_inventory()
+            self.assertEqual(inventory["unadmitted_date_conflicts"], 1)
+            self.assertEqual(inventory["unadmitted_identities"], 1)
             self.assertEqual(response.context["page_obj"].paginator.count, 2)
             self.assertContains(response, "Closure before issue")
             self.assertContains(response, "Export review worksheet")
@@ -334,6 +341,54 @@ class ClosedSourceDetailTests(WorkspaceTestCase):
                     [r[1] for r in data], [r["loan"].display_reference for r in rows]
                 )
                 book.close()
+
+    def test_missing_data_view_blocks_detail_and_versions(self):
+        from apps.orgs.access import WorkspaceAccess
+
+        evidence = self.retain_source()
+        loan, _, _ = self.admit_position()
+        original = WorkspaceAccess.can
+
+        def without_archive(access, action):
+            return action != "data.view" and original(access, action)
+
+        with patch.object(WorkspaceAccess, "can", without_archive):
+            response = self.detail(loan)
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn(str(evidence.public_id).encode(), response.content)
+        self.assertNotIn(b"OLD-RELEASE-20", response.content)
+
+    def test_shared_detail_and_identity_inventory_keep_revisions_together(self):
+        from apps.tenant_apps.loans.selectors.release_inventory import (
+            loan_identity_inventory,
+        )
+
+        evidence = self.retain_source()
+        loan, _, _ = self.admit_position()
+        revised = deepcopy(evidence.document)
+        revised["facts"]["borrower_name"] = "Revised source name"
+        other = accept_evidence(
+            workspace_id=self.tenant.pk,
+            actor=self.actor,
+            document=revised,
+            expected_sha256=digest(revised),
+            confirmed=True,
+        )
+        with self.restricted():
+            response = self.detail(loan)
+            report = loan_identity_inventory()
+        self.assertTemplateUsed(response, "loans/current_state/detail.html")
+        self.assertContains(response, "?tab=loans")
+        self.assertContains(response, "Source documents (2)")
+        self.assertContains(response, "Used for admission", count=1)
+        self.assertContains(response, str(other.public_id))
+        self.assertNotContains(response, "Record payment")
+        self.assertNotContains(response, "Print loan ticket")
+        self.assertEqual(report["source_identities"], 1)
+        self.assertEqual(report["identities_with_multiple_snapshots"], 1)
+        self.assertEqual(report["unadmitted_identities"], 0)
+        self.assertEqual(report["closed_positions"], 1)
+        self.assertEqual(report["unknown_entry_principal"], 1)
 
     def test_inline_description_and_source_amount_are_visible_without_item_rows(self):
         evidence = self.retain_source()

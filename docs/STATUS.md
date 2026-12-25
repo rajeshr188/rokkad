@@ -7,6 +7,19 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Loan unification - 25 December 2026
+
+Local work on PR 86's merged tree. All and Closed default to admitted loans
+across the list and export. Needs review retains unresolved claims. The
+explicit combined filter supports reconciliation. Imported closed positions
+use the current detail page with a read-only body. Each detail links to the
+same borrower history and authorized source versions linked at admission.
+
+The [identity audit](implementation/loan-identity-audit.md) requires a
+current schema. The older local rehearsal cannot establish live counts.
+No data conversion, financial changes or deployment. Reconcile separately
+after a current read-only inventory and independent evidence review.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).

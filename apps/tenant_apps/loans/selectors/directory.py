@@ -230,7 +230,7 @@ def loan_directory_references(*, workspace_id, loan_filter, as_of_date=None):
     archives = HistoricalLoanEvidence.objects.none()
     valid = loan_filter.is_valid()
     fields = loan_filter.form.cleaned_data if valid else {}
-    mode = fields.get("records") or "all"
+    mode = fields.get("records") or "ordinary"
     loans = (
         loan_filter.qs.filter(workspace_id=workspace_id)
         if valid
@@ -378,7 +378,7 @@ def loan_directory_references(*, workspace_id, loan_filter, as_of_date=None):
             descending=sort.endswith("_desc"),
             today=today,
         )
-    return references, bool(mapped_filters)
+    return references, bool(mapped_filters and mode != "ordinary")
 
 
 def _directory_rows(workspace_id, selected, *, for_export=False):
