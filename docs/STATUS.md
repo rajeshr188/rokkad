@@ -10,13 +10,33 @@ tags: [status, release, housekeeping]
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
-The following changes are prepared for review and have not been deployed.
+[PR 86](https://github.com/rajeshr188/rokkad/pull/86) passed on c5c2044e.
+The identical tree merged as dc1813f9884582b03ae8a7b96d3584554a9b8069.
+[Main CI](https://github.com/rajeshr188/rokkad/actions/runs/51757038710)
+passed. Production now serves its verified linux/amd64 image. Maintenance
+lasted 610.7 seconds. Web, reports and monitoring passed reader checks.
+All nine timers resumed. Public HTTPS and sampled static assets returned 200.
+Existing business inventory, loan sequences, payoff and RLS checks matched.
+
+The isolated PostgreSQL 16 rehearsal verified both startup guards on the
+upgraded schema. The previous application read a synthetic borrower with
+communication history retained. Downgrade correctly refused to drop it.
+Keep previous application and static assets paired during rollback.
+
+Encrypted pre-release, quiesced database and media checkpoints, runtime
+recovery and post-release backup passed remote verification. No full
+production database restore was performed. The standard single-stream
+readback timed out twice. A temporary bounded range reader verified the
+ordered bytes against the full digest for this release. Both independent
+checks and normal retention ran. The temporary mount was removed and
+backup health returned OK. Prioritise a tested permanent readback fix
+and verify the next scheduled completion.
 
 - Loan and borrower sorting distinguishes original principal from the balance
   left. Measure estimated interest sorting performance before wider rollout.
 - [Owner communication](implementation/borrower-communication.md) adds manual
-  handover, contact history and follow-ups. Apply party migration 0009
-  before serving requests. Device handover is separate from delivery.
+  handover, contact history and follow-ups. Party migration 0009 applied
+  before reopening. Device handover is separate from delivery.
 - Closed loan details, directory, borrower history, exports and Form E use
   verified entry evidence. Missing terms stay unknown. Conflicting historical
   dates remain reviewable without creating transactions or changing balances.
