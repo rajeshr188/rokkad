@@ -17,6 +17,11 @@ do not satisfy the four-hour target. Keep unverified artifacts protected.
 passes. 69 local Linux tests passed, including the real age roundtrip,
 interrupted reads, retention guards and tampering. No production writes, deployment, retention change or WAL adoption.
 
+The local report worker backs off to 30 seconds when all queues are empty
+and resumes the configured five-second interval on work. All 18 report tests
+passed on disposable PostgreSQL, including worker interruption, permissions
+and restricted-role isolation. Monitor pickup delay separately from runtime.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
