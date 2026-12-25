@@ -257,7 +257,7 @@ def _save(request, c):
             purpose=c["purpose"] if wa else "",
             language=c["language"] if wa else "",
             version="v2" if wa else "",
-            **target
+            **target,
         )
         return {"launch": comm.handover_url(c["mode"], c["phone"], c["draft"])}
     form = OutcomeForm(data)
@@ -303,7 +303,7 @@ def _save(request, c):
                 outcome=outcome,
                 note=note,
                 loan=c["loan"],
-                **(target if data["channel"] == "call" else {})
+                **(target if data["channel"] == "call" else {}),
             )
         else:
             raise ValidationError("Choose a valid outcome or follow-up date.")
@@ -313,7 +313,7 @@ def _save(request, c):
                 request_id=uuid.uuid4(),
                 channel="task",
                 outcome="schedule",
-                follow_up=date
+                follow_up=date,
             )
     return {
         "saved": True,

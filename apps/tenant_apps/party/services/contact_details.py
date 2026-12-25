@@ -220,7 +220,11 @@ def delete_contact(*, party, contact_id, actor):
         pk=party.pk, workspace_id=party.workspace_id
     )
     contact = PartyContactMethod.objects.get(pk=contact_id, party=party)
-    from apps.tenant_apps.party.models import Communication, PartyContactConsent, PartyPhoneChallenge
+    from apps.tenant_apps.party.models import (
+        Communication,
+        PartyContactConsent,
+        PartyPhoneChallenge,
+    )
     from django.core.exceptions import ValidationError
 
     if (
