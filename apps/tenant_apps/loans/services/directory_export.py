@@ -189,21 +189,27 @@ def export_loan_directory(*, workspace, loan_filter, as_of_date):
                     historical["closed_on"],
                     "Closure before issue" if conflict else "Unlinked source",
                     "Keep separate from loans",
-                    "Issue register and return receipt"
-                    if conflict
-                    else "Loan identity and original documents",
+                    (
+                        "Issue register and return receipt"
+                        if conflict
+                        else "Loan identity and original documents"
+                    ),
                 )
             else:
                 values += (
                     f"Loan {loan.pk}",
                     row.get("closed_on"),
-                    "Source link needs review"
-                    if row["review_source"]
-                    else "Original principal unknown",
+                    (
+                        "Source link needs review"
+                        if row["review_source"]
+                        else "Original principal unknown"
+                    ),
                     "Keep closed",
-                    "Source identity"
-                    if row["review_source"]
-                    else "Original ticket or pledge register",
+                    (
+                        "Source identity"
+                        if row["review_source"]
+                        else "Original ticket or pledge register"
+                    ),
                 )
         _append(
             sheet,

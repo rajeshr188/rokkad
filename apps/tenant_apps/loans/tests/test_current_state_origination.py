@@ -1428,7 +1428,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         loan = originate_current_state_loan(self.command(), actor=self.actor)
         self.assertIn("500.00", message(self.tenant, loan, "status", "en"))
         self.assertIn("due date", message(self.tenant, loan, "due", "en"))
-        with patch("django.utils.timezone.localdate", return_value=self.today + timedelta(days=365)):
+        with patch(
+            "django.utils.timezone.localdate",
+            return_value=self.today + timedelta(days=365),
+        ):
             with self.assertRaises(ValidationError):
                 message(self.tenant, loan, "due", "en")
 

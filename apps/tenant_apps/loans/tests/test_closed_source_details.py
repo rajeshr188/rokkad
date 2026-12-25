@@ -267,7 +267,9 @@ class ClosedSourceDetailTests(WorkspaceTestCase):
             returned = self.client.get(source_url, {"return_to": back})
             self.assertContains(returned, "Back to results")
             self.assertContains(returned, back.replace("&", "&amp;"))
-            rejected = self.client.get(source_url, {"return_to": "https://example.org/"})
+            rejected = self.client.get(
+                source_url, {"return_to": "https://example.org/"}
+            )
             self.assertNotContains(rejected, "Back to results")
             self.assertContains(rejected, "Back to source documents")
             self.assertNotContains(detail, "Review admission to ordinary Loans")

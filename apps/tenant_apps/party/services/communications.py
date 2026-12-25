@@ -207,7 +207,7 @@ def message(workspace, loan, purpose, language, *, summary=None, loans=None):
                     if current
                     else balance.due_date
                 )
-        except (ValidationError, ValueError):
+        except ValidationError, ValueError:
             raise ValidationError(
                 "Loan details are unavailable. Check the loan before continuing."
             )

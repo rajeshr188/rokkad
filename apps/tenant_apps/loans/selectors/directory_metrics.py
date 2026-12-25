@@ -186,7 +186,9 @@ def borrower_ranking(parties, *, workspace_id, key, maturities=None):
         from .borrower_maturity import borrower_maturities
 
         if maturities is None:
-            maturities = borrower_maturities(workspace_id, parties.order_by().values("pk"))
+            maturities = borrower_maturities(
+                workspace_id, parties.order_by().values("pk")
+            )
         return {
             pk: (summary.active, None if summary.unknown else getattr(summary, key))
             for pk, summary in maturities.items()
