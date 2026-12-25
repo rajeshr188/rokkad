@@ -7,6 +7,12 @@ tags: [plans, housekeeping, release, simplification]
 
 # Active work
 
+[Lean cloud](../implementation/lean-cloud.md) uses the isolated
+`work/lean-cloud-architecture` checkout under `.worktrees/lean-cloud`.
+Keep the unfinished root UX changes and loan-unification checkout separate.
+Coordinate shared Loans, Rates, custody, Workspace and release-file changes
+with jewellery work before integration. This task introduces no schema changes.
+
 [Phase 1A](completed.md#phase-1a-pawnlending) is closed at current capacity.
 See [Status](../STATUS.md) for the distinction between merged source and
 the deployed application. Keep [deferred operations](future-work.md#phase-1a-follow-up)
