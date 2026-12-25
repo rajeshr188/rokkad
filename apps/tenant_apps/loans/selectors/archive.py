@@ -1,6 +1,7 @@
 """Readable retained closed-loan facts; no balance replay or identity remapping."""
 
 from datetime import date
+from decimal import Decimal
 
 FIELD_LABELS = {
     "loan_amount": "Stored loan amount",
@@ -66,10 +67,72 @@ def _fields(record):
 
 def historical_loan_summary(document):
     facts = document["facts"]
+    opened, closed = _day(facts["opened_on"]), _day(facts["closed_on"])
     return {
-        "opened_on": _day(facts["opened_on"]),
-        "closed_on": _day(facts["closed_on"]),
+        "opened_on": opened,
+        "closed_on": closed,
+        "date_conflict": bool(opened and closed and closed < opened),
     }
+
+
+def closed_position_summaries(loans):
+    """Use only authorized page rows and their validated position bindings."""
+    from django.db.models import prefetch_related_objects
+    from ..services.closed_position import read_position
+    from ..services.closed_principal_corrections import (
+        accepted_original_principal,
+        correction_prefetch,
+    )
+
+    closed = [loan for loan in loans if loan.is_imported_closed_position]
+    prefetch_related_objects(
+        closed,
+        "historical_import__archive_evidence",
+        "loan_events",
+        correction_prefetch(),
+    )
+    summaries = {}
+    for loan in closed:
+        try:
+            position = read_position(loan)
+            principal = accepted_original_principal(loan)
+        except ValueError:
+            summaries[loan.pk] = dict(
+                review_source=True,
+                principal_at_entry=None,
+                closed_principal_left=None,
+                pledged_articles=[],
+            )
+            continue
+        summaries[loan.pk] = dict(
+            review_source=False,
+            principal_at_entry=principal,
+            closed_principal_left=Decimal(position["position"]["principal"]),
+            closed_on=_day(position["loan"]["closed_on"]),
+            pledged_articles=historical_pledge_lines(position["retained_evidence"]),
+        )
+    return summaries
+
+
+def historical_pledge_lines(document):
+    """Original pledge details only. Never infer custody or missing measurements."""
+    if not document:
+        return []
+    items = document["facts"]["collateral"]
+    if items is None:
+        text = historical_loan_details(document)["inline_collateral"]
+        return [text.strip()] if text and text.strip() else []
+    lines = []
+    for item in items:
+        parts = [item.get("description") or "Description unknown"]
+        if item.get("quantity"):
+            parts.append(f"qty {item['quantity']}")
+        for field, label in (("net_weight", "net"), ("gross_weight", "gross")):
+            value = item.get(field)
+            if value is not None and Decimal(str(value)) > 0:
+                parts.append(f"{label} {value} g")
+        lines.append("; ".join(parts))
+    return lines
 
 
 def historical_loan_details(document):
@@ -93,7 +156,7 @@ def historical_loan_details(document):
             row
             for row in records
             if row["source"].get("table") == table
-            and row["source"].get("external_id") == f'{table}:{row["source"].get("id")}'
+            and row["source"].get("external_id") == f"{table}:{row['source'].get('id')}"
             and all(row["facts"].get(key) == value for key, value in values.items())
         ]
 

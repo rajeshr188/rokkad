@@ -1,0 +1,102 @@
+{% url 'workspace_party:conversation' request.workspace.slug party.pk as url %}
+<div hx-history="false" class="contact-panel text-break">
+<h2 data-contact-title tabindex="-1" class="h5 me-4 mb-1">{{ party.display_name }}</h2>
+{% if error %}<div role="alert" class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if permission_saved %}<p role="status" data-contact-saved class="small">Permission updated.</p>{% endif %}
+{% if saved %}
+<p role="status" class="alert alert-success mt-3" data-contact-saved>{{ result_label }}</p>
+{% elif pending %}
+<p class="small mb-2">{{ pending.recorded_at|date:"d M, H:i" }}{% if pending.loan %} · {{ pending.loan.display_reference }}{% endif %}</p>
+{% if launch %}<a class="small" data-handover href="{{ launch }}" target="_blank" rel="noopener noreferrer">Open {% if pending.channel == "wa" %}WhatsApp{% else %}dialler{% endif %} if it didn’t open</a>{% endif %}
+{% else %}
+<form method="get" action="{{ url }}" hx-get="{{ url }}" hx-target="#contact-body" hx-trigger="change, submit" hx-sync="this:replace">
+<div class="d-flex align-items-center gap-2">
+  {% if phone %}<span>{{ phone }}</span>{% else %}<a href="{% url 'workspace_slug_party_detail' request.workspace.slug party.pk %}?tab=contacts" class="py-2">Add a phone number</a>{% endif %}
+  {% if phone and mode == "wa" %}<a href="{{ url }}?mode=call&amp;contact={{ selected }}&amp;loan={{ loan.pk|default:'' }}" hx-get="{{ url }}?mode=call&amp;contact={{ selected }}&amp;loan={{ loan.pk|default:'' }}" hx-trigger="click" class="btn btn-link ms-auto">Call</a>{% endif %}
+  {% if mode != "wa" and loans %}<a href="{{ url }}?mode=wa&amp;contact={{ selected }}" hx-get="{{ url }}?mode=wa&amp;contact={{ selected }}" hx-trigger="click" class="btn btn-link ms-auto">WhatsApp</a>{% endif %}
+</div>
+{% if summary %}<div class="fw-semibold">{{ summary.active }} active loan{{ summary.active|pluralize }}{% if summary.overdue %} · <span class="text-danger">{{ summary.overdue }} overdue</span>{% endif %}</div>
+{% if summary.unknown %}<div class="small text-warning-emphasis">Check {{ summary.unknown }} loan{{ summary.unknown|pluralize }} with incomplete dates or balances. The summary omits the breakdown.</div>{% endif %}{% endif %}
+<div class="small text-body-secondary mb-2">
+{% if recent %}{{ recent_channel }} · {{ recent.recorded_at|date:"d M Y, H:i" }}<br>{{ recent_label }}{% else %}No confirmed contact{% endif %}
+{% if task.follow_up %}<br><strong>Follow-up · {{ task.follow_up|date:"d M Y" }}</strong>{% endif %}
+{% if missed_recently %}<br>Last attempt · No response · {{ last_attempt.recorded_at|date:"d M, H:i" }}{% endif %}
+</div>
+{% if mode == "wa" %}
+<div class="d-flex align-items-center justify-content-between mt-3 mb-2">
+<strong>WhatsApp{% if not phone %} preview{% endif %}</strong>
+<div class="btn-group" role="group" aria-label="Message language">
+<input type="radio" class="btn-check" id="lang-en" name="language" value="en" {% if language == "en" %}checked{% endif %}><label class="btn btn-sm btn-outline-primary" for="lang-en">English</label>
+<input type="radio" class="btn-check" id="lang-ta" name="language" value="ta" {% if language == "ta" %}checked{% endif %}><label class="btn btn-sm btn-outline-primary" for="lang-ta">தமிழ்</label>
+</div></div>
+{% if problem %}<p class="alert alert-warning py-2">{{ problem }}</p>{% else %}
+<div class="bg-body-tertiary rounded border p-3" lang="{{ language }}">{{ draft|linebreaksbr }}</div>{% endif %}
+{% else %}<input type="hidden" name="language" value="{{ language }}">{% endif %}
+<input type="hidden" name="mode" value="{{ mode }}">
+<details class="mt-2" {% if purpose != "summary" or not phone and numbers %}open{% endif %}>
+<summary class="small">More options</summary>
+{% if numbers %}<label class="d-block">Phone<select class="form-select" name="contact">
+{% for pk,pair in numbers.items %}<option value="{{ pk }}" {% if pk == selected %}selected{% endif %}>{{ pair.1 }} · {{ pair.0.get_contact_type_display }}</option>{% endfor %}</select></label>{% endif %}
+{% if mode == "wa" %}<label class="d-block">Message<select class="form-select" name="purpose">{% for value,label in purposes.items %}<option value="{{ value }}" {% if value == purpose %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
+{% if loans and purpose != "summary" or loans and mode != "wa" %}
+<label class="d-block">Loan<select class="form-select" name="loan"><option value="">Choose loan</option>{% for pk,item in loans.items %}<option value="{{ pk }}" {% if item == loan %}selected{% endif %}>{{ item.display_reference }}</option>{% endfor %}</select></label>
+{% else %}<input type="hidden" name="loan" value="{{ loan.pk|default:'' }}">{% endif %}
+{% if allowed and mode == "wa" %}<button type="submit" form="withdraw-contact" class="btn btn-link" name="action" value="withdraw">Record withdrawal of permission</button>{% endif %}
+<a class="d-block py-2" href="{% url 'workspace_slug_party_detail' request.workspace.slug party.pk %}#communication-history">Communication history</a>
+</details>
+<noscript><button>Update preview</button></noscript>
+</form>
+<form id="withdraw-contact" method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#contact-body">{% include "party/_contact_state.html" %}</form>
+{% endif %}
+{% if task.follow_up and saved or task.follow_up and pending %}<div class="small fw-semibold mt-2">Follow-up · {{ task.follow_up|date:"d M Y" }}</div>{% endif %}
+{% if not saved %}
+<form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#contact-body" class="d-grid gap-2 mt-3">
+{% include "party/_contact_state.html" %}
+{% if pending and pending.channel == "wa" %}
+<strong>Was the WhatsApp message sent?</strong>
+<input type="hidden" name="action" value="resolve">
+<div class="d-flex gap-2 flex-wrap">
+<button name="outcome" value="sent" class="btn btn-primary flex-fill">Yes, sent</button>
+<button name="outcome" value="cancel" class="btn btn-outline-secondary flex-fill">Not sent</button>
+<a class="btn btn-link" data-later href="{% url 'workspace_slug_party_detail' request.workspace.slug party.pk %}">Later</a>
+</div>
+{% elif pending or mode == "record" %}
+{% if pending %}<label>Call outcome<select name="outcome" class="form-select" required><option value="">Choose outcome</option>{% for value,label in outcomes.items %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+{% else %}
+<label>Method<select name="channel" data-contact-channel class="form-select"><option value="call">Phone call</option><option value="visit">In person</option></select></label>
+<label>Outcome<select name="outcome" class="form-select">{% for value,label in manual.items %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+{% endif %}
+<label>Private note (optional)<input class="form-control" name="note" maxlength="300"></label>
+<button class="btn btn-primary" name="action" value="{% if pending %}resolve{% else %}record{% endif %}">Save outcome</button>
+{% elif phone %}
+{% if shared %}<div class="alert alert-warning py-2 mb-0">Shared number. Verify the recipient.{% if other %} Recent activity · {{ other.recorded_at|date:"d M, H:i" }}{% endif %}</div>{% endif %}
+{% if mode == "wa" and not allowed %}
+<label><input type="checkbox" name="permission" required> The borrower agreed to WhatsApp loan updates on this number.</label>
+<button class="btn btn-outline-primary" name="action" value="grant">Record permission</button>
+{% else %}
+{% if warn or shared %}<label class="alert alert-warning py-2 mb-0">{% if warn %}Contact attempted within 24 hours.<br>{% endif %}<input type="checkbox" name="confirm" required> Contact again</label>{% endif %}
+{% if mode == "wa" %}
+{% if draft %}<label><input type="checkbox" name="recipient" required> I confirmed the recipient{% if purpose == "status" %} and their request for these details{% endif %}.</label>
+<button class="btn btn-primary" name="action" value="start">Open WhatsApp ↗</button>{% endif %}
+{% else %}<button class="btn btn-primary" name="action" value="start">Call {{ phone }}</button>{% endif %}
+{% endif %}
+{% endif %}
+</form>
+{% if not pending and mode != "record" %}<a class="d-inline-block py-2" href="{{ url }}?mode=record&amp;contact={{ selected }}&amp;loan={{ loan.pk|default:'' }}" hx-get="{{ url }}?mode=record&amp;contact={{ selected }}&amp;loan={{ loan.pk|default:'' }}" hx-target="#contact-body">Record conversation</a>{% endif %}
+{% endif %}
+{% if not pending %}
+<details class="border-top mt-2 pt-2" {% if error %}open{% endif %}><summary>{% if task.follow_up %}Manage{% else %}Set{% endif %} follow-up</summary>
+<form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#contact-body" class="d-flex flex-wrap gap-2 mt-2">
+{% include "party/_contact_state.html" %}
+<input type="hidden" name="action" value="schedule">
+<button name="days" value="1" class="btn btn-outline-primary">Tomorrow</button>
+<button name="days" value="3" class="btn btn-outline-primary">3 days</button>
+<button name="days" value="7" class="btn btn-outline-primary">7 days</button>
+<label class="w-100">Choose date<input type="date" class="form-control" name="follow_up" min="{{ today|date:'Y-m-d' }}"></label>
+<button class="btn btn-outline-primary">Save date</button>
+</form>
+{% if task.follow_up %}<form method="post" action="{{ url }}" hx-post="{{ url }}" hx-target="#contact-body">{% include "party/_contact_state.html" %}<button name="action" value="done" class="btn btn-link">Mark completed</button></form>{% endif %}
+</details>
+{% endif %}
+{% if saved %}<a class="btn btn-primary mt-3 w-100" data-later href="{% url 'workspace_slug_party_detail' request.workspace.slug party.pk %}">Done</a>{% endif %}
+</div>

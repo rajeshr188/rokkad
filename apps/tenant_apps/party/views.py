@@ -30,6 +30,10 @@ from django.views.decorators.vary import vary_on_headers
 from django.views.decorators.http import require_POST
 
 from apps.tenant_apps.loans.access import LOANS_WORKSPACE_ACTION
+from apps.tenant_apps.loans.selectors.directory_metrics import (
+    BORROWER_ORDERS,
+    borrower_ranking,
+)
 from apps.tenant_apps.loans.selectors.party_loans import (
     count_party_non_performing_loans,
     get_party_loan_history_summary,
@@ -58,6 +62,9 @@ from .models import (
     PartyRole,
 )
 from .selectors import party_detail_queryset
+from .communication_views import owner, timeline
+from apps.tenant_apps.loans.selectors.borrower_maturity import borrower_maturities
+from .services.communications import directory as communication_directory
 from .resources import PartyResource
 from .services.party_merge import merge_parties
 from .services.sandbox_kyc import sandbox_available
@@ -143,6 +150,16 @@ def _can_export_party_data(request):
         return False
 
 
+PARTY_ORDERS = {
+    "name": ("display_name", "party_code"),
+    "name_desc": ("-display_name", "party_code"),
+    "newest": ("-created_at", "-pk"),
+    "oldest": ("created_at", "pk"),
+    "code": ("party_code",),
+    "code_desc": ("-party_code",),
+}
+
+
 def _party_queryset_from_request(request):
     query = (request.GET.get("q") or "").strip()
     status = request.GET.get("status") or ""
@@ -157,7 +174,7 @@ def _party_queryset_from_request(request):
                 distinct=True,
             )
         )
-        .order_by("display_name", "party_code")
+        .order_by(*PARTY_ORDERS.get(request.GET.get("sort"), PARTY_ORDERS["name"]))
     )
 
     if query:
@@ -188,7 +205,28 @@ def _party_export_querystring(request):
     return params.urlencode()
 
 
-def _export_parties(request, parties, export_format):
+def _rank_borrowers(request, parties, key):
+    metrics = borrower_ranking(
+        parties,
+        workspace_id=request.workspace.pk,
+        key=key,
+        maturities=getattr(request, "borrower_maturities", None),
+    )
+    ids = list(parties.values_list("pk", flat=True))
+
+    def rank(pk):
+        n, value = metrics.get(pk, (0, None))
+        return (
+            not n,
+            value is None,
+            value if key == "earliest" or value is None else -value,
+        )
+
+    ids.sort(key=rank)
+    return ids, metrics
+
+
+def _export_parties(request, parties, export_format, metric_key=None):
     if export_format not in PARTY_EXPORT_FORMATS:
         return HttpResponseBadRequest(f"Invalid export format '{export_format}'.")
     try:
@@ -196,7 +234,29 @@ def _export_parties(request, parties, export_format):
     except PermissionDenied as exc:
         raise PermissionDenied("Party export permission is required.") from exc
 
+    if metric_key:
+        request.party_workspace_access.require("report.export")
+        ids, metrics = _rank_borrowers(request, parties, metric_key)
+        records = {party.pk: party for party in parties}
+        parties = [records[pk] for pk in ids if pk in records]
     dataset = PartyResource().export(parties)
+    if metric_key:
+        values = []
+        for party in parties:
+            n, value = metrics.get(party.pk, (0, None))
+            if value is None:
+                value = "Incomplete" if n else "No active loans"
+            elif metric_key == "ltv":
+                value = value * 100
+            values.append(value)
+        label = BORROWER_ORDERS[metric_key]
+        if metric_key == "ltv":
+            label += " (%)"
+        elif metric_key == "longest":
+            label += " (days)"
+        elif metric_key in ("interest", "total", "outstanding", "recorded_interest"):
+            label += " (INR)"
+        dataset.append_col(values, header=label)
     export_data = dataset.export(export_format)
     response = HttpResponse(
         export_data,
@@ -342,7 +402,10 @@ def _render_party_detail(request, party, **kwargs):
     return render(
         request,
         "party/detail.html",
-        _party_detail_context(request, party, **kwargs),
+        {
+            **_party_detail_context(request, party, **kwargs),
+            "communications": timeline(party) if owner(request) else [],
+        },
     )
 
 
@@ -363,13 +426,55 @@ def _image_file_from_data_uri(image_data):
 @vary_on_headers("HX-Request", "HX-Target", "HX-History-Restore-Request", "HX-Boosted")
 def party_list(request):
     parties, query, status, role_key = _party_queryset_from_request(request)
+    contact_filter = request.GET.get("communication", "")
+    if owner(request):
+        parties = communication_directory(parties, request.workspace, contact_filter)
+    elif contact_filter:
+        raise PermissionDenied
+    access = request.party_workspace_access
+    metric_key = request.GET.get("sort")
+    if metric_key not in BORROWER_ORDERS:
+        metric_key = None
+    elif not access.can(LOANS_WORKSPACE_ACTION):
+        raise PermissionDenied("Loan access required for financial rankings.")
+    overdue_only = request.GET.get("overdue") == "1"
+    if overdue_only and not access.can(LOANS_WORKSPACE_ACTION):
+        raise PermissionDenied
+    if overdue_only or metric_key in ("overdue", "longest"):
+        request.borrower_maturities = borrower_maturities(
+            request.workspace.pk, parties.order_by().values("pk")
+        )
+        if overdue_only:
+            parties = parties.filter(
+                pk__in=[
+                    pk for pk, m in request.borrower_maturities.items() if m.overdue
+                ]
+            )
     export_format = request.GET.get("_export")
     if export_format:
-        return _export_parties(request, parties, export_format)
+        if overdue_only:
+            access.require("report.export")
+        return _export_parties(request, parties, export_format, metric_key)
+    if metric_key:
+        ids, metrics = _rank_borrowers(request, parties, metric_key)
+        page_obj = Paginator(ids, 50).get_page(request.GET.get("page"))
+        records = {p.pk: p for p in parties.filter(pk__in=page_obj.object_list)}
+        page_obj.object_list = [
+            records[pk] for pk in page_obj.object_list if pk in records
+        ]
+        for party in page_obj.object_list:
+            party.active_loans, party.rank_value = metrics.get(party.pk, (0, None))
+    else:
+        page_obj = Paginator(parties, 50).get_page(request.GET.get("page"))
 
-    paginator = Paginator(parties, 50)
-    page_obj = paginator.get_page(request.GET.get("page"))
-
+    if access.can(LOANS_WORKSPACE_ACTION):
+        summaries = getattr(request, "borrower_maturities", None)
+        if summaries is None:
+            summaries = borrower_maturities(
+                request.workspace.pk, [p.pk for p in page_obj.object_list]
+            )
+        for party in page_obj.object_list:
+            party.maturity = summaries.get(party.pk)
     role_options = (
         PartyRole.objects.filter(status=PartyRole.RoleStatus.ACTIVE)
         .values_list("role_type__key", "role_type__label")
@@ -393,7 +498,14 @@ def party_list(request):
             "role_key": role_key,
             "status_choices": Party.PartyStatus.choices,
             "role_options": role_options,
-            "can_export_parties": _can_export_party_data(request),
+            "loan_orders": (
+                BORROWER_ORDERS if access.can(LOANS_WORKSPACE_ACTION) else {}
+            ),
+            "can_contact": owner(request),
+            "metric_key": metric_key,
+            "metric_label": BORROWER_ORDERS.get(metric_key),
+            "can_export_parties": _can_export_party_data(request)
+            and (not (metric_key or overdue_only) or access.can("report.export")),
             "can_import_parties": request.party_workspace_access.can("data.import"),
             "can_create_parties": workspace_activity(request.workspace).can_write
             and any(

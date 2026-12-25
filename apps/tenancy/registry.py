@@ -36,6 +36,7 @@ RLS_MIGRATION_BY_MODEL = {
     "loans.pawnlendingsettings": "0119_pawn_lending_settings",
     "loans.pawnloancurrentbalance": "0102_pawnloancurrentbalance",
     "loans.pawnloanpayment": "0103_pawnloanpayment",
+    "party.communication": "0009_communication",
     "party.partyphonechallenge": "0008_phone_evidence_guards",
     "party.partycontactconsent": "0008_phone_evidence_guards",
     "notify_v2.whatsappacceptancerun": "0007_acceptance_guards",

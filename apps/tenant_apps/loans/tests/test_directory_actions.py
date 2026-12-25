@@ -37,6 +37,52 @@ class DirectoryActionTests(fixtures.ReleaseBatchFixture):
         self.assertEqual(dates, sorted(dates))
         self.assertContains(response, "sort=oldest")
 
+    def test_active_metric_orders_and_export(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+
+        url = reverse("loans:pawn_loan_list")
+        for metric in ("outstanding", "interest", "ltv"):
+            for suffix in ("", "_desc"):
+                query = {"sort": metric + suffix}
+                response = self.client.get(url, query)
+                rows = response.context["directory_rows"]
+                self.assertEqual(len(rows), 2)
+                if metric == "outstanding":
+                    self.assertEqual(
+                        [r["metric"] for r in rows],
+                        [r["loan"].principal_amount for r in rows],
+                    )
+                book = load_workbook(
+                    BytesIO(self.client.get(url, {**query, "export": "xlsx"}).content)
+                )
+                self.assertEqual(
+                    [r[1] for r in list(book["Loans"].values)[1:]],
+                    [r["loan"].display_reference for r in rows],
+                )
+
+    def test_directory_sort_choices(self):
+        url = reverse("loans:pawn_loan_list")
+        for sort in (
+            "number",
+            "number_desc",
+            "borrower",
+            "borrower_desc",
+            "added",
+            "principal",
+            "principal_desc",
+        ):
+            with self.subTest(sort=sort):
+                response = self.client.get(url, {"sort": sort, "state": ""})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'id="id_sort"', count=1)
+                rows = [r["loan"].pk for r in response.context["directory_rows"]]
+                ascending = sort in ("number", "borrower")
+                self.assertEqual(
+                    rows,
+                    [l.pk for l in (self.loans if ascending else reversed(self.loans))],
+                )
+
     def test_default_list_is_active_and_skips_historical_admission_checks(self):
         draft = self.draft()
         url = reverse("loans:pawn_loan_list")

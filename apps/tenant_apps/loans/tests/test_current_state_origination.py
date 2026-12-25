@@ -867,7 +867,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         html=True,
                     )
         directory = client.get(routes["Loans"])
-        self.assertContains(directory, "Paper books and historical records")
+        self.assertContains(directory, "Paper books and source documents")
+        self.assertContains(directory, "?records=review")
         self.assertContains(directory, "Retained source documents")
         self.assertNotContains(directory, "Record completed loan")
 
@@ -1418,6 +1419,68 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         ]
         self.assertEqual(row[4:9], (25, 0, None, None, None))
         self.assertEqual(report["totals"][4], 25)
+
+    def test_customer_message_uses_accepted_balance_and_maturity(self):
+        from django.core.exceptions import ValidationError
+        from apps.tenant_apps.party.services.communications import message
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        self.assertIn("500.00", message(self.tenant, loan, "status", "en"))
+        self.assertIn("due date", message(self.tenant, loan, "due", "en"))
+        with patch(
+            "django.utils.timezone.localdate",
+            return_value=self.today + timedelta(days=365),
+        ):
+            with self.assertRaises(ValidationError):
+                message(self.tenant, loan, "due", "en")
+
+    def test_directory_orders_accepted_principal_and_interest(self):
+        from apps.tenant_apps.loans.selectors.directory_metrics import borrower_ranking
+        from apps.tenant_apps.loans.services.current_state_payoff import (
+            suggest_current_state_interest,
+        )
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
+        for sort, first in (
+            ("outstanding", loan.pk),
+            ("outstanding_desc", self.loan.pk),
+        ):
+            rows = client.get(url, {"sort": sort}).context["directory_rows"]
+            self.assertEqual(rows[0]["loan"].pk, first)
+        query = {"borrower": loan.borrower_id}
+        rows = client.get(url, {**query, "sort": "outstanding_desc"}).context[
+            "directory_rows"
+        ]
+        self.assertEqual(rows[0]["metric"], Decimal("500"))
+        snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        rows = client.get(url, {**query, "sort": "ltv_desc"}).context["directory_rows"]
+        snapshot.refresh_from_db()
+        self.assertIsNotNone(snapshot.ltv_ratio)
+        self.assertEqual(rows[0]["metric"], snapshot.ltv_ratio)
+        ranking = borrower_ranking(
+            type(loan.borrower).objects.filter(pk=loan.borrower_id),
+            workspace_id=self.tenant.pk,
+            key="ltv",
+        )
+        self.assertEqual(ranking[loan.borrower_id], (1, snapshot.ltv_ratio))
+        later = self.today + timedelta(days=62)
+        with patch("django.utils.timezone.localdate", return_value=later):
+            stale = client.get(url, {**query, "sort": "ltv"}).context["directory_rows"]
+            self.assertIsNone(stale[0]["metric"])
+            rows = client.get(url, {**query, "sort": "interest_desc"}).context[
+                "directory_rows"
+            ]
+        balance = loan.current_balance
+        expected = balance.interest_outstanding + suggest_current_state_interest(
+            loan, balance, payoff_date=later
+        )
+        self.assertGreater(expected, 0)
+        self.assertEqual(rows[0]["metric"], expected)
 
     def command(self):
         borrower = Party.objects.create(display_name="Simple borrower")
