@@ -207,6 +207,14 @@ def apply_remote(client, plan):
         client.delete_object(Bucket=p.BUCKET, Key=row["marker"]["artifact_key"])
 
 
+def save_retention_receipt(work, report):
+    # Dry runs are already in the audit log. Health reads only applied rotations.
+    if report["apply"] is True:
+        partial = work / ".retention-last.partial"
+        partial.write_bytes(p.encoded(report))
+        partial.replace(work / "retention-last.json")
+
+
 def main():
     import boto3
     from botocore.config import Config
@@ -346,9 +354,7 @@ def main():
         report["low_space"] = report["free_bytes"] < 8 * 1024**3
         with audit.open("a") as log:
             log.write(json.dumps({**report, "phase": "completed"}) + "\n")
-        partial = work / ".retention-last.partial"
-        partial.write_bytes(p.encoded(report))
-        partial.replace(work / "retention-last.json")
+        save_retention_receipt(work, report)
         print(json.dumps(report))
 
 
