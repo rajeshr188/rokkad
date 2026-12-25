@@ -35,6 +35,8 @@ class PartyPawnLoanRow:
     account_state: str = ""
     fees_due: Decimal | None = None
     collateral_preview: dict | None = None
+    historical_position: dict | None = None
+    imported_closed: bool = False
 
 
 def _loan_row(
@@ -85,6 +87,7 @@ def _loan_row(
         ),
         document_links=(),
         account_state=loan.state,
+        imported_closed=getattr(loan, "is_imported_closed_position", False),
         fees_due=getattr(balance, "fees_outstanding", None),
     )
 

@@ -21,6 +21,7 @@
       <div class="small mt-1"><span class="text-body-secondary">{% translate "Contact" %}:</span> {{ borrower_identity.phone|default:_("Not recorded") }}</div>
       <div class="small"><span class="text-body-secondary">{% translate "Address" %}:</span> {{ borrower_identity.address|default:_("No default address") }}</div>
       <a class="small d-inline-block mt-2" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ loan.borrower_id }}">{% translate "All borrower loans" %}</a>
+      {% include "party/_contact_link.html" with borrower=loan.borrower_id related=loan.pk %}
     </div>
   </div>
 </header>

@@ -1,0 +1,7 @@
+{% csrf_token %}
+<input type="hidden" name="token" value="{{ token }}">
+<input type="hidden" name="mode" value="{{ mode }}">
+<input type="hidden" name="loan" value="{{ loan.pk|default:'' }}">
+<input type="hidden" name="purpose" value="{{ purpose }}">
+<input type="hidden" name="language" value="{{ language }}">
+<input type="hidden" name="contact" value="{{ selected }}">

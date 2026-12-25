@@ -1,23 +1,34 @@
 """Paged ordinary loans and retained closed source records, without admission."""
 
 from django.core.paginator import Paginator
+from django.utils import timezone
 from django.db.models import (
     BinaryField,
     BooleanField,
     Case,
     CharField,
+    DecimalField,
     Exists,
     F,
     Func,
     IntegerField,
     OuterRef,
     Prefetch,
+    Subquery,
     Q,
     Value,
     When,
 )
 from django.db.models.fields.json import KT
-from django.db.models.functions import Cast, Coalesce, Concat, Length, Replace
+from django.db.models.functions import (
+    Cast,
+    Coalesce,
+    Concat,
+    Length,
+    Lower,
+    NullIf,
+    Replace,
+)
 
 from apps.tenant_apps.loans.models import (
     HistoricalLoanEvidence,
@@ -26,7 +37,9 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
 )
 from apps.tenant_apps.loans.models import current_tenant_workspace_id
-from .archive import historical_loan_summary
+from ..services.closed_principal_corrections import corrections
+from .archive import closed_position_summaries, historical_loan_summary
+from .directory_metrics import METRICS, ranked_references, sql_metric
 from .loan_summary import collateral_preview
 
 ARCHIVE_CANDIDATE_LIMIT = 500
@@ -155,7 +168,62 @@ def unadmitted_historical_records(workspace_id, *, candidate_ids=None):
     return rows.filter(~Exists(newer), pk__in=valid.union(invalid, all=True))
 
 
-def loan_directory_references(*, workspace_id, loan_filter):
+def _sort_keys(key, *, historical):
+    """Match the displayed fields without joining borrowers for other orders."""
+    if key == "principal":
+        if historical:
+            # The archive contract permits 12 whole and 6 fractional digits.
+            amount = Cast(
+                KT("document__facts__original_principal"),
+                DecimalField(max_digits=18, decimal_places=6),
+            )
+        else:
+            # Keep the same precedence as accepted_original_principal. A
+            # non-unique scalar subquery must fail rather than choose a value.
+            corrected = (
+                corrections()
+                .filter(workspace_id=OuterRef("workspace_id"), loan_id=OuterRef("pk"))
+                .order_by()
+                .values(value=KT("metadata__after"))
+            )
+            amount = Case(
+                When(
+                    is_imported_closed_position=True,
+                    principal_amount__isnull=True,
+                    then=Cast(
+                        Subquery(corrected),
+                        DecimalField(max_digits=18, decimal_places=2),
+                    ),
+                ),
+                default=F("principal_amount"),
+                output_field=DecimalField(max_digits=18, decimal_places=2),
+            )
+        return {"sort_amount": amount}
+    if key == "borrower":
+        name = "search_borrower_name" if historical else "borrower__display_name"
+        return {"sort_name": Lower(NullIf(name, Value(""), output_field=CharField()))}
+    if key == "number":
+        # Group prefixes and compare the numeric suffix so A2 precedes A10.
+        field = "search_loan_number" if historical else "loan_number"
+        number = Lower(NullIf(field, Value(""), output_field=CharField()))
+        digits = Value("[0-9]+$")
+        return {
+            "sort_prefix": Func(
+                number,
+                digits,
+                Value(""),
+                function="REGEXP_REPLACE",
+                output_field=CharField(),
+            ),
+            "sort_suffix": Cast(
+                Func(number, digits, function="SUBSTRING", output_field=CharField()),
+                DecimalField(max_digits=120, decimal_places=0),
+            ),
+        }
+    return {}
+
+
+def loan_directory_references(*, workspace_id, loan_filter, as_of_date=None):
     """One filter and ordering contract for paginated screens and full exports."""
     if current_tenant_workspace_id() != workspace_id:
         raise ValueError("Loan browsing requires the active Workspace.")
@@ -170,6 +238,16 @@ def loan_directory_references(*, workspace_id, loan_filter):
     )
     if mode == "historical":
         loans = loans.none()
+    elif mode == "review":
+        # A closed position can be valid at zero debt while its entry amount
+        # is unknown. Keep it in Loans, without repeating the source snapshot.
+        loans = loans.filter(
+            is_imported_closed_position=True, principal_amount__isnull=True
+        ).filter(
+            ~Exists(
+                corrections().filter(workspace_id=workspace_id, loan_id=OuterRef("pk"))
+            )
+        )
     # An archive has no trusted local Party/licence/series FK. These filters cannot
     # establish that mapping from a name or from source-local database IDs.
     mapped_filters = any(
@@ -227,12 +305,35 @@ def loan_directory_references(*, workspace_id, loan_filter):
                     workspace_id=workspace_id, pk__in=pending_ids
                 )
 
+    sort = fields.get("sort") or ""
+    key = sort.removesuffix("_desc")
+    keys = _sort_keys(key, historical=False)
+    today = as_of_date or timezone.localdate()
+    loans, metric = sql_metric(loans, key, today, workspace_id)
+    if metric is not None:
+        keys = {"metric": metric}
+        archives = archives.annotate(metric=Value(None, output_field=DecimalField()))
+    else:
+        archives = archives.annotate(**_sort_keys(key, historical=True))
+    loans = loans.annotate(**keys)
+    ordering = [
+        (
+            F(k).desc(nulls_last=True)
+            if sort.endswith("_desc")
+            else F(k).asc(nulls_last=True)
+        )
+        for k in keys
+    ]
+    if sort != "added":
+        ordering.append("directory_day" if sort == "oldest" else "-directory_day")
+
     columns = (
         "directory_kind",
         "directory_rank",
         "directory_day",
         "directory_at",
         "directory_pk",
+        *keys,
     )
     ordinary = (
         loans.order_by()
@@ -264,11 +365,19 @@ def loan_directory_references(*, workspace_id, loan_filter):
     )
     references = ordinary.union(historical, all=True).order_by(
         "directory_rank",
-        "directory_day" if fields.get("sort") == "oldest" else "-directory_day",
+        *ordering,
         "-directory_at",
         "directory_kind",
         "-directory_pk",
     )
+    if key in METRICS and metric is None:
+        references = ranked_references(
+            references,
+            workspace_id=workspace_id,
+            key=key,
+            descending=sort.endswith("_desc"),
+            today=today,
+        )
     return references, bool(mapped_filters)
 
 
@@ -295,6 +404,7 @@ def _directory_rows(workspace_id, selected, *, for_export=False):
         )
     )
     local = local.in_bulk()
+    closed = closed_position_summaries(local.values())
     retained = HistoricalLoanEvidence.objects.filter(
         workspace_id=workspace_id, pk__in=archive_ids
     ).in_bulk()
@@ -310,7 +420,22 @@ def _directory_rows(workspace_id, selected, *, for_export=False):
                     provisional=loan.state in {"DRAFT", "APPROVED", "CANCELLED"},
                 )
             )
-            rows.append(dict(kind="ordinary", loan=loan, collateral_preview=preview))
+            rows.append(
+                dict(
+                    kind="ordinary",
+                    loan=loan,
+                    **closed.get(
+                        loan.pk,
+                        dict(
+                            principal_at_entry=loan.principal_amount,
+                            review_source=False,
+                            pledged_articles=[],
+                        ),
+                    ),
+                    collateral_preview=preview,
+                    metric=reference.get("metric"),
+                )
+            )
         else:
             evidence = retained[reference["directory_pk"]]
             rows.append(
@@ -324,7 +449,7 @@ def _directory_rows(workspace_id, selected, *, for_export=False):
 
 
 def loan_directory_page(*, workspace_id, loan_filter, page):
-    """Filter/sort references in SQL, then hydrate only the selected 25 cards."""
+    """Filter and order references, then hydrate only the selected 25 cards."""
     references, mapped_filters = loan_directory_references(
         workspace_id=workspace_id, loan_filter=loan_filter
     )
@@ -333,14 +458,19 @@ def loan_directory_page(*, workspace_id, loan_filter, page):
     return result, mapped_filters
 
 
-def loan_directory_export_rows(*, workspace_id, loan_filter):
+def loan_directory_export_rows(*, workspace_id, loan_filter, as_of_date=None):
     """Every matching record, in screen order, with bounded model hydration."""
     from itertools import batched
 
     if not loan_filter.is_valid():
         raise ValueError("Correct the loan filters before exporting.")
     references, _ = loan_directory_references(
-        workspace_id=workspace_id, loan_filter=loan_filter
+        workspace_id=workspace_id, loan_filter=loan_filter, as_of_date=as_of_date
     )
-    for selected in batched(references.iterator(chunk_size=250), 250):
+    stream = (
+        references
+        if isinstance(references, list)
+        else references.iterator(chunk_size=250)
+    )
+    for selected in batched(stream, 250):
         yield from _directory_rows(workspace_id, selected, for_export=True)

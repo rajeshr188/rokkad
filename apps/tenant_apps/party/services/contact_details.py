@@ -220,7 +220,7 @@ def delete_contact(*, party, contact_id, actor):
         pk=party.pk, workspace_id=party.workspace_id
     )
     contact = PartyContactMethod.objects.get(pk=contact_id, party=party)
-    from apps.tenant_apps.party.models import PartyContactConsent, PartyPhoneChallenge
+    from apps.tenant_apps.party.models import Communication, PartyContactConsent, PartyPhoneChallenge
     from django.core.exceptions import ValidationError
 
     if (
@@ -229,6 +229,10 @@ def delete_contact(*, party, contact_id, actor):
     ):
         raise ValidationError(
             "This contact has WhatsApp verification or consent history. Edit its number to invalidate current proof while preserving the history."
+        )
+    if Communication.objects.filter(contact=contact).exists():
+        raise ValidationError(
+            "This number has communication history. Edit the number to retain the history and reset permission."
         )
     _audit_flag(contact, party, actor, "is_primary", contact.is_primary, None)
     sync_party_primary_contact(party, contact, deleted=True)

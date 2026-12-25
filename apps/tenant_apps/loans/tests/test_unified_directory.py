@@ -136,7 +136,7 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         ]
         response = self.page()
         self.assertEqual(response.context["page_obj"].paginator.count, 2)
-        self.assertContains(response, "Closed claim \u00b7 Source record")
+        self.assertContains(response, "Unlinked source record")
         self.assertContains(response, "Not known")
         self.assertContains(
             response,
@@ -526,9 +526,9 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
             evidence.pk,
             unadmitted_historical_records(self.tenant.pk).values_list("pk", flat=True),
         )
-        self.assertEqual(
-            self.page(q=loan.loan_number).context["page_obj"].paginator.count, 2
-        )
+        response = self.page(q=loan.loan_number)
+        self.assertEqual(response.context["page_obj"].paginator.count, 2)
+        self.assertContains(response, "Source link needs review")
 
     def test_admission_sets_keep_candidate_scope_and_invalid_bindings_visible(self):
         loan, admitted = self.admit_position()

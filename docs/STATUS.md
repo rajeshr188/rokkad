@@ -7,6 +7,24 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Directory, borrower communication and historical review - 25 December 2026
+
+Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
+The following changes are prepared for review and have not been deployed.
+
+- Loan and borrower sorting distinguishes original principal from the balance
+  left. Measure estimated interest sorting performance before wider rollout.
+- [Owner communication](implementation/borrower-communication.md) adds manual
+  handover, contact history and follow-ups. Apply party migration 0009
+  before serving requests. Device handover is separate from delivery.
+- Closed loan details, directory, borrower history, exports and Form E use
+  verified entry evidence. Missing terms stay unknown. Conflicting historical
+  dates remain reviewable without creating transactions or changing balances.
+  The owner accepted Loans > Needs review and retained direct archive access
+  for older snapshots. Both source paths preserve list context.
+- Private reconciliation evidence and operational records remain separate.
+  No production data repair is included.
+
 ## Phase 1A release preflight - 25 December 2026
 
 The first PR run exposed a stale Form E button label assertion. The

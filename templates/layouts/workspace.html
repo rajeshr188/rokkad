@@ -37,6 +37,13 @@
             
             <!-- Workspace Content -->
             {% block workspace_content %}{% endblock %}
+            {% if request.workspace.owner_id == request.user.pk %}
+            <dialog id="contact-dialog" class="border-0 rounded-3 shadow p-3" aria-label="Borrower contact" hx-history="false">
+              <form method="dialog" class="float-end"><button class="btn-close" aria-label="Close contact"></button></form>
+              <div id="contact-body"></div>
+            </dialog>
+            <script defer src="{% static 'js/borrower-contact.js' %}"></script>
+            {% endif %}
             {% include 'components/navigation/quick_actions.html' %}
         </div>
     </div>

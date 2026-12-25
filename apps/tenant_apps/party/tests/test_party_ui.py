@@ -129,6 +129,30 @@ class PartyUITests(WorkspaceTestCase):
             },
         )
 
+    def test_borrower_order_preserves_search_and_export(self):
+        a = Party.objects.create(party_code="PX02", display_name="Sort A")
+        b = Party.objects.create(party_code="PX01", display_name="Sort B")
+        url = reverse("party:party_list")
+        for sort, expected in (
+            ("name", [a, b]),
+            ("name_desc", [b, a]),
+            ("code", [b, a]),
+            ("code_desc", [a, b]),
+            ("newest", [b, a]),
+            ("oldest", [a, b]),
+            ("invalid", [a, b]),
+        ):
+            response = self.client.get(url, {"q": "Sort ", "sort": sort})
+            self.assertEqual(list(response.context["page_obj"]), expected)
+            self.assertContains(response, 'id="party-sort"', count=1)
+        response = self.client.get(
+            url, {"q": "Sort", "sort": "newest", "_export": "csv"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertLess(
+            response.content.index(b"PX01"), response.content.index(b"PX02")
+        )
+
     def test_party_list_search_displays_party(self):
         Party.objects.create(party_code="P1001", display_name="Asha Traders")
 

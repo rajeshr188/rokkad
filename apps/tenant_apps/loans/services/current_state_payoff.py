@@ -129,6 +129,20 @@ def accepted_opening_interest_position(loan, balance, *, through, item_amounts):
     )
 
 
+def _has_balance_change(loan, kind, **facts):
+    # The read-only directory supplies only these change kinds in one batch.
+    changes = getattr(loan, "_directory_balance_changes", None)
+    if changes is not None:
+        return any(
+            change.event_kind == kind
+            and all(change.metadata.get(k) == v for k, v in facts.items())
+            for change in changes
+        )
+    return loan.change_log.filter(
+        event_kind=kind, **{"metadata__" + k: v for k, v in facts.items()}
+    ).exists()
+
+
 def is_managed_opening(loan, balance):
     if (
         balance.position_date != loan.loan_date
@@ -137,14 +151,15 @@ def is_managed_opening(loan, balance):
     ):
         return False
     if balance.revision == 1:
-        return loan.change_log.filter(
-            event_kind="CURRENT_STATE_ORIGINATED", metadata__balance_id=balance.pk
-        ).exists()
-    return loan.change_log.filter(
-        event_kind="CURRENT_STATE_CORRECTED",
-        metadata__balance_revision=balance.revision,
-        metadata__corrected_opening=True,
-    ).exists()
+        return _has_balance_change(
+            loan, "CURRENT_STATE_ORIGINATED", balance_id=balance.pk
+        )
+    return _has_balance_change(
+        loan,
+        "CURRENT_STATE_CORRECTED",
+        balance_revision=balance.revision,
+        corrected_opening=True,
+    )
 
 
 def project_managed_interest(loan, balance, *, payoff_date, strict_opening=False):
@@ -152,8 +167,14 @@ def project_managed_interest(loan, balance, *, payoff_date, strict_opening=False
     saved = balance.interest_position
     if saved is None and not is_managed_opening(loan, balance):
         return None
+    prepared = getattr(loan, "_directory_interest_items", None)
     items = tuple(
-        loan.collateral_items.order_by("pk").values_list(
+        (
+            (row.pk, row.allocated_principal, row.monthly_interest_rate)
+            for row in prepared
+        )
+        if prepared is not None
+        else loan.collateral_items.order_by("pk").values_list(
             "pk", "allocated_principal", "monthly_interest_rate"
         )
     )
@@ -245,12 +266,8 @@ def suggest_current_state_interest(loan, balance, *, payoff_date):
     )
     if managed is not None:
         return managed[0]
-    if (
-        balance.revision != 2
-        or not loan.change_log.filter(
-            event_kind="CURRENT_STATE_ACTIVATED",
-            metadata__balance_id=balance.pk,
-        ).exists()
+    if balance.revision != 2 or not _has_balance_change(
+        loan, "CURRENT_STATE_ACTIVATED", balance_id=balance.pk
     ):
         if (loan.agreed_interest_terms or {}).get("interest_method") == "COMPOUND":
             raise ValueError(COMPOUND_PAYOFF_MESSAGE)
