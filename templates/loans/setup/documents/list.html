@@ -3,33 +3,99 @@
 {% block title %}{% translate "Documents & printing" %}{% endblock %}
 {% block workspace_content %}
 {% include "loans/setup/_navigation.html" %}
-<h1 class="h3">{% translate "Documents & printing" %}</h1>
-<p>{% translate "A built-in loan ticket is available after approval. Customizing it is optional." %}</p>
-<div class="card card-body mb-4 border-primary">
-  <h2 class="h5">{% translate "Print your first loan ticket" %}</h2>
-  <p>{% translate "Choose a printing workflow, select paper and copies, then test with fictional data before activating. You do not need a loan to try the setup." %}</p>
-  {% include "loans/setup/documents/_workflow_choices.html" %}
-  <div class="d-flex flex-wrap gap-2">
-    <a class="btn btn-outline-primary" href="{% url 'workspace_loans:ticket_starter_library' request.workspace.slug %}">{% translate "Browse printing examples" %}</a>
-    <a class="btn btn-primary" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}">{% translate "Set up loan-ticket printing" %}</a>
-    <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_setup_sample' request.workspace.slug %}">{% translate "See ready-made ticket sample" %} — {% translate "Compact A5" %}</a>
-    <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:ticket_setup_sample' request.workspace.slug %}?ready_made_design=classic_a4">{% translate "See Classic A4 built-in sample" %}</a>
-    <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_issue_list' request.workspace.slug %}">{% translate "Issued documents & reprints" %}</a>
-  </div>
-  <p class="small text-muted mt-3 mb-0">{% translate "For an approved loan, open its detail page and choose Print loan ticket. Draft loans cannot print tickets. Existing issued tickets keep their saved PDFs when settings change." %}</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">{% translate "Documents & printing" %}</h1>
+  <a href="{% url 'workspace_loans:document_issue_list' request.workspace.slug %}">{% translate "Issued documents & reprints" %}</a>
 </div>
-<section class="card card-body mb-4" aria-labelledby="current-ticket-settings">
-  <h2 class="h5" id="current-ticket-settings">{% translate "Current ticket settings" %}</h2>
-  <form method="get" class="mb-3">{{ scope_form.as_p }}<button class="btn btn-outline-secondary btn-sm">{% translate "Show effective settings" %}</button></form>
+<section class="card card-body mb-3 border-primary" aria-labelledby="current-ticket">
+  <form method="get" id="register-selection" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <label for="{{ scope_form.series.id_for_label }}" class="fw-semibold">{% translate "New tickets for" %}</label>
+    <div class="flex-grow-1" style="min-width:0">{{ scope_form.series }}</div>
+    <button class="btn btn-outline-primary">{% translate "Show settings" %}</button>
+    {{ scope_form.series.errors }}
+  </form>
   {% if not scope_form.errors %}
-  <dl class="row mb-0">
-    <dt class="col-sm-3">{% translate "Template" %}</dt><dd class="col-sm-9">{% if active_layout %}<a href="{% url 'workspace_loans:document_layout_detail' request.workspace.slug active_layout.pk %}">{{ active_layout.layout.name }}</a> · {% translate "Revision" %} {{ active_layout.version }}{% else %}{% translate "Built-in loan ticket" %}{% endif %}</dd>
-    <dt class="col-sm-3">{% translate "Paper and copies" %}</dt><dd class="col-sm-9">{% if active_layout %}{% if active_profile.revision %}{{ active_profile.revision.profile.name }} · {% translate "Revision" %} {{ active_profile.revision.version }}{% elif active_profile.source_scope == "LEGACY_LAYOUT" %}{% translate "Paper and copies saved with this layout" %}{% else %}{% translate "Built-in A5 Original + Duplicate" %}{% endif %} · {{ active_profile.definition.paper_size }} · {% if active_profile.definition.orientation == 'LANDSCAPE' %}{% translate "Landscape" %}{% else %}{% translate "Portrait" %}{% endif %} · {% if active_profile.definition.duplex == 'DUPLEX' %}{% translate "Double-sided" %}{% else %}{% translate "One-sided" %}{% endif %}{% else %}{% translate "Built-in ticket packaging; custom paper profiles apply with configurable templates." %}{% endif %}</dd>
-  </dl>
+  <p hidden id="register-pending" role="status">{% translate "Choose Show settings to load this register before printing a sample." %}</p>
+  <div id="effective-ticket" data-series="{{ series.pk|default:'' }}">
+  <div class="row g-3">
+    <div class="col-md-7">
+      <p class="small mb-1">{% if series %}{{ series.license.license_number }} / {{ series.code }}{% else %}{% translate "Workspace default" %}{% endif %}</p>
+      <h2 class="h4" id="current-ticket">{% if active_layout %}{{ active_layout.layout.name }}{% else %}{% translate "Classic A4" %}{% endif %}</h2>
+      {% if active_layout.definition.standard %}<p class="small fw-semibold">Practice only · Wording pending approval</p>{% endif %}
+      {% if active_layout %}
+        {% include "loans/setup/documents/_paper_summary.html" with profile=active_profile.definition %}
+      {% else %}
+        <p class="mb-1 fw-semibold">{% translate "Plain A4 · Portrait · One-sided" %}</p>
+        <p class="mb-1">{% translate "Two sheets, Original then Duplicate. Long details can add pages. No background artwork." %}</p>
+      {% endif %}
+      <p class="small text-body-secondary mb-0">{% if not active_layout %}{% translate "Built-in loan ticket" %}{% else %}{% translate "Design" %} · {{ current.design_source }} &nbsp; {% translate "Paper" %} · {{ current.paper_source }}{% endif %}{% if series and current.design_source != "Register" %} · {% translate "Inherited design" %}{% endif %}</p>
+    </div>
+    <div class="col-md-5">
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" target="_blank" rel="noopener" href="{{ sample_url }}">{% translate "Preview & print sample" %}</a>
+        {% if active_layout.definition.standard %}
+        <a class="btn btn-outline-primary" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?series={{ series.pk }}">Change paper or branding</a>
+        <a class="small" href="{% url 'workspace_loans:ticket_workflow_export' request.workspace.slug active_layout.pk %}?profile={{ paper_value }}">Export setup with business details</a>
+        {% elif active_layout %}
+        <form method="post" action="{% url 'workspace_loans:document_layout_clone' request.workspace.slug active_layout.pk %}">{% csrf_token %}
+          {% if active_layout.definition.schema_version >= 3 %}
+          <input type="hidden" name="profile" value="{{ paper_value }}">
+          <input type="hidden" name="series" value="{{ series.pk|default:'' }}">
+          {% endif %}
+          <button class="btn btn-outline-primary">{% translate "Edit a copy" %}</button>
+        </form>
+        {% else %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}{% if request.GET.series %}?series={{ request.GET.series|urlencode }}{% endif %}">{% translate "Change setup" %}</a>{% endif %}
+      </div>
+      {% if undo %}
+      <details class="mt-2"><summary>Restore previous setup</summary>
+        <p class="small my-2">Return {{ series.code }} to {{ undo.title }} · {{ undo.stock }}. Issued tickets stay unchanged.</p>
+        <form method="post" action="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?series={{ series.pk }}">{% csrf_token %}
+          <input type="hidden" name="workflow" value="standard"><input type="hidden" name="state" value="{{ undo.state }}">
+          <button name="action" value="restore" class="btn btn-outline-primary">Restore for {{ series.code }}</button>
+        </form>
+      </details>
+      {% endif %}
+      <p class="small mt-2 mb-1">{% translate "Fictional sample · Print at actual size (100%). Saved tickets keep their original PDF." %}</p>
+      {% if active_layout and not active_layout.definition.standard and active_layout.definition.schema_version >= 3 %}
+        <a href="{% url 'workspace_loans:ticket_template_use' request.workspace.slug active_layout.pk %}?profile={{ paper_value|urlencode }}&amp;series={{ series.pk|default:'' }}">{% translate "Manage paper and registers" %}</a>
+      {% endif %}
+    </div>
+  </div>
+  </div>
+  <script>
+  (() => {
+    const choice = document.getElementById("register-selection").elements.series;
+    const result = document.getElementById("effective-ticket");
+    function showCurrent() {
+      result.hidden = choice.value !== result.dataset.series;
+      document.getElementById("register-pending").hidden = !result.hidden;
+    }
+    choice.addEventListener("change", showCurrent);
+    window.addEventListener("pageshow", showCurrent);
+    showCurrent();
+  })();
+  </script>
   {% endif %}
-  <p class="small text-muted mt-2 mb-0">{% translate "A Workspace default does not replace existing licence or series overrides. Select a series to see what its new tickets will use." %}</p>
+  <details class="mt-3 border-top pt-2" id="registers">
+    <summary class="fw-semibold">{% translate "Register assignments" %} ({{ registers|length }})</summary>
+    <p class="small my-2">{% translate "Register settings take priority. Other registers inherit the licence design or workspace default. Paper is set per register or for the workspace." %}</p>
+    {% for row in registers %}
+      <div class="row g-1 border-top py-2 small">
+        <div class="col-md-3"><a href="?series={{ row.register.pk }}">{{ row.register.license.license_number }} / {{ row.register.code }}</a></div>
+        <div class="col-md-5">{{ row.design.layout.name|default:"Classic A4" }} · {{ row.design_source }}</div>
+        <div class="col-md-4">{% if row.design %}{{ row.paper.profile.name|default:"A5 Original + Duplicate" }}{% else %}A4{% endif %} · {{ row.paper_source }}</div>
+      </div>
+    {% empty %}{% translate "New registers will use the workspace default." %}{% endfor %}
+  </details>
 </section>
+<h2 class="h5">{% if active_layout %}{% translate "Change setup" %}{% else %}{% translate "Print your first loan ticket" %}{% endif %}</h2>
+{% include "loans/setup/documents/_workflow_choices.html" %}
+<p><a href="{% url 'workspace_loans:ticket_starter_library' request.workspace.slug %}">{% translate "Browse printing examples" %}</a> · <a href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}">{% translate "Printing guide" %}</a></p>
+
+<details id="advanced" {% if active_layout and not active_layout.definition.standard %}open{% endif %}><summary class="fw-semibold mb-3">Advanced configuration and previous designs</summary>
+<p><a href="{% url 'workspace_loans:ticket_setup' request.workspace.slug %}?workflow=ready_made&amp;series={{ series.pk }}">Classic A4 and Compact A5</a></p>
 <h2 class="h5">{% translate "Your saved layouts" %}</h2>
+<p class="small">{% translate "Open a draft to continue editing. To restore an earlier published design, choose Use this template, select its paper and register, then test before activating. To return to Classic A4, review retirement of the custom design and all affected registers first." %}</p>
 <p><a class="btn btn-outline-primary" href="{% url 'workspace_loans:ticket_workflow_import' request.workspace.slug %}">{% translate "Reuse a complete printing workflow" %}</a></p>
 <div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_create' request.workspace.slug %}">{% translate "Create a custom layout" %}</a><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_print_profile_list' request.workspace.slug %}">{% translate "Manage paper settings" %}</a><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:document_layout_guide' request.workspace.slug %}">{% translate "Starter guide" %}</a></div>
 <details class="mb-4"><summary>{% translate "Advanced: layout packs and diagnostics" %}</summary>
@@ -48,4 +114,5 @@
   </div>
 </div>
 {% empty %}<div class="alert alert-info">No configurable loan document layouts yet.</div>{% endfor %}
+</details>
 {% endblock %}

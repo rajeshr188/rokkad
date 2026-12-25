@@ -12,6 +12,10 @@
     {% url 'workspace_portability:business_copy' request.workspace.slug as copy_url %}
     <section class="card mb-4"><div class="card-body">
       <h2 class="h5">Download a business copy</h2>
+      <p>Preparing a copy creates a temporary download. Save the file before expiry and keep its password separately. If the link expires, prepare a fresh copy.</p>
+      <details class="mb-3"><summary>How to verify recovery</summary>
+        <p>Keep the original workspace intact. Check the saved file in a separate empty workspace. A successful preview only checks the file. After restoring, compare borrower and ticket counts, balances, packet locations, attachments and signed counts with the original. Record the file date and any differences before relying on it.</p>
+      </details>
       <p>Includes customers, licences, registers, agreements, payments, storage, packet counts, custody, corrections, rates, issued documents and attachments. Staff access, logins, messaging and subscription settings stay with this workspace.</p>
       <form method="post" action="{{ copy_url }}">
         {% csrf_token %}
@@ -53,14 +57,15 @@
   <section class="card"><div class="card-body">
     <h2 class="h5">Import Excel records</h2>
     <p>Use the Excel export as a template. Keep the sheet names and column names. You can rearrange columns and sheets, omit unused sheets and use short IDs to link records. Omit the payment and collateral ID columns if no other rows refer to them.</p>
-    <p>For an empty business, match the licences and registers in the workbook. Only older agreements need a product mapping. To add earlier loans to one register, select historical import and omit Rates. Use a complete business copy for original documents, private attachments and change history.</p>
+    <p>Match the licences and registers before preview. For current agreements keep the saved terms and leave product_code and product_version blank. To add earlier loans to one register, select historical import and omit Rates.</p>
+    <p class="small">Preview first. Check the destination register, dates and ticket numbers before confirming. Use a business copy for original documents, private attachments and change history.</p>
     <p>For historical collateral, leave genuinely unknown weights and purity blank. Do not enter zero or estimate a measurement. Metal valuation requires recorded net weight and purity.</p>
     <p>In a chronological register, enter each original printed ticket number and issue date. Preview checks the workbook together with saved tickets. For a legacy register, historical loans must be below its live starting number and dated on or before its live start date.</p>
     <form method="post" enctype="multipart/form-data" data-submit-guard="off">
       {% csrf_token %}
       {{ form.non_field_errors }}
       {% for field in form %}
-        {% if field.name == "product_version" %}<details{% if field.errors %} open{% endif %}><summary>Older workbook mapping</summary>{% endif %}
+        {% if field.name == "product_version" %}<details{% if field.errors %} open{% endif %}><summary>Older workbook mapping</summary><p>Only older agreements that rely on a product need this mapping. Match product_code and product_version to the original terms. Do not invent a product for a current agreement.</p>{% endif %}
         <div class="mb-3{% if field.field.widget.input_type == 'checkbox' %} form-check{% endif %}">
           {% if field.field.widget.input_type == 'checkbox' %}{{ field }}{% endif %}
           <label class="{% if field.field.widget.input_type == 'checkbox' %}form-check-label{% else %}form-label{% endif %}" for="{{ field.id_for_label }}">{{ field.label }}</label>

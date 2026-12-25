@@ -264,7 +264,7 @@ def loan_directory_references(*, workspace_id, loan_filter):
     )
     references = ordinary.union(historical, all=True).order_by(
         "directory_rank",
-        "-directory_day",
+        "directory_day" if fields.get("sort") == "oldest" else "-directory_day",
         "-directory_at",
         "directory_kind",
         "-directory_pk",

@@ -4,7 +4,14 @@
   {% if payout_review %}<input type="hidden" name="payout_review" value="{{ payout_review }}">{% endif %}
   <p class="small">Normal policy LTV: {{ economics_preview.policy_terms.maximum_ltv_ratio|ratio_percent }}%. Applied loan limit: <strong>{{ economics_preview.effective_ltv_ratio|ratio_percent }}%</strong>.{% if economics_preview.effective_ltv_ratio != economics_preview.policy_terms.maximum_ltv_ratio %} {% if current_state_entry %}LTV exception confirmed for this entry.{% else %}Exception requires an authorized final approval.{% endif %}{% endif %}</p>
   <p class="small text-success mb-2">Calculated estimate</p>
-  {% if payout_review %}<p class="small">Interest from the pledge date &middot; {{ economics_preview.policy_terms.interest_method|title }} &middot; partial months {{ economics_preview.policy_terms.partial_month_method|lower }} &middot; minimum first month {{ economics_preview.policy_terms.minimum_first_month|yesno:"yes,no" }}. If these terms differ from the original agreement, stop before saving.</p>{% endif %}
+  {% if payout_review %}<p class="small">{% if economics_preview.policy_terms.interest_basis == "ORIGINAL" %}Interest stays on original principal until fully repaid. {% elif economics_preview.policy_terms.interest_basis == "OUTSTANDING" %}Principal payments reduce the interest base next period. {% endif %}Interest from the pledge date &middot; {{ economics_preview.policy_terms.interest_method|title }} &middot; partial months {{ economics_preview.policy_terms.partial_month_method|lower }} &middot; minimum first month {{ economics_preview.policy_terms.minimum_first_month|yesno:"yes,no" }}. If these terms differ from the original agreement, stop before saving.</p>{% endif %}
+  {% with sensitivity=economics_preview.metal_sensitivity %}
+    {% if sensitivity %}
+      <p class="small">At preview rates, metal value &#8377;{{ sensitivity.value|indian_money }} &middot; lending {{ sensitivity.percentage|floatformat:1 }}% of metal value.
+        Cushion above principal &#8377;{{ sensitivity.margin|indian_money }}. After a 15% price fall <strong>&#8377;{{ sensitivity.stressed_margin|indian_money }}</strong>.
+        Negative means shortfall. Excludes interest and sale costs.</p>
+    {% endif %}
+  {% endwith %}
   <dl class="row mb-0">
     <dt class="col-7">Principal</dt><dd class="col-5 text-end">₹{{ economics_preview.economics.gross_principal|indian_money }}</dd>
     <dt class="col-7">Monthly interest <span class="fw-normal">({{ economics_preview.economics.effective_monthly_rate|compact_decimal }}%)</span></dt><dd class="col-5 text-end">₹{{ economics_preview.economics.monthly_interest|indian_money }}</dd>

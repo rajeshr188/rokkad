@@ -1,11 +1,262 @@
 ---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-25
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Phase 1A release preflight - 25 December 2026
+
+The first PR run exposed a stale Form E button label assertion. The
+submission guard test now checks the filter form and both download
+buttons independently of the display wording. No runtime code changed.
+
+The monitoring test uses the shared tenancy trial clock. Black formatted
+the candidate against main. The only Python syntax tree change in this
+preflight was the test helper replacement. Local checks passed for app
+boundaries, Python quality, 54 targeted Django tests and 77 JavaScript
+tests. Keep Standard practice disabled in production. Exact revision CI,
+migration, rollback, load and release verification are separate gates.
+
+## Backup transfer diagnostics - 25 December 2026
+
+Local operator scripts emit fixed stage names, outcome and elapsed milliseconds
+on stderr for encryption, transfer, readbacks and retention. An interrupted
+stage may have only a start record. Full readbacks remain independent.
+The current R2 metadata and host lock do not prove object immutability.
+No change to production, scheduling, expiry rules or backup traffic.
+
+## Automatic monitoring scope - 25 December 2026
+
+The [monitoring worker](flows/loan-health-monitoring.md#automatic-workspace-selection)
+can rediscover writable customer workspaces each round. System health uses
+the same eligibility rule. Both Compose templates default to automatic scope
+when neither ID setting exists. The installed production worker still uses
+explicit IDs. Switch the binding once with a compatible approved release.
+No access grants, schema changes or deployment.
+
+## Production operations - 25 December 2026
+
+The approved backup completed at 05:13 IST with verified remote readback,
+two local and nine remote points retained and no health issues. The schedule
+is unchanged. The cause of earlier evening timeouts remains open.
+Only the monitoring container was recreated with the same image. The added
+workspace has expired temporary access. The worker correctly refused writes
+and will retry while configured. The three existing scopes were current.
+The mail watchdog still flags a verification bounce. No access or mail
+policy changed.
+
+## Backup health evidence - 25 December 2026
+
+The repository retention operator preserves the last applied rotation receipt
+during dry runs. Dry runs still log their results. The separate installed
+host operator needs the same change at release. A verified upload alone
+does not complete rotation or establish restore readiness.
+
+## Platform system health - 25 December 2026
+
+Added eight read-only [console checks](flows/platform-console.md#system-health),
+worker receipts, aggregate queue counts and a host collection timer. Local
+console and Chromium checks use synthetic data. The installed production
+Compose overrides, systemd units and live evidence still need release
+verification. No deployment, backup rotation or monitoring scope change.
+
+## Standard ticket setup - 24 December 2026
+
+The five checks cover lending setup. Standard tickets separately check the
+selected licence and identify missing print details. The workspace name
+remains the fallback. A missing printed address links to licence editing.
+
+## New loan card contrast · 24 December 2026
+
+Shared card surfaces, form labels and guidance now use explicit theme
+colours. Chromium checks covered 34 visible elements at 390, 700 and
+1280 px under light, dark and both system preferences. The owner confirmed
+readability in Chrome and the VS Code browser. The original cause remains
+unconfirmed.
+
+## Statutory registers · 24 December 2026
+
+[Form E staff guide](flows/form-e-pledge-book.md) and
+[assessment](domain/pawn-mvp-statutory-traceability.md#owner-review--24-december-2026).
+Reports lists Form E and the Form G completed-sale review only. Form E
+supports paged viewing, scoped PDF and Excel, matching source supplements
+and same-day pawner evidence before printing. Old books retain direct access.
+Form G requires external signed records to complete missing particulars.
+No cashbook, Form M, ticket wording or production changes.
+
+## Standard integrated for practice · eee513e7
+
+[Owner rehearsal, results and release gates](implementation/standard-ticket-integration.md)
+and [independent wording review](implementation/standard-ticket-wording.md).
+The four paper arrangements, reusable stationery, optional branding,
+register restore and separate labels are available for local acceptance.
+353 selected regression tests passed. Integrated owner review, physical
+checks including JSK, wording and whole-host staging remain open.
+Production activation stays blocked. No migration or deployment.
+
+## Earlier ticket reliability and offline Standard prototype
+
+[Findings and rollout gates](implementation/standard-ticket-review.md)
+and [printable examples](product-review/printing/standard/index.html).
+afda8b05 guards effective assignments and retirement. 9b0505d3 reduces
+large-photo Linux process peak from 358 to 161 MiB in the isolated probe.
+25957bf9 generates fictional bilingual pages offline. The 273 selected
+Django tests and two prototype tests passed. Local JCL and JSK compatibility
+replay passed. On 2026-12-24 the owner accepted the Standard checklist at
+c96cb4c6 and the [reusable stationery architecture](adr/2026-12-24-standard-ticket.md).
+Independent wording approval, JSK hardware acceptance and full-host
+capacity verification remain open. That checkpoint covered the offline prototype.
+No activation, production changes or deployment.
+
+## Loan ticket printing consolidation assessment
+
+The [interactive owner review](product-review/printing/consolidation-assessment.html)
+assesses application revision `e4850e7e`. The physical JCL record is
+`b33c62dd`. Product Design audit and fresh Chromium runs covered six
+journeys on disposable fixtures. The selected 270 tests passed in 166.380 s.
+The five-minute target still needs an unassisted owner trial. JSK physical
+acceptance remains with the owner.
+
+A separate isolated probe reproduced an incompatible default through
+**Assign layout**. A preprinted signature design replaced a plain design
+while paper remained plain and the next sample returned HTTP 409. Prefer
+paired review pending a transactional fix. Four large-photo duplex renders
+peaked at 524 MiB locally on Windows. Check worker memory under the 1 GB
+Linux constraint before release. Retain the existing renderer and models.
+No structural changes or live configuration writes were made.
+
+### Printing implementation and acceptance
+
+The [printing walkthrough](product-review/printing/rokkad-ticket-printing-usability-review.html#p2)
+now includes P2 at `7c97d6c1` and the compatibility regression at `a7ec6b30`.
+The selected 269 tests passed, plus a separately run test for logo confirmation
+on preprinted stock. Chromium checked the review, keyboard editing and the
+offline walkthrough at desktop and phone widths. Download the
+[fictional duplex test sheet](product-review/printing/synthetic-duplex-a4.pdf)
+for an orientation check. See the [stock and branding guide](flows/document-printing-workflows.md#choose-by-what-is-already-on-the-sheet).
+P2 adds opt-in logo snapshots to precision ticket drafts, frame diagnostics,
+keyboard adjustments and a Tamil preview shortcut. Classic A4 and current
+assignments are unchanged. No migration, deployment or production writes.
+
+On 24 December the read-only metadata check covered all seven JCL and both
+JSK registers. Each workspace used its existing default pair without overrides.
+The comparison used local matching artwork, configuration metadata and
+synthetic ticket data. The owner-supplied one-page front matched the artwork
+bounds and number origins on both halves. This does not establish exact
+private PDF equality or confirm the reverse wording.
+
+| Effective design | Plain simplex | Plain duplex | Preprinted simplex | Preprinted duplex |
+| --- | --- | --- | --- | --- |
+| JCL | A4 (current) or A5 | A4 or A5 | Blocked | Blocked |
+| JSK | Blocked | Blocked | A5 (current) or A4 with matching stock | Blocked |
+
+Both scales were exercised for each composition and stock. Twelve of 32
+cases rendered with matching preview and output pixels when the preview
+notice was suppressed. The other 20 rejected incompatible signature,
+business name or reverse settings. All four flip choices expanded this to
+128 form submissions, including duplicate normalized simplex settings.
+16 lacked required duplex guidance, 68 failed compatibility, 44 rendered
+with unchanged pixels across accepted flip choices. Guidance cannot set the
+driver. The JCL A4 duplex front matched simplex and both configured reverse
+artwork streams were present. The existing simplex profile prints on sheets
+with only the back preprinted. Both live profiles use actual size.
+
+**Owner physical acceptance passed on 24 December 2026.** The owner
+confirmed the full printer checklist for both JCL A4 paths in the local
+Practice onboarding workspace using fictional previews. Front-only on
+reverse-preprinted stock and duplex on blank paper passed, including
+orientation and pairing after cutting, alignment, legibility and QR scanning.
+This is owner-reported acceptance on the tested printer and stock. JSK A5
+stationery, other printer models and regional-language samples still need
+separate physical checks. No production settings changed. The private
+reference and customer artwork remain outside Git.
+
+### Previous printing checkpoint
+
+The [printing acceptance walkthrough](product-review/printing/rokkad-ticket-printing-usability-review.html)
+covers the P0 and P1 implementation at `82ba6959` and retains the assessment
+of `715e872e` committed at `f0415a28`. Open locally for the comparison and
+embedded [plain A4](product-review/printing/synthetic-plain-a4.pdf) and
+[preprinted A5](product-review/printing/synthetic-preprinted-a5.pdf) examples.
+The 267 selected Django tests passed, plus the Chromium regression covering
+three viewport and scripting combinations. Existing production metadata
+informed synthetic references. No live settings, loan data or PDFs were
+changed. Physical printer acceptance and exact private artwork parity remain
+open. No migration or deployment. P2 was deferred at this checkpoint.
+
+[Bulk Settlement](flows/multiple-loan-release.md) is the current owner
+entry for separate collections and an optional single payment. For 2 to 20
+positive collections with same-day confirmed borrower returns, the group
+saves atomically with shared reference, optional payer and individual
+receipts. Separate payments and later pickups remain the default.
+Staff and legacy closing routes remain available. Verified rollback,
+retry, receipt PDFs and navigation in 85 Django tests, 72 JavaScript tests
+and two Chromium scenarios. [Design review](product-refinement/phase-1a/10-product-design-review.md#bulk-settlement)
+includes phone and desktop evidence. The local practice app on port 8766
+was checked without posting. No deployment.
+
+Independent settlements now replaces a completed page with confirmed
+collections, return and pickup counts, ticket links and a fresh start.
+Partial saves keep unresolved tickets available. Reopening a fully closed
+page shows the amounts at release, excluding earlier payments. Two focused
+Django tests and two Chromium scenarios passed, including a simulated
+rejection, retry and later pickup. See the [completion review](product-refinement/phase-1a/10-product-design-review.md#settlement-completion).
+
+Business Data Excel exports still use the restricted report worker for
+a consistent snapshot. The status page checks every three seconds for
+the first minute, then points to Recent requests. Manual refresh remains
+available. The local practice web process on 8766 had no worker. Started
+a companion worker for practice-onboarding only, polling every five seconds.
+Restart it alongside the practice server after shutdown. The existing
+request reached Ready. Verified a second export in Chromium and opened
+the downloaded workbook with two loan rows. The targeted export/import
+route test passed. Production worker availability was not checked.
+
+Local owner follow-up on work/phase-1a-product-refinement (23 December).
+Independent settlements again supports active multi-selection by ticket
+or borrower alongside scanning and paste. Each ticket keeps its own
+receipt and return decision. The loan list offers collateral label printing.
+Edit hides Product and accepts omitted articles and corrected principal with
+a reason and custody checks. Optional licence attachments no longer trigger
+a missing-file warning on ordinary registrations. See the
+[design review](product-refinement/phase-1a/10-product-design-review.md#owner-follow-up).
+Passed 95 focused loan tests, 122 licence and setup tests, 72 JavaScript
+tests and two synthetic Chromium scenarios. Practice checks on port 8766
+made no loan changes. These local edits postdate the v2 archive.
+Physical printing and owner acceptance remain open.
+
+After the v2 acceptance checkpoint, new licenses no longer request an upload and new rate quotes omit Reason / notes. License amendments still accept files. Renewal, verification, quote correction and withdrawal evidence rules are unchanged. On current-state new loans, Save Loan records the displayed net payout as paid without an extra checkbox. Payout permission and signed amount review remain required. The v2 archive predates these form changes.
+
+Final acceptance v2 is ready for owner testing on the refinement branch. See the [Product Design review](product-refinement/phase-1a/10-product-design-review.md). Individual partial-article release is deferred. New simple loans capture the workspace interest choice in agreed terms. Missing basis retains the existing reducing calculation. The original method keeps each opening item base until all principal is paid. No backfill. [Final evidence](product-refinement/phase-1a/11-final-acceptance.md) includes the 1 GiB rehearsal and reconciliation. Local calculation, preference, ticket and recovery checks passed in focused runs. Chromium verified keyboard sorting and independent settlement in pages of 50. At application 53a8232e with tests through d2cd23f2, 3,869 distinct loan and portability tests passed across two groups after an interruption. Also passed 318 cross-application, 72 JavaScript and 20 browser and recovery checks. Remote CI, owner acceptance, hardware, legal and deployment gates remain open. The prior checkpoint follows.
+
+[Phase 1A refinement](product-refinement/phase-1a/STATUS.md) is ready for [local owner review](product-refinement/phase-1a/01-implementation-summary.md) at application revision 32e1240a. The original audit remains the baseline. Release awaits agreement review, historical recovery checks, physical scanner and paper trials, and 1 GB staging verification.
+
+### Phase 1A owner review
+
+[Local audit](product-review/phase-1a/00-executive-summary.md) at df62c73f
+found missing collateral still valued in Live rate impact, a late pickup
+warning and a signed report verification failure after synthetic restore.
+Treat these as candidate release checks. Production was not tested.
+No application changes were made in the review.
+
+### Shared vault count in development
+
+[Team count](flows/physical-vault-count.md) adds optional named editors to one
+owner-led count. [Decision](adr/2026-12-22-shared-vault-count.md) covers the
+frozen team, optional zones, blind packet pass, independent recounts and
+owner-approved signed records. Apply Loans migrations 0141 and 0142 with
+the application upgrade. Older completed sessions remain unsigned. The
+existing printable guide describes the single-owner workflow.
+
+Local PostgreSQL passed 49 checks covering collateral, concurrent scans,
+access changes, blind counts, independent review, signed records, operational
+notices and the independent settlement hold workflow. Node checks distinguished
+a matching signed record from a changed copy. App boundaries, migration drift,
+Ruff and current documentation links passed.
+Two-device browser acceptance and deployment remain outstanding.
 
 ### Development environment
 

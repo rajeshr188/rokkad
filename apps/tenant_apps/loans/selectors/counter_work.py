@@ -1,10 +1,13 @@
 """Current counter work from loan states and canonical contractual obligations."""
 
+from django.db.models import Max
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanCurrentBalance,
+    PawnLoanNotice,
+    PawnLoanPayment,
     current_tenant_workspace_id,
 )
 from .current_position import get_current_state_position_overrides
@@ -63,6 +66,7 @@ def get_workspace_counter_work(*, workspace, as_of_date=None, queryset=None):
                     {
                         **row,
                         "date": position.maturity_date,
+                        "recorded_principal": position.principal_outstanding,
                         "amount": position.overdue.total,
                         "note": "Recorded balance at maturity",
                     }
@@ -106,3 +110,42 @@ def get_workspace_counter_work(*, workspace, as_of_date=None, queryset=None):
         queue["rows"].sort(key=lambda row: (row["date"], row["loan"].pk))
         queue["count"] = len(queue["rows"])
     return {"as_of_date": today, "queues": queues}
+
+
+def add_follow_up_context(rows, *, workspace, today):
+    """Enrich only the visible page. A notice request is not proof of delivery."""
+    from apps.tenant_apps.loans.services.physical_verification import (
+        unresolved_verifications,
+    )
+
+    ids = [row["loan"].pk for row in rows]
+    receipts = dict(
+        PawnLoanPayment.objects.filter(
+            workspace=workspace,
+            loan_id__in=ids,
+            status=PawnLoanPayment.Status.RECORDED,
+            payment_date__lte=today,
+        )
+        .values("loan_id")
+        .annotate(last=Max("payment_date"))
+        .values_list("loan_id", "last")
+    )
+    notices = dict(
+        PawnLoanNotice.objects.filter(workspace=workspace, loan_id__in=ids)
+        .values("loan_id")
+        .annotate(last=Max("scheduled_for"))
+        .values_list("loan_id", "last")
+    )
+    disputed = set(
+        unresolved_verifications()
+        .filter(session__workspace=workspace, collateral_item__loan_id__in=ids)
+        .values_list("collateral_item__loan_id", flat=True)
+    )
+    for row in rows:
+        pk = row["loan"].pk
+        row.update(
+            days_late=(today - row["date"]).days,
+            last_receipt=receipts.get(pk),
+            notice_date=notices.get(pk),
+            custody_review=pk in disputed,
+        )

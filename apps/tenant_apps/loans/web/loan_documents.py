@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
@@ -148,9 +148,34 @@ def _imported_ticket_response(request, pk, *, as_copy):
     return response
 
 
+def _ticket_browser_response(request, pk, response):
+    """Preserve error status and plain PDF-client responses, add a way back for staff."""
+    if (
+        response.status_code == 409
+        and response.get("Content-Type", "").startswith("text/plain")
+        and "text/html" in request.headers.get("Accept", "")
+    ):
+        response = render(
+            request,
+            "loans/pawn/ticket_unavailable.html",
+            {"loan_pk": pk, "reason": response.content.decode(response.charset)},
+            status=409,
+        )
+        response["Cache-Control"] = "private, no-store"
+    return response
+
+
 @loans_workspace_required
 def pawn_loan_ticket_pdf(request, pk):
-    return _loan_ticket_response(request, pk)
+    response = _loan_ticket_response(request, pk)
+    if (
+        request.GET.get("download") == "1"
+        and response.get("Content-Type") == "application/pdf"
+    ):
+        response["Content-Disposition"] = response.get(
+            "Content-Disposition", 'inline; filename="ticket.pdf"'
+        ).replace("inline", "attachment", 1)
+    return _ticket_browser_response(request, pk, response)
 
 
 @loans_workspace_required
@@ -160,7 +185,7 @@ def pawn_loan_ticket_preview(request, pk):
     response = _loan_ticket_response(request, pk, preview=True)
     if response["Content-Type"] == "application/pdf":
         response["X-Rokkad-Preview"] = "true"
-    return response
+    return _ticket_browser_response(request, pk, response)
 
 
 def _loan_ticket_response(request, pk, *, preview=False):

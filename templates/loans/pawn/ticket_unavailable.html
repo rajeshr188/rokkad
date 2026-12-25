@@ -1,0 +1,10 @@
+{% extends "base_tenant.html" %}
+{% load i18n %}
+{% block title %}{% translate "Ticket unavailable" %}{% endblock %}
+{% block workspace_content %}
+<h1 class="h3">{% translate "The ticket could not be opened" %}</h1>
+<p class="alert alert-warning">{{ reason }}</p>
+<p>{% translate "Return to the loan and check the details. If the problem continues, ask the owner to review the ticket settings or saved copy. Do not enter the loan or pay the borrower again." %}</p>
+<a class="btn btn-primary" href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan_pk %}">{% translate "Return to loan" %}</a>
+<a class="btn btn-outline-secondary" href="{{ request.get_full_path }}">{% translate "Try this PDF again" %}</a>
+{% endblock %}

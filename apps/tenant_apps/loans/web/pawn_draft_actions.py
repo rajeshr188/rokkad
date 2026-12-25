@@ -449,8 +449,6 @@ def pawn_loan_create(request):
                 )
         except PayoutReviewRequired as exc:
             economics_preview, payout_review = exc.preview, exc.review_token
-            completion_form.data = completion_form.data.copy()
-            completion_form.data.pop("confirmed", None)
             presentation["entry_photo_reselect"] = bool(request.FILES)
             form.add_error(None, str(exc))
         except (PawnDraftError, ValidationError, ValueError) as exc:

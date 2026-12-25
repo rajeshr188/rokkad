@@ -4,6 +4,12 @@
 <h1 class="h3 mt-3">Pledge book</h1>
 <p>Download the Form E review workbook or the PDF loan summary.</p>
 {% if can_export %}
+<p><strong>{{ request.workspace.name }}</strong> &middot; {{ today|date:"d/m/Y" }} &middot; all licences and registers</p>
+<ul>
+  <li>PDF summary &middot; {{ summary_count }} active and closed loans at preview. Includes original principal. This is not a payoff statement.</li>
+  <li>Excel review &middot; Form E entries through today. Up to {{ excel_limit }} working entries per licence. Entry counts may differ from loan counts.</li>
+</ul>
+<p>For a smaller register, date range or print layout, <a href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}?form_e=1">preview statutory Form E</a>.</p>
 <div class="d-flex flex-wrap gap-2 mb-4">
   <a class="btn btn-primary" href="{% url 'workspace_loans:pledge_book_snapshot_download' request.workspace.slug %}">Download PDF</a>
   <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pledge_book_snapshot_download' request.workspace.slug %}?format=xlsx">Download Form E Excel</a>

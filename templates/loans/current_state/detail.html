@@ -32,6 +32,11 @@
         <div class="dropdown-menu dropdown-menu-md-end shadow-sm" aria-labelledby="loan-actions-toggle">
           <div class="d-md-none">{% with in_menu=True %}{% partial servicing_actions %}{% endwith %}</div>
           {% if loan.state == 'ACTIVE' and can_confirm_interest %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Edit Loan</a>{% endif %}
+          {% if loan.loan_number and not issuance_cancellation and not loan.is_imported_closed_position %}
+          <a class="dropdown-item text-wrap" target="_blank" rel="noopener" hx-boost="false" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">Print loan ticket</a>
+          <a class="dropdown-item text-wrap" target="_blank" rel="noopener" href="{% url 'workspace_loans:loan_collateral_label' request.workspace.slug loan.pk %}?action=PRINT">Print collateral label</a>
+          <a class="dropdown-item text-wrap" href="{% url 'workspace_loans:ticket_and_labels' request.workspace.slug loan.pk %}">Print ticket and labels</a>
+          {% endif %}
           {% if can_correct_payments %}<a class="dropdown-item text-wrap" href="{% counter_link '?tab=payments&action=correct-payment#payments' %}">Correct a payment</a>{% endif %}
           {% if can_cancel_issuance %}<a class="dropdown-item text-wrap" href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">Cancel mistaken issuance</a>{% endif %}
           {% if releases %}<a class="dropdown-item text-wrap" href="{% counter_link '?tab=documents#release-records' %}">Review release records</a>{% endif %}
@@ -43,9 +48,37 @@
       </div>
     </div>
   </header>
+  <details class="small mb-2">
+    <summary>Correct a mistake</summary>
+    <ul class="mt-2">
+      {% if loan.state == 'ACTIVE' and can_confirm_interest %}
+        <li><a href="{% counter_url 'workspace_loans:current_state_edit' request.workspace.slug loan.pk %}">Review loan and article details</a> for principal, date, weight or purity. Check the borrower and ticket against the original. Numbering and date checks still apply.</li>
+      {% endif %}
+      {% if can_cancel_issuance %}<li>If no money or articles changed hands, <a href="{% counter_url 'workspace_loans:current_state_cancel_issuance' request.workspace.slug loan.pk %}">review cancellation</a>. The ticket number stays reserved.</li>{% endif %}
+      {% if can_correct_payments %}<li><a href="{% counter_link '?tab=payments&action=correct-payment#payments' %}">Review a payment or settlement</a>. Check the receipt before voiding. Check the revised balance before recording a replacement.</li>{% endif %}
+      {% if releases %}<li><a href="{% counter_link '?tab=documents#release-records' %}">Check release records</a> before correcting a handover. Confirm physical possession first. A payment correction cannot return articles.</li>{% endif %}
+      <li>For a wrong location, verify the packet in Vault &amp; Storage and record the move. Resolve any count discrepancy separately.</li>
+      <li>If a correction is unavailable, ask the owner to review the original documents and <a href="{% counter_link '?tab=documents&action=history#change-history' %}">change history</a> before entering another transaction.</li>
+    </ul>
+  </details>
   {% if issuance_cancellation %}<p class="alert alert-warning">This issuance was cancelled. No payout or pledge took place. The ticket number remains reserved. {{ issuance_cancellation.reason }}</p>{% endif %}
   {% if auction_shortfall and balance.total_due %}
   <p class="alert alert-warning">Collateral sold at auction. Remaining debt ₹{{ balance.total_due|indian_money }} can be recorded through Payments.</p>
+  {% endif %}
+  {% if blocked_ids %}
+    <section class="alert alert-danger" role="alert">
+      <strong>Pickup blocked</strong> &mdash; unresolved physical verification.
+      {% for item,item_form in collateral_rows %}
+        {% if item.pk in blocked_ids %}<div>Packet {{ item.packet_number }} &middot; {{ item.description }} &middot; {{ item.current_storage_location.code|default:"No location" }}</div>{% endif %}
+      {% endfor %}
+      Ask the owner to review and resolve the discrepancy in Vault &amp; Storage before handover or renewal.
+    </section>
+  {% endif %}
+  {% if loan.state == 'ACTIVE' and collateral_rows and not blocked_ids %}
+    <div class="small mb-2"><a href="?tab=collateral">Pledged articles</a>
+      {% for item,item_form in collateral_rows|slice:":3" %} &middot; {{ item.description }} ({{ item.packet_number }} / {{ item.current_storage_location.code|default:"No location" }}){% endfor %}
+      {% if collateral_rows|length > 3 %} +{{ collateral_rows|length|add:"-3" }} more{% endif %}
+    </div>
   {% endif %}
   {% if balance.release_hold_reference %}
     <div class="alert alert-warning">Collateral release and renewal are on hold.
@@ -91,7 +124,7 @@
     </div>
   </details>
   {% endif %}
-  {% if action_error %}<div class="alert alert-danger">{{ action_error }}</div>{% endif %}
+  {% if action_error %}<div class="alert alert-danger" role="alert" tabindex="-1" autofocus>{{ action_error }}</div>{% endif %}
   {% if show_saved_confirmation %}
   <section class="alert alert-success mb-4" aria-labelledby="loan-saved-heading">
     <h2 class="h5" id="loan-saved-heading">Loan recorded</h2>
@@ -130,11 +163,12 @@
       <h2 class="h6 text-body-secondary" id="amount-due-heading">Total recorded due</h2>
       <p class="fs-3 fw-semibold mb-3">&#8377;{{ balance.total_due|indian_money }}</p>
       <dl class="row row-cols-2 mb-0">
-        <div class="col"><dt>Principal</dt><dd>&#8377;{{ balance.principal_outstanding|indian_money }}</dd></div>
-        <div class="col"><dt>Interest</dt><dd>&#8377;{{ balance.interest_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Principal left</dt><dd>&#8377;{{ balance.principal_outstanding|indian_money }}</dd></div>
+        <div class="col"><dt>Recorded interest</dt><dd>&#8377;{{ balance.interest_outstanding|indian_money }}</dd></div>
         <div class="col"><dt>Fees</dt><dd>&#8377;{{ balance.fees_outstanding|indian_money }}</dd></div>
         <div class="col"><dt>Balance recorded on</dt><dd>{{ balance.position_date|date:'d/m/Y' }}</dd></div>
       </dl>
+      {% include "loans/current_state/_interest_basis.html" %}
       {% if loan.state == 'ACTIVE' and balance.total_due %}<a href="{% counter_link '?tab=payments&action=payoff#payoff-action' %}">Check payoff for a date</a>
       {% elif loan.state == 'ACTIVE' and can_close %}<p class="small mb-0">Balance cleared. Collateral is still in the vault.</p>{% endif %}
     </div></section>
@@ -224,9 +258,20 @@
         </div>
       </section>
       {% endif %}
+      {% if loan.loan_number and not issuance_cancellation %}
+      <section class="card card-body mb-3" aria-labelledby="ticket-actions">
+        <h3 class="h6" id="ticket-actions">{% translate "Loan ticket" %}</h3>
+        <div class="d-flex flex-wrap gap-2" hx-boost="false">
+          <a class="btn btn-outline-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:pawn_loan_ticket_preview' request.workspace.slug loan.pk %}">{% translate "Preview without issuing" %}</a>
+          <a class="btn btn-primary" target="_blank" rel="noopener" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}">{% translate "Open ticket to print" %}</a>
+          <a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}?download=1">{% translate "Download ticket" %}</a>
+        </div>
+        <p class="small mt-2 mb-0">{% translate "Preview shows the saved ticket when available. Printing or downloading saves the first official PDF. If the printer fails, reopen the ticket without repeating the payout." %}</p>
+      </section>
+      {% endif %}
       {% if issued_tickets %}
       <details class="mt-3">
-        <summary>Previously issued loan tickets</summary>
+        <summary>Previously issued loan tickets &middot; {% translate "Reprint a saved copy" %}</summary>
         <ul class="mb-0 mt-2">
           {% for issue in issued_tickets %}
           <li><a href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}?issued={{ issue.pk }}">Ticket issued {{ issue.issued_at|date:'d/m/Y H:i' }}</a>{% if ':correction:' in issue.source_fingerprint %} · Corrected copy{% endif %}</li>
@@ -279,6 +324,7 @@
   <details class="card mb-4" {% if selected_action == 'payoff' or payoff_form.is_bound or posted_action == 'confirm-interest' %}open{% endif %}>
     <summary id="payoff-action" class="card-header fw-semibold">Check payoff</summary>
     <div class="card-body">
+      {% include "loans/current_state/_interest_basis.html" %}
       <h2 class="h5">Estimate payoff</h2>
       <p class="text-body-secondary">Preview the amount for a date before recording interest or a payment.</p>
       <form method="get">
@@ -327,6 +373,7 @@
   <details class="card mb-4" {% if selected_action == 'payment' or posted_action == 'payment' %}open{% endif %}>
     <summary id="payment-action" class="card-header fw-semibold">Record payment</summary>
     <div class="card-body">
+      {% include "loans/current_state/_interest_basis.html" %}
       <p class="small text-muted">{% if auction_shortfall %}Record what the customer paid toward the remaining auction debt.{% else %}<a href="{% counter_link '?tab=payments&action=payoff#payoff-action' %}">Check interest for the payment date</a> before collecting. Enter what the customer paid toward each amount.{% endif %}</p>
       {% url 'workspace_loans:current_state_detail' request.workspace.slug loan.pk as payment_target %}
       <form method="post" action="{% counter_link payment_target %}">
@@ -345,7 +392,9 @@
     <summary id="close-action" class="card-header fw-semibold">{% if balance.total_due %}Collect and release{% else %}Close and return collateral{% endif %}</summary>
     {% if request.workspace.owner_id == request.user.pk %}<a class="m-2" href="{% url 'workspace_loans:settlements' request.workspace.slug %}?ids={{ loan.pk }}">Review actual interest or settle and keep packets</a>{% endif %}
     <div class="card-body">
+      {% include "loans/current_state/_interest_basis.html" %}
       <p class="fw-semibold mb-1">Amount to collect {{ balance.total_due|indian_money }}</p>
+      {% if collateral_rows|length > 1 %}<p class="small text-warning-emphasis">This closes the whole ticket and returns all {{ collateral_rows|length }} articles. If any article will stay, stop and review the agreement with the owner before handover.</p>{% endif %}
       {% for item,item_form in collateral_rows %}<div>{{ item.description }} &middot; Packet {{ item.packet_number }} &middot; {{ item.current_storage_location.code|default:"No location" }}</div>{% endfor %}
       {% if open_auction %}<p class="alert alert-warning">Auction {{ open_auction.auction_number }} is open. Before taking payment or returning collateral, confirm the pledge is unsold and has been removed from sale.</p>{% endif %}
       <p class="mb-2">Principal {{ balance.principal_outstanding|indian_money }} &middot; Interest {{ balance.interest_outstanding|indian_money }} &middot; Fees {{ balance.fees_outstanding|indian_money }}</p>
@@ -452,6 +501,14 @@
                 <td>
                   {% if can_void_payment and payment.status == 'RECORDED' and payment.pk not in auction_payment_ids %}
                     <a href="{% counter_url 'workspace_loans:current_state_payment_void' request.workspace.slug loan.pk payment.pk %}">Review correction</a>
+                  {% elif payment.status == 'VOID' %}
+                    Original retained. Check later receipts before replacing.
+                  {% elif payment.pk in auction_payment_ids %}
+                    Review the auction record with the owner.
+                  {% elif loan.state != 'ACTIVE' %}
+                    Review closure and release records first.
+                  {% else %}
+                    Ask the owner to review this receipt.
                   {% endif %}
                 </td>
               </tr>
@@ -475,6 +532,7 @@
     </div>
     {% for item,item_form in collateral_rows %}
     <article class="card mb-3" id="collateral-{{ item.public_id }}">
+      {% if item.pk in blocked_ids %}<strong class="text-danger">Pickup blocked &mdash; unresolved physical verification</strong>{% endif %}
       <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h3 class="h6 mb-0">{{ item.description }} <span class="badge text-bg-secondary">{{ item.get_custody_state_display }}</span></h3>
         <div class="d-flex flex-wrap gap-2">

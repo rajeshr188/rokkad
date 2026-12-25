@@ -16,6 +16,34 @@ SUCCESS = {"selected": 2, "current": 2, "errors": []}
 
 
 class ReassessPawnLoansCommandTests(SimpleTestCase):
+    def test_scope_is_mandatory_and_exclusive(self):
+        for opts in ({}, {"workspace_id": [5], "eligible_workspaces": True}):
+            with self.assertRaises(CommandError):
+                call_command("reassess_pawn_loans", **opts)
+
+    @patch(MODULE + "record_pass")
+    @patch(MODULE + "close_old_connections")
+    @patch(MODULE + "time.sleep", side_effect=[None, None, KeyboardInterrupt])
+    @patch(MODULE + "eligible_workspace_ids", side_effect=[(5,), (), (5, 6)])
+    @patch(MODULE + "reassess_pawn_loans_pass", return_value=EMPTY)
+    def test_repeat_rediscovers_after_expiry_and_empty_round(
+        self, reassess, discover, sleep, close, receipt
+    ):
+        call_command(
+            "reassess_pawn_loans",
+            eligible_workspaces=True,
+            repeat_seconds=300,
+            stdout=StringIO(),
+        )
+        self.assertEqual(discover.call_count, 3)
+        self.assertEqual(
+            [c.kwargs["workspace_id"] for c in reassess.call_args_list], [5, 5, 6]
+        )
+        self.assertTrue(all(c.kwargs["reconcile"] for c in reassess.call_args_list))
+        self.assertEqual(
+            [c.kwargs["scopes"] for c in receipt.call_args_list], [[5], [], [5, 6]]
+        )
+
     @patch(MODULE + "signal.signal")
     @patch(MODULE + "reassess_pawn_loans_pass")
     def test_termination_stops_cleanly_and_restores_handler(self, reassess, register):

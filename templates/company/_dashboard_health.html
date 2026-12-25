@@ -3,15 +3,21 @@
 <h2 class="h5" id="risk-overview-title">Loan health</h2>
 <p class="text-muted">Review measured risk separately from missing or outdated evidence. These are current observations, not historical migration trends or a regulatory NPL classification.</p>
 {% with health=dashboard_health %}
+<p><strong>{{ health.active_records|intcomma }} active ordinary records</strong> &middot; {{ health.open_debt_count|intcomma }} open recorded debts &middot; {{ health.settled_count|intcomma }} paid, awaiting closure{% if health.other_positions %} &middot; {{ health.other_positions|intcomma }} other or unconfirmed positions{% endif %}.</p>
+<p>As of {{ health.as_of_date|date:"j M Y" }}, usable financial assessments cover <strong>{{ health.financial_count|intcomma }} of {{ health.loan_count|intcomma }}</strong> eligible records. {{ health.unassessed_financial|intcomma }} lack a usable assessment. Collateral coverage is available for {{ health.coverage_count|intcomma }}.</p>
+<p><a href="{% url 'workspace_loans:overdue_payments' workspace.slug %}">Review overdue loans</a> by recorded schedule or maturity. The buckets below use assessed days past due. Interest ageing tracks unpaid interest separately.</p>
+{% if health.financial_count %}
 <div class="row g-3 mb-3" aria-label="Delinquency monitoring">
 <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="{{ dashboard_risk_url }}&amp;work=dpd1"><div class="card-body"><div class="small text-muted">1–29 days past due</div><div class="h3 mb-1">{{ health.dpd_1_29|intcomma }}</div><span class="small">Review overdue loans</span></div></a></div>
 <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="{{ dashboard_risk_url }}&amp;work=dpd30"><div class="card-body"><div class="small text-muted">30–59 days past due</div><div class="h3 mb-1">{{ health.dpd_30_59|intcomma }}</div><span class="small">Review overdue loans</span></div></a></div>
 <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="{{ dashboard_risk_url }}&amp;work=dpd60"><div class="card-body"><div class="small text-muted">60–89 days past due</div><div class="h3 mb-1">{{ health.dpd_60_89|intcomma }}</div><span class="small">Review overdue loans</span></div></a></div>
 <div class="col-6 col-lg-3"><a class="card h-100 text-decoration-none" href="{{ dashboard_risk_url }}&amp;work=dpd90"><div class="card-body"><div class="small text-muted">90+ days past due</div><div class="h3 mb-1">{{ health.dpd_90_plus|intcomma }}</div><span class="small">Review overdue loans</span></div></a></div>
 </div>
-<p class="small text-muted">Known counts among {{ health.financial_count|intcomma }} of {{ health.loan_count|intcomma }} active ordinary loans with usable current financial assessments. Buckets do not overlap. Stale, failed and unusable assessments are excluded; zero known cases does not prove the whole portfolio is current.</p>
+{% else %}
+<p role="status" class="alert alert-warning">{% if health.loan_count %}Delinquency unavailable. No usable current assessments. Check overdue loans separately.{% else %}No eligible loans to assess.{% endif %}</p>
+{% endif %}
 <div class="d-flex flex-wrap gap-2 mb-4" aria-label="Loan health actions">
-<a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=shortfall">Review {{ health.undercovered_count|intcomma }} known collateral shortfall{{ health.undercovered_count|pluralize }}</a>
+<a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=shortfall">{% if health.coverage_count %}Review {{ health.undercovered_count|intcomma }} known collateral shortfall{{ health.undercovered_count|pluralize }}{% else %}Collateral shortfalls unavailable{% endif %}</a>
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=assessment">Review outdated or failed assessments</a>
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=evidence">Review valuation gaps</a>
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=transactions">Review represented positions</a>

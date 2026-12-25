@@ -22,6 +22,36 @@ class DashboardHealthTests(TestCase):
     setUp = fixtures.DashboardBatchTests.setUp
     loan = fixtures.DashboardBatchTests.loan
 
+    def test_paid_records_stay_visible_outside_assessment_denominator(self):
+        from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+        from apps.tenant_apps.loans.selectors.dashboard_health import (
+            get_dashboard_risk_context,
+        )
+
+        with workspace_context(self.workspace.pk):
+            for amount in (0, 500):
+                PawnLoanCurrentBalance.objects.create(
+                    workspace=self.workspace,
+                    loan=self.loan(self.workspace),
+                    source="CURRENT_STATE",
+                    principal_outstanding=amount,
+                    interest_outstanding=0,
+                    fees_outstanding=0,
+                    position_date=timezone.localdate(),
+                    source_fingerprint="a" * 64,
+                    interest_review_required=False,
+                )
+            context = get_dashboard_risk_context(
+                workspace=self.workspace, work="assessment"
+            )
+            health = context["dashboard_health"]
+            self.assertEqual(health["active_records"], 2)
+            self.assertEqual(health["settled_count"], 1)
+            self.assertEqual(health["open_debt_count"], 1)
+            self.assertEqual(health["financial_count"], 0)
+            self.assertEqual(health["unassessed_financial"], 1)
+            self.assertEqual(context["risk_page"].paginator.count, 1)
+
     def snapshot(self, workspace=None, *, collateral="800", shortfall="300", **changes):
         workspace = workspace or self.workspace
         loan = self.loan(workspace)

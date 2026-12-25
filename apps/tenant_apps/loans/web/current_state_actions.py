@@ -35,6 +35,9 @@ from apps.tenant_apps.loans.selectors.loan_cash import (
     current_release_payment,
 )
 from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+from apps.tenant_apps.loans.services.physical_verification import (
+    unresolved_physical_verification_item_ids,
+)
 from apps.tenant_apps.loans.selectors.monitoring_inputs import (
     resolve_monitoring_valuation_inputs,
 )
@@ -231,6 +234,15 @@ def edit(request, pk):
             "expected_revision": balance.revision,
         },
     )
+    adding = request.method == "POST" and request.POST.get("action") == "add_collateral"
+    if adding:
+        request.loans_workspace_access.require("loan.disburse")
+        data = data.copy()
+        try:
+            total = int(data.get("collateral-TOTAL_FORMS", ""))
+        except ValueError:
+            total = 0
+        data["collateral-TOTAL_FORMS"] = str(total + 1)
     collateral = CurrentStateCollateralEditFormSet(
         data,
         prefix="collateral",
@@ -250,7 +262,18 @@ def edit(request, pk):
             for item in loan.collateral_items.order_by("pk")
         ],
     )
-    if request.method == "POST" and form.is_valid() and collateral.is_valid():
+    if (
+        data is not None
+        and form.is_valid()
+        and form.cleaned_data["expected_revision"] != balance.revision
+    ):
+        form.add_error(None, "The current row changed; review it again.")
+    if (
+        request.method == "POST"
+        and not adding
+        and form.is_valid()
+        and collateral.is_valid()
+    ):
         values = form.cleaned_data.copy()
         borrower = values.pop("borrower")
         try:
@@ -276,6 +299,23 @@ def edit(request, pk):
         except ValueError as exc:
             form.add_error(None, str(exc))
         else:
+            if any(not row.get("item_id") for row in collateral.cleaned_data):
+                from apps.tenant_apps.loans.services.risk_snapshots import (
+                    RiskSnapshotRefreshError,
+                    refresh_loan_risk_snapshot,
+                )
+
+                messages.info(
+                    request,
+                    "Check the added articles in Vault and assign their storage location. Review interest and reprint the corrected ticket.",
+                )
+                try:
+                    refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
+                except RiskSnapshotRefreshError:
+                    messages.warning(
+                        request,
+                        "Monitoring needs a fresh assessment. Check valuation and prices.",
+                    )
             messages.success(request, "Loan changes saved.")
             return _detail_url(request, loan)
     return render(
@@ -286,6 +326,7 @@ def edit(request, pk):
             "form": form,
             "formset": collateral,
             "editing_current_loan": True,
+            "can_add_article": request.loans_workspace_access.can("loan.disburse"),
             "balance": balance,
         },
     )
@@ -635,8 +676,26 @@ def detail(request, pk):
         ) == policy_id and valuation.get("method", "") == (
             monitoring_inputs.method or ""
         )
+    blocked_ids = unresolved_physical_verification_item_ids(
+        item.pk for item in forms["items"]
+    )
+    forms["blocked_ids"] = blocked_ids
+    if request.method == "POST" and request.POST.get("action", "").startswith("close"):
+        # Every unsuccessful handover needs a fresh physical confirmation.
+        for key, bound in forms.items():
+            if key.endswith("closure_form") and bound.is_bound:
+                data = bound.data.copy()
+                for name in bound.fields:
+                    if name.endswith("_handover_confirmed"):
+                        data.pop(bound.add_prefix(name), None)
+                bound.data = data
+                if bound.errors:
+                    forms.setdefault(
+                        "action_error", "Check the handover details and confirm again."
+                    )
     can_close = (
-        access.can("loan.release")
+        not blocked_ids
+        and access.can("loan.release")
         and not balance.release_hold_reference
         and (balance.total_due == 0 or access.can("loan.repay"))
         and bool(forms["items"])
@@ -753,7 +812,9 @@ def detail(request, pk):
             "risk_is_current": risk_is_current,
             "risk_financial_usable": risk_is_current
             and snapshot_financial_usable(risk),
-            "risk_coverage_usable": risk_is_current and snapshot_coverage_usable(risk),
+            "risk_coverage_usable": not blocked_ids
+            and risk_is_current
+            and snapshot_coverage_usable(risk),
             "monitoring_inputs": monitoring_inputs,
             "can_record_payment": (
                 access.can("loan.repay")
@@ -786,6 +847,7 @@ def detail(request, pk):
                 loan.state == "ACTIVE"
                 and balance.principal_outstanding > 0
                 and not balance.release_hold_reference
+                and not blocked_ids
                 and current_state_lending_enabled(request.loans_workspace)
                 and all(
                     access.can(action)

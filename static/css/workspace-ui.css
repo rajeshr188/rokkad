@@ -224,3 +224,77 @@
 @media print{
   .workspace-quick-actions,.directory-quick-toggle{display:none!important}
 }
+
+/* Loan register: keep ticket, borrower and recorded money together. */
+.loan-directory .directory-records { gap: 4px; }
+.loan-directory .directory-loan { padding: 8px 12px; }
+.loan-directory .directory-loan-collateral { margin-top: 3px; padding-top: 0; border: 0; }
+.directory-loan .register-money { text-align: right; font-variant-numeric: tabular-nums; }
+.directory-loan .directory-borrower { overflow-wrap: anywhere; }
+.directory-loan .directory-identity { min-width: 0; }
+@media (min-width: 992px) {
+  .loan-directory .directory-loan-grid { grid-template-columns: minmax(0,1fr) minmax(310px,1.1fr) 165px; gap: 12px; }
+  .directory-loan .directory-loan-person { display: flex; align-items: baseline; gap: 2px 10px; flex-wrap: wrap; }
+  .loan-directory .directory-loan-collateral > summary { margin-left: 44px; }
+}
+@media (max-width: 575.98px) {
+  .loan-directory .directory-loan { padding: 8px; }
+  .loan-directory .directory-loan-grid { gap: 4px; }
+  .loan-directory .directory-loan-actions { flex-direction: column; align-items: stretch; }
+  .loan-directory .directory-loan-facts { gap: 4px; }
+}
+
+.loan-directory #loan-search-form { padding: 8px; margin-bottom: 6px; }
+.loan-directory #loan-filters > summary { padding: 4px 8px; min-height: 32px; }
+.loan-directory .directory-results-toolbar { margin-block: 4px; }
+.loan-directory .directory-views { margin-block: 4px; }
+.loan-directory .directory-page-selection { margin-block: 4px; }
+.loan-directory .directory-results-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.loan-directory .register-export summary { padding: 6px; }
+.loan-directory .directory-loan .directory-loan-collateral > summary { padding: 0; min-height: 22px; }
+@media (min-width: 768px) {
+  .loan-directory #loan-search-form:not(:has(details[open])) { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
+}
+
+/* Keep the register actions outside the loan amounts and row menus. */
+body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: auto; width: fit-content; margin: 1rem 2rem 1rem auto; }
+.loan-directory .directory-heading { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.loan-directory .directory-heading .nav { margin: 0 auto 0 8px !important; }
+.loan-directory .directory-results-toolbar { gap: 4px 10px; }
+.loan-directory .directory-results-toolbar .directory-pagination { margin: 0; }
+@media (max-width: 767px) {
+  .loan-directory .directory-heading .nav { order: 3; width: 100%; margin-left: 0 !important; }
+  .loan-directory .directory-heading h1 { font-size: 21px; }
+  .loan-directory .directory-heading > .d-flex { width: auto; }
+  .loan-directory .directory-heading .btn { padding-inline: 8px; font-size: 14px; }
+  .loan-directory .directory-results-toolbar .directory-pagination { width: 100%; }
+}
+@media (min-width: 1200px) {
+  .loan-directory .directory-views { float: inline-start; margin-inline-end: 12px; }
+  .loan-directory .directory-results-toolbar { min-height: 48px; }
+  .loan-directory .directory-results-toolbar h2 { font-size: 14px; }
+  .loan-directory #loan-results::after { display: block; clear: both; content: ""; }
+}
+
+/* Keep each payment and physical handover together at phone widths. */
+@media (max-width: 767px) {
+  #settlements table, #settlements tbody { display: block; }
+  #settlements thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #settlements tr { display: grid; grid-template-columns: 36px minmax(0,1fr); border: 1px solid var(--rk-control-border); margin-bottom: 12px; }
+  #settlements td { min-width: 0; overflow-wrap: anywhere; padding: 8px; }
+  #settlements td:nth-child(n+3) { grid-column: 1 / -1; }
+  #settlements td[data-label]::before { content: attr(data-label); display: inline-block; width: 48%; color: var(--rk-muted); }
+  #settlements input:not([type=checkbox]), #settlements select { max-width: 100%; min-height: 38px; }
+  #settlements input[type=checkbox] { width: 20px; height: 20px; }
+}
+
+/* Keep the ticket, borrower and register legible on narrow settlement forms. */
+#settlement-picker .select2-selection__choice {
+  max-width: calc(100% - 0.75rem);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#settlement-picker .select2-selection__rendered {
+  max-height: 12rem;
+  overflow-y: auto;
+}

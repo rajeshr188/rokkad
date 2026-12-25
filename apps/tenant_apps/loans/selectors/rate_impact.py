@@ -26,6 +26,10 @@ from apps.tenant_apps.rates.facade import (
     get_current_workspace_quotes,
 )
 
+from apps.tenant_apps.loans.services.physical_verification import (
+    unresolved_verifications,
+)
+
 from .collateral_valuation import calculated_monitoring_metal_value
 from .monitoring_inputs import effective_monitoring_basis
 from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_policy
@@ -45,6 +49,12 @@ class RateImpactRow:
     trial_ltv: Decimal
     current_band: int
     trial_band: int
+    principal: Decimal
+    borrower: str
+
+    @property
+    def shortfall(self):
+        return max(self.exposure - self.trial_value, Decimal(0))
 
     @property
     def current_band_label(self):
@@ -74,6 +84,38 @@ class RateImpact:
     unknown_principal_count: int
     settled_count: int
     stale_count: int
+    excluded_due: Decimal
+    custody_count: int
+    custody_due: Decimal
+    trial_rates: dict
+
+    def comparison(self, *, trial):
+        collateral = sum(
+            row.trial_value if trial else row.current_value for row in self.rows
+        )
+        affected = [
+            row
+            for row in self.rows
+            if row.exposure > (row.trial_value if trial else row.current_value)
+        ]
+        return dict(
+            basis="Trial" if trial else "Latest",
+            collateral=collateral,
+            principal_ltv=calculate_ltv_ratio(
+                sum(row.principal for row in self.rows), collateral
+            ),
+            due_ltv=self.trial_ltv if trial else self.current_ltv,
+            affected=len(affected),
+            affected_principal=sum(row.principal for row in affected),
+            deficit=sum(
+                row.exposure - (row.trial_value if trial else row.current_value)
+                for row in affected
+            ),
+        )
+
+    @property
+    def known_due(self):
+        return self.excluded_due + sum(row.exposure for row in self.rows)
 
     @property
     def current_ltv(self):
@@ -90,13 +132,27 @@ class RateImpact:
         )
 
 
-def get_live_rate_impact(*, trial_rates):
+def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
         raise ValueError("Live rate impact requires a Workspace context.")
     now = timezone.now()
     today = timezone.localdate(now)
     quotes = get_current_workspace_quotes(as_of=now)
+    if decline:
+        trial_rates = {
+            code: max(
+                Decimal("0.01"),
+                (quotes[name].buying_rate * (100 - int(decline)) / 100).quantize(
+                    Decimal("0.01")
+                ),
+            )
+            for code, name in COMMODITY_TO_RATE_METAL.items()
+            if code in ("GOLD", "SILVER")
+            and name in quotes
+            and quotes[name]
+            and (not metal or metal == code)
+        }
     items = PawnCollateralItem.objects.filter(workspace_id=workspace_id).only(
         "loan_id",
         "metal",
@@ -106,8 +162,9 @@ def get_live_rate_impact(*, trial_rates):
     )
     loans = (
         PawnLoan.objects.filter(workspace_id=workspace_id, state="ACTIVE")
-        .select_related("current_balance", "policy_snapshot")
+        .select_related("current_balance", "policy_snapshot", "borrower")
         .only(
+            "borrower__display_name",
             "loan_number",
             "license_id",
             "loan_date",
@@ -156,7 +213,14 @@ def get_live_rate_impact(*, trial_rates):
         unknown_principal_count
     ) = 0
     excluded_principal = Decimal("0")
-    for loan in loans:
+    excluded_due = custody_due = Decimal("0")
+    custody_count = 0
+    blocked = set(
+        unresolved_verifications()
+        .filter(session__workspace_id=workspace_id)
+        .values_list("collateral_item_id", flat=True)
+    )
+    for loan in loans.iterator(chunk_size=500):
         balance = PawnLoanCurrentBalance.accepted_for(loan)
         known = balance is not None and balance.position_date <= today
         if known and balance.total_due == 0:
@@ -164,8 +228,15 @@ def get_live_rate_impact(*, trial_rates):
             continue
         if known:
             excluded_principal += balance.principal_outstanding
+            excluded_due += balance.total_due
         else:
             unknown_principal_count += 1
+        if any(item.pk in blocked for item in loan.impact_items):
+            unavailable_count += 1
+            custody_count += 1
+            if known:
+                custody_due += balance.total_due
+            continue
         policy, rates, stale_metals = scope(loan.license_id)
         saved = loan.policy_snapshot
         saved_method = saved.valuation_method if saved else ""
@@ -216,6 +287,7 @@ def get_live_rate_impact(*, trial_rates):
             unavailable_count += 1
             continue
         excluded_principal -= balance.principal_outstanding
+        excluded_due -= exposure
         rows.append(
             RateImpactRow(
                 loan.pk,
@@ -227,6 +299,8 @@ def get_live_rate_impact(*, trial_rates):
                 trial_ltv,
                 BANDS.index(monitoring_ltv_flag(current_ltv, policy)),
                 BANDS.index(monitoring_ltv_flag(trial_ltv, policy)),
+                balance.principal_outstanding,
+                loan.borrower.display_name,
             )
         )
     rows.sort(key=lambda row: (-row.trial_ltv, row.loan_id))
@@ -240,4 +314,8 @@ def get_live_rate_impact(*, trial_rates):
         unknown_principal_count,
         settled_count,
         stale_count,
+        excluded_due,
+        custody_count,
+        custody_due,
+        trial_rates,
     )

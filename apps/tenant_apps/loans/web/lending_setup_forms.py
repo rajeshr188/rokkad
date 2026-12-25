@@ -156,6 +156,16 @@ class CurrentLendingDefaultsForm(forms.Form):
                 "yes" if initial["minimum_first_month"] else "no"
             )
         super().__init__(*args, initial=initial, **kwargs)
+        if not can_inherit:
+            self.fields["interest_basis"] = forms.ChoiceField(
+                choices=(
+                    ("OUTSTANDING", "Outstanding principal"),
+                    ("ORIGINAL", "Original principal"),
+                ),
+                widget=forms.RadioSelect,
+                required=False,
+                initial=defaults.local_values.get("interest_basis", "OUTSTANDING"),
+            )
         for name in SETTING_FIELDS:
             if name == "minimum_first_month":
                 field = forms.TypedChoiceField(
@@ -194,6 +204,8 @@ class CurrentLendingDefaultsForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        if not data.get("interest_basis"):
+            data.pop("interest_basis", None)
         no_standard_tenure = data.pop("no_standard_tenure", False)
         if (
             "no_standard_tenure" in self.fields

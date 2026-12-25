@@ -92,7 +92,11 @@ def accepted_opening_interest_position(loan, balance, *, through, item_amounts):
             valid = (
                 all(value.is_finite() for value in (principal, basis, advance))
                 and 0 <= principal <= basis <= tranche.principal
-                and (not first_period or basis == tranche.principal)
+                and (
+                    not first_period
+                    and loan.agreed_interest_terms.get("interest_basis") != "ORIGINAL"
+                    or basis == tranche.principal
+                )
                 and 0 <= advance <= tranche.advance_remaining
                 and principal == principal.quantize(Decimal("0.01"))
                 and basis == basis.quantize(Decimal("0.01"))
@@ -125,19 +129,28 @@ def accepted_opening_interest_position(loan, balance, *, through, item_amounts):
     )
 
 
+def is_managed_opening(loan, balance):
+    if (
+        balance.position_date != loan.loan_date
+        or balance.principal_outstanding != loan.principal_amount
+        or balance.interest_outstanding != 0
+    ):
+        return False
+    if balance.revision == 1:
+        return loan.change_log.filter(
+            event_kind="CURRENT_STATE_ORIGINATED", metadata__balance_id=balance.pk
+        ).exists()
+    return loan.change_log.filter(
+        event_kind="CURRENT_STATE_CORRECTED",
+        metadata__balance_revision=balance.revision,
+        metadata__corrected_opening=True,
+    ).exists()
+
+
 def project_managed_interest(loan, balance, *, payoff_date, strict_opening=False):
     """Project terms backed by the opening facts or an accepted calculation position."""
     saved = balance.interest_position
-    if saved is None and not (
-        balance.revision == 1
-        and balance.position_date == loan.loan_date
-        and balance.principal_outstanding == loan.principal_amount
-        and balance.interest_outstanding == 0
-        and loan.change_log.filter(
-            event_kind="CURRENT_STATE_ORIGINATED",
-            metadata__balance_id=balance.pk,
-        ).exists()
-    ):
+    if saved is None and not is_managed_opening(loan, balance):
         return None
     items = tuple(
         loan.collateral_items.order_by("pk").values_list(

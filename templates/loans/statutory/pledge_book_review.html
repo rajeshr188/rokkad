@@ -2,7 +2,7 @@
 {% load loans_display %}
 {% block title %}Review {{ row.number }} for Form E{% endblock %}
 {% block workspace_content %}
-<a href="{% url 'workspace_loans:pledge_book_detail' request.workspace.slug book.pk %}">&larr; {{ book.reference }}</a>
+{% if book %}<a href="{% url 'workspace_loans:pledge_book_detail' request.workspace.slug book.pk %}">&larr; {{ book.reference }}</a>{% else %}<a href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}">← Pledge book</a>{% endif %}
 <h1 class="h3 mt-3">Review original evidence · {{ row.number }}</h1>
 <p>{{ row.date|date:"d/m/Y" }} · {{ row.principal|indian_money }} · source {{ row.source }}</p>
 <div class="card card-body mb-3"><p>Pawner: {{ row.borrower }}<br>Address: {{ row.address }}<br>Owner: {{ row.owner }}<br>Agreed period: {{ row.tenure }}</p><p>{{ row.descriptions|linebreaksbr }}<br>Values: {{ row.valuations|linebreaksbr }}<br>Interest: {{ row.rates|linebreaksbr }}</p><ul>{% for warning in row.warnings %}<li>{{ warning }}</li>{% endfor %}{% for warning in row.blockers %}<li>{{ warning }}</li>{% endfor %}</ul></div>

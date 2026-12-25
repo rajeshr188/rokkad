@@ -39,6 +39,7 @@ def payout_review_token(
         "submission": submission_id,
         "amounts": asdict(resolved.economics),
         "policy": {name: resolved.policy_terms[name] for name in INTEREST_TERM_FIELDS},
+        "interest_basis": resolved.policy_terms.get("interest_basis"),
         "valuation": resolved.policy_terms["valuation_method"],
         "standard_ltv": resolved.policy_terms["maximum_ltv_ratio"],
         "applied_ltv": resolved.effective_ltv_ratio,

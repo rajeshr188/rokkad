@@ -5,9 +5,10 @@
 {% include 'loans/closing/_navigation.html' %}
 <h1 class="h3">{{ batch.get_mode_display }} &middot; Batch {{ batch.pk }}</h1>
 <p>{{ batch.effective_date|date:"d/m/Y" }} &middot; Recorded by {{ batch.created_by.get_username }} at {{ batch.created_at }}</p>
+{% uses_single_loan_entry request.workspace as current_entry %}
 {% if can_start_batch or can_correct %}
 <div class="d-flex flex-wrap gap-2 mb-3">
-  {% if can_start_batch %}<a class="btn btn-primary" href="{% url 'workspace_loans:release_batch_create' request.workspace.slug %}">Start another bulk release</a>{% endif %}
+  {% if can_start_batch %}<a class="btn btn-primary" href="{% if current_entry and request.workspace.owner_id == request.user.pk %}{% url 'workspace_loans:settlements' request.workspace.slug %}{% else %}{% url 'workspace_loans:release_batch_create' request.workspace.slug %}{% endif %}">New bulk settlement</a>{% endif %}
   {% if can_correct %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:release_batch_correct_history' request.workspace.slug batch.pk %}">Correct recorded paper receipts</a>{% endif %}
 </div>
 {% endif %}

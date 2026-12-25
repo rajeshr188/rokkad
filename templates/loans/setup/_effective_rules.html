@@ -7,6 +7,7 @@
 </form>
 {% if effective_rules %}
 {% with rules=effective_rules policy=effective_rules.monitoring_policy %}
+{% if setup_section == "defaults" %}<details class="mb-2"><summary>Review valuation and monitoring rules</summary>{% endif %}
 <section class="card card-body mb-3" aria-labelledby="effective-rules-title">
   <h2 class="h5" id="effective-rules-title">{% translate "Rules in effect today" %} &middot; {% if rules.series %}{{ rules.series }}{% elif rules.license %}{{ rules.license.license_number }}{% else %}{% translate "Workspace default" %}{% endif %}</h2>
   <div class="row g-3">
@@ -37,5 +38,6 @@
   </details>
   {% endif %}
 </section>
+{% if setup_section == "defaults" %}</details>{% endif %}
 {% endwith %}
 {% endif %}

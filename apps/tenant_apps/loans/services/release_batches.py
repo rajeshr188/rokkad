@@ -265,6 +265,31 @@ def _text(value, label, limit, *, required=True):
     return value.strip()
 
 
+def claim_release_batch(
+    workspace, actor, request_key, facts, day, total, paid_by, payment_reference
+):
+    """Call inside the same transaction as every release and batch line."""
+    _authorize(workspace, actor)
+    fingerprint = _digest(facts)
+    # The unique key serializes identical concurrent submissions. Incomplete headers
+    # are never committed: any error below rolls back this whole transaction.
+    batch, created = PawnReleaseBatch.objects.get_or_create(
+        workspace=workspace,
+        request_key=request_key,
+        defaults={
+            "request_fingerprint": fingerprint,
+            "effective_date": day,
+            "total_amount": total,
+            "paid_by": paid_by,
+            "payment_reference": payment_reference,
+            "created_by": actor,
+        },
+    )
+    if not created and batch.request_fingerprint != fingerprint:
+        raise ValueError("This batch request was already used with different details.")
+    return batch, created
+
+
 @transaction.atomic
 def complete_release_batch(
     *,
@@ -326,34 +351,24 @@ def complete_release_batch(
     payment_reference = _text(
         payment_reference, "payment reference", 100, required=False
     )
-    fingerprint = _digest(
-        {
-            "quote": data,
-            "collectors": normalized,
-            "paid_by": paid_by,
-            "payment_reference": payment_reference,
-        }
-    )
+    facts = {
+        "quote": data,
+        "collectors": normalized,
+        "paid_by": paid_by,
+        "payment_reference": payment_reference,
+    }
     total = sum((Decimal(row["amount"]) for row in data["rows"]), Decimal("0"))
-    # The unique key serializes identical concurrent submissions. Incomplete headers
-    # are never committed: any error below rolls back this whole transaction.
-    batch, created = PawnReleaseBatch.objects.get_or_create(
-        workspace=workspace,
-        request_key=request_key,
-        defaults={
-            "request_fingerprint": fingerprint,
-            "effective_date": data["date"],
-            "total_amount": total,
-            "paid_by": paid_by,
-            "payment_reference": payment_reference,
-            "created_by": actor,
-        },
+    batch, created = claim_release_batch(
+        workspace,
+        actor,
+        request_key,
+        facts,
+        data["date"],
+        total,
+        paid_by,
+        payment_reference,
     )
     if not created:
-        if batch.request_fingerprint != fingerprint:
-            raise ValueError(
-                "This batch request was already used with different details."
-            )
         return batch
     try:
         signing.loads(quote_token, salt=QUOTE_SALT, max_age=QUOTE_SECONDS)

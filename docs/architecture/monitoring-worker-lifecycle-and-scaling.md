@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-20
+updated: 2026-12-25
 tags: [monitoring, worker, operations, scalability, reference]
 related: [post-origination-loan-monitoring.md, ../adr/2026-09-11-monitoring-worker-turns.md, ../implementation/jcl-monitoring-coverage-review-20261016.md]
 ---
@@ -37,7 +37,18 @@ Cross-day component reuse, pool sizing and large capacity acceptance remain
 separate. The dated deployment observations and older proposals below retain
 their historical meanings; neither local slice is a production deployment.
 
-## What runs today
+## Automatic discovery in the next release
+
+Use [automatic workspace selection](../flows/loan-health-monitoring.md#automatic-workspace-selection)
+for a single shared worker. The global selector reads lifecycle and the
+existing commercial access decision before each round. Loan data stays
+inside the existing restricted workspace turns. A returning workspace
+gets an immediate schedule reconciliation on its next turn. Retain explicit
+IDs when partitioning workers. Avoid running overlapping automatic and
+partitioned groups. System health compares monitored scopes with writable
+customer workspaces containing active loans.
+
+## Historical deployment on 16 October 2026
 
 One continuous Docker monitoring process serves the three explicitly assigned
 Workspaces. It runs without a browser session and is separate from the six host
@@ -63,7 +74,7 @@ not a throughput guarantee. Successful refresh counts are operations, not unique
 loans: a later source change can make the same loan due again.
 
 The startup wrapper is [start_monitoring.py](../../scripts/start_monitoring.py).
-It validates explicit positive Workspace IDs and bounded settings, runs the
+It validates automatic scope or positive Workspace IDs and bounded settings, runs the
 ordinary runtime/schema checks, then replaces itself with the unbuffered Django
 management command. Its environment settings are `ROKKAD_MONITOR_WORKSPACE_IDS`
 (or the older singular setting), `ROKKAD_MONITOR_BATCH_SIZE`,

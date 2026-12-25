@@ -15,6 +15,7 @@
     {% if review %}
     <section class="border-top pt-3 mb-3" aria-labelledby="renewal-settlement">
       <h2 class="h5" id="renewal-settlement">Settlement review</h2>
+      {% if review.interest_basis %}<p>New simple loan interest uses {% if review.interest_basis == "ORIGINAL" %}original principal until fully repaid{% else %}outstanding principal at the start of each period{% endif %}.</p>{% endif %}
       <dl class="row">
         <dt class="col-8">Principal carried forward</dt><dd class="col-4">{{ review.carried_principal|indian_money }}</dd>
         <dt class="col-8">Gross top-up</dt><dd class="col-4">{{ review.top_up|indian_money }}</dd>

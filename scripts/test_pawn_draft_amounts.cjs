@@ -18,7 +18,6 @@ function harness({payoutReview = false} = {}) {
     'collateral-TOTAL_FORMS': '1', 'collateral-INITIAL_FORMS': '1',
     csrfmiddlewaretoken: 'csrf', submission_token: 'never-send', borrower: 'private-party'};
   const inputs = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, {name, value}]));
-  inputs.confirmed = {checked: false};
   const fields = Object.fromEntries(Object.entries({metal: 'GOLD', gross_weight: '10',
     net_weight: '9', purity_percentage: '75', latest_appraised_value: '50000',
     allocated_principal: '10000', quantity: '1', interest_rate_override: '',
@@ -88,19 +87,18 @@ test('automatic quote is debounced, server-owned, and excludes files and borrowe
   assert.equal(h.pending.length, 0, 'nonfinancial edits do not request another quote');
 });
 
-test('current-state quote carries the form reference and clears stale payout confirmation', async () => {
+test('current-state quote carries the form reference and replaces stale figures while recalculating', async () => {
   const h = harness({payoutReview: true});
   h.tick();
   const call = h.pending.shift();
   assert.equal(call.options.body.get('submission_token'), 'never-send');
   assert.equal(call.options.body.has('borrower'), false);
-  h.inputs.confirmed.checked = true;
-  await h.complete(call);
-  assert.equal(h.inputs.confirmed.checked, false);
-  h.inputs.confirmed.checked = true;
+  await h.complete(call, 'calculated', 'previous payout');
+  assert.equal(h.state(), 'calculated');
   h.fields.allocated_principal.value = '9500';
   h.change();
-  assert.equal(h.inputs.confirmed.checked, false);
+  assert.equal(h.state(), 'calculating');
+  assert.doesNotMatch(h.content.child.textContent, /previous payout/);
 });
 
 test('old response cannot restore figures after a required value is cleared', async () => {
@@ -158,4 +156,19 @@ test('server validation and unexpected authentication responses never display a 
   assert.match(h.content.child.textContent, /calculation unavailable/);
   h.context.initPawnDraftAmounts();
   assert.equal(h.pending.length, 0, 'entry initialization is idempotent');
+});
+
+test('slow price check coalesces automatic preview and uses the latest amount', () => {
+  const h = harness();
+  h.form.dataset.rateCheckPending = 'true';
+  h.tick();
+  h.fields.allocated_principal.value = '9000';
+  h.change();
+  h.tick();
+  assert.equal(h.pending.length, 0);
+  delete h.form.dataset.rateCheckPending;
+  h.form.events['loan-valuation:checked']();
+  h.tick();
+  assert.equal(h.pending.length, 1);
+  assert.equal(h.pending[0].options.body.get('collateral-0-allocated_principal'), '9000');
 });

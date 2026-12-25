@@ -48,7 +48,7 @@
     const hint = document.getElementById('loan-selection-eligibility');
     if (hint) {
       const reasons = [];
-      if (selected.size > Number(result.dataset.groupMax || 20)) reasons.push(available('settle') ? 'Use independent settlements for larger selections.' : 'Only select active loans with collateral.');
+      if (selected.size > Number(result.dataset.groupMax || 20)) reasons.push(available('settle') ? 'Use Bulk Settlement for larger selections.' : 'Only select active loans with collateral.');
       else if (selected.size && result.querySelector('[data-selected-action][value="close"]') && !available('close')) reasons.push('Closing needs active loans with outstanding collateral.');
       if (selected.size && selected.size <= Number(result.dataset.groupMax || 20) && !available('labels')) reasons.push('Labels need an issued number and recorded collateral.');
       hint.textContent = reasons.join(' ') + (reasons.length && !available('settle') ? ' Remove ineligible loans or clear the selection.' : '');

@@ -1,6 +1,7 @@
 """Document layout setup; existing services own business rules."""
 
 from copy import deepcopy
+from urllib.parse import urlencode
 import fitz
 from django.contrib import messages
 from django.core.exceptions import ValidationError
@@ -9,6 +10,7 @@ from django.http import (
     HttpResponse,
     HttpResponseGone,
 )
+from django.urls import reverse
 from django.shortcuts import (
     get_object_or_404,
     redirect,
@@ -38,7 +40,6 @@ from apps.tenant_apps.loans.documents import (
     PawnLoanDocumentProjectionBuilder,
     PrintProfileValidator,
     built_in_print_profile,
-    legacy_print_profile,
     starter_layout,
 )
 from apps.tenant_apps.loans.documents.integrity import get_document_integrity_findings
@@ -62,18 +63,20 @@ from apps.tenant_apps.loans.services import (
     DocumentLayoutServiceError,
     LoanDocumentLayoutService,
 )
-from apps.tenant_apps.loans.web.document_assets import _revision_assets
+from apps.tenant_apps.loans.services.document_assets import (
+    revision_assets as _revision_assets,
+)
 from apps.tenant_apps.loans.services.ticket_documents import prepare_ticket_document
 from apps.tenant_apps.party.document_selectors import DocumentAddressSelectionRequired
 from .document_selection import address_selection_response
 from apps.tenant_apps.loans.services.print_profiles import (
     LoanDocumentPrintProfileService,
-    ResolvedPrintProfile,
 )
 from apps.tenant_apps.loans.documents.ticket_setup import (
     sample_ticket_payload,
     ticket_paper_preset,
 )
+from apps.tenant_apps.loans.services.ticket_scope_review import ticket_registers
 from apps.tenant_apps.loans.web.ticket_template_activation import TicketScopeForm
 from .document_revision_management import review_revision_action
 from apps.tenant_apps.loans.services.document_revision_management import (
@@ -141,29 +144,71 @@ def document_layout_list(request):
         if scope_form.is_bound and scope_form.is_valid()
         else None
     )
-    active_layout = LoanDocumentLayoutService.resolve(
-        workspace=request.loans_workspace,
-        document_type="loan_ticket",
-        series=series,
-        license=series.license if series else None,
+    registers = list(
+        ticket_registers(
+            request.loans_workspace, [None, *scope_form.fields["series"].queryset]
+        )
     )
-    active_profile = LoanDocumentPrintProfileService.resolve(
-        workspace=request.loans_workspace,
-        document_type="loan_ticket",
-        series=series,
+    current = next(row for row in registers if row["register"] == series)
+    if (
+        not request.GET
+        and len(registers) == 2
+        and registers[1]["design"]
+        and registers[1]["design"].definition.get("standard")
+    ):
+        current = registers[1]
+        series = current["register"]
+        scope_form.initial["series"] = series.pk
+    active_layout = current["design"]
+    active_profile = LoanDocumentPrintProfileService.resolved_paper(
+        current["paper"],
+        "SERIES" if current["paper_source"] == "Register" else "WORKSPACE",
     )
-    if active_layout and active_layout.definition.get("schema_version", 1) < 3:
-        active_profile = ResolvedPrintProfile(
-            source_scope="LEGACY_LAYOUT",
-            definition=legacy_print_profile(
-                DocumentLayoutValidator.load(active_layout.definition)
-            ),
+    undo = None
+    if active_layout and active_layout.definition.get("standard") and series:
+        from ..services.standard_ticket import undo_key, undo_state
+
+        saved = request.session.get(undo_key(request.loans_workspace, series))
+        if (
+            saved
+            and saved["user"] == request.user.pk
+            and saved["state"]
+            == undo_state(request.loans_workspace, series, active_layout)
+        ):
+            undo = saved
+    paper_value = ""
+    if active_layout:
+        paper = active_profile.revision
+        paper_value = str(paper.pk) if paper else "preset:A5_BOTH_SIMPLEX"
+        sample_url = (
+            reverse(
+                "workspace_loans:document_layout_preview",
+                kwargs={
+                    "workspace_slug": request.workspace.slug,
+                    "revision_pk": active_layout.pk,
+                },
+            )
+            + "?sample=1&mode=print&"
+            + (f"profile={paper.pk}" if paper else "preset=A5_BOTH_SIMPLEX")
+        )
+    else:
+        sample_url = (
+            reverse(
+                "workspace_loans:ticket_setup_sample",
+                kwargs={"workspace_slug": request.workspace.slug},
+            )
+            + "?ready_made_design=classic_a4"
         )
     return render(
         request,
         "loans/setup/documents/list.html",
         {
+            "undo": undo,
             "layouts": layouts,
+            "registers": registers[1:],
+            "current": current,
+            "paper_value": paper_value,
+            "sample_url": sample_url,
             "scope_form": scope_form,
             "series": series,
             "active_layout": active_layout,
@@ -788,6 +833,25 @@ def document_layout_clone(request, revision_pk):
         revision=revision, actor=request.user, request=request
     )
     messages.success(request, f"Created draft revision {clone.version}.")
+    if (
+        request.POST.get("profile")
+        and revision.layout.document_type == "loan_ticket"
+        and revision.definition.get("schema_version", 1) >= 3
+    ):
+        url = reverse(
+            "workspace_loans:ticket_template_use",
+            kwargs={"workspace_slug": request.workspace.slug, "revision_pk": clone.pk},
+        )
+        return redirect(
+            url
+            + "?"
+            + urlencode(
+                {
+                    "profile": request.POST["profile"],
+                    "series": request.POST.get("series", ""),
+                }
+            )
+        )
     return redirect(
         "workspace_loans:document_layout_detail",
         revision_pk=clone.pk,
@@ -894,7 +958,7 @@ def document_layout_preview(request, revision_pk):
             )
         layout = DocumentLayoutValidator.load(revision.definition)
         assets = _revision_assets(revision)
-        if layout.schema_version >= 3 and payload.document_type == "loan_ticket":
+        if payload.document_type == "loan_ticket":
             profile = built_in_print_profile()
             loan = None
             if not sample:
@@ -934,6 +998,8 @@ def document_layout_preview(request, revision_pk):
                 profile = PrintProfileValidator.load(selected.definition)
             elif request.GET.get("preset"):
                 profile = ticket_paper_preset(request.GET["preset"])
+            elif layout.standard and sample:
+                profile = ticket_paper_preset("EXACT_A4_SIDE_BY_SIDE_DUPLEX")
             elif loan is not None or sample:
                 profile = LoanDocumentPrintProfileService.resolve(
                     workspace=request.loans_workspace,

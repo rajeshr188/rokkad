@@ -16,8 +16,15 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from ..access import loans_owner_required
-from ..models import LoanSeries, PawnLoan
-from ..services.independent_settlements import MAX_SELECTION, PAGE_SIZE, review, settle
+from ..models import LoanSeries, PawnLoan, PawnLoanRelease
+from ..services.independent_settlements import (
+    MAX_SELECTION,
+    PAGE_SIZE,
+    review,
+    settle,
+    settle_group,
+)
+from ..services.release_batches import MAX_BATCH_LOANS
 
 
 class SettlementForm(forms.Form):
@@ -31,6 +38,52 @@ class SettlementForm(forms.Form):
     )
     returned = forms.BooleanField(required=False)
     confirmed = forms.BooleanField()
+
+
+class GroupPaymentForm(forms.Form):
+    request_key = forms.UUIDField()
+    paid_by = forms.CharField(max_length=255, required=False)
+    payment_reference = forms.CharField(max_length=100, required=False)
+    total = forms.DecimalField(min_value=0, decimal_places=2, max_digits=16)
+    count = forms.IntegerField(min_value=2, max_value=MAX_BATCH_LOANS)
+
+
+def _group_payment(request):
+    header = GroupPaymentForm(request.POST)
+    if not header.is_valid():
+        return JsonResponse(
+            {"error": "Check the single payment details and ticket count."}, status=400
+        )
+    fields = header.cleaned_data
+    rows = [
+        SettlementForm(request.POST, prefix=str(i)) for i in range(fields.pop("count"))
+    ]
+    if not all(row.is_valid() for row in rows):
+        return JsonResponse(
+            {"error": "Check the selected tickets and confirm the payment."}, status=400
+        )
+    try:
+        batch = settle_group(
+            workspace=request.loans_workspace,
+            actor=request.user,
+            rows=[row.cleaned_data for row in rows],
+            **fields,
+        )
+    except PawnLoan.DoesNotExist as exc:
+        raise Http404 from exc
+    except (ValidationError, ValueError) as exc:
+        message = (
+            " ".join(exc.messages) if isinstance(exc, ValidationError) else str(exc)
+        )
+        return JsonResponse({"error": message}, status=409)
+    return JsonResponse(
+        {
+            "batch": reverse(
+                "workspace_loans:release_batch_detail",
+                args=[request.workspace.slug, batch.pk],
+            )
+        }
+    )
 
 
 def excel_entries(text):
@@ -88,6 +141,8 @@ def settlements(request):
     today = timezone.localdate()
     loans = PawnLoan.objects.filter(workspace=workspace)
     series = LoanSeries.objects.filter(workspace=workspace).select_related("license")
+    if request.method == "POST" and request.POST.get("single_payment"):
+        return _group_payment(request)
     if request.method == "POST" and "tickets" not in request.POST:
         form = SettlementForm(request.POST)
         if not form.is_valid():
@@ -117,7 +172,26 @@ def settlements(request):
     errors = []
     entries = {}
     drafts = {}
+    picked = []
     if request.method == "POST":
+        if data.getlist("loans"):
+            from .release_batches import active_release_loans
+
+            try:
+                chosen = parse_selection(data.getlist("loans"))
+            except ValueError:
+                return HttpResponseBadRequest("Check the selected tickets.")
+            available = active_release_loans(workspace).in_bulk(chosen)
+            if len(available) != len(chosen):
+                raise Http404
+            picked = [available[pk] for pk in chosen]
+            if set(ids).intersection(chosen):
+                errors.append("A ticket is already selected. Remove the duplicate.")
+            elif len(ids) + len(chosen) > MAX_SELECTION:
+                errors.append(f"Enter up to {MAX_SELECTION} tickets in total.")
+            elif not data["tickets"].strip():
+                return redirect(selection_url(workspace, ids + chosen, day))
+
         if "\t" in data["tickets"]:
             try:
                 entries = excel_entries(data["tickets"])
@@ -128,11 +202,11 @@ def settlements(request):
             if entries
             else re.split(r"[\s,;]+", data["tickets"].strip().upper())
         )
-        if entries and ids:
+        if entries and (ids or picked):
             errors.append("Start a new list to paste an Excel table.")
         if errors:
             numbers = []
-        if len(numbers) + len(ids) > MAX_SELECTION or any(
+        if len(numbers) + len(ids) + len(picked) > MAX_SELECTION or any(
             not n or len(n) > 64 for n in numbers
         ):
             errors.append(f"Enter up to {MAX_SELECTION} tickets in total.")
@@ -151,12 +225,12 @@ def settlements(request):
             found = {}
             for number, pk in matches.values_list("ticket", "pk"):
                 found.setdefault(number, []).append(pk)
-            added = []
+            added = [loan.pk for loan in picked]
             for number in numbers:
                 candidates = found.get(number, [])
                 if len(candidates) != 1:
                     errors.append(f"{number} needs an exact ticket and register.")
-                elif candidates[0] in ids:
+                elif candidates[0] in ids or candidates[0] in added:
                     errors.append(f"{number} is already selected.")
                 else:
                     added.append(candidates[0])
@@ -169,10 +243,42 @@ def settlements(request):
     selected = loans.select_related(
         "series__license", "borrower", "current_balance"
     ).in_bulk(page.object_list)
+    # A reopened selection is a status check, never proof of a single payment.
+    if (
+        request.method == "GET"
+        and selected
+        and all(loan.state == "CLOSED" for loan in selected.values())
+    ):
+        releases = list(
+            PawnLoanRelease.objects.filter(
+                workspace=workspace,
+                loan_id__in=selected,
+                is_full_release=True,
+                reversal__isnull=True,
+            ).values_list("loan_id", "settlement_amount")
+        )
+        if len(releases) == len(selected) and set(dict(releases)) == set(selected):
+            return render(
+                request,
+                "loans/closing/settlements.html",
+                dict(
+                    closed=selected,
+                    collected=sum(amount for _, amount in releases),
+                    page=page,
+                    ids=",".join(map(str, ids)),
+                    day=day,
+                ),
+            )
+    from ..domain import LoanDocumentKind
+    from ..services.number_allocation import preview_number
+
+    # Preview once per series on this page. The locked allocator remains
+    # authoritative, including when another operator takes the last number.
+    numbering = {}
     rows = []
     for pk in page:
         loan = selected[pk]
-        row = dict(loan=loan, day=day)
+        row = dict(loan=loan, day=day, items=[])
         try:
             actual, override = drafts.get(pk, (None, None))
             row["day"] = date.fromisoformat(
@@ -184,7 +290,23 @@ def settlements(request):
                     "Already paid. Check the pasted interest. Reopen for pickup without an amount."
                 )
             row["actual"] = actual if actual is not None else row["interest"]
+            if loan.series_id not in numbering:
+                try:
+                    preview_number(
+                        series=loan.series,
+                        document_kind=LoanDocumentKind.PAWN_LOAN_RELEASE,
+                    )
+                except (ValueError, ValidationError) as exc:
+                    numbering[loan.series_id] = str(exc)
+                else:
+                    numbering[loan.series_id] = ""
+            row["numbering_error"] = numbering[loan.series_id]
+            if row["numbering_error"] and not row["balance"].total_due:
+                raise ValueError(
+                    f"Release numbering required for {loan.series.code}. {row['numbering_error']}"
+                )
         except (ValueError, ValidationError) as exc:
+            row.pop("token", None)
             row["error"] = str(exc)
         rows.append(row)
     return render(
@@ -192,6 +314,9 @@ def settlements(request):
         "loans/closing/settlements.html",
         dict(
             rows=rows,
+            picked=picked,
+            remaining=MAX_SELECTION - len(ids),
+            group_limit=MAX_BATCH_LOANS,
             sheet=bool(drafts),
             resume_url=selection_url(workspace, ids, day) + f"&page={page.number}",
             page=page,

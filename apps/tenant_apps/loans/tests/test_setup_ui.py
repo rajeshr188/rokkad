@@ -270,15 +270,14 @@ class LoansSetupUiTests(WorkspaceTestCase):
         series.refresh_from_db()
         self.assertEqual(series.name, old_name)
 
-    def test_setup_forms_hindi_labels_and_document_reselection(self):
+    def test_new_license_hindi_validation_without_document_upload(self):
         self.client.cookies["django_language"] = "hi"
         response = self.tenant_post(
             reverse("loans:license_create"), {"name": "Retained name"}
         )
         self.assertContains(response, "Retained name")
         self.assertContains(response, "लाइसेंस विवरण")
-        self.assertContains(response, "सहायक दस्तावेज़")
-        self.assertContains(response, 'id="id_supporting_document_helptext"')
+        self.assertNotContains(response, "id_supporting_document")
         self.assertContains(response, 'aria-invalid="true"')
 
     def test_owner_can_seed_review_activate_and_retire_loan_products(self):
@@ -653,11 +652,6 @@ class LoansSetupUiTests(WorkspaceTestCase):
                 "issued_on": "2026-01-01",
                 "expires_on": "2027-01-01",
                 "notes": "",
-                "supporting_document": SimpleUploadedFile(
-                    "license.pdf",
-                    b"%PDF-1.4\n%%EOF",
-                    content_type="application/pdf",
-                ),
             },
         )
         license = LoanLicense.objects.get(license_number="PBL-UI-1")
@@ -1056,7 +1050,12 @@ class LoansSetupUiTests(WorkspaceTestCase):
             self.assertNotContains(page, 'href="/loans/')
             if target in (create, edit, renew):
                 self.assertContains(page, f'action="{target}"')
+            if target == create:
+                self.assertNotContains(page, 'name="supporting_document"')
+            elif target in (edit, renew):
+                self.assertContains(page, 'name="supporting_document"')
         invalid = self.client.post(create, {"name": "Incomplete license"})
+        self.assertNotContains(invalid, "Choose the supporting file again")
         self.assertTrue(invalid.context["form"].errors)
         self.assertFalse(LoanLicense.objects.filter(name="Incomplete license").exists())
         self.assertContains(self.client.get(edit), 'name="business_name"')
@@ -2563,7 +2562,11 @@ class LoansSetupUiTests(WorkspaceTestCase):
         )
         self.assertEqual(preview.status_code, 200)
         self.assertEqual(preview["X-Rokkad-Preview"], "true")
-        self.assertIn(b"PREVIEW / NOT AN OFFICIAL ISSUE", preview.content)
+        with fitz.open(stream=preview.content, filetype="pdf") as preview_pdf:
+            self.assertEqual(len(preview_pdf), 2)
+            for page in preview_pdf:
+                self.assertIn("PREVIEW / NOT AN OFFICIAL ISSUE", page.get_text())
+                self.assertAlmostEqual(page.rect.width * 25.4 / 72, 148, places=1)
         self.assertTrue(test_print["Content-Disposition"].startswith("attachment"))
 
         url = reverse("loans:pawn_loan_ticket_pdf", args=[loan.pk])
@@ -2572,6 +2575,14 @@ class LoansSetupUiTests(WorkspaceTestCase):
 
         self.assertEqual(first.status_code, 200)
         self.assertTrue(first.content.startswith(b"%PDF"))
+        download = self.tenant_get(url + "?download=1")
+        self.assertTrue(download["Content-Disposition"].startswith("attachment"))
+        self.assertEqual(download.content, first.content)
+        with fitz.open(stream=first.content, filetype="pdf") as issued_pdf:
+            self.assertEqual(len(issued_pdf), 2)
+            for page in issued_pdf:
+                self.assertNotIn("PREVIEW / NOT AN OFFICIAL ISSUE", page.get_text())
+                self.assertAlmostEqual(page.rect.width * 25.4 / 72, 148, places=1)
         self.assertEqual(
             first["X-Rokkad-Document-Issue"], second["X-Rokkad-Document-Issue"]
         )
@@ -2593,6 +2604,27 @@ class LoansSetupUiTests(WorkspaceTestCase):
             reverse("loans:document_issue_artifact", args=[issue.pk])
         )
         self.assertEqual(artifact.content, first.content)
+        from apps.tenant_apps.loans.services import DocumentLayoutServiceError
+
+        with patch.object(
+            LoanDocumentLayoutService,
+            "read_verified_artifact",
+            side_effect=DocumentLayoutServiceError("Temporary read failure"),
+        ):
+            failure = self.client.get(
+                reverse(
+                    "workspace_loans:pawn_loan_ticket_pdf",
+                    args=[self.tenant.slug, loan.pk],
+                ),
+                HTTP_ACCEPT="text/html",
+            )
+            self.assertContains(failure, "Return to loan", status_code=409)
+            self.assertContains(failure, "Try this PDF again", status_code=409)
+            self.assertIn("no-store", failure["Cache-Control"])
+        self.assertEqual(self.tenant_get(url).content, first.content)
+        self.assertEqual(
+            LoanDocumentIssue.objects.filter(source_id=str(loan.pk)).count(), 1
+        )
         self.assertEqual(artifact["X-Rokkad-PDF-Hash"], issue.pdf_hash)
 
         profile_definition = built_in_print_profile("A4_SIDE_BY_SIDE").canonical_dict()
@@ -3091,8 +3123,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
         background = reverse(
             "loans:document_layout_overlay_background", args=[revision.pk]
         )
-        original, duplicate = self.tenant_get(background), self.tenant_get(
-            background + "?copy=DUPLICATE"
+        original, duplicate = (
+            self.tenant_get(background),
+            self.tenant_get(background + "?copy=DUPLICATE"),
         )
         self.assertEqual(original.status_code, 200)
         self.assertEqual(duplicate.status_code, 200)
@@ -3696,7 +3729,14 @@ class LoansSetupUiTests(WorkspaceTestCase):
         return revision, profile
 
     def _activate_pair(self, revision, profile, series=None, **changes):
+        from apps.tenant_apps.loans.services.ticket_scope_review import (
+            assignment_review_key,
+        )
+
         data = {
+            "review_key": assignment_review_key(
+                self.tenant, series, revision, str(profile.pk)
+            ),
             "profile": profile.pk,
             "series": series.pk if series else "",
             "layout_hash": revision.content_hash,
@@ -3706,6 +3746,291 @@ class LoansSetupUiTests(WorkspaceTestCase):
         return self.tenant_post(
             reverse("loans:ticket_template_use", args=[revision.pk]), data
         )
+
+    def test_guided_setup_keeps_register_on_all_three_paths(self):
+        _, series = self._configured_setup()
+        for workflow in ("ready_made", "own_form", "preprinted"):
+            result = self.tenant_post(
+                reverse("loans:ticket_setup")
+                + f"?workflow={workflow}&series={series.pk}",
+                {
+                    "workflow": workflow,
+                    "action": "prepare",
+                    "name": f"Sample {workflow}",
+                    "preset": "A5_BOTH_SIMPLEX",
+                },
+            )
+            self.assertEqual(result.status_code, 302)
+            self.assertIn(f"series={series.pk}", result.url)
+            page = self.client.get(result.url)
+            if workflow == "ready_made":
+                self.assertEqual(page.context["series"], series)
+            else:
+                self.assertContains(
+                    page, f"preset:{page.context['preset']}&amp;series={series.pk}"
+                )
+
+    def test_ticket_logo_snapshot_and_draft_guards(self):
+        from io import BytesIO
+        from PIL import Image
+        from apps.tenant_apps.loans.documents.ticket_setup import setup_ticket_layout
+        from django.core.files.storage import InMemoryStorage
+
+        revision = LoanDocumentLayoutService.create_layout(
+            workspace=self.tenant,
+            document_type="loan_ticket",
+            name="Logo sample",
+            definition=setup_ticket_layout().canonical_dict(),
+            actor=self.owner,
+        )
+        url = reverse("loans:ticket_template_use", args=[revision.pk])
+        data = dict(
+            profile="preset:A4_SIDE_BY_SIDE",
+            operation="logo",
+            source="profile",
+            scope="ORIGINAL",
+            confirmed="on",
+            layout_hash=revision.content_hash,
+        )
+        self.assertContains(
+            self.tenant_get(url + "?profile=preset:A4_SIDE_BY_SIDE"), "Check Tamil text"
+        )
+        self.assertContains(self.tenant_post(url, data), "No Business Profile logo")
+
+        def image(color):
+            buf = BytesIO()
+            Image.new("RGB", (160, 80), color).save(buf, "PNG")
+            return SimpleUploadedFile(
+                "brand.png", buf.getvalue(), content_type="image/png"
+            )
+
+        with patch.object(
+            self.tenant._meta.get_field("logo"), "storage", InMemoryStorage()
+        ):
+            name = self.tenant._meta.get_field("logo").storage.save(
+                "brand.png", image("teal")
+            )
+            type(self.tenant).objects.filter(pk=self.tenant.pk).update(logo=name)
+            response = self.tenant_post(url, data)
+            self.assertEqual(
+                response.status_code,
+                302,
+                response.context and response.context["logo_form"].errors,
+            )
+            revision.refresh_from_db()
+            frame = revision.definition["blocks"][-1]
+            self.assertEqual(frame["copy_scope"], "ORIGINAL")
+            self.assertAlmostEqual(frame["width_mm"], 2 * frame["height_mm"], places=1)
+            import fitz
+
+            preview = reverse("loans:document_layout_preview", args=[revision.pk])
+            pdf = self.tenant_get(
+                preview + "?sample=1&preset=A5_BOTH_SIMPLEX&mode=print"
+            )
+            with fitz.open(stream=pdf.content, filetype="pdf") as doc:
+                self.assertEqual([len(page.get_images()) for page in doc], [1, 0])
+            original = revision.assets.get(key=frame["asset_key"])
+            name = self.tenant._meta.get_field("logo").storage.save(
+                "brand.png", image("red")
+            )
+            type(self.tenant).objects.filter(pk=self.tenant.pk).update(logo=name)
+            original.refresh_from_db()
+            with original.file.open("rb") as stored:
+                self.assertEqual(stored.read(), image("teal").read())
+            self.assertContains(self.tenant_post(url, data), "draft changed")
+            data.update(layout_hash=revision.content_hash, source="keep")
+            first = revision.definition["blocks"][0]
+            self.assertContains(
+                self.tenant_post(url, dict(data, x=first["x_mm"], y=first["y_mm"])),
+                "No clear space",
+            )
+            self.assertContains(
+                self.tenant_post(url, dict(data, confirmed="")), "Confirm that"
+            )
+            self.assertEqual(
+                self.tenant_post(
+                    url, dict(data, source="upload", upload=image("blue"), scope="BOTH")
+                ).status_code,
+                302,
+            )
+            revision.refresh_from_db()
+            self.assertNotEqual(
+                revision.definition["blocks"][-1]["asset_key"], original.key
+            )
+            self.assertEqual(revision.definition["blocks"][-1]["copy_scope"], "BOTH")
+            data.update(source="off", layout_hash=revision.content_hash)
+            self.assertEqual(self.tenant_post(url, data).status_code, 302)
+            revision.refresh_from_db()
+            self.assertEqual(
+                revision.definition["blocks"],
+                setup_ticket_layout().canonical_dict()["blocks"],
+            )
+            LoanDocumentLayoutService.publish(revision=revision, actor=self.owner)
+            self.assertContains(self.tenant_post(url, data), "Edit a draft")
+
+    def test_logo_on_preprinted_front_needs_activation_confirmation(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        revision, paper = self._activation_pair(stock="PREPRINTED")
+        revision = LoanDocumentLayoutService.configure_ticket_signatures(
+            revision=revision,
+            actor=self.owner,
+            sources={"ORIGINAL": "PREPRINTED", "DUPLICATE": "PREPRINTED"},
+            confirmed={"ORIGINAL": True, "DUPLICATE": True},
+        )
+        url = reverse("loans:ticket_template_use", args=[revision.pk])
+        buf = BytesIO()
+        Image.new("RGB", (120, 40), "teal").save(buf, "PNG")
+        response = self.tenant_post(
+            url,
+            dict(
+                profile=paper.pk,
+                operation="logo",
+                source="upload",
+                upload=SimpleUploadedFile(
+                    "shop.png", buf.getvalue(), content_type="image/png"
+                ),
+                scope="DUPLICATE",
+                confirmed="on",
+                layout_hash=revision.content_hash,
+            ),
+        )
+        self.assertEqual(response.status_code, 302)
+        revision.refresh_from_db()
+        self.assertContains(
+            self._activate_pair(revision, paper),
+            "Check the logo on the preprinted stationery",
+        )
+        revision.refresh_from_db()
+        self.assertEqual(revision.state, "DRAFT")
+        self.assertEqual(
+            self._activate_pair(revision, paper, logo_on_stock="on").status_code, 302
+        )
+
+    def test_advanced_layout_assignment_preserves_compatible_paper(self):
+        from apps.tenant_apps.loans.documents.ticket_setup import setup_ticket_layout
+        from apps.tenant_apps.loans.services import DocumentLayoutServiceError
+
+        common = dict(workspace=self.tenant, document_type="loan_ticket")
+
+        def draft(name):
+            return LoanDocumentLayoutService.create_layout(
+                **common,
+                name=name,
+                actor=self.owner,
+                definition=setup_ticket_layout().canonical_dict(),
+            )
+
+        old = draft("Plain")
+        definition = built_in_print_profile("A4_SIDE_BY_SIDE").canonical_dict()
+        definition.update(name="Plain front", schema_version=2, stock_mode="PLAIN")
+        paper = LoanDocumentPrintProfileService.create_profile(
+            **common, name=definition["name"], definition=definition, actor=self.owner
+        )
+        self.assertEqual(self._activate_pair(old, paper).status_code, 302)
+        new = LoanDocumentLayoutService.configure_ticket_signatures(
+            revision=draft("Stationery"),
+            actor=self.owner,
+            sources={"ORIGINAL": "PREPRINTED", "DUPLICATE": "PREPRINTED"},
+            confirmed={"ORIGINAL": True, "DUPLICATE": True},
+        )
+        new = LoanDocumentLayoutService.publish(revision=new, actor=self.owner)
+        url = reverse("loans:document_layout_assign", args=[new.pk])
+        from apps.orgs.audit import AuditLog
+
+        audit_count = AuditLog.objects.count()
+        self.assertEqual(
+            self.tenant_post(url, dict(license="", series="")).status_code, 302
+        )
+        self.assertEqual(LoanDocumentLayoutService.resolve(**common), old)
+        self.assertEqual(AuditLog.objects.count(), audit_count)
+        licence, series = self._configured_setup()
+        for scope in (dict(license=licence), dict(series=series), {}):
+            with self.assertRaisesMessage(DocumentLayoutServiceError, "incompatible"):
+                LoanDocumentLayoutService.assign(
+                    revision=new, workspace=self.tenant, actor=self.owner, **scope
+                )
+            self.assertEqual(
+                LoanDocumentLayoutService.resolve(
+                    **common, license=licence, series=series
+                ),
+                old,
+            )
+        self.assertEqual(
+            self.tenant_get(
+                reverse("loans:document_layout_preview", args=[old.pk])
+                + "?sample=1&mode=print"
+            ).status_code,
+            200,
+        )
+        _, stock = self._activation_pair(
+            stock="PREPRINTED", composition="A5_BOTH_SIMPLEX"
+        )
+        self.assertEqual(self._activate_pair(new, stock).status_code, 302)
+        from apps.tenant_apps.loans.services.print_profiles import (
+            PrintProfileServiceError,
+        )
+
+        with self.assertRaisesMessage(PrintProfileServiceError, "incompatible"):
+            LoanDocumentPrintProfileService.retire(revision=stock, actor=self.owner)
+        stock.refresh_from_db()
+        self.assertEqual(stock.state, "PUBLISHED")
+        self.assertEqual(
+            LoanDocumentPrintProfileService.resolve(**common).revision, stock
+        )
+        self.assertEqual(self._activate_pair(old, paper).status_code, 302)
+
+    def test_ticket_default_cannot_break_unlisted_register_paper(self):
+        licence, _ = self._configured_setup()
+        for number in range(100):
+            last = LoanSeries.objects.create(
+                license=licence, name=f"Counter {number}", code=f"Z{number:02}"
+            )
+        # Classic uses its own paper. A dormant register choice becomes
+        # effective when the workspace switches to a configurable layout.
+        _, duplex = self._activation_pair(composition="A5_BOTH_DUPLEX")
+        duplex = LoanDocumentPrintProfileService.publish(
+            revision=duplex, actor=self.owner
+        )
+        LoanDocumentPrintProfileService.assign(
+            workspace=self.tenant, revision=duplex, series=last, actor=self.owner
+        )
+        design, paper = self._activation_pair()
+        response = self._activate_pair(design, paper)
+        self.assertContains(response, "Z99")
+        for revision in (design, paper):
+            revision.refresh_from_db()
+            self.assertEqual(revision.state, "DRAFT")
+        self.assertIsNone(
+            LoanDocumentLayoutService.resolve(
+                workspace=self.tenant, document_type="loan_ticket"
+            )
+        )
+
+    def test_register_settings_and_stale_activation_review(self):
+        license, series = self._configured_setup()
+        revision, paper = self._activation_pair()
+        url = reverse("loans:ticket_template_use", args=[revision.pk])
+        review = self.tenant_get(f"{url}?profile={paper.pk}")
+        old_key = review.context["review_key"]
+        self.assertTrue(old_key)
+        self.assertEqual(self._activate_pair(revision, paper, series).status_code, 302)
+        stale = self._activate_pair(revision, paper, review_key=old_key)
+        self.assertContains(stale, "Register settings changed")
+        page = self.tenant_get(
+            reverse("loans:document_layout_list") + f"?series={series.pk}"
+        )
+        self.assertEqual(page.context["current"]["design_source"], "Register")
+        self.assertEqual(page.context["current"]["paper_source"], "Register")
+        self.assertEqual(page.context["active_layout"], revision)
+        self.assertIn(f"profile={paper.pk}", page.context["sample_url"])
+        self.assertContains(page, "Preview & print sample")
+        self.assertContains(page, "Manage paper and registers")
+        default = self.tenant_get(reverse("loans:document_layout_list"))
+        self.assertIsNone(default.context["active_layout"])
+        self.assertContains(default, "Classic A4")
 
     def test_use_template_publishes_pair_once_and_get_is_read_only(self):
         from apps.tenant_apps.loans.models import (
@@ -3935,10 +4260,16 @@ class LoansSetupUiTests(WorkspaceTestCase):
             ),
             override,
         )
-        # Keep the series' plain-paper profile override, remove only its layout.
-        LoanDocumentLayoutService.retire(revision=override, actor=self.owner)
+        from apps.tenant_apps.loans.services import DocumentLayoutServiceError
+
+        with self.assertRaisesMessage(DocumentLayoutServiceError, "incompatible"):
+            LoanDocumentLayoutService.retire(revision=override, actor=self.owner)
+        override.refresh_from_db()
+        self.assertEqual(override.state, "PUBLISHED")
+        # Simulate an inconsistent override left by a pre-guard deployment.
+        override.assignments.update(is_active=False)
         response = self._activate_pair(default, default_profile)
-        self.assertContains(response, "incompatible override")
+        self.assertContains(response, "incompatible loan-ticket layout")
         # A series activation deliberately replaces both overrides and repairs it.
         self.assertEqual(
             self._activate_pair(default, default_profile, series).status_code, 302
@@ -4047,6 +4378,34 @@ class LoansSetupUiTests(WorkspaceTestCase):
         revision.refresh_from_db()
         self.assertEqual(revision.state, "DRAFT")
 
+    def test_sample_follows_submitted_paper_without_saving_a_draft(self):
+        before = LoanDocumentLayoutRevision.objects.count()
+        for design, preset, count, width in (
+            ("compact_a5", "A5_BOTH_SIMPLEX", 2, 148),
+            ("compact_a5", "A4_SIDE_BY_SIDE", 1, 297),
+            ("classic_a4", "A5_BOTH_SIMPLEX", 2, 210),
+        ):
+            result = self.tenant_post(
+                reverse("loans:ticket_setup"),
+                {
+                    "action": "sample",
+                    "ready_made_design": design,
+                    "preset": preset,
+                    "name": "",
+                    "workflow": "ready_made",
+                },
+            )
+            self.assertEqual(result.status_code, 302)
+            self.assertIn("ready_made_design=" + design, result.url)
+            if design != "classic_a4":
+                self.assertIn("preset=" + preset, result.url)
+            sample = self.client.get(result.url)
+            self.assertEqual(sample.status_code, 200)
+            with fitz.open(stream=sample.content, filetype="pdf") as doc:
+                self.assertEqual(len(doc), count)
+                self.assertAlmostEqual(doc[0].rect.width * 25.4 / 72, width, places=1)
+        self.assertEqual(LoanDocumentLayoutRevision.objects.count(), before)
+
     def test_empty_workspace_can_try_ticket_setup_without_business_writes(self):
         from apps.tenant_apps.loans.models import (
             LoanDocumentIssue,
@@ -4126,6 +4485,11 @@ class LoansSetupUiTests(WorkspaceTestCase):
             "profile_hash": built_in_print_profile("A4_SIDE_BY_SIDE").content_hash,
         }
         for _attempt in range(2):
+            review = self.tenant_get(
+                reverse("loans:ticket_template_use", args=[revision.pk])
+                + "?profile=preset:A4_SIDE_BY_SIDE"
+            )
+            data["review_key"] = review.context["review_key"]
             self.assertEqual(
                 self.tenant_post(
                     reverse("loans:ticket_template_use", args=[revision.pk]), data
@@ -4174,6 +4538,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
             "profile_hash": built_in_print_profile("A4_SIDE_BY_SIDE").content_hash,
         }
         url = reverse("loans:ticket_template_use", args=[revision.pk])
+        data["review_key"] = self.tenant_get(
+            url + "?profile=preset:A4_SIDE_BY_SIDE"
+        ).context["review_key"]
         audit_count = AuditLog.objects.count()
         for changed in ({"layout_hash": "stale"}, {"profile_hash": "stale"}):
             self.assertEqual(
@@ -4337,6 +4704,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
             review_url,
             {
                 "profile": "preset:PREPRINTED_A5_BOTH_SIMPLEX",
+                "review_key": self.tenant_get(
+                    review_url + "?profile=preset:PREPRINTED_A5_BOTH_SIMPLEX"
+                ).context["review_key"],
                 "layout_hash": revision.content_hash,
                 "profile_hash": ticket_paper_preset(
                     "PREPRINTED_A5_BOTH_SIMPLEX"
@@ -5414,7 +5784,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
             PawnLoan.objects.count(),
             Party.objects.count(),
         )
-        page = self.tenant_get(reverse("loans:ticket_setup"))
+        page = self.tenant_get(reverse("loans:ticket_setup") + "?workflow=ready_made")
         self.assertContains(page, "Classic A4 — original built-in ticket")
         self.assertContains(page, "Compact A5 — editable ticket")
         self.assertContains(page, "Preview Classic A4 sample")
@@ -5669,6 +6039,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
             result.url,
             {
                 "profile": str(paper.pk),
+                "review_key": review.context["review_key"],
                 "series": "",
                 "layout_hash": revision.content_hash,
                 "profile_hash": paper.content_hash,

@@ -52,3 +52,6 @@ CLOUDFLARE_R2_CONFIG_OPTIONS = {
 #         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
 #     },# static -> static files
 # }
+
+# Offline Standard tickets remain visibly marked pending wording review.
+STANDARD_TICKET_PRACTICE = True

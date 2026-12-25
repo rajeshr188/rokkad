@@ -1,6 +1,7 @@
 import uuid
 
 from django.conf import settings
+from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
@@ -19,6 +20,27 @@ class PawnPhysicalVerificationSession(models.Model):
         on_delete=models.PROTECT,
         related_name="pawn_verification_sessions",
     )
+    counter_membership_ids = ArrayField(
+        models.BigIntegerField(), default=list, editable=False
+    )
+    count_policy = models.JSONField(default=dict, editable=False)
+    count_events = models.JSONField(default=list, editable=False)
+    signed_report = models.TextField(default="", editable=False)
+
+    @property
+    def blind_active(self):
+        return self.count_policy.get("blind", False) and not any(
+            event["kind"] == "reveal" for event in self.count_events
+        )
+
+    @property
+    def recounts(self):
+        latest = {}
+        for event in self.count_events:
+            if "observation" in event:
+                latest[event["observation"]] = event
+        return latest
+
     scope_location = models.ForeignKey(
         "loans.PawnStorageLocation",
         on_delete=models.PROTECT,
@@ -86,6 +108,9 @@ class PawnPhysicalVerificationSession(models.Model):
                 original.status == self.Status.OPEN
                 and self.status == self.Status.COMPLETED
                 and original.workspace_id == self.workspace_id
+                and original.counter_membership_ids == self.counter_membership_ids
+                and original.count_policy == self.count_policy
+                and original.count_events == self.count_events
                 and original.scope_license_id == self.scope_license_id
                 and original.scope_series_id == self.scope_series_id
                 and original.scope_location_id == self.scope_location_id

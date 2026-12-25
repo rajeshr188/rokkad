@@ -482,12 +482,14 @@ class BorrowerPositionDisclosureTests(SimpleTestCase):
                 principal_outstanding=Decimal(100),
                 interest_outstanding=Decimal(20),
                 fees_outstanding=Decimal(5),
+                due_date=date(2026, 7, 5),
                 total_due=Decimal(total),
             ),
         )
         with (
             patch(source + "PawnLoan.objects.filter", return_value=[loan]),
             patch(source + "prefetch_related_objects"),
+            patch(source + "unresolved_verifications"),
             patch(
                 "apps.tenant_apps.loans.selectors.servicing_contract.get_servicing_position",
                 return_value=position,
@@ -516,6 +518,7 @@ class BorrowerPositionDisclosureTests(SimpleTestCase):
         self,
     ):
         result = self.read()
+        self.assertEqual(result["past_due"], 1)
         self.assertEqual(result["count"], 3)
         self.assertEqual(
             result["totals"],

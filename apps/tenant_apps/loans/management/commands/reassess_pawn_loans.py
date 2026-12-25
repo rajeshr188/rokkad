@@ -8,6 +8,8 @@ from django.core.exceptions import PermissionDenied
 from django.db import close_old_connections, DatabaseError
 from django.utils import timezone
 
+from apps.orgs.services.monitoring_scope import eligible_workspace_ids
+from apps.orgs.services.worker_health import record_pass
 from apps.tenant_apps.loans.services.risk_snapshots import (
     RiskSnapshotRefreshError,
     require_current_assessment_date,
@@ -17,15 +19,19 @@ from apps.tenant_apps.loans.services.risk_scheduling import RECONCILE_SECONDS
 
 
 class Command(BaseCommand):
-    help = "Refresh a bounded batch of active loans in an explicit Workspace; optionally repeat."
+    help = "Refresh a bounded batch of active loans per eligible or explicitly selected Workspace."
 
     def add_arguments(self, parser):
+        parser.add_argument(
+            "--eligible-workspaces",
+            action="store_true",
+            help="Discover writable customer Workspaces at the start of each round.",
+        )
         parser.add_argument(
             "--workspace-id",
             type=int,
             action="append",
             nargs="+",
-            required=True,
             help="Explicit Workspace ID; repeat this option to process a bounded turn for each.",
         )
         parser.add_argument(
@@ -55,8 +61,13 @@ class Command(BaseCommand):
             raise CommandError(
                 "Repeat interval must be 60–86400 seconds and cannot use --as-of."
             )
+        automatic = options["eligible_workspaces"]
         supplied_ids = options["workspace_id"]
-        groups = (supplied_ids,) if isinstance(supplied_ids, int) else supplied_ids
+        if automatic == (supplied_ids is not None):
+            raise CommandError("Choose either --eligible-workspaces or --workspace-id.")
+        groups = (
+            (supplied_ids,) if isinstance(supplied_ids, int) else (supplied_ids or ())
+        )
         workspace_ids = tuple(
             dict.fromkeys(
                 value
@@ -72,7 +83,7 @@ class Command(BaseCommand):
             raise CommandError(
                 "Use positive Workspace IDs and a batch size from 1 to 1000."
             )
-        if not workspace_ids or not 1 <= busy <= 60:
+        if (not automatic and not workspace_ids) or not 1 <= busy <= 60:
             raise CommandError(
                 "Specify a Workspace and a busy interval from 1 to 60 seconds."
             )
@@ -88,6 +99,15 @@ class Command(BaseCommand):
             previous_handler = signal.signal(signal.SIGTERM, self._stop)
         try:
             while True:
+                if automatic:
+                    close_old_connections()
+                    try:
+                        workspace_ids = eligible_workspace_ids()
+                    finally:
+                        close_old_connections()
+                    # Recheck missed invalidations immediately on reactivation.
+                    for pk in self._last_reconcile.keys() - set(workspace_ids):
+                        del self._last_reconcile[pk]
                 progress, failures = False, 0
                 for workspace_id in workspace_ids:
                     close_old_connections()
@@ -108,6 +128,7 @@ class Command(BaseCommand):
                             f"{failures} PawnLoan assessments or Workspace passes failed."
                         )
                     return
+                record_pass("monitoring", scopes=list(workspace_ids), errors=failures)
                 time.sleep(busy if progress else interval)
         except KeyboardInterrupt:
             self.stdout.write("Monitoring stopped.")

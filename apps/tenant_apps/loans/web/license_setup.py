@@ -165,9 +165,9 @@ def license_create(request):
                 **form.cleaned_data,
             )
         except LicenseSeriesError as exc:
-            form.add_error("supporting_document", str(exc))
+            form.add_error(None, str(exc))
         else:
-            messages.success(request, "Loan license and initial evidence created.")
+            messages.success(request, "Loan license created.")
             return setup_saved_redirect(request, step="license") or redirect(
                 "workspace_loans:license_detail",
                 workspace_slug=request.loans_workspace.slug,

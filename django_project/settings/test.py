@@ -55,3 +55,6 @@ PLATFORM_WHATSAPP_PILOT = {}
 
 PLATFORM_WHATSAPP_RETENTION_REFERENCE = ""
 PLATFORM_WHATSAPP_SUPPORT_MONITOR = ""
+
+# Offline Standard tickets remain visibly marked pending wording review.
+STANDARD_TICKET_PRACTICE = True

@@ -23,6 +23,74 @@ class CurrentStateInterestTests(SimpleTestCase):
         "minimum_first_month": False,
     }
 
+    def test_partial_payment_agreement_examples(self):
+        issued = date(2026, 1, 10)
+        for amount, rate, paid, start, end, reduced, original in (
+            (50000, 1, 10000, 2, 4, 1300, 1500),
+            (100000, 2, 30000, 3, 5, 6800, 8000),
+        ):
+            for basis, expected in (("ORIGINAL", original), ("OUTSTANDING", reduced)):
+                with self.subTest(amount=amount, basis=basis):
+                    terms = dict(self.terms, interest_basis=basis)
+                    opening = InterestTranche(
+                        Decimal(amount), Decimal(rate), Decimal(amount), Decimal(0)
+                    )
+                    first, position = project_simple_interest(
+                        loan_date=issued,
+                        payoff_date=date(2026, start, 10),
+                        terms=terms,
+                        position=SimpleInterestPosition(None, (opening,)),
+                    )
+                    item = replace(
+                        position.tranches[0], principal=Decimal(amount - paid)
+                    )
+                    last, projected = project_simple_interest(
+                        loan_date=issued,
+                        payoff_date=date(2026, end, 10),
+                        terms=terms,
+                        position=replace(position, tranches=(item,)),
+                    )
+                    self.assertEqual(first + last, expected)
+                    self.assertEqual(projected.tranches[0].principal, amount - paid)
+                    if amount == 100000:
+                        self.assertEqual(
+                            amount - paid + first + last,
+                            78000 if basis == "ORIGINAL" else 76800,
+                        )
+
+    def test_fixed_multi_rate_leap_year_advance_and_payoff(self):
+        terms = dict(self.terms, interest_basis="ORIGINAL")
+        opening = SimpleInterestPosition(
+            None,
+            (
+                InterestTranche(Decimal(1000), Decimal(2), Decimal(1000), Decimal(20)),
+                InterestTranche(Decimal(500), Decimal(1), Decimal(500), Decimal(5)),
+            ),
+        )
+
+        def quote(position, day):
+            return project_simple_interest(
+                loan_date=self.issued, payoff_date=day, terms=terms, position=position
+            )
+
+        first, position = quote(opening, date(2024, 2, 10))
+        self.assertEqual(first, 0)
+        high, low = position.tranches
+        reduced = replace(position, tranches=(replace(high, principal=Decimal(0)), low))
+        second, position = quote(reduced, date(2024, 3, 31))
+        self.assertEqual(second, 25)
+        high, low = position.tranches
+        partial = replace(
+            position, tranches=(high, replace(low, principal=Decimal(50)))
+        )
+        third, position = quote(partial, date(2024, 4, 30))
+        self.assertEqual(third, 25)
+        paid = replace(
+            position,
+            tranches=tuple(replace(t, principal=Decimal(0)) for t in position.tranches),
+        )
+        self.assertEqual(quote(paid, date(2024, 6, 30))[0], 0)
+
     def test_f03_preserves_existing_reducing_principal_contract(self):
         issued = date(2026, 1, 10)
         tranche = InterestTranche(
@@ -43,6 +111,28 @@ class CurrentStateInterestTests(SimpleTestCase):
             position=replace(position, tranches=(reduced,)),
         )
         self.assertEqual(amount, Decimal("800"))
+
+    def test_partial_payments_reduce_only_following_periods(self):
+        issued = date(2026, 1, 10)
+        principal = Decimal("100000")
+        opening = InterestTranche(principal, Decimal("2"), principal, Decimal("0"))
+        position = SimpleInterestPosition(None, (opening,))
+        for month, expected, remaining in (
+            (3, 4000, 70000),
+            (5, 2800, 50000),
+            (6, 1000, 50000),
+        ):
+            amount, position = project_simple_interest(
+                loan_date=issued,
+                payoff_date=date(2026, month, 10),
+                terms=self.terms,
+                position=position,
+            )
+            self.assertEqual(amount, Decimal(expected))
+            position = replace(
+                position,
+                tranches=(replace(position.tranches[0], principal=Decimal(remaining)),),
+            )
 
     def opening(self, *, advance=False):
         gold = InterestTranche(

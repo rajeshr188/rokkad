@@ -47,6 +47,16 @@ For a mistaken issuance, the operator can confirm that no payout or
 pledge acceptance took place. The system cancels the loan, clears the
 accepted balance and keeps its reserved number, entered terms and any
 already issued ticket. Earlier reports and saved prints remain retained.
+When an article was present at issue but omitted from an active ticket,
+an operator with edit and disbursement permission can add it with a reason
+while the articles are in the vault and custody is undisputed. Keep the
+borrower and issue date unchanged. Enter the original allocations and rates.
+Split the allocation if the principal stays the same, or correct the original
+total if it was understated. The correction preserves receipts and records
+no new cash. Reallocating after payment may require manual interest review.
+Check the new packet location in Vault and reprint the corrected ticket and
+label. For a later pledge use New loan for the same borrower.
+
 An older paper batch correction applies only where the original receipt
 evidence is supported.
 
@@ -215,6 +225,15 @@ zero only when the payout record confirms no deduction. Outstanding interest
 and fees belong in Accepted balance.
 
 ### Estimate interest after a part-payment
+
+Phase 1A update, 23 December 2026. Check the saved simple agreement first.
+The example below uses outstanding principal, including the convention for
+known older simple terms without a basis. For original principal, each item
+keeps its original interest base until all principal is repaid. In the example
+below the next full month would still cost 14 rupees. The actual principal
+balance falls immediately under both methods. Changing the workspace default
+only affects new agreements. Never infer unknown historical rules from it.
+See the [comparison and limitations](../product-refinement/phase-1a/11-final-acceptance.md).
 
 Use the original loan date to anchor the monthly periods. The issue date
 through the first anniversary is the first period, inclusive. A payment

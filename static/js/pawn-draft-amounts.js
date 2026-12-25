@@ -12,12 +12,6 @@ function initPawnDraftAmounts() {
     'interest_rate_override', 'interest_override_reason', 'collateral_item_id'];
   let revision = 0, timer, controller, previous;
   const value = name => form.elements.namedItem(name)?.value || '';
-  function resetConfirmation() {
-    if (!isCurrent) return;
-    const confirmed = form.elements.namedItem('confirmed');
-    if (confirmed) confirmed.checked = false;
-  }
-
   function snapshot() {
     const data = new URLSearchParams({
       series: value('series'), loan_date: value('loan_date'), draft: form.dataset.draftId || '',
@@ -79,7 +73,6 @@ function initPawnDraftAmounts() {
         throw new Error('Calculation unavailable');
       }
       if (current()) {
-        resetConfirmation();
         content.replaceChildren(result);
         content.setAttribute('aria-busy', 'false');
       }
@@ -93,7 +86,6 @@ function initPawnDraftAmounts() {
     const signature = data.toString();
     if (!force && signature === previous) return;
     previous = signature;
-    resetConfirmation();
     const key = ++revision;
     clearTimeout(timer);
     controller?.abort();
@@ -103,7 +95,14 @@ function initPawnDraftAmounts() {
     }
     status('calculating', 'Calculating…');
     if (force) calculate(data, key);
-    else timer = setTimeout(() => calculate(data, key), 450);
+    else timer = setTimeout(() => {
+      // The latest preflight refreshes the preview with the resulting policy.
+      if (form.dataset.rateCheckPending === 'true') {
+        status('calculating', 'Waiting for prices. Select Recalculate to retry.');
+        return;
+      }
+      calculate(data, key);
+    }, 450);
   }
   button.addEventListener('click', event => { event.preventDefault(); refresh(true); });
   // Keep the ordinary preview POST as a no-JavaScript fallback only.

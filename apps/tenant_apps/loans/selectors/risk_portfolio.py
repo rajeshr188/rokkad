@@ -39,7 +39,7 @@ from .assessment_evidence import (
 )
 from .transaction_completeness import latest_transaction_review
 
-SNAPSHOT_CONTRACT = "LOAN_RISK_SNAPSHOT_V13"
+SNAPSHOT_CONTRACT = "LOAN_RISK_SNAPSHOT_V14"
 EVIDENCE_DEADLINE_FORMAT = (
     r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
     r"(\.[0-9]{1,6})?(Z|[+-](0[0-9]|1[0-5]):[0-5][0-9])$"
@@ -149,6 +149,27 @@ def filter_non_performing_loans(queryset, *, as_of_date):
     )
 
 
+def recorded_balances(workspace_id, today):
+    from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+
+    return PawnLoanCurrentBalance.objects.filter(
+        workspace_id=workspace_id, source="CURRENT_STATE", position_date__lte=today
+    ).order_by()
+
+
+def settled_loan_ids(workspace_id, today):
+    return (
+        recorded_balances(workspace_id, today)
+        .filter(
+            principal_outstanding=0,
+            interest_outstanding=0,
+            fees_outstanding=0,
+            interest_review_required=False,
+        )
+        .values("loan_id")
+    )
+
+
 def _active_portfolio(as_of_date):
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
@@ -204,6 +225,7 @@ def get_risk_portfolio(
     borrower_id=None,
     as_of_date=None,
     attention=None,
+    exclude_settled=False,
 ):
     as_of_date = as_of_date or timezone.localdate()
     queryset = (
@@ -211,6 +233,10 @@ def get_risk_portfolio(
         .select_related("borrower", "risk_snapshot", "policy_snapshot")
         .prefetch_related("transaction_reviews", "loan_events")
     )
+    if exclude_settled:
+        queryset = queryset.exclude(
+            pk__in=settled_loan_ids(current_tenant_workspace_id(), as_of_date)
+        )
     filters = {}
     if status:
         filters["assessment_status"] = status
@@ -295,9 +321,8 @@ def get_risk_portfolio(
 
 
 def get_risk_portfolio_summary(*, as_of_date=None):
-    queryset = with_assessment_amounts(
-        _active_portfolio(as_of_date or timezone.localdate())
-    )
+    today = as_of_date or timezone.localdate()
+    queryset = with_assessment_amounts(_active_portfolio(today))
     current = Q(assessment_status="CURRENT")
     usable = usable_financial_assessment()
     coverage = usable_coverage_assessment()
@@ -370,9 +395,13 @@ def get_risk_portfolio_summary(*, as_of_date=None):
             .annotate(count=Count("pk"), exposure=Sum("risk_snapshot__exposure"))
             .order_by("severity")
         ),
-        by_register=tuple(
-            assessed.values("license__license_number", "series_id", "series__code")
-            .annotate(count=Count("pk"), exposure=Sum("risk_snapshot__exposure"))
-            .order_by("license__license_number", "series__code", "series_id")
-        ),
+        by_register=register_exposure(assessed),
+    )
+
+
+def register_exposure(assessed):
+    return tuple(
+        assessed.values("license__license_number", "series_id", "series__code")
+        .annotate(count=Count("pk"), exposure=Sum("risk_snapshot__exposure"))
+        .order_by("license__license_number", "series__code", "series_id")
     )

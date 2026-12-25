@@ -16,6 +16,21 @@ import finish_off_server_backup as finisher
 from scripts.tests.test_publish_operational_backup import Store, Missing
 
 
+class RetentionReceiptTests(unittest.TestCase):
+    def test_only_applied_rotation_can_publish_or_replace_health_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Path(folder)
+            receipt = work / "retention-last.json"
+            finisher.save_retention_receipt(work, {"apply": False})
+            self.assertFalse(receipt.exists())
+            applied = {"apply": True, "latest": "first"}
+            finisher.save_retention_receipt(work, applied)
+            finisher.save_retention_receipt(work, {"apply": False, "latest": "second"})
+            self.assertEqual(json.loads(receipt.read_bytes()), applied)
+            finisher.save_retention_receipt(work, {"apply": True, "latest": "second"})
+            self.assertEqual(json.loads(receipt.read_bytes())["latest"], "second")
+
+
 class RemoteStore(Store):
     def __init__(self):
         super().__init__()

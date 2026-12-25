@@ -1,4 +1,5 @@
-{% load i18n orgs_tags counter_navigation %}
+{% load i18n orgs_tags counter_navigation loans_display %}
+{% uses_single_loan_entry request.workspace as current_entry %}
 {% navigation_actions as quick_permissions %}
 {% with view=request.resolver_match.url_name %}
   {% if request.workspace and workspace_can_write %}
@@ -27,6 +28,8 @@
                   {% endwith %}
                 {% elif view == 'pawn_loan_detail' and loan.state == 'ACTIVE' and can_release %}
                   <li><a class="dropdown-item" href="{% counter_url 'workspace_loans:pawn_loan_close' request.workspace.slug loan.pk %}"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> {% translate "Close / release this loan" %}</a></li>
+                {% elif current_entry and request.workspace.owner_id == request.user.pk %}
+                  <li><a class="dropdown-item" href="{% url 'workspace_loans:settlements' request.workspace.slug %}"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> Bulk Settlement</a></li>
                 {% else %}
                   <li><a class="dropdown-item" href="{% counter_url 'workspace_loans:loan_closing_create' request.workspace.slug from_page=True %}"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> {% translate "Close / release loans" %}</a></li>
                 {% endif %}
