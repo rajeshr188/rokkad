@@ -5115,9 +5115,14 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         borrower = loan.borrower
         original = borrower.display_name
         type(borrower).objects.filter(pk=borrower.pk).update(display_name="Later name")
-        report = pledge_book_report(workspace=self.tenant, actor=self.actor,
-                                    license_id=loan.license_id, start=self.today,
-                                    end=self.today, cutoff=self.today)
+        report = pledge_book_report(
+            workspace=self.tenant,
+            actor=self.actor,
+            license_id=loan.license_id,
+            start=self.today,
+            end=self.today,
+            cutoff=self.today,
+        )
         row = next(row for row in report.entries if row["loan_id"] == loan.pk)
         self.assertEqual(row["borrower"], original)
 
@@ -5423,8 +5428,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             auction.refresh_from_db()
             self.assertEqual(auction.state, "COMPLETED")
             self.assertIsNone(auction.loan_event_id)
-            sales = client.get(reverse("workspace_loans:sale_book", args=[self.tenant.slug]),
-                               {"license": auction.loan.license_id})
+            sales = client.get(
+                reverse("workspace_loans:sale_book", args=[self.tenant.slug]),
+                {"license": auction.loan.license_id},
+            )
             self.assertContains(sales, auction.auction_number)
             self.assertContains(sales, auction.buyer_name)
             self.assertEqual(auction.recovery_amount, recovery)

@@ -7,6 +7,15 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A release preflight - 25 December 2026
+
+The monitoring test uses the shared tenancy trial clock. Black formatted
+the candidate against main. The only Python syntax tree change in this
+preflight was the test helper replacement. Local checks passed for app
+boundaries, Python quality, 54 targeted Django tests and 77 JavaScript
+tests. Keep Standard practice disabled in production. Exact revision CI,
+migration, rollback, load and release verification are separate gates.
+
 ## Backup transfer diagnostics - 25 December 2026
 
 Local operator scripts emit fixed stage names, outcome and elapsed milliseconds

@@ -168,7 +168,10 @@ def _ticket_browser_response(request, pk, response):
 @loans_workspace_required
 def pawn_loan_ticket_pdf(request, pk):
     response = _loan_ticket_response(request, pk)
-    if request.GET.get("download") == "1" and response.get("Content-Type") == "application/pdf":
+    if (
+        request.GET.get("download") == "1"
+        and response.get("Content-Type") == "application/pdf"
+    ):
         response["Content-Disposition"] = response.get(
             "Content-Disposition", 'inline; filename="ticket.pdf"'
         ).replace("inline", "attachment", 1)

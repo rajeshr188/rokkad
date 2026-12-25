@@ -51,6 +51,7 @@ TICKET_EXACT_PRESETS = (
 
 def ticket_paper_preset(key):
     from .standard import PAPERS
+
     if key in dict(TICKET_EXACT_PRESETS + PAPERS):
         definition = built_in_print_profile(key.removeprefix("EXACT_")).canonical_dict()
         definition.update(

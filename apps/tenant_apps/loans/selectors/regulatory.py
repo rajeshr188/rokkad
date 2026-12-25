@@ -46,8 +46,11 @@ def get_loan_license_register(
     for license in licenses:
         revisions = tuple(license.revisions.all())
         current_revision = revisions[-1] if revisions else None
-        document_pending = bool(current_revision and not current_revision.has_document
-                                and any(r.kind == "ATTESTATION" for r in revisions))
+        document_pending = bool(
+            current_revision
+            and not current_revision.has_document
+            and any(r.kind == "ATTESTATION" for r in revisions)
+        )
         # An ordinary issue or amendment can be saved without a scan.
         missing_document = current_revision is None or (
             not current_revision.has_document
@@ -60,8 +63,17 @@ def get_loan_license_register(
             )
         )
         if license.is_legacy_reference:
-            rows.append(LoanLicenseRegisterRow(license, current_revision, "LEGACY_REFERENCE", None,
-                ("Source licence validity is unknown; this reference cannot authorize new lending.",)))
+            rows.append(
+                LoanLicenseRegisterRow(
+                    license,
+                    current_revision,
+                    "LEGACY_REFERENCE",
+                    None,
+                    (
+                        "Source licence validity is unknown; this reference cannot authorize new lending.",
+                    ),
+                )
+            )
             continue
         days_remaining = (license.expires_on - as_of_date).days
         blockers = []
@@ -70,7 +82,9 @@ def get_loan_license_register(
         if days_remaining < 0:
             blockers.append("License is expired.")
         if document_pending:
-            blockers.append("Owner-attested continuation; upload the original licence document when available.")
+            blockers.append(
+                "Owner-attested continuation; upload the original licence document when available."
+            )
         elif missing_document:
             blockers.append("Current license document is missing.")
         if not license.is_active:

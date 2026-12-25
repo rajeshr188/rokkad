@@ -135,10 +135,10 @@ def system_health(*, actor):
     return dict(
         checks=checks,
         stale=stale,
-        sampled=timezone.datetime.fromtimestamp(
-            stamp, tz=timezone.get_current_timezone()
-        )
-        if stamp
-        else None,
+        sampled=(
+            timezone.datetime.fromtimestamp(stamp, tz=timezone.get_current_timezone())
+            if stamp
+            else None
+        ),
         issues=sum(c["status"] not in ("Healthy", "Running") for c in checks),
     )

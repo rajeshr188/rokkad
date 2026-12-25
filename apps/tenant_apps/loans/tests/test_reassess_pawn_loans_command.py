@@ -30,13 +30,19 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
         self, reassess, discover, sleep, close, receipt
     ):
         call_command(
-            "reassess_pawn_loans", eligible_workspaces=True,
-            repeat_seconds=300, stdout=StringIO(),
+            "reassess_pawn_loans",
+            eligible_workspaces=True,
+            repeat_seconds=300,
+            stdout=StringIO(),
         )
         self.assertEqual(discover.call_count, 3)
-        self.assertEqual([c.kwargs["workspace_id"] for c in reassess.call_args_list], [5, 5, 6])
+        self.assertEqual(
+            [c.kwargs["workspace_id"] for c in reassess.call_args_list], [5, 5, 6]
+        )
         self.assertTrue(all(c.kwargs["reconcile"] for c in reassess.call_args_list))
-        self.assertEqual([c.kwargs["scopes"] for c in receipt.call_args_list], [[5], [], [5, 6]])
+        self.assertEqual(
+            [c.kwargs["scopes"] for c in receipt.call_args_list], [[5], [], [5, 6]]
+        )
 
     @patch(MODULE + "signal.signal")
     @patch(MODULE + "reassess_pawn_loans_pass")

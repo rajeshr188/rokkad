@@ -338,7 +338,9 @@ def record_overrides(workspace, series, actor):
         .values_list("pk", flat=True)
         .first(),
         title=current["design"].layout.name if current["design"] else "Classic A4",
-        stock=current["paper"].profile.name
-        if current["paper"]
-        else ("Separate A5" if current["design"] else "Portrait · one-sided"),
+        stock=(
+            current["paper"].profile.name
+            if current["paper"]
+            else ("Separate A5" if current["design"] else "Portrait · one-sided")
+        ),
     )

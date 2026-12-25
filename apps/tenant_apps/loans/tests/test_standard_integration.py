@@ -77,13 +77,21 @@ class StandardIntegrationTests(current.WorkspaceTestCase):
             self.web.get(url),
             self.web.post(
                 url,
-                dict(workflow="standard", action="review", paper=PAPERS[0][0], branding="none"),
+                dict(
+                    workflow="standard",
+                    action="review",
+                    paper=PAPERS[0][0],
+                    branding="none",
+                ),
             ),
         ):
             self.assertContains(response, "for this licence: printed business address.")
             self.assertContains(
                 response,
-                reverse("workspace_loans:license_update", args=[self.tenant.slug, licence.pk]),
+                reverse(
+                    "workspace_loans:license_update",
+                    args=[self.tenant.slug, licence.pk],
+                ),
             )
         self.assertFalse(LoanDocumentLayoutRevision.objects.exists())
         licence.business_address = "Sample Street, Vellore"

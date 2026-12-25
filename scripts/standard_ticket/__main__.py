@@ -56,7 +56,9 @@ class Example(Ticket):
     number: str = "DEMO-00808"
     date: str = "24/12/2026"
     customer: str = "கயல்விழி · Kayalvizhi"
-    contact: str = "D/o R. Sample\n12, தென்றல் தெரு\nVellore · 632001\nPhone 00000 00000"
+    contact: str = (
+        "D/o R. Sample\n12, தென்றல் தெரு\nVellore · 632001\nPhone 00000 00000"
+    )
     items: str = "தங்க வளையல்கள் · 2\nGold bangles · Pair, engraved · 22 ct"
     weight: str = "Gold  16.000 g"
     appraisal: str = "₹ 96,000"

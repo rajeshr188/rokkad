@@ -239,7 +239,9 @@ def ticket_template_use(request, revision_pk):
                     request.POST if logo_action else None,
                     request.FILES if logo_action else None,
                     current=logo,
-                    initial={} if request.loans_workspace.logo else {"source": "upload"},
+                    initial=(
+                        {} if request.loans_workspace.logo else {"source": "upload"}
+                    ),
                 )
             if logo_action:
                 if not logo_form:
@@ -345,11 +347,13 @@ def ticket_template_use(request, revision_pk):
             "logo_form": logo_form,
             "logo": logo,
             "logo_action": logo_action,
-            "review_key": assignment_review_key(
-                request.loans_workspace, series, revision, profile_value
-            )
-            if profile
-            else "",
+            "review_key": (
+                assignment_review_key(
+                    request.loans_workspace, series, revision, profile_value
+                )
+                if profile
+                else ""
+            ),
             "preset": preset,
             "sample_cases": TICKET_SAMPLE_CASES,
             "scope_review": (

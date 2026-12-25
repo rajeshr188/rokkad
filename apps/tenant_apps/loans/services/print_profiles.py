@@ -78,9 +78,16 @@ class LoanDocumentPrintProfileService:
             validated_at=timezone.now(),
             created_by=actor,
         )
-        cls._audit(profile, actor, request, "created", {
-            "revision_id": revision.pk, "hash": parsed.content_hash,
-        })
+        cls._audit(
+            profile,
+            actor,
+            request,
+            "created",
+            {
+                "revision_id": revision.pk,
+                "hash": parsed.content_hash,
+            },
+        )
         return revision
 
     @classmethod
@@ -101,21 +108,32 @@ class LoanDocumentPrintProfileService:
             validated_at=revision.validated_at,
             created_by=actor,
         )
-        cls._audit(profile, actor, request, "cloned", {
-            "from": revision.pk, "to": clone.pk,
-        })
+        cls._audit(
+            profile,
+            actor,
+            request,
+            "cloned",
+            {
+                "from": revision.pk,
+                "to": clone.pk,
+            },
+        )
         return clone
 
     @classmethod
     @transaction.atomic
     def update_draft(cls, *, revision, definition, actor=None, request=None):
-        revision = LoanDocumentPrintProfileRevision.objects.select_for_update().select_related(
-            "profile"
-        ).get(pk=revision.pk)
+        revision = (
+            LoanDocumentPrintProfileRevision.objects.select_for_update()
+            .select_related("profile")
+            .get(pk=revision.pk)
+        )
         _require_workspace(revision.profile.workspace_id)
         require_setup_administration(revision.profile.workspace_id, actor)
         if revision.state != revision.State.DRAFT:
-            raise PrintProfileServiceError("Only draft print profile revisions can be edited.")
+            raise PrintProfileServiceError(
+                "Only draft print profile revisions can be edited."
+            )
         parsed = PrintProfileValidator.load(definition)
         if (
             parsed.document_type != revision.profile.document_type
@@ -128,24 +146,40 @@ class LoanDocumentPrintProfileService:
         revision.content_hash = parsed.content_hash
         revision.validation_result = {"valid": True}
         revision.validated_at = timezone.now()
-        revision.save(update_fields=(
-            "definition", "content_hash", "validation_result", "validated_at"
-        ))
-        cls._audit(revision.profile, actor, request, "draft_updated", {
-            "revision_id": revision.pk, "hash": parsed.content_hash,
-        })
+        revision.save(
+            update_fields=(
+                "definition",
+                "content_hash",
+                "validation_result",
+                "validated_at",
+            )
+        )
+        cls._audit(
+            revision.profile,
+            actor,
+            request,
+            "draft_updated",
+            {
+                "revision_id": revision.pk,
+                "hash": parsed.content_hash,
+            },
+        )
         return revision
 
     @classmethod
     @transaction.atomic
     def publish(cls, *, revision, actor=None, request=None):
-        revision = LoanDocumentPrintProfileRevision.objects.select_for_update().select_related(
-            "profile"
-        ).get(pk=revision.pk)
+        revision = (
+            LoanDocumentPrintProfileRevision.objects.select_for_update()
+            .select_related("profile")
+            .get(pk=revision.pk)
+        )
         _require_workspace(revision.profile.workspace_id)
         require_setup_administration(revision.profile.workspace_id, actor)
         if revision.state != revision.State.DRAFT:
-            raise PrintProfileServiceError("Only draft print profile revisions can be published.")
+            raise PrintProfileServiceError(
+                "Only draft print profile revisions can be published."
+            )
         parsed = PrintProfileValidator.load(revision.definition)
         if (
             parsed.document_type != revision.profile.document_type
@@ -161,9 +195,16 @@ class LoanDocumentPrintProfileService:
         revision.state = revision.State.PUBLISHED
         revision.published_at = timezone.now()
         revision.save()
-        cls._audit(revision.profile, actor, request, "published", {
-            "revision_id": revision.pk, "hash": parsed.content_hash,
-        })
+        cls._audit(
+            revision.profile,
+            actor,
+            request,
+            "published",
+            {
+                "revision_id": revision.pk,
+                "hash": parsed.content_hash,
+            },
+        )
         return revision
 
     @classmethod
@@ -171,13 +212,17 @@ class LoanDocumentPrintProfileService:
     def retire(cls, *, revision, actor=None, request=None):
         _require_workspace(revision.workspace_id)
         lock_ticket_settings(revision.workspace_id)
-        revision = LoanDocumentPrintProfileRevision.objects.select_for_update().select_related(
-            "profile"
-        ).get(pk=revision.pk)
+        revision = (
+            LoanDocumentPrintProfileRevision.objects.select_for_update()
+            .select_related("profile")
+            .get(pk=revision.pk)
+        )
         _require_workspace(revision.profile.workspace_id)
         require_setup_administration(revision.profile.workspace_id, actor)
         if revision.state != revision.State.PUBLISHED:
-            raise PrintProfileServiceError("Only published print profile revisions can be retired.")
+            raise PrintProfileServiceError(
+                "Only published print profile revisions can be retired."
+            )
         revision.state = revision.State.RETIRED
         revision.retired_at = timezone.now()
         revision.save(update_fields=("state", "retired_at"))
@@ -185,36 +230,49 @@ class LoanDocumentPrintProfileService:
         affected = set(active.values_list("series_id", flat=True))
         active.update(is_active=False)
         if revision.profile.document_type == "loan_ticket":
-            check_ticket_pairs(revision.workspace_id, PrintProfileServiceError, papers=affected)
-        cls._audit(revision.profile, actor, request, "retired", {
-            "revision_id": revision.pk,
-        })
+            check_ticket_pairs(
+                revision.workspace_id, PrintProfileServiceError, papers=affected
+            )
+        cls._audit(
+            revision.profile,
+            actor,
+            request,
+            "retired",
+            {
+                "revision_id": revision.pk,
+            },
+        )
         return revision
 
     @classmethod
     @transaction.atomic
-    def assign(
-        cls, *, revision, workspace, series=None, actor=None, request=None
-    ):
+    def assign(cls, *, revision, workspace, series=None, actor=None, request=None):
         _require_workspace(workspace.pk)
         lock_ticket_settings(workspace.pk)
         require_setup_administration(workspace.pk, actor)
         if series is not None and series.license.workspace_id != workspace.pk:
             raise PrintProfileServiceError("Series belongs to another workspace.")
-        revision = LoanDocumentPrintProfileRevision.objects.select_for_update().select_related(
-            "profile"
-        ).get(pk=revision.pk)
+        revision = (
+            LoanDocumentPrintProfileRevision.objects.select_for_update()
+            .select_related("profile")
+            .get(pk=revision.pk)
+        )
         if revision.state != revision.State.PUBLISHED:
-            raise PrintProfileServiceError("Only published print profile revisions can be assigned.")
+            raise PrintProfileServiceError(
+                "Only published print profile revisions can be assigned."
+            )
         if revision.profile.workspace_id != workspace.pk:
-            raise PrintProfileServiceError("Print profile belongs to another workspace.")
+            raise PrintProfileServiceError(
+                "Print profile belongs to another workspace."
+            )
         definition = PrintProfileValidator.load(revision.definition)
         if definition.content_hash != revision.content_hash:
             raise PrintProfileServiceError(
                 "Published print profile hash does not match its definition."
             )
         if revision.profile.document_type == "loan_ticket" and not {
-            "ORIGINAL_FRONT", "DUPLICATE_FRONT"
+            "ORIGINAL_FRONT",
+            "DUPLICATE_FRONT",
         }.issubset(definition.included_surfaces):
             raise PrintProfileServiceError(
                 "The pilot loan-ticket profile must include Original and Duplicate fronts."
@@ -235,12 +293,20 @@ class LoanDocumentPrintProfileService:
             created_by=actor,
         )
         if assignment.document_type == "loan_ticket":
-            check_ticket_pairs(workspace.pk, PrintProfileServiceError, papers={assignment.series_id})
-        cls._audit(revision.profile, actor, request, "assigned", {
-            "assignment_id": assignment.pk,
-            "replaced": replaced,
-            "series_id": getattr(series, "pk", None),
-        })
+            check_ticket_pairs(
+                workspace.pk, PrintProfileServiceError, papers={assignment.series_id}
+            )
+        cls._audit(
+            revision.profile,
+            actor,
+            request,
+            "assigned",
+            {
+                "assignment_id": assignment.pk,
+                "replaced": replaced,
+                "series_id": getattr(series, "pk", None),
+            },
+        )
         return assignment
 
     @staticmethod
@@ -262,7 +328,9 @@ class LoanDocumentPrintProfileService:
                 return None
             definition = built_in_print_profile()
             return ResolvedPrintProfile("BUILT_IN", definition)
-        return LoanDocumentPrintProfileService.resolved_paper(assignment.revision, source_scope)
+        return LoanDocumentPrintProfileService.resolved_paper(
+            assignment.revision, source_scope
+        )
 
     @staticmethod
     def resolved_paper(revision, source_scope):
@@ -279,18 +347,18 @@ class LoanDocumentPrintProfileService:
     @staticmethod
     def _audit(profile, actor, request, verb, data):
         AuditLog.log(
-                "SETTINGS_UPDATE",
-                user=actor,
-                company=profile.workspace,
-                description=f"Loan document print profile {verb}: {profile.name}.",
-                data={
-                    "entity": "loan_document_print_profile",
-                    "profile_id": profile.pk,
-                    "event": verb,
-                    **data,
-                },
-                request=request,
-                success=True,
+            "SETTINGS_UPDATE",
+            user=actor,
+            company=profile.workspace,
+            description=f"Loan document print profile {verb}: {profile.name}.",
+            data={
+                "entity": "loan_document_print_profile",
+                "profile_id": profile.pk,
+                "event": verb,
+                **data,
+            },
+            request=request,
+            success=True,
         )
 
 

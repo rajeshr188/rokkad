@@ -82,18 +82,30 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             java_script_enabled=scripted,
                         )
                         _use_offline_bootstrap(context)
-                        context.add_cookies([{
-                            "name": "sessionid",
-                            "value": self.client.cookies["sessionid"].value,
-                            "url": self.live_server_url,
-                        }])
+                        context.add_cookies(
+                            [
+                                {
+                                    "name": "sessionid",
+                                    "value": self.client.cookies["sessionid"].value,
+                                    "url": self.live_server_url,
+                                }
+                            ]
+                        )
                         page = context.new_page()
-                        home = self.live_server_url + self._loan_url("document_layout_list")
+                        home = self.live_server_url + self._loan_url(
+                            "document_layout_list"
+                        )
                         page.goto(home)
-                        expect(page.locator("#current-ticket")).to_have_text("Classic A4")
+                        expect(page.locator("#current-ticket")).to_have_text(
+                            "Classic A4"
+                        )
                         page.get_by_text("Change setup", exact=True).click()
-                        page.get_by_text("Other ticket designs and advanced configuration").click()
-                        page.get_by_text("Classic A4 and Compact A5", exact=True).click()
+                        page.get_by_text(
+                            "Other ticket designs and advanced configuration"
+                        ).click()
+                        page.get_by_text(
+                            "Classic A4 and Compact A5", exact=True
+                        ).click()
                         name = page.locator("#id_name")
                         name.fill("Fictional counter")
                         paper = page.locator("#id_preset")
@@ -101,17 +113,25 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                             paper.press(key)
                         expect(paper).to_have_value("A5_BOTH_SIMPLEX")
                         if scripted:
-                            expect(page.locator("#paper-result")).to_contain_text("Two A5")
+                            expect(page.locator("#paper-result")).to_contain_text(
+                                "Two A5"
+                            )
                         sample = page.locator('button[value="sample"]')
                         endpoint = page.url
-                        context.route(endpoint, lambda route: route.fulfill(status=503), times=1)
+                        context.route(
+                            endpoint, lambda route: route.fulfill(status=503), times=1
+                        )
                         with context.expect_event(
-                            "response", predicate=lambda r: r.status == 503, timeout=10000
+                            "response",
+                            predicate=lambda r: r.status == 503,
+                            timeout=10000,
                         ):
                             sample.press("Enter")
                         expect(name).to_have_value("Fictional counter")
                         with context.expect_event(
-                            "response", predicate=lambda r: "sample.pdf?" in r.url and r.status == 200,
+                            "response",
+                            predicate=lambda r: "sample.pdf?" in r.url
+                            and r.status == 200,
                             timeout=10000,
                         ) as response:
                             sample.press("Enter")
@@ -119,9 +139,13 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                         pdf = page.request.get(response.value.url)
                         with fitz.open(stream=pdf.body(), filetype="pdf") as doc:
                             self.assertEqual(len(doc), 2)
-                            self.assertAlmostEqual(doc[0].rect.width * 25.4 / 72, 148, places=1)
+                            self.assertAlmostEqual(
+                                doc[0].rect.width * 25.4 / 72, 148, places=1
+                            )
                         page.get_by_text("Cancel", exact=True).click()
-                        expect(page.locator("#current-ticket")).to_have_text("Classic A4")
+                        expect(page.locator("#current-ticket")).to_have_text(
+                            "Classic A4"
+                        )
                         context.close()
             finally:
                 browser.close()
@@ -334,13 +358,17 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 "link", name="Review pawn ticket and print a sample", exact=True
             ).click()
             expect(page.locator("#standard-options")).to_be_visible()
-            expect(page.get_by_role("link",name="Back to first loan setup")).to_be_visible()
+            expect(
+                page.get_by_role("link", name="Back to first loan setup")
+            ).to_be_visible()
             capture("04a-standard")
-            page.get_by_role("button",name="Review & print sample").click()
+            page.get_by_role("button", name="Review & print sample").click()
             with page.expect_download() as download:
-                page.get_by_role("link",name="Download sample PDF").click()
-            self.assertTrue(Path(download.value.path()).read_bytes().startswith(b"%PDF"))
-            page.get_by_role("button",name="Use for B in practice").click()
+                page.get_by_role("link", name="Download sample PDF").click()
+            self.assertTrue(
+                Path(download.value.path()).read_bytes().startswith(b"%PDF")
+            )
+            page.get_by_role("button", name="Use for B in practice").click()
             expect(
                 steps.get_by_role("link", name="Ticket and first loan")
             ).to_have_attribute("aria-current", "step")
@@ -381,9 +409,10 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             self.assertEqual(pdf.status, 200)
             self.assertTrue(pdf.body().startswith(b"%PDF"))
             import fitz
-            with fitz.open(stream=pdf.body(),filetype="pdf") as doc:
-                self.assertIn("PRACTICE",doc[0].get_text())
-                self.assertIn("FIRST-00001",doc[0].get_text())
+
+            with fitz.open(stream=pdf.body(), filetype="pdf") as doc:
+                self.assertIn("PRACTICE", doc[0].get_text())
+                self.assertIn("FIRST-00001", doc[0].get_text())
         workspace = Company.objects.get(slug=workspace_slug)
         subscription = Subscription.objects.get(company=workspace)
         self.assertTrue(subscription.events.filter(event_type="trial.started").exists())
