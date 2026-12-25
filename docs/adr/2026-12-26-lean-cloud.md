@@ -1,0 +1,37 @@
+---
+status: proposed
+owner: operations
+updated: 2026-12-26
+tags: [operations, monitoring, backups]
+---
+
+# Bounded background work and live monitoring reads
+
+The [installed baseline](../implementation/lean-cloud.md) differs from Compose.
+Keep one synchronous web worker for the constrained host pending load acceptance.
+Do not change the general image default. Keep heavy commands in separate
+processes with the installed scheduler lock. A timer firing during lock
+contention needs a recorded outcome. Never count a skipped backup as success.
+
+Retain the restricted report process and all three queues. Double the wait
+after consecutive empty passes from 5 to 10, 20 and at most 30 seconds.
+Reset after any work. Preserve longer explicitly configured waits and one-shot
+runs. A new idle request may wait an extra 25 seconds plus processing.
+Watch queue age and heartbeat health before rollout.
+
+Keep the [four-hour recovery target](2026-11-16-lean-four-hour-backups.md).
+Verify large encrypted objects sequentially in 8 MiB ranges, checking exact
+offsets, total length, ETag continuity and whole-object SHA-256. Pin subsequent
+reads with If-Match. Retry transient interrupted bodies at most twice total.
+A stale identity, malformed range, truncation or mismatched digest fails closed.
+Keep publication and expiry verification independent. An ETag alone proves
+neither durability nor immutability. No change to completion or expiry authority.
+
+For active current balances reuse the dated position, valuation and classification
+rules in a read-only batch. Keep estimated contractual interest distinct from
+accepted interest. Saved V14 transition and exception writers remain authoritative
+for proactive work. Never extend a saved assessment past midnight by relabelling
+it. Only migrate a consumer after proving equivalent scope, ordering, amounts,
+unknowns, concurrency and latency. Keep historical and appraisal compatibility.
+Change scheduling only after the last reader and alert path passes. This proposal
+does not authorize production changes or supersede existing recovery holds.

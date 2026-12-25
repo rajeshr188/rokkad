@@ -1,11 +1,20 @@
 ---
 status: active
 owner: project
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Lean cloud review - 26 December 2026
+
+The [read-only baseline and acceptance record](implementation/lean-cloud.md)
+supersedes the earlier host sizing assumptions. Production runs dc1813f9
+with one sync worker. Its twice-daily backup schedule and failed publication
+do not satisfy the four-hour target. Keep unverified artifacts protected.
+[Local changes](adr/2026-12-26-lean-cloud.md) preserve both verification
+passes. No production writes, deployment, retention change or WAL adoption.
 
 ## Directory, borrower communication and historical review - 25 December 2026
 
