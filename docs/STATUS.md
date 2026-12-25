@@ -7,6 +7,24 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Production operations - 25 December 2026
+
+The approved backup completed at 05:13 IST with verified remote readback,
+two local and nine remote points retained and no health issues. The schedule
+is unchanged. The cause of earlier evening timeouts remains open.
+Only the monitoring container was recreated with the same image. The added
+workspace has expired temporary access. The worker correctly refused writes
+and will retry while configured. The three existing scopes were current.
+The mail watchdog still flags a verification bounce. No access or mail
+policy changed.
+
+## Backup health evidence - 25 December 2026
+
+The repository retention operator preserves the last applied rotation receipt
+during dry runs. Dry runs still log their results. The separate installed
+host operator needs the same change at release. A verified upload alone
+does not complete rotation or establish restore readiness.
+
 ## Platform system health - 25 December 2026
 
 Added eight read-only [console checks](flows/platform-console.md#system-health),
