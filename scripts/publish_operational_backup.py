@@ -225,6 +225,49 @@ def stage(name):
         emit("complete")
 
 
+def _artifact_chunks(client, key, size):
+    """Retry interrupted bodies from the last hashed byte, never from zero."""
+    retryable = (TimeoutError,)
+    # The offline recovery tests also use a standard-library store without boto.
+    with suppress(ImportError):
+        from botocore.exceptions import ReadTimeoutError, ResponseStreamingError
+
+        retryable += (ReadTimeoutError, ResponseStreamingError)
+
+    offset = retries = 0
+    etag = None
+    while offset < size:
+        end = min(offset + PART_BYTES, size) - 1
+        request = {"Bucket": BUCKET, "Key": key}
+        if size > PART_BYTES or offset:
+            request["Range"] = f"bytes={offset}-{end}"
+        if etag:
+            request["IfMatch"] = etag
+        response = client.get_object(**request)
+        stream = response["Body"]
+        try:
+            if "Range" in request:
+                expected = f"bytes {offset}-{end}/{size}"
+                if response.get("ContentRange") != expected:
+                    raise ValueError("Unexpected remote artifact range")
+                if not response.get("ETag") or (etag and response["ETag"] != etag):
+                    raise ValueError("Remote artifact identity changed")
+                etag = response["ETag"]
+            while chunk := stream.read(1024 * 1024):
+                offset += len(chunk)
+                if offset > end + 1:
+                    raise ValueError("Remote artifact exceeds its accepted size")
+                yield chunk
+            if offset != end + 1:
+                raise ValueError("Remote artifact size does not match")
+        except retryable:
+            if retries >= 2 or offset == end + 1:
+                raise
+            retries += 1
+        finally:
+            stream.close()
+
+
 def download_verified(client, key, destination, digest, size, *, prefix=PREFIX):
     """Verify the remote stream, optionally saving a copy for restore."""
     if (
@@ -235,23 +278,14 @@ def download_verified(client, key, destination, digest, size, *, prefix=PREFIX):
         or size <= 0
     ):
         raise ValueError("Invalid remote artifact evidence")
-    response = client.get_object(Bucket=BUCKET, Key=key)
-    stream = response["Body"]
-    total = 0
     hashed = hashlib.sha256()
-    try:
-        output = destination.open("xb") if destination is not None else nullcontext()
-        with output as target:
-            while chunk := stream.read(1024 * 1024):
-                total += len(chunk)
-                if total > size:
-                    raise ValueError("Remote artifact exceeds its accepted size")
-                if target is not None:
-                    target.write(chunk)
-                hashed.update(chunk)
-    finally:
-        stream.close()
-    if total != size or hashed.hexdigest() != digest:
+    output = destination.open("xb") if destination is not None else nullcontext()
+    with output as target:
+        for chunk in _artifact_chunks(client, key, size):
+            if target is not None:
+                target.write(chunk)
+            hashed.update(chunk)
+    if hashed.hexdigest() != digest:
         raise ValueError("Remote artifact checksum or size does not match")
 
 

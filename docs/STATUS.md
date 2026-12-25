@@ -14,7 +14,8 @@ supersedes the earlier host sizing assumptions. Production runs dc1813f9
 with one sync worker. Its twice-daily backup schedule and failed publication
 do not satisfy the four-hour target. Keep unverified artifacts protected.
 [Local changes](adr/2026-12-26-lean-cloud.md) preserve both verification
-passes. No production writes, deployment, retention change or WAL adoption.
+passes. 69 local Linux tests passed, including the real age roundtrip,
+interrupted reads, retention guards and tampering. No production writes, deployment, retention change or WAL adoption.
 
 ## Directory, borrower communication and historical review - 25 December 2026
 
