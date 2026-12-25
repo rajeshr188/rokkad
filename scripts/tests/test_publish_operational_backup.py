@@ -12,7 +12,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
@@ -267,6 +267,86 @@ class PublishTests(unittest.TestCase):
                 self.store.objects[key] = publisher.encoded({**marker, field: value})
                 with self.assertRaises(ValueError):
                     self.publish()
+
+    def test_partial_timeout_resumes_at_exact_byte_with_pinned_identity(self):
+        data = b"abcdefghijklmn"
+        calls = []
+
+        class Interrupted(io.BytesIO):
+            def read(self, size):
+                if self.tell():
+                    raise TimeoutError
+                return super().read(2)
+
+        def get(**request):
+            first, last = map(int, request["Range"][6:].split("-"))
+            if calls:
+                self.assertEqual(request["IfMatch"], '"original"')
+            calls.append((first, last))
+            return {
+                "ETag": '"original"',
+                "ContentRange": f"bytes {first}-{last}/{len(data)}",
+                "Body": (Interrupted if first == 0 else io.BytesIO)(
+                    data[first : last + 1]
+                ),
+            }
+
+        destination = self.folder / "verified.age"
+        with (
+            patch.object(publisher, "PART_BYTES", 5),
+            patch.object(self.store, "get_object", side_effect=get),
+        ):
+            publisher.download_verified(
+                self.store,
+                publisher.PREFIX + "test.age",
+                destination,
+                hashlib.sha256(data).hexdigest(),
+                len(data),
+            )
+        self.assertEqual(destination.read_bytes(), data)
+        self.assertEqual(calls, [(0, 4), (2, 6), (7, 11), (12, 13)])
+
+    def test_bad_ranges_changed_object_and_stalls_fail_closed(self):
+        def verify():
+            publisher.download_verified(
+                self.store,
+                publisher.PREFIX + "test.age",
+                None,
+                hashlib.sha256(b"abcdef").hexdigest(),
+                6,
+            )
+
+        def part(body, bounds, etag="original"):
+            return dict(Body=io.BytesIO(body), ContentRange=bounds, ETag=etag)
+
+        with patch.object(publisher, "PART_BYTES", 3):
+            for bad in [
+                part(b"def", "bytes 3-5/7"),
+                part(b"def", "bytes 3-5/6", "replaced"),
+                part(b"de", "bytes 3-5/6"),
+                part(b"defg", "bytes 3-5/6"),
+                part(b"xyz", "bytes 3-5/6"),
+            ]:
+                with (
+                    patch.object(
+                        self.store,
+                        "get_object",
+                        side_effect=[part(b"abc", "bytes 0-2/6"), bad],
+                    ),
+                    self.assertRaises(ValueError),
+                ):
+                    verify()
+                self.assertTrue(bad["Body"].closed)
+
+            def stalled(**kwargs):
+                row = part(b"", "bytes 0-2/6")
+                row["Body"].read = Mock(side_effect=TimeoutError)
+                return row
+
+            with patch.object(self.store, "get_object", side_effect=stalled) as get:
+                with self.assertRaises(TimeoutError):
+                    verify()
+                self.assertEqual(get.call_count, 3)
 
     def test_release_artifacts_require_explicit_fixed_recovery_scope(self):
         key = publisher.RELEASE_PREFIX + "fictional/runtime.age"
