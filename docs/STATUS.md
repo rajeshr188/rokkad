@@ -18,6 +18,15 @@ at 04:09:15 UTC. The scheduled service still reports its earlier timeout.
 All five previous dumps remain. No expiry, retention or timer change.
 Four-hour coverage and independent disaster recovery remain open.
 
+The [Chennai rehearsal](implementation/lean-cloud.md#chennai-staging-rehearsal)
+used one temporary encrypted 2 GB / 50 GB Linode and private synthetic
+traffic at 06c950c1. Both ordinary runs met the initial detail, payment,
+dashboard and ranking targets. Initial monitor catch-up with an export
+and encrypted backup missed them. Keep the release on hold. The separate
+[synthetic restore](implementation/lean-cloud.md#independent-synthetic-restore)
+verified 200 accepted positions, both media files and all 2,000 workbook
+rows. The temporary Linode remains billable until explicitly retired.
+
 The [report recovery exercise](implementation/lean-cloud.md#report-worker-interruption)
 recovered a killed worker and verified 2,000 PDF entries. A second client
 waited 2.112-2.251 s behind synchronous Excel. The candidate prepares
