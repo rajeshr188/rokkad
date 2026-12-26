@@ -179,7 +179,20 @@ recorded recovery acceptance for the running image.
 A new local point waiting for publication is warning-only for up to 15 minutes
 while the unit is activating and the previous remote point is still fresh.
 Missing/invalid evidence and incompatible recovery acceptance are critical.
-Concurrent evidence changes require another read rather than a healthy result.
+Concurrent evidence changes require another read.
+
+Read `applied_remote_point.generated_at` and `age_seconds` for the source
+dump identified by the last applied retention receipt. The
+`over_four_hours` flag turns true above 14,400 seconds, including during
+the grace period. It leaves the exit status unchanged. Treat a missing
+point as unknown. Check the overall status independently. A fresh age
+alone cannot clear a failed unit or failed recovery acceptance.
+
+The check timestamp `latest_remote_evidence_at` can be newer than the data.
+A newer local dump cannot reset the remote age. An attended publication
+that skips retention can have a separate, newer verified marker. Confirm
+its generation and readback through the publication evidence before
+counting it. Never invoke expiry to update a receipt.
 
 This reads only small metadata files and file sizes. It neither rehashes database
 dumps nor contacts R2 or decrypts/restores anything; OK means the existing recorded
