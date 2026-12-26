@@ -63,7 +63,6 @@ def resolve_monitoring_valuation_inputs(
         )
     if type(as_of_date) is not date:
         raise ValueError("Monitoring inputs require a reporting date.")
-    saved = loan.policy_snapshot if loan.policy_snapshot_id else None
     try:
         policy = resolve_monitoring_policy(
             workspace_id=workspace_id, license_id=loan.license_id, as_of_date=as_of_date
@@ -71,6 +70,19 @@ def resolve_monitoring_valuation_inputs(
         policy_error = ""
     except LoanRiskAssessmentError as exc:
         policy, policy_error = None, str(exc)
+    return valuation_inputs(loan, as_of_date, policy, policy_error)
+
+
+def valuation_inputs(loan, as_of_date, policy, policy_error=""):
+    if loan.workspace_id != current_tenant_workspace_id() or (
+        policy is not None
+        and (
+            policy.workspace_id != loan.workspace_id
+            or policy.license_id not in (None, loan.license_id)
+        )
+    ):
+        raise ValueError("Monitoring policy must match the scoped loan.")
+    saved = loan.policy_snapshot if loan.policy_snapshot_id else None
     saved_method = saved.valuation_method if saved else ""
     current_state = (
         not saved_method and PawnLoanCurrentBalance.accepted_for(loan) is not None

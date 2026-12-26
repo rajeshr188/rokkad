@@ -1,12 +1,47 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-16
+updated: 2026-12-26
 tags: [architecture, monitoring, pawn-loan, risk, evidence]
 related: [../flows/loan-health-monitoring.md, ../domain/pawn-loan-financial-read-models.md]
 ---
 
 # Post-origination loan risk monitoring
+
+## Current contract and comparison
+
+V14 is the saved assessment contract. Follow [accepted balances](../adr/2026-11-21-current-state-lending-architecture.md),
+[valuation reuse](../adr/2026-12-01-reuse-calculated-monitoring-valuation.md)
+and [due work](../adr/2026-10-20-monitoring-due-work-and-retries.md).
+The earlier V13 discussion below records history. Do not restore V13 as current.
+
+The [lean cloud proposal](../adr/2026-12-26-lean-cloud.md) compares V14 against
+`selectors.live_risk.live_risk`. The caller supplies a bounded set of active
+loan IDs under one authorized Workspace. The selector joins accepted balances
+and saved terms, prefetches measured items, checks unresolved verification,
+selects effective policy by licence and reads each metal through Rates at
+one instant. It uses the ordinary accepted position, item evidence, currency
+rounding, LTV and classification rules. It never projects additional interest
+into the accepted balance. The contractual payoff estimate remains a separate
+servicing read. Trial gold and silver prices change only the hypothetical
+item valuation. A trial never restores missing or expired evidence.
+
+The comparison command runs on the restricted role with PostgreSQL repeatable
+read and read-only mode. The caller owns this consistent view. A plain series
+of READ COMMITTED queries cannot guarantee the same view across concurrent
+payments and rate changes. Avoid using the selector for posting or replacing
+a full-portfolio query in a request. Missing IDs and historical positions have
+no live result. Never interpret them as zero. Review-required interest, missing
+terms, unavailable policy and appraisal-dependent loans produce exclusions.
+Unusable collateral yields unknown coverage. V14 retains alerts, retries,
+legacy support, communications and midnight work during comparison.
+
+[Measurements and migration gates](../implementation/lean-cloud.md) apply
+before changing any saved consumers. The existing Live rate impact screen
+supports price trials independently of saved health. It excludes disputed
+dues from comparisons while preserving known excluded principal.
+
+## Historical implementation notes
 
 The [16 October hardening candidate](../implementation/loans-architecture-hardening-20261016.md)
 completes policy lifecycle/review, readiness, staff work views and optional cohort

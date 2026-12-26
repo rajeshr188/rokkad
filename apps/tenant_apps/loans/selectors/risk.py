@@ -46,16 +46,6 @@ def get_pawn_loan_risk_assessment(
     model = resolve_monitoring_policy(
         workspace_id=workspace_id, license_id=loan.license_id, as_of_date=as_of_date
     )
-    policy = RiskPolicy(
-        identity=f"monitoring-policy:{model.pk}:v{model.version}:{model.compliance_profile}",
-        maturity_warning_days=model.maturity_warning_days,
-        dpd_watch_threshold=model.dpd_watch_threshold,
-        dpd_substandard_threshold=model.dpd_substandard_threshold,
-        ltv_warning_ratio=Decimal(model.ltv_warning_ratio),
-        ltv_breach_ratio=Decimal(model.ltv_breach_ratio),
-        ltv_critical_ratio=Decimal(model.ltv_critical_ratio),
-    )
-    delinquency = position.delinquency
     collateral = (
         _collateral
         if _collateral is not None
@@ -63,19 +53,7 @@ def get_pawn_loan_risk_assessment(
             loan.pk, as_of_date=as_of_date, _exposure=exposure
         )
     )
-    schedule = inputs.schedule if inputs is not None else None
-    maturity_date = (
-        schedule.maturity_date if schedule is not None else position.maturity_date
-    )
-    assessment = assess_pawn_loan_risk(
-        as_of_date=as_of_date,
-        maturity_date=maturity_date,
-        days_past_due=delinquency.assessment.days_past_due,
-        ltv_ratio=collateral.ltv.ltv_ratio,
-        valuation_blockers=collateral.ltv.blockers,
-        overdue_interpretation_variance=delinquency.overdue_variance,
-        policy=policy,
-    )
+    assessment = classify_position(position, collateral, model)
     from dataclasses import replace
     import hashlib
     from .transaction_coverage import recorded_position_coverage
@@ -104,3 +82,38 @@ def get_pawn_loan_risk_assessment(
             ).hexdigest(),
         )
     return assessment
+
+
+def classify_position(position, collateral, model):
+    """Classify using the effective monitoring policy and canonical position."""
+    as_of_date = position.as_of_date
+    inputs = position.financial_inputs
+    position.require(collateral.loan_id, collateral.as_of_date)
+    if model.workspace_id != position.workspace_id or model.license_id not in (
+        None,
+        position.loan.license_id,
+    ):
+        raise LoanRiskAssessmentError("Monitoring policy does not match this position.")
+    policy = RiskPolicy(
+        identity=f"monitoring-policy:{model.pk}:v{model.version}:{model.compliance_profile}",
+        maturity_warning_days=model.maturity_warning_days,
+        dpd_watch_threshold=model.dpd_watch_threshold,
+        dpd_substandard_threshold=model.dpd_substandard_threshold,
+        ltv_warning_ratio=Decimal(model.ltv_warning_ratio),
+        ltv_breach_ratio=Decimal(model.ltv_breach_ratio),
+        ltv_critical_ratio=Decimal(model.ltv_critical_ratio),
+    )
+    delinquency = position.delinquency
+    schedule = inputs.schedule if inputs is not None else None
+    maturity_date = (
+        schedule.maturity_date if schedule is not None else position.maturity_date
+    )
+    return assess_pawn_loan_risk(
+        as_of_date=as_of_date,
+        maturity_date=maturity_date,
+        days_past_due=delinquency.assessment.days_past_due,
+        ltv_ratio=collateral.ltv.ltv_ratio,
+        valuation_blockers=collateral.ltv.blockers,
+        overdue_interpretation_variance=delinquency.overdue_variance,
+        policy=policy,
+    )

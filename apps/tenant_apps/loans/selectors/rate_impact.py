@@ -88,6 +88,7 @@ class RateImpact:
     custody_count: int
     custody_due: Decimal
     trial_rates: dict
+    interest_review_count: int
 
     def comparison(self, *, trial):
         collateral = sum(
@@ -169,6 +170,7 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
             "license_id",
             "loan_date",
             "current_balance__source",
+            "current_balance__interest_review_required",
             "current_balance__position_date",
             "current_balance__principal_outstanding",
             "current_balance__interest_outstanding",
@@ -214,7 +216,7 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
     ) = 0
     excluded_principal = Decimal("0")
     excluded_due = custody_due = Decimal("0")
-    custody_count = 0
+    custody_count = interest_review_count = 0
     blocked = set(
         unresolved_verifications()
         .filter(session__workspace_id=workspace_id)
@@ -223,19 +225,26 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
     for loan in loans.iterator(chunk_size=500):
         balance = PawnLoanCurrentBalance.accepted_for(loan)
         known = balance is not None and balance.position_date <= today
-        if known and balance.total_due == 0:
+        disputed = known and balance.interest_review_required
+        if disputed:
+            interest_review_count += 1
+        if known and not disputed and balance.total_due == 0:
             settled_count += 1
             continue
         if known:
             excluded_principal += balance.principal_outstanding
-            excluded_due += balance.total_due
+            if not disputed:
+                excluded_due += balance.total_due
         else:
             unknown_principal_count += 1
         if any(item.pk in blocked for item in loan.impact_items):
             unavailable_count += 1
             custody_count += 1
-            if known:
+            if known and not disputed:
                 custody_due += balance.total_due
+            continue
+        if disputed:
+            unavailable_count += 1
             continue
         policy, rates, stale_metals = scope(loan.license_id)
         saved = loan.policy_snapshot
@@ -318,4 +327,5 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
         custody_count,
         custody_due,
         trial_rates,
+        interest_review_count,
     )

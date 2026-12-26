@@ -94,6 +94,45 @@ class MonitoringOperationsTests(TransactionTestCase):
             )
             self.assertEqual(cursor.fetchone(), (False, False))
 
+    def test_live_comparison_requires_restricted_independent_read(self):
+        from io import StringIO
+        from django.core.management import call_command, CommandError
+        from apps.tenant_apps.loans.management.commands import monitoring_status
+
+        def compare():
+            output = StringIO()
+            call_command(
+                "monitoring_status",
+                workspace_id=[self.tenant.pk],
+                compare_live=True,
+                stdout=output,
+            )
+            return json.loads(output.getvalue())["comparison"]
+
+        with self.assertRaises(CommandError):
+            compare()
+        read = monitoring_status.live_risk
+
+        def verify(ids):
+            with connection.cursor() as cursor:
+                cursor.execute("SHOW transaction_read_only")
+                self.assertEqual(cursor.fetchone(), ("on",))
+                cursor.execute("SHOW transaction_isolation")
+                self.assertEqual(cursor.fetchone(), ("repeatable read",))
+            return read(ids)
+
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET ROLE {self.role}")
+            try:
+                with patch.object(monitoring_status, "live_risk", side_effect=verify):
+                    result = compare()
+                self.assertEqual(result["active"], 1)
+                self.assertEqual(result["historical"], 1)
+                self.assertEqual(result["matched"], 0)
+                self.assertEqual(result["different"], 0)
+            finally:
+                cursor.execute("RESET ROLE")
+
     def add_invalidation_rows(self, count, **snapshot_fields):
         # Deliberately minimal synthetic source/projection rows, NOT admitted
         # financial loans. Used only to measure fan-out, never to assess debt.

@@ -1,15 +1,82 @@
 """Read-only diagnostics in explicitly selected restricted Workspace contexts."""
 
 import json
+from collections import Counter
 from dataclasses import asdict
+from decimal import Decimal, ROUND_HALF_UP
+from itertools import batched
 from time import perf_counter
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, transaction
+from django.utils import timezone
+
 from apps.orgs.models import Company
+from apps.tenancy.checks import check_restricted_runtime_role
 from apps.tenancy.context import workspace_context, current_workspace_id
+from apps.tenant_apps.loans.models import LoanRiskSnapshot, PawnLoan
+from apps.tenant_apps.loans.selectors.live_risk import live_risk
+from apps.tenant_apps.loans.selectors.risk_portfolio import current_snapshot_filter
 from apps.tenant_apps.loans.selectors.monitoring_readiness import (
     get_monitoring_readiness,
 )
+
+
+def compare_live(workspace_id):
+    """Read a coherent database snapshot and emit only aggregate parity counts."""
+    if connection.in_atomic_block or check_restricted_runtime_role(
+        None, databases=["default"]
+    ):
+        raise CommandError("Use a separate restricted runtime connection.")
+    counts = Counter(active=0, matched=0, different=0)
+    with transaction.atomic():
+        with connection.cursor() as cursor:
+            cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+        with workspace_context(workspace_id):
+            if not Company.objects.filter(pk=workspace_id).exists():
+                raise CommandError("Workspace not found.")
+            day = timezone.localdate()
+            ids = (
+                PawnLoan.objects.filter(workspace_id=workspace_id, state="ACTIVE")
+                .order_by("pk")
+                .values_list("pk", flat=True)
+            )
+            for batch in batched(ids.iterator(chunk_size=1000), 1000):
+                rows, errors = live_risk(batch)
+                counts["active"] += len(batch)
+                counts["excluded"] += len(errors)
+                counts["historical"] += len(batch) - len(rows) - len(errors)
+                saved = LoanRiskSnapshot.objects.filter(
+                    current_snapshot_filter(day),
+                    workspace_id=workspace_id,
+                    loan_id__in=rows,
+                ).defer("source_provenance", "error_message", "explanations")
+                counts["no_current_snapshot"] += len(rows) - len(saved)
+                for snapshot in saved:
+                    result = rows[snapshot.loan_id]
+                    ratio = result.collateral.ltv.ltv_ratio
+                    if ratio is not None:
+                        ratio = ratio.quantize(
+                            Decimal("0.00000001"), rounding=ROUND_HALF_UP
+                        )
+                    assessment = result.assessment
+                    same = (
+                        snapshot.exposure == result.exposure
+                        and snapshot.days_past_due == result.days_past_due
+                        and snapshot.days_to_maturity == assessment.days_to_maturity
+                        and snapshot.collateral_value
+                        == result.collateral.eligible_collateral_value
+                        and snapshot.ltv_ratio == ratio
+                        and snapshot.assessment_fingerprint == assessment.fingerprint
+                        and snapshot.performance_class == assessment.performance_class
+                        and snapshot.flags == list(assessment.flags)
+                        and snapshot.action_hint == assessment.action_hint
+                        and snapshot.severity == assessment.severity
+                    )
+                    counts["matched" if same else "different"] += 1
+            if timezone.localdate() != day:
+                raise CommandError("The comparison crossed midnight. Retry.")
+    return dict(counts)
 
 
 class Command(BaseCommand):
@@ -17,6 +84,12 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--workspace-id", type=int, action="append", required=True)
+
+        parser.add_argument(
+            "--compare-live",
+            action="store_true",
+            help="Compare current calculated-metal reads to V14 in a read-only transaction.",
+        )
 
     def handle(self, *args, **options):
         if current_workspace_id() is not None or any(
@@ -27,6 +100,18 @@ class Command(BaseCommand):
             )
         for workspace_id in dict.fromkeys(options["workspace_id"]):
             started = perf_counter()
+            if options["compare_live"]:
+                self.stdout.write(
+                    json.dumps(
+                        dict(
+                            workspace=workspace_id,
+                            comparison=compare_live(workspace_id),
+                            elapsed_seconds=round(perf_counter() - started, 4),
+                        ),
+                        sort_keys=True,
+                    )
+                )
+                continue
             with workspace_context(workspace_id):
                 try:
                     workspace = Company.objects.get(pk=workspace_id)
