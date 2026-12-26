@@ -11,11 +11,16 @@ tags: [status, release, housekeeping]
 
 **Release on hold.** Production still serves dc1813f9 with one sync web
 worker. The installed backup timer runs twice daily. The 16:00 UTC
-publication on 25 December timed out and still showed failed at 01:31 UTC.
-The four-hour recovery target is missed. Protect all unverified copies.
-The owner authorized one attended encrypted backup without expiry.
-Destination clearance is pending. Keep the combined retention job out of
-this manual run. No merge, deployment, timer change or retention change.
+publication on 25 December timed out. The owner-authorized
+[attended backup](implementation/lean-cloud.md#attended-publication)
+captured at 04:06:48 UTC on 26 December passed encrypted off-site readback
+at 04:09:15 UTC. The scheduled service still reports its earlier timeout.
+All five previous dumps remain. No expiry, retention or timer change.
+Four-hour coverage and independent disaster recovery remain open.
+
+The [report recovery exercise](implementation/lean-cloud.md#report-worker-interruption)
+recovered a killed worker and verified 2,000 PDF entries. A simultaneous
+status request took 2.112 s behind the synchronous Excel download.
 
 The [operational record](implementation/lean-cloud.md) is authoritative
 for the baseline, inventories, successive timings and release gates. The

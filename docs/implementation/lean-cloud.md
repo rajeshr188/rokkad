@@ -168,6 +168,33 @@ restore time, archive gaps, timeline handling and stalled upload disk growth
 remain untested. Keep full dumps. Require isolated point-in-time recovery
 including a missing-segment failure before reconsidering WAL.
 
+### Attended publication
+
+On 26 December the owner approved a single encrypted backup to the
+existing private R2 bucket with readback and no expiry. Used the installed
+publication-only entry point under the shared scheduled-job lock and
+backup lock. The installed destination matched the operating configuration.
+The temporary one-shot command ran with a 45-minute ceiling. No timer,
+script, application or retention configuration changed.
+
+The dump at 04:06:48 UTC was 485,993,641 bytes. Its catalogue passed.
+Streaming encryption and upload took 44.738 s. Full remote readback took
+19.143 s, verifying 486,139,976 encrypted bytes by length and SHA-256.
+Completion at 04:09:15 UTC took 147 s from generation time. A separate
+read of the remote completion record matched the saved receipt. Object
+length, dump digest, recipient and running application image matched.
+The unit reported 567.4 MiB peak memory and zero peak unit swap.
+
+All five prior dumps and sidecars remained present with unchanged dump
+lengths. Retention receipt and audit fingerprints matched their pre-run
+values. No expiry ran. Leave the unverified 16:00 generation protected.
+The normal service still showed its prior timeout and the next scheduled
+start remained 08:00 UTC. This used the installed reader and omitted the
+retention stage. It establishes one verified database publication. The
+previous verified generation was 25 December 09:56:51 UTC, a gap of
+18 h 09 min 57 s. Four-hour coverage, independent restore and private
+media acceptance remain outstanding.
+
 ## Local acceptance report
 
 Isolated Docker Desktop internal network, Linux amd64, PostgreSQL 16
@@ -216,6 +243,28 @@ fixtures and PDF inspection. A first assertion omitted the workbook caption
 row. Rechecked 1,002 rows including caption and headings. Keep large work
 off the request path. The separate synchronous download still needs a
 realistic worker-memory test before increasing the allowed volume.
+
+### Report worker interruption
+
+Local isolated a949cd24 application, internal HTTP without external ports,
+one sync web worker at 330 MiB and 0.85 CPU, restricted report worker at
+245 MiB and 0.35 CPU, PostgreSQL 16 at 470 MiB, local test media. One
+fictional register contained 2,000 native loans and 2,000 events.
+
+Stopped the disposable worker with SIGKILL after observing RUNNING. The
+claim released, no artifact was published, and restart marked the job
+FAILED with cleanup recorded. The private download returned 409. A new
+CSRF-protected request was observed running by 5.570 s and ready by
+17.452 s, sampled about once a second. Maximum status latency was 0.325 s.
+The 839,353-byte PDF downloaded in 0.088 s. Digest, all 2,000 distinct
+ticket numbers on 171 pages, loan and event counts and absence of
+permanent books, entries and batches passed.
+
+The synchronous full Excel export took 2.445 s. All numbers and principal
+values matched. A second authenticated client normally took 0.049-0.060 s
+to read status. Sent 0.4 s into the export, it waited 2.112 s. This is
+one observation of head-of-line blocking. The cgroup peaks after restart
+were 178.8 MiB web and 174.1 MiB reports with no OOM kill.
 
 ### Polling, transfer and recovery
 
@@ -788,7 +837,7 @@ export contention or a measured 2 GB / 50 GB staging host.
 
 | Work | Required before proceeding |
 | --- | --- |
-| Recovery incident | Separate owner authorization for an attended, encrypted, verified backup with expiry disabled. The installed job also applies retention. Do not invoke the combined unit to perform a backup-only action. |
+| Recovery incident | One approved publication completed on 26 December. Any additional production run requires separate authorization. The installed job also applies retention. Do not invoke the combined unit to perform a backup-only action. |
 | Restore and load acceptance | An isolated 2 GB / 50 GB host, disposable private object storage, independent key custody, private media and an approved representative dataset. Keep real customer communications and payment integrations disabled. |
 | Exception schedule | Reconcile both live comparisons, active alerts and communication eligibility on representative data through rollover and evidence expiry. Prove bounded restart and backlog recovery. |
 | Production release | Explicit approval for the precise image, site-specific host scripts and timer changes after the acceptance gates. A successful build does not authorize any of them. |
@@ -860,8 +909,8 @@ decision and an isolated validated restore.
 
 Run a representative 2 GB / 50 GB staging host through opening, close,
 midnight, overdue and evidence transitions, representative portfolios and
-simultaneous foreground, export and full backup jobs. Include worker death
-mid-claim. Complete the external observation and supplement the journal and
+simultaneous foreground, export and full backup jobs. Repeat the local worker interruption
+under combined demand. Complete the external observation and supplement the journal and
 health receipts on staging. Every five minutes record
 timestamped aggregate cgroup memory, inactive file, OOM, host availability,
 swap deltas, disk free, WAL deltas, DB connections, oldest due work and
