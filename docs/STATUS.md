@@ -25,7 +25,11 @@ reaches four hours at 12:00:32 UTC, before the 16:00 timer. Keep the
 incident open. Independent disaster recovery remains unproven.
 In a local simulation at the same size, the candidate completed a
 second full read despite two stalls and stopped on a third consecutive
-stall. Real off-site timing remains open.
+stall. The [slow transfer test](implementation/lean-cloud.md#slow-readback-investigation)
+reproduced a transfer outlasting the socket timeout. The Linux candidate
+limits each range body to 30 seconds and reports interrupted offsets.
+All 73 backup tests passed. Keep both verification stages. Production
+root cause and real off-site timing remain open.
 
 The [Chennai rehearsal](implementation/lean-cloud.md#chennai-staging-rehearsal)
 used one temporary encrypted 2 GB / 50 GB Linode and private synthetic

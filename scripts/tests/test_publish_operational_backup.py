@@ -339,6 +339,48 @@ class PublishTests(unittest.TestCase):
                 self.assertNotIn("Range", client.get_object.call_args_list[0].kwargs)
                 interrupted.close.assert_called_once()
 
+    @unittest.skipUnless(hasattr(publisher.signal, "setitimer"), "Linux operator")
+    def test_slow_body_cannot_outlive_range_or_interrupt_hashing(self):
+        import time
+        import signal
+
+        class Trickle(io.BytesIO):
+            def read(self, size):
+                if self.tell():
+                    time.sleep(2)
+                return super().read(2)
+
+        stream = Trickle(b"abcdef")
+        received = [
+            dict(Body=stream, ETag="same"),
+            dict(Body=io.BytesIO(b"cdef"), ETag="same", ContentRange="bytes 2-5/6"),
+        ]
+        client = Mock()
+        client.get_object.side_effect = received
+        output = io.StringIO()
+        with (
+            patch.object(publisher, "RANGE_SECONDS", 0.05),
+            patch.object(sys, "stderr", output),
+        ):
+            chunks = publisher._artifact_chunks(client, "private-object", 6)
+            self.assertEqual(next(chunks), b"ab")
+            self.assertEqual(signal.getitimer(signal.ITIMER_REAL), (0, 0))
+            self.assertEqual(b"".join(chunks), b"cdef")
+        self.assertTrue(stream.closed)
+        self.assertEqual(signal.getsignal(signal.SIGALRM), signal.SIG_DFL)
+        self.assertEqual(signal.getitimer(signal.ITIMER_REAL), (0, 0))
+        self.assertEqual(client.get_object.call_args.kwargs["Range"], "bytes=2-5")
+        self.assertEqual(client.get_object.call_args.kwargs["IfMatch"], "same")
+        self.assertEqual(
+            json.loads(output.getvalue()),
+            dict(
+                backup_readback="resume",
+                bytes_read=2,
+                attempt=1,
+                error_type="TimeoutError",
+            ),
+        )
+
     def test_bad_ranges_changed_object_and_stalls_fail_closed(self):
         def verify():
             publisher.download_verified(

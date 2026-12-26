@@ -294,6 +294,42 @@ Require a separate private test bucket, realistic latency and total
 timing against 900 seconds before installation. Do not run the combined
 service to repair its status or remove protected copies.
 
+### Slow readback investigation
+
+The read-only 08:37 UTC check on 26 December found a single continuous
+GET reader on the host. Both clients set a 15 s connection timeout and
+120 s read timeout. The body reader requests 1 MiB at a time. There is
+no offset or throughput trace on the installed reader. Since 19 December
+UTC all eight logged streaming starts completed. Five of eight publication
+readbacks, three of four latest readbacks and all four expiry readbacks
+had matching completion counts by stage. Successful publication reads
+took 15.000-38.210 s and successful latest reads 2.719-50.250 s. These
+are aggregate stage counts across runs, including earlier interventions.
+
+A Linux loopback test on an isolated network sent 64 KiB every 50 ms
+after the first MiB. Reading 8 MiB took 1.077 s despite a 0.5 s socket
+timeout. A 0.25 s test deadline interrupted the slow response, resumed
+at byte 1,048,576 and verified the full digest in 0.271 s. This reproduces
+one mechanism that can exceed the unit budget. Missing byte progress
+prevents attributing the production stall to that mechanism.
+
+The candidate gives each range body 30 s on the Linux operator main
+thread. It arms a timer around blocking reads only. If another alarm is
+in use, or outside this environment, it checks time between chunks.
+Header waits and provider retries still count against the unit limit.
+Log only the offset, attempt, error class and resume or stop decision.
+All 73 offline Linux backup tests passed. A real R2 timing test remains.
+
+The latest download protects a separate decision. The publisher checks
+the object before recording completion. The retention process subsequently
+loads the retained set and verifies fresh remote coverage before expiry.
+A previous digest or an unchanged ETag does not prove the currently
+retrievable bytes. The finisher already groups identical marker keys
+within this pass. Keep the independent checks. On a run with nothing to
+expire, skipping the latest read would also change what the applied
+health receipt certifies. Consider that only with a separate receipt
+contract. Do not enable expiry based on a publication receipt alone.
+
 ## Local acceptance report
 
 Isolated Docker Desktop internal network, Linux amd64, PostgreSQL 16

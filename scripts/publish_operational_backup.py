@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
+import threading
 import stat
 import subprocess
 import sys
@@ -34,6 +36,7 @@ PROFILE = "rokkad-encrypted-recovery/1"
 CONFIG = Path("/etc/rokkad/backup-r2.json")
 AGE_HEADER = b"age-encryption.org/v1\n"
 PART_BYTES = 8 * 1024**2
+RANGE_SECONDS = 30
 MAX_ARCHIVE_BYTES = 4 * 1024**3
 
 
@@ -225,6 +228,33 @@ def stage(name):
         emit("complete")
 
 
+def _range_timeout(signum, frame):
+    raise TimeoutError("Encrypted readback range exceeded its time budget")
+
+
+def _read_chunk(stream, deadline):
+    # A socket inactivity timeout alone permits an indefinitely slow trickle.
+    # Limit only the blocking read. Never interrupt the caller hashing/writing
+    # a yielded chunk, or replace an existing alarm in an embedding program.
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("Encrypted readback range exceeded its time budget")
+    if (
+        not hasattr(signal, "setitimer")
+        or threading.current_thread() is not threading.main_thread()
+        or signal.getsignal(signal.SIGALRM) != signal.SIG_DFL
+        or any(signal.getitimer(signal.ITIMER_REAL))
+    ):
+        return stream.read(1024 * 1024)
+    previous = signal.signal(signal.SIGALRM, _range_timeout)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, remaining)
+        return stream.read(1024 * 1024)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
 def _artifact_chunks(client, key, size):
     """Retry interrupted bodies from the last hashed byte, never from zero."""
     retryable = (TimeoutError,)
@@ -255,15 +285,30 @@ def _artifact_chunks(client, key, size):
             if ("Range" in request and not identity) or (etag and identity != etag):
                 raise ValueError("Remote artifact identity changed")
             etag = identity
-            while chunk := stream.read(1024 * 1024):
+            deadline = time.monotonic() + RANGE_SECONDS
+            while chunk := _read_chunk(stream, deadline):
                 offset += len(chunk)
                 if offset > end + 1:
                     raise ValueError("Remote artifact exceeds its accepted size")
                 yield chunk
             if offset != end + 1:
                 raise ValueError("Remote artifact size does not match")
-        except retryable:
-            if retries >= 2 or offset == end + 1 or (offset and not etag):
+        except retryable as error:
+            retry = retries < 2 and offset != end + 1 and (not offset or bool(etag))
+            with suppress(OSError):
+                print(
+                    json.dumps(
+                        {
+                            "backup_readback": "resume" if retry else "stop",
+                            "bytes_read": offset,
+                            "attempt": retries + 1,
+                            "error_type": type(error).__name__,
+                        }
+                    ),
+                    file=sys.stderr,
+                    flush=True,
+                )
+            if not retry:
                 raise
             retries += 1
         finally:
