@@ -15,7 +15,7 @@ from apps.tenant_apps.loans.services.loan_report_jobs import (
 
 
 class Command(BaseCommand):
-    help = "Prepare current Form E PDFs and portfolio summaries per explicitly selected Workspace; optionally repeat."
+    help = "Prepare Form E PDFs, Excel workbooks and portfolio summaries per explicitly selected Workspace; optionally repeat."
 
     def add_arguments(self, parser):
         scope = parser.add_mutually_exclusive_group(required=True)

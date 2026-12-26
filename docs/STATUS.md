@@ -19,8 +19,14 @@ All five previous dumps remain. No expiry, retention or timer change.
 Four-hour coverage and independent disaster recovery remain open.
 
 The [report recovery exercise](implementation/lean-cloud.md#report-worker-interruption)
-recovered a killed worker and verified 2,000 PDF entries. A simultaneous
-status request took 2.112 s behind the synchronous Excel download.
+recovered a killed worker and verified 2,000 PDF entries. A second client
+waited 2.112-2.251 s behind synchronous Excel. The candidate prepares
+over 500 entries on the restricted Form E worker. In the repeat run the
+longest of 13 warm status probes was 0.095 s. The workbook took 8.871 s
+to become ready. All 2,500 entries in a two-licence run reconciled.
+The 500-entry immediate and 501-entry background selections passed.
+The latter waited about 30 seconds on the idle worker. All 96 Form E
+tests passed. Pair web and worker versions and test peak exports on staging.
 
 The [operational record](implementation/lean-cloud.md) is authoritative
 for the baseline, inventories, successive timings and release gates. The
@@ -39,8 +45,8 @@ tests now cover interrupted small and large reads. All 70 offline Linux
 backup tests passed.
 
 Idle report polling backs off to 30 seconds. The candidate flags verified
-backup evidence older than five hours. The installed check still uses 17 hours. Coordinate
-the timer and health policy. Do not release the threshold alone.
+backup evidence older than five hours. The installed check still uses
+17 hours. Coordinate the timer and health policy. Do not release the threshold alone.
 
 [Live monitoring](architecture/post-origination-loan-monitoring.md) now
 covers eligible accepted positions on detail, dashboards, worklists, loan

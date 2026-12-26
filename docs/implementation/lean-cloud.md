@@ -190,7 +190,13 @@ lengths. Retention receipt and audit fingerprints matched their pre-run
 values. No expiry ran. Leave the unverified 16:00 generation protected.
 The normal service still showed its prior timeout and the next scheduled
 start remained 08:00 UTC. This used the installed reader and omitted the
-retention stage. It establishes one verified database publication. The
+retention stage. The first 21 operator observations through 04:22 UTC
+still reported the previous scheduled timeout, including after manual
+verification. The aggregate WAL counter increased by 792,454 bytes over
+the observation window. Minimum available RAM was 45.71%, disk free
+33.68%, and host OOM count unchanged. The five-minute sampler missed
+most backup stages. Use the unit journal and remote receipt for this run.
+It establishes one verified database publication. The
 previous verified generation was 25 December 09:56:51 UTC, a gap of
 18 h 09 min 57 s. Four-hour coverage, independent restore and private
 media acceptance remain outstanding.
@@ -241,8 +247,8 @@ the 86-page compact Form E PDF took 5.144 s and Excel 3.473 s. All ticket
 numbers matched across formats. Peak test process RSS 218,696 KiB includes
 fixtures and PDF inspection. A first assertion omitted the workbook caption
 row. Rechecked 1,002 rows including caption and headings. Keep large work
-off the request path. The separate synchronous download still needs a
-realistic worker-memory test before increasing the allowed volume.
+off the request path. See the [later worker exercise](#report-worker-interruption).
+Retain the existing volume limits and rehearse the largest export on staging.
 
 ### Report worker interruption
 
@@ -265,6 +271,46 @@ values matched. A second authenticated client normally took 0.049-0.060 s
 to read status. Sent 0.4 s into the export, it waited 2.112 s. This is
 one observation of head-of-line blocking. The cgroup peaks after restart
 were 178.8 MiB web and 174.1 MiB reports with no OOM kill.
+
+### Background Excel comparison
+
+Repeated on the same synthetic register with the changed files mounted
+read-only over the same base image. Separate web processes handled the
+baseline and candidate. Each had one synchronous worker. No real services,
+browser rendering, TLS, static files or external storage in this exercise.
+The driver sent cookies and CSRF tokens over the isolated HTTP network.
+
+| 2,000 entries | Synchronous download | Background preparation |
+| --- | --- | --- |
+| First observation | 2.445 s, second request 2.112 s | POST 0.112 s, ready by 16.248 s, longest of 23 warm status probes 0.179 s |
+| Repeat without other test suite | 2.598 s, second request 2.251 s | POST 0.056 s, ready by 8.871 s, longest of 13 warm probes 0.095 s |
+
+The worker startup and polling interval affect availability. The first
+background run overlapped separate tests sharing PostgreSQL. The cold web
+status request took 2.590 s. Subsequent status samples started after the
+POST, roughly 0.6 s apart. Each download matched the stored digest, all
+ticket numbers and all principals. Longer time to the finished workbook is
+the trade-off for keeping the counter available. These are individual
+observations, insufficient to claim a production P95.
+
+A second licence added 500 entries. Its filtered workbook downloaded
+immediately in 0.777 s with only that licence and all 500 identifiers.
+The combined 2,500-entry request was accepted in 0.064 s, observed running
+at 17.562 s and ready at 24.245 s. Maximum status latency across 36 probes
+was 0.112 s. All ticket, licence and principal associations matched.
+
+Adding one loan to the second licence moved its filtered export to the
+background path. GET showed a confirmation without creating a job. The
+CSRF-protected POST took 0.094 s. The first observed RUNNING state at
+29.558 s illustrates the idle polling cost. At 30.882 s the workbook
+was ready. It contained exactly the 501 selected tickets and principal
+amounts. Maximum status latency was 0.118 s over 46 probes.
+All 96 Form E tests passed together, including permission revocation,
+source changes after storage, same-key retries, scope, expiry, forced RLS
+and permanent book behavior. Observed cgroup peaks were 174.4 MiB web and
+160.9 MiB reports after restart with zero OOM kills. Verify a large history-rich register under
+combined staging demand, including storage latency and the 50,000-entry
+per-licence ceiling. Do not infer spare host capacity from these peaks.
 
 ### Polling, transfer and recovery
 
@@ -887,7 +933,15 @@ artifact disposal outside this release.
    grace check is not an RPO measure. Track the age of the newest
    recoverable source timestamp, including verification delay. A strict
    four-hour ceiling may require shorter spacing. Keep retention intact.
-6. Release the approved application through the existing release workflow
+6. Coordinate the Form E worker and web version. The previous worker
+   only understands PDF requests. Keep new Excel submissions closed until
+   the matching worker is ready. Before planned rollback, quiesce new
+   requests and drain Excel jobs. Preserve their metadata and artifacts.
+   Previous web code cannot serve these temporary Excel downloads.
+   Retain compatible access and cleanup through their normal lifetime.
+   For emergency rollback record any unavailable downloads and allow
+   fresh authorized exports. Never rewrite the stored file type.
+7. Release the approved application through the existing release workflow
    with the tested static bundle and one sync worker. Check restricted
    startup, both worker receipts, real queue pickup, scoped counter and
    reporting smoke checks, recovery-image acceptance and the next verified
