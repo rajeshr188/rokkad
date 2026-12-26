@@ -1,14 +1,20 @@
 """Active-portfolio monitoring readiness, separate from permission to lend."""
 
+from collections import defaultdict
 import os
 
-from django.db.models import Count, Max, Min, Q
+from django.db.models import Count, F, Max, Min, Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.rates.facade import get_latest_commodity_valuation_rate
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
-from .monitoring_policy import resolve_monitoring_policy, LoanRiskAssessmentError
+from .monitoring_inputs import effective_monitoring_basis
+from .monitoring_policy import (
+    LoanRiskAssessmentError,
+    choose_policy,
+    effective_policies,
+)
 from .risk_portfolio import current_snapshot_filter, get_risk_portfolio_summary
 
 
@@ -31,12 +37,17 @@ def configured_worker_assignment(workspace_id, environ=None):
     return "CONFIGURED" if workspace_id in ids else "NOT_LISTED"
 
 
-def get_monitoring_readiness(*, workspace, environ=None):
-    if m.current_tenant_workspace_id() != workspace.pk:
-        raise ValueError("Monitoring readiness requires the active Workspace.")
-    now, today = timezone.now(), timezone.localdate()
-    active = m.PawnLoan.objects.filter(workspace_id=workspace.pk, state="ACTIVE")
-    summary = get_risk_portfolio_summary(as_of_date=today)
+def _method(policy, group):
+    if policy is None:
+        return None
+    saved = group["saved_method"]
+    basis = effective_monitoring_basis(
+        policy, saved_method=saved, has_current_balance=group["accepted"]
+    )
+    return saved if basis == "ORIGINAL_AGREEMENT" else basis
+
+
+def _monitoring_scopes(workspace, active, today, now):
     scope_rows = []
     licenses = {
         row.pk: row
@@ -44,9 +55,30 @@ def get_monitoring_readiness(*, workspace, environ=None):
             workspace_id=workspace.pk, pk__in=active.values("license_id")
         )
     }
-    # One workspace-scoped join instead of repeating a loan subquery for
-    # each licence. Keep both sides scoped under the runtime role.
-    by_license = {}
+    policies = defaultdict(list)
+    for policy in effective_policies(workspace.pk, today).order_by(
+        "license_id", "-version", "-effective_from"
+    ):
+        policies[policy.license_id].append(policy)
+
+    # Group by the same valuation inputs used for an individual loan. Count
+    # loans independently of items so multi-item and empty pledges count once.
+    current = m.PawnLoanCurrentBalance.Source.CURRENT_STATE
+    groups = defaultdict(list)
+    for row in (
+        active.values(
+            "license_id",
+            saved_method=F("policy_snapshot__valuation_method"),
+            accepted=Q(
+                current_balance__source=current,
+                current_balance__workspace_id=workspace.pk,
+            ),
+        )
+        .annotate(count=Count("pk"))
+        .order_by("license_id")
+    ):
+        groups[row["license_id"]].append(row)
+    by_license = defaultdict(lambda: defaultdict(list))
     for row in (
         m.PawnCollateralItem.objects.filter(
             workspace_id=workspace.pk,
@@ -54,41 +86,34 @@ def get_monitoring_readiness(*, workspace, environ=None):
             loan__state="ACTIVE",
             custody_state__in=("IN_VAULT", "WITH_FUNDING_LENDER"),
         )
-        .values("loan__license_id", "metal")
+        .values(
+            "loan__license_id",
+            "metal",
+            saved_method=F("loan__policy_snapshot__valuation_method"),
+            accepted=Q(
+                loan__current_balance__source=current,
+                loan__current_balance__workspace_id=workspace.pk,
+            ),
+        )
         .annotate(count=Count("pk"))
         .order_by("loan__license_id", "metal")
     ):
-        by_license.setdefault(row["loan__license_id"], []).append(row)
+        by_license[row["loan__license_id"]][row["metal"]].append(row)
     quotes = {}
-    for group in (
-        active.values("license_id").annotate(count=Count("pk")).order_by("license_id")
-    ):
-        license_id = group["license_id"]
+    for license_id, loans in groups.items():
         try:
-            policy = resolve_monitoring_policy(
-                workspace_id=workspace.pk, license_id=license_id, as_of_date=today
-            )
+            policy = choose_policy(license_id, policies.__getitem__)
             error = ""
         except LoanRiskAssessmentError as exc:
             policy, error = None, str(exc)
-        methods = (
-            {policy.valuation_basis}
-            if policy and policy.valuation_basis != "ORIGINAL_AGREEMENT"
-            else set(
-                active.filter(license_id=license_id).values_list(
-                    "policy_snapshot__valuation_method", flat=True
-                )
-            )
-        )
-        needs_rate = any(method != "LATEST_APPRAISAL" for method in methods)
-        needs_appraisal = any(method != "CALCULATED_METAL_VALUE" for method in methods)
+        methods = {_method(policy, loan) for loan in loans}
         metal_rows = []
-        for metal in by_license.get(license_id, ()):
-            if metal["metal"] not in quotes:
-                quotes[metal["metal"]] = get_latest_commodity_valuation_rate(
-                    commodity_code=metal["metal"], as_of=now
+        for metal, items in by_license[license_id].items():
+            if metal not in quotes:
+                quotes[metal] = get_latest_commodity_valuation_rate(
+                    commodity_code=metal, as_of=now
                 )
-            lookup = quotes[metal["metal"]]
+            lookup = quotes[metal]
             at = lookup.rate.effective_at if lookup.rate else None
             status, age = evidence_freshness(
                 value=lookup.rate.buying_rate if lookup.rate else None,
@@ -98,30 +123,55 @@ def get_monitoring_readiness(*, workspace, environ=None):
             )
             metal_rows.append(
                 dict(
-                    metal=metal["metal"],
-                    items=metal["count"],
+                    metal=metal,
+                    items=sum(item["count"] for item in items),
                     price_status=status,
                     price_age=age,
-                    price_required=needs_rate,
+                    price_required=any(
+                        _method(policy, item) != "LATEST_APPRAISAL" for item in items
+                    ),
                 )
             )
         scope_rows.append(
             dict(
                 license=licenses.get(license_id),
-                loans=group["count"],
+                loans=sum(loan["count"] for loan in loans),
                 policy=policy,
                 error=error,
                 metals=metal_rows,
-                appraisal_required=needs_appraisal,
+                appraisal_required=any(
+                    method and method != "CALCULATED_METAL_VALUE" for method in methods
+                ),
+                method_unavailable=not all(methods),
             )
         )
+    return scope_rows
+
+
+def get_monitoring_readiness(*, workspace, environ=None, include_scopes=True):
+    if m.current_tenant_workspace_id() != workspace.pk:
+        raise ValueError("Monitoring readiness requires the active Workspace.")
+    now = timezone.now()
+    today = timezone.localdate(now)
+    active = m.PawnLoan.objects.filter(workspace_id=workspace.pk, state="ACTIVE")
+    summary = get_risk_portfolio_summary(as_of_date=today)
     current_ids = m.LoanRiskSnapshot.objects.filter(
         current_snapshot_filter(today), workspace_id=workspace.pk
     ).values("loan_id")
     pending = active.exclude(pk__in=current_ids)
-    deferred = pending.filter(
-        risk_snapshot__status="ERROR", risk_snapshot__refresh_due_at__gt=now
-    ).aggregate(count=Count("pk"), next_retry=Min("risk_snapshot__refresh_due_at"))
+    deferred = Q(risk_snapshot__status="ERROR", risk_snapshot__refresh_due_at__gt=now)
+    queue = pending.aggregate(
+        pending_count=Count("pk"),
+        eligible_now=Count(
+            "pk",
+            filter=Q(risk_snapshot__refresh_due_at__lte=now)
+            | Q(risk_snapshot__refresh_due_at__isnull=True),
+        ),
+        deferred_errors=Count("pk", filter=deferred),
+        next_retry_at=Min("risk_snapshot__refresh_due_at", filter=deferred),
+        oldest_pending_assessment=Min("risk_snapshot__assessed_at"),
+        oldest_unassessed_loan=Min("created_at", filter=Q(risk_snapshot__isnull=True)),
+    )
     attempts = m.LoanRiskSnapshot.objects.filter(
         workspace_id=workspace.pk, loan__in=active
     ).aggregate(
@@ -130,20 +180,10 @@ def get_monitoring_readiness(*, workspace, environ=None):
     )
     return dict(
         summary=summary,
-        scopes=scope_rows,
+        scopes=(
+            _monitoring_scopes(workspace, active, today, now) if include_scopes else []
+        ),
         assignment=configured_worker_assignment(workspace.pk, environ),
-        pending_count=pending.count(),
-        eligible_now=pending.filter(
-            Q(risk_snapshot__refresh_due_at__lte=now)
-            | Q(risk_snapshot__refresh_due_at__isnull=True)
-        ).count(),
-        deferred_errors=deferred["count"],
-        next_retry_at=deferred["next_retry"],
-        oldest_pending_assessment=pending.aggregate(
-            value=Min("risk_snapshot__assessed_at")
-        )["value"],
-        oldest_unassessed_loan=active.filter(risk_snapshot__isnull=True).aggregate(
-            value=Min("created_at")
-        )["value"],
+        **queue,
         **attempts,
     )

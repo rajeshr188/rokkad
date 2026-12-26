@@ -737,6 +737,40 @@ operator exclusions and comparison command availability. The same four
 test-configuration warnings remain. Neither PostgreSQL nor the test runner
 recorded an OOM kill in this series. The disposable database was removed.
 
+### Pending assessments in Loan health
+
+The administrative table now shows a live position for supported pending
+loans on the selected page. Keep saved monetary totals, severity filters,
+assessment age, errors, open alerts and reminder eligibility independent.
+The read leaves all rows unchanged. In the fictional case an accepted
+exposure of 925 against collateral repriced to 500 showed 185% LTV
+immediately. The saved status remained STALE with no new alert. Other
+cases covered missing or stale valuations, disputed interest, evidence
+changing during the read, mismatched Workspace and date, historical
+loans and an appraisal override.
+
+The old readiness selector assumed an appraisal could be needed when
+an accepted loan had no saved method. Use the same effective basis as
+the live selector. Group methods per licence and held metal, batch the
+policy read and calculate pending counts and dates in one aggregate.
+
+| Local PostgreSQL fixture | Before | Candidate |
+| --- | ---: | ---: |
+| Readiness, one active licence | 16 queries | 10 queries |
+| Readiness, six active licences | 31 queries | 10 queries |
+| Status selector, six licences without unused disclosures | 31 queries | 5 queries |
+
+The status selector returned identical queue, retry and financial fields
+to the page. Counts exclude command startup and Workspace acquisition.
+On a 52-loan single-metal fixture, each HTTP request issued 60 queries
+with exactly one live batch for the displayed pending IDs. The two-row
+page took 0.393 s and the 50-row page took 0.222 s in that order. These
+are individual local Django test-client observations. No P95 or deployment
+claim follows. All 53 selected monitoring, communication and access tests
+passed. Set `ROKKAD_MONITORING_MEASURE=1` for aggregate measurements
+in `apps.tenant_apps.loans.tests.test_monitoring_work_views` under
+Django test settings. Daily V14 processing remains necessary.
+
 ### Rollover rehearsal
 
 On the restricted PostgreSQL fixture, `monitoring_status --compare-live`

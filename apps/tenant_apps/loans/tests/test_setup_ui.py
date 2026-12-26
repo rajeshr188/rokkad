@@ -1927,13 +1927,15 @@ class LoansSetupUiTests(WorkspaceTestCase):
                 "apps.tenant_apps.loans.web.operations.get_risk_portfolio"
             ) as portfolio,
             patch(
-                "apps.tenant_apps.loans.web.operations.get_risk_portfolio_summary"
+                "apps.tenant_apps.loans.selectors.monitoring_readiness.get_risk_portfolio_summary"
             ) as summary,
+            patch("apps.tenant_apps.loans.selectors.live_risk.live_risk") as live,
         ):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)
             portfolio.assert_not_called()
             summary.assert_not_called()
+            live.assert_not_called()
         self.assertTemplateUsed(response, "loans/setup/risk_guide.html")
         for text in (
             "Loan monitoring guide",

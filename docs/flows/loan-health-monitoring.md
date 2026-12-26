@@ -55,6 +55,14 @@ The owner collateral exposure report and its downloads mark calculated
 rows **Live**. A missing price can leave a known debt visible without an
 LTV. Review any disputed interest before relying on exposure.
 
+On the administration page, open **Loan health** and select **Awaiting
+assessment**. A **Live position** shows the accepted exposure, days past
+due and available collateral coverage for that loan. An old price can
+leave coverage unknown. Review disputed interest before using a balance.
+An outdated or failed saved assessment stays visible until refreshed.
+The figures in the cards and severity filters still use saved assessments.
+Looking at a live position never approves a reminder.
+
 ## Operator comparison on an isolated copy
 
 Use the restricted runtime settings and supply each authorized Workspace ID
@@ -183,7 +191,7 @@ monitoring; their earlier history limits remain.
 An advisory can describe measured risk, missing evidence, both or unavailable
 risk. Severity and operational alerts retain their meaning. An unknown result
 does not clear an earlier breach. The dashboard can include live positions
-while the administrative Loan health screen reports the last saved results.
+while the administrative Loan health totals use saved assessments.
 Review the included and excluded loan counts before comparing totals. On Financial
 health, use the four completeness indicators to distinguish assessment refresh,
 financial calculation, valuation evidence and represented-position coverage.

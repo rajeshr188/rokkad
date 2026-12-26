@@ -206,6 +206,29 @@ def live_risk(loan_ids, *, trial_rates=None):
     return results, errors
 
 
+def show_pending_positions(loans, *, day):
+    """Add current information to this page without changing saved work status."""
+    workspace = current_tenant_workspace_id()
+    loans = tuple(loans)
+    if workspace is None or any(loan.workspace_id != workspace for loan in loans):
+        raise ValueError("Pending positions require the matching Workspace.")
+    pending = [loan for loan in loans if loan.assessment_status != "CURRENT"]
+    if not pending:
+        return
+    try:
+        rows, errors = live_risk([loan.pk for loan in pending])
+    except LoanRiskAssessmentError:
+        # A price or date changed during the read. Leave the queue available.
+        rows, errors = {}, dict.fromkeys((loan.pk for loan in pending), "RETRY")
+    for loan in pending:
+        row = rows.get(loan.pk)
+        loan.live_position = row
+        loan.live_exclusion = errors.get(loan.pk)
+        if row and row.assessment.as_of_date != day:
+            loan.live_position = None
+            loan.live_exclusion = "RETRY"
+
+
 def quiet_at_midnight(matched, *, day):
     """Diagnostic only. Which matched loans have no known rollover trigger?
 
