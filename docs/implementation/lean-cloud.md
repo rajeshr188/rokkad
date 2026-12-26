@@ -113,6 +113,13 @@ The first attempted launch hit Python 3.12 syntax incompatibility after
 on Python 3.12. Scheduled sampling does not collect request logs, prove
 latency or determine actual exception queue age.
 
+The first eight scheduled observations spanned 01:37-02:12 UTC on
+26 December. The longest interval was 301 seconds. All eight reported
+backup timeout. The minimum available RAM and free disk were 46.02% and
+34.63%. No incremental host OOM kill, WAL byte change or swap-out was
+observed. The swap-in counter grew by 90 pages. This quiet window does
+not represent trading or backup demand.
+
 ## Recovery findings
 
 Installed timer 08:00 and 16:00 UTC persistent, stale threshold 17 h.
@@ -683,6 +690,69 @@ critical alerts. A first fixture attempted to insert incomplete correction
 evidence. The database rejected it. The final test uses the authorized
 correction workflow and retains the guard.
 
+## Integrated candidate rehearsal
+
+Built `a949cd24e8729045c7abcfdddcf1f48e4a958987` from its Git archive.
+The local revision label matched. Virtual size 426,706,205 bytes versus
+466,528,527 at the local release baseline, down 8.54%. Provisioning,
+restricted startup, dependency consistency, operator exclusions and static
+collection passed on the disposable cluster. Four configuration warnings
+remain for mail, debug toolbar, HSTS and SSL redirect.
+
+Two synthetic shops each held 32 command-issued accepted loans and one
+historical loan. The timing driver used the task's application sources.
+Web, monitoring and reports used the exact candidate image and restricted
+login, fictional configuration and an internal Docker network. No external
+ports. Web had one synchronous Gunicorn worker and 330 MiB, monitoring
+200 MiB and reports 245 MiB. PostgreSQL had 470 MiB and 96 MiB buffers.
+The report worker was polling with no submitted exports. Runtime static
+files were not served during the timed requests. The first plain HTTP
+attempt failed CSRF checks with zero payments. Replaced the worker with
+a local TLS endpoint, verified its test certificate and kept CSRF enabled.
+
+Each of two concurrent authenticated HTTPS clients warmed up the six read
+routes and repeated them in sequence for 12 rounds. Each round included a
+new payment and redirected detail. Wall-clock seconds across 24 requests
+per operation, nearest-rank P95. POST and POST with detail overlap.
+
+| Operation | P95 | Maximum |
+| --- | ---: | ---: |
+| Loans ranked by LTV | 0.738 | 0.781 |
+| Borrowers ranked by LTV | 0.549 | 0.643 |
+| Business overview, full | 0.438 | 0.457 |
+| Loan health, full with transaction worklist | 0.436 | 0.457 |
+| Trial gold buying price | 0.316 | 0.403 |
+| Loan detail | 0.489 | 0.697 |
+| Payment POST | 0.307 | 0.420 |
+| Payment including redirected detail | 0.656 | 0.676 |
+
+The common client window lasted 32.345 s. A nice 10 custom level 1 dump
+started 10.330 s into it and lasted 0.894 s. Its 2,188,699 bytes listed
+4,311 catalogue lines. Restored into a new empty database in the same
+cluster using one transaction. Four payments per shop were visible in
+the restored copy, twelve per shop in the source at completion.
+
+In this fixture a 10 principal payment on 500 also recognized 10 interest.
+An initial test expectation omitted this charge. The recorded payment,
+change log, balance revision and live exposure agreed on both databases.
+Paid positions had 490 principal, 10 interest and zero fees. Others still
+had 500 principal. Checked all 64 accepted exposures and metal values.
+The restricted connection saw no balances outside a Workspace and exactly
+the correct 32 positions per shop when given all 64 IDs. No cross-shop
+results. After payment both live projections matched all 64 while 24
+saved assessments were unavailable. The resident worker woke after the
+300 s idle pause and selected 10, 2 and 0 per shop. Payment-to-assessment
+lag ranged from 172.426 to 197.613 s. All 64 then matched V14 again, with
+two historical loans excluded and no errors.
+
+Zero cgroup OOM kills. Observed high-water marks were 311.6 MiB web,
+155.4 MiB monitoring, 148.1 MiB reports and 469.1 MiB PostgreSQL. The
+database peak includes earlier fixture and test work. Do not add peaks
+or infer host headroom. This tests a small database, local TLS, two
+sessions and a short dump. It does not replace separate private-media
+recovery, full encrypted publication under load, real proxy and large
+export contention or a measured 2 GB / 50 GB staging host.
+
 ## Release, rollback and acceptance
 
 ### Decisions and prerequisites
@@ -773,9 +843,9 @@ workload, peaks and gaps. No continuous sampler was installed in production.
 | Target | Decision |
 | --- | --- |
 | No OOM, ordinary available RAM and free disk at least 20% | Open. Historical kills and current swap activity require a sustained run. Disk met reserve at sampling. |
-| Lookup P95 below 1 s | Mixed. A concurrent run reached 1.015 s. |
+| Lookup P95 below 1 s | Mixed. A prior concurrent run reached 1.015 s. The small candidate HTTPS run reached 0.489 s for detail. |
 | Transaction P95 below 2 s | Small HTTP payment probe passed. Full issuance, settlement and renewal load outstanding. |
-| Dashboard and portfolio P95 below 2 s | Full live Loan health passed the serial synthetic run. Concurrent combined demand remains unproven. |
+| Dashboard and portfolio P95 below 2 s | Full live Loan health passed serial scale and two small concurrent shops. Combined production-scale demand remains unproven. |
 | Latest data, complete parity and preserved alerts | Partial. Dashboard financial reads are live for eligible positions. Administrative evidence, exception delivery and daily expiry remain on V14. |
 | Four-hour RPO, RTO below two hours | RPO failed at observation. Production-scale independent data, key, media and runtime recovery remain open. |
 | No financial, operational or isolation regression | Targeted checks passed. Require complete release gates and the representative run before approval. |
