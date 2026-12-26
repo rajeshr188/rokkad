@@ -38,6 +38,13 @@ two-shop rehearsal matched 64 current assessments with two historical
 loans separate. The restricted comparison also checks both projections.
 Repeat on representative authorized data before changing scheduling.
 
+The [integrated candidate rehearsal](implementation/lean-cloud.md#integrated-candidate-rehearsal)
+at a949cd24 passed 24 payments with concurrent HTTPS clients, both workers
+and a short database dump. P95 for payment including detail was 0.656 s.
+The restored database reconciled the eight payments captured during load.
+Live positions updated immediately. Saved risk lagged by 172-198 seconds
+before all 64 accepted positions matched again.
+
 The [worker source check](implementation/lean-cloud.md#worker-source-queries)
 now uses seven statements per fingerprint, down from thirteen. The
 restricted comparison preserved the complete fingerprints on historical
@@ -52,10 +59,9 @@ The [overview change](implementation/lean-cloud.md#full-business-overview)
 cut a 9,001-loan first render from 3.450 to 0.875 s and peak test RSS
 from 307.1 to 211.2 MiB. Latest serial P95 was 0.904 s for Business
 overview, 1.036 s for populated Loan health and 0.776 s for ranked loans.
-An earlier concurrent lookup run exceeded one second. The latest
-[image and detail checks](implementation/lean-cloud.md#loan-detail-verification)
-passed for 2d5ad257. The earlier 32 HTTP payments reached 0.870 s P95
-with a short overlapping dump. These are isolated checks. Full combined
+An earlier concurrent lookup run exceeded one second. The separate
+[detail checks](implementation/lean-cloud.md#loan-detail-verification)
+passed for 2d5ad257. These are isolated checks. Full combined
 load on 2 GB / 50 GB and independent production-scale recovery remain open.
 Use the [deployment and rollback gates](implementation/lean-cloud.md#release-rollback-and-acceptance).
 
