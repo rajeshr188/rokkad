@@ -279,7 +279,7 @@ filename-based deletion. Archived historical records remain in docs/archive.
 | Group | Current dependencies and cutover condition |
 | --- | --- |
 | Directory and borrower ranking | Live LTV on eligible current loans in directory, directory_metrics and pawn_reads, including exports. Live Non-performing filter and borrower count for the same cohort. Keep verified saved compatibility. |
-| Dashboard and portfolio | Collateral metrics migrated locally. Preserve dashboard_health, assessment_evidence and risk_portfolio until full financial, maturity, status and review parity. |
+| Dashboard and portfolio | Collateral metrics and dashboard worklists use projected positions locally. Administration, saved worker status and alert readiness remain on V14. |
 | Reports and work lists | reports, owner_reports, operations, evidence_quality, release_inventory, monitoring_readiness. Reconcile background and dated outputs including historical exclusions. |
 | Exception and communication | risk_alerts, risk_jobs, risk_scheduling, risk_signals, risk_refresh, risk_communication_readiness and notice_delivery_readiness. Preserve freshness, locks, transition history, suppression and consent. |
 | Recovery and detail | pawn_recovery, current_state_actions, risk_snapshots, risk_valuation. Keep saved compatibility, explicit refresh and provenance. |
@@ -461,6 +461,35 @@ recovery certification. Runner and PostgreSQL final cgroup counters showed
 zero OOM kills. The runner reached the limit 754 times cumulatively across
 the test sessions. This is a reclaim counter, not a count of failed requests.
 
+### Loan health dashboard and measured worklists
+
+The earlier default dashboard timings above measured the shell. The new
+probe explicitly requests `view=risk&section=full&work=transactions`.
+It checks 4,500,000 of accepted exposure, 9,000 usable valuations, one
+register with 9,000 live positions and a 9,000-row worklist without
+transaction proof. Only 25 visible loans and borrower names are loaded.
+The historical record without assessment stays outside those figures.
+This test uses the same restricted, serial 330 MiB runner and 470 MiB
+PostgreSQL limits as the rendered page probe.
+
+With no saved current rows the first render took 0.680 s and 63 queries.
+20 repeat renders gave 0.735 s P95 and 0.852 s maximum. The loan and
+borrower rankings in this run were 0.848 and 0.693 s P95 respectively.
+A further cost probe copied one synthetic V14 payload to the 8,999 other
+current loans and refreshed planner statistics. This measures query cost
+only. Never treat the copies as proof of parity. Initially the first
+render took 1.555 s, with two follow-up renders no slower than 1.068 s.
+Skipping saved JSON checks for live positions using SQL CASE reduced the
+observed first render to 1.011 s. The next 20 gave 0.878 s P95 and 0.929 s
+maximum. Neither probe represents a concurrent service or a whole VM.
+
+114 tests passed together on a disposable migrated cluster, including
+historical summary query budgets, restricted Workspace checks, saved
+compatibility, a policy change to appraisal, partial payment, a price
+shortfall, stale quotes, ageing across all four DPD bands, mixed register
+exposure, disputed interest, comparisons and transaction evidence. No
+monitoring lifecycle or alert suppression changes.
+
 ## Release, rollback and acceptance
 
 **Hold production changes.** This is a staged recommendation. Obtain
@@ -542,7 +571,7 @@ workload, peaks and gaps. No continuous sampler was installed in production.
 | No OOM, ordinary available RAM and free disk at least 20% | Open. Historical kills and current swap activity require a sustained run. Disk met reserve at sampling. |
 | Lookup P95 below 1 s | Mixed. A concurrent run reached 1.015 s. |
 | Transaction P95 below 2 s | Small HTTP payment probe passed. Full issuance, settlement and renewal load outstanding. |
-| Dashboard and portfolio P95 below 2 s | Small saved reads passed. Representative combined live path unproven. |
-| Latest data, complete parity and preserved alerts | Partial. No migration of remaining V14 readers or removal of daily expiry. |
+| Dashboard and portfolio P95 below 2 s | Full live Loan health passed the serial synthetic run. Concurrent combined demand remains unproven. |
+| Latest data, complete parity and preserved alerts | Partial. Dashboard financial reads are live for eligible positions. Administrative evidence, exception delivery and daily expiry remain on V14. |
 | Four-hour RPO, RTO below two hours | RPO failed at observation. Production-scale independent data, key, media and runtime recovery remain open. |
 | No financial, operational or isolation regression | Targeted checks passed. Require complete release gates and the representative run before approval. |

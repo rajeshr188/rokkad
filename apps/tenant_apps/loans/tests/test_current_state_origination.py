@@ -4498,6 +4498,135 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertContains(page, loan.loan_number)
             self.assertContains(page, "Recorded balance at maturity")
 
+    def test_dashboard_live_debt_coverage_and_worklists_do_not_need_refresh(self):
+        from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
+        from apps.tenant_apps.loans.selectors.dashboard_health import (
+            get_dashboard_risk_context,
+        )
+        from apps.tenant_apps.rates.models import Rate
+        from .test_statutory_notices import on_day
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=15, initial_fees=20
+        )
+
+        def read(work):
+            return get_dashboard_risk_context(workspace=self.tenant, work=work)
+
+        before = read("assessment")
+        totals = before["dashboard_health"]
+        self.assertEqual(totals["live_count"], 1)
+        self.assertEqual(totals["economic_exposure"], 535)
+        self.assertEqual(totals["projected_interest"], 0)
+        self.assertEqual(totals["collateral_value"], 3000)
+        self.assertEqual(totals["transaction_unknown_count"], 1)
+        self.assertFalse(totals["transactions_complete"])
+        self.assertEqual([row.pk for row in before["risk_page"]], [self.loan.pk])
+        self.assertFalse(LoanRiskSnapshot.objects.filter(loan=loan).exists())
+
+        legacy = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        current = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        mixed = read("transactions")
+        expected = legacy.exposure + current.exposure
+        self.assertEqual(mixed["dashboard_health"]["economic_exposure"], expected)
+        self.assertEqual(
+            mixed["dashboard_health"]["collateral_value"],
+            legacy.collateral_value + current.collateral_value,
+        )
+        self.assertEqual(
+            mixed["dashboard_health"]["oldest_assessed_at"], legacy.assessed_at
+        )
+        registers = mixed["risk_summary"]["by_register"]
+        self.assertEqual(len(registers), 1)
+        self.assertEqual(
+            (registers[0]["exposure"], registers[0]["count"]), (expected, 2)
+        )
+        self.assertIn(loan.pk, [row.pk for row in mixed["risk_page"]])
+
+        Rate.objects.create(rate_source=self.source, buying_rate=500, selling_rate=520)
+        short = read("shortfall")
+        self.assertEqual(short["dashboard_health"]["full_shortfall"], 35)
+        self.assertEqual([row.pk for row in short["risk_page"]], [loan.pk])
+        self.assertIn(loan.pk, [row.pk for row in read("measured")["risk_page"]])
+        record_current_state_payment(
+            loan.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=loan.current_balance.revision,
+        )
+        self.assertEqual(read("shortfall")["risk_page"].paginator.count, 0)
+        self.assertEqual(
+            get_business_overview(workspace=self.tenant)["health"][
+                "undercovered_count"
+            ],
+            0,
+        )
+
+        maturity = add_calendar_months(loan.loan_date, loan.tenure_months)
+        for dpd, work, field in (
+            (1, "dpd1", "dpd_1_29"),
+            (30, "dpd30", "dpd_30_59"),
+            (60, "dpd60", "dpd_60_89"),
+            (90, "dpd90", "dpd_90_plus"),
+        ):
+            with self.subTest(dpd=dpd), on_day(maturity + timedelta(days=dpd)):
+                data = read(work)
+                totals = data["dashboard_health"]
+                self.assertEqual(totals[field], 1)
+                self.assertEqual(totals["economic_exposure"], 435)
+                self.assertEqual(totals["stale_count"], 1)
+                self.assertEqual(totals["unknown_coverage_count"], 1)
+                self.assertIsNone(totals["collateral_value"])
+                self.assertEqual(
+                    [(row.pk, row.dashboard_dpd) for row in data["risk_page"]],
+                    [(loan.pk, dpd)],
+                )
+                self.assertEqual(
+                    [row.pk for row in read("evidence")["risk_page"]], [loan.pk]
+                )
+        current.refresh_from_db()
+        self.assertEqual(current.exposure, 535)
+        PawnLoanCurrentBalance.objects.filter(loan=loan).update(
+            interest_review_required=True
+        )
+        disputed = read("assessment")
+        self.assertIn(loan.pk, [row.pk for row in disputed["risk_page"]])
+        self.assertEqual(disputed["dashboard_health"]["live_count"], 0)
+
+    def test_dashboard_policy_switch_requires_saved_appraisal_evidence(self):
+        from .test_monitoring_valuation_basis import MonitoringValuationTests
+        from apps.tenant_apps.loans.services.monitoring_policies import (
+            create_loan_monitoring_policy,
+        )
+        from apps.tenant_apps.loans.selectors.dashboard_health import (
+            get_dashboard_risk_context,
+        )
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        original = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        self.assertEqual(original.collateral_value, 3000)
+        self.policy = create_loan_monitoring_policy(
+            workspace=self.tenant,
+            actor=self.actor,
+            **MonitoringValuationTests.data(self, valuation_basis="LATEST_APPRAISAL"),
+        )
+        pending = get_dashboard_risk_context(workspace=self.tenant, work="assessment")
+        self.assertEqual(pending["dashboard_health"]["live_count"], 0)
+        self.assertIsNone(pending["dashboard_health"]["economic_exposure"])
+        self.assertIn(loan.pk, [row.pk for row in pending["risk_page"]])
+        refreshed = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        context = get_dashboard_risk_context(workspace=self.tenant, work="transactions")
+        health = context["dashboard_health"]
+        self.assertEqual(health["live_count"], 0)
+        self.assertEqual(health["current_count"], 1)
+        self.assertEqual(health["economic_exposure"], refreshed.exposure)
+        self.assertEqual(health["collateral_value"], refreshed.collateral_value)
+        self.assertEqual(context["risk_summary"]["by_register"][0]["count"], 1)
+        self.assertEqual([row.pk for row in context["risk_page"]], [loan.pk])
+
     def test_live_metal_batch_is_bounded_and_preserves_unknowns(self):
         from django.db import connection
         from django.test.utils import CaptureQueriesContext

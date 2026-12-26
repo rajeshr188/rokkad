@@ -1,7 +1,7 @@
 ---
 status: implemented
 owner: loans
-updated: 2026-10-21
+updated: 2026-12-26
 tags: [dashboard, metrics, loans]
 ---
 
@@ -18,7 +18,7 @@ permissions. Selection stays in the URL and does not grant rights or change role
 | --- | --- |
 | Today | Borrower/loan search, today's actual-date recorded activity and draft/payout/payment/schedule queues. |
 | Business overview | Current portfolio, period lending and repayment/release receipts, and major known exceptions. |
-| Loan health | Saved-assessment DPD bands, financial/valuation/position coverage, product exposure and paginated worklists. |
+| Loan health | Days-past-due bands, financial/valuation/position coverage, product exposure and paginated worklists. |
 
 Only the selected view loads. Use its loading/retry control or **Open this view
 without deferred loading** for the server-rendered fallback. Tabs keep activity
@@ -83,16 +83,23 @@ portfolio shows zero. Counts remain available when financial evidence needs revi
 The detailed section is now in **Loan health**. Business overview keeps a concise
 exception summary linking to the same risk worklists.
 
-These cards use saved assessments for today's active loans. They are separate
-from the recorded balances above, which are calculated from current loan events.
-The dashboard shows current, stale, unassessed and failed assessment counts and
-the oldest current assessment time. Changing the activity period does not change
-these cards. Viewing the page does not refresh assessments or finalize interest.
+For today's active loans, calculated-metal positions with accepted balances
+use live financial and valuation evidence. Paid, undisputed positions appear
+under awaiting closure. A missing price leaves the known balance and overdue
+days visible. Interest under review, missing dates or an unavailable policy
+require assessment. Historical and appraisal-dependent positions still use
+eligible saved V14 evidence. The page shows how many assessments were live
+and the oldest current saved assessment time. An accepted balance does not
+prove the transaction history. The separate administration screen continues
+to show worker and saved evidence status, including failures.
+
+The activity period does not change these cards. Viewing them never writes
+an assessment, finalizes interest or sends a communication.
 
 | Card | Definition |
 | --- | --- |
-| Estimated unfinalized interest | Canonical interest preview through the assessment date, additional to recorded unpaid interest. |
-| Total economic exposure | Recorded principal, interest and fees plus that preview, all from the same saved assessments. |
+| Estimated unfinalized interest | Zero additional interest on accepted current balances. Historical positions use the eligible assessment's interest preview. |
+| Total economic exposure | Recorded principal, interest and fees plus any eligible historical preview. |
 | Eligible collateral value | Value accepted by each loan's valuation method, custody eligibility and monitoring evidence-age limits; may differ from raw market value. |
 | Loans with collateral shortfall | Count with collateral worth less than their coverage exposure; combined shortfall sums each loan's shortfall without offsetting another loan's surplus. |
 
@@ -108,10 +115,9 @@ A successful assessment can still have unknown coverage because quotes or
 appraisals are missing or outdated. Valid financial totals remain available then.
 
 Owners/settings administrators can follow **Review Loan health** to review and
-refresh assessments. Other viewers are directed to their administrator. After
-this increment, older saved assessments need one refresh for the new financial
-breakdown. Correct stale prices/appraisals or integrity findings through their
-existing workflows; refreshing alone cannot repair them. Automatic refresh needs
+refresh saved assessments. Other viewers are directed to their administrator.
+Correct stale prices, appraisals and financial findings through their existing
+workflows. Automatic refresh needs
 the optional worker to be configured and running. See
 [Loan health](loan-health-monitoring.md).
 
@@ -155,11 +161,12 @@ aggregates. Active loan/policy rows and effective-dated events are read in batch
 of 250 loans and use the existing pure balance fold. Cash evidence streams in
 batches of 1,000 events. There are no per-loan database lookups, persistent caches,
 new tables or migrations. The recorded-balance and activity cards need no worker.
-`selectors/dashboard_health.py` adds one aggregate over saved assessments and
-does not recalculate health on GET. The existing projection now also preserves
-the canonical interest breakdown and integrity findings (introduced under V3;
-current assessment contract V13); see the
-[decision](../adr/2026-09-12-dashboard-assessment-financial-evidence.md).
+`selectors/dashboard_health.py` groups historical assessments in PostgreSQL
+and selects accepted loan IDs in the same statement. The [live projection](../architecture/post-origination-loan-monitoring.md)
+supplies amounts, days past due, measured signals and eligibility for the
+dashboard worklists. V14 retains the saved evidence and transaction checks
+for compatible cohorts. The [original financial evidence decision](../adr/2026-09-12-dashboard-assessment-financial-evidence.md)
+documents why amounts from different effective dates cannot be combined.
 
 Database reads are batched, but calculation time still grows with active loans and
 their event history. This does not establish launch-scale latency; the existing

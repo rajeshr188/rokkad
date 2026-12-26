@@ -49,6 +49,14 @@ def monitoring_ltv_flag(ltv_ratio, policy):
     return None
 
 
+def monitoring_maturity_flag(days_to_maturity, policy):
+    if days_to_maturity < 0:
+        return "PAST_MATURITY"
+    if days_to_maturity <= policy.maturity_warning_days:
+        return "MATURITY_APPROACHING"
+    return None
+
+
 def monitoring_performance_class(days_past_due, policy):
     if days_past_due >= policy.dpd_substandard_threshold:
         return "SUBSTANDARD"
@@ -69,11 +77,12 @@ def assess_pawn_loan_risk(
 ):
     flags, explanations = [], []
     days_to_maturity = (maturity_date - as_of_date).days
-    if days_to_maturity < 0:
-        flags.append("PAST_MATURITY")
+    maturity_flag = monitoring_maturity_flag(days_to_maturity, policy)
+    if maturity_flag == "PAST_MATURITY":
+        flags.append(maturity_flag)
         explanations.append(f"Contract maturity passed {-days_to_maturity} day(s) ago.")
-    elif days_to_maturity <= policy.maturity_warning_days:
-        flags.append("MATURITY_APPROACHING")
+    elif maturity_flag:
+        flags.append(maturity_flag)
         explanations.append(f"Contract matures in {days_to_maturity} day(s).")
     performance = monitoring_performance_class(days_past_due, policy)
     if performance == "SUBSTANDARD":
