@@ -69,9 +69,15 @@ def _mark_policy_scope(sender, instance, **kwargs):
     )
     if instance.license_id:
         queryset = queryset.filter(loan__license_id=instance.license_id)
-    queryset = queryset.filter(as_of_date__gte=instance.effective_from)
-    if instance.effective_until:
-        queryset = queryset.filter(as_of_date__lte=instance.effective_until)
+    # A worker holding yesterday's row can publish today's assessment after
+    # its final input check. Include both dates in the same locking UPDATE.
+    today = timezone.localdate()
+    if instance.effective_from > today or (
+        instance.effective_until and instance.effective_until < today
+    ):
+        queryset = queryset.filter(as_of_date__gte=instance.effective_from)
+        if instance.effective_until:
+            queryset = queryset.filter(as_of_date__lte=instance.effective_until)
     invalidate_risk_snapshots(
         queryset, message="Monitoring policy changed; reassessment required."
     )
@@ -89,11 +95,13 @@ def _mark_rate_change(sender, instance, **kwargs):
     }
 
     scope = Q()
+    today = timezone.localdate()
     for metal, effective_date in signatures:
-        scope |= Q(
-            loan__collateral_items__metal=metal,
-            as_of_date__gte=effective_date,
-        )
+        affected = Q(loan__collateral_items__metal=metal)
+        # Keep the rollover lock even when the visible row predates the rate.
+        if effective_date > today:
+            affected &= Q(as_of_date__gte=effective_date)
+        scope |= affected
     if scope:
         invalidate_risk_snapshots(
             LoanRiskSnapshot.objects.filter(

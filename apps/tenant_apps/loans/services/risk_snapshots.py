@@ -54,6 +54,22 @@ def require_current_assessment_date(as_of_date: date):
         )
 
 
+def _lock_for_publication(loan):
+    snapshot = LoanRiskSnapshot.objects.select_for_update().filter(loan=loan).first()
+    # No snapshot yet for the quote or policy writer to invalidate. Serialize
+    # the first publication with their Workspace lock before checking inputs.
+    # Never wait in reverse lock order while we hold the loan.
+    if snapshot is None and not (
+        Company.objects.select_for_update(no_key=True, skip_locked=True)
+        .filter(pk=loan.workspace_id, lifecycle_state=Company.LifecycleState.ACTIVE)
+        .exists()
+    ):
+        raise RiskSnapshotRefreshError(
+            "Workspace busy or unavailable. Retry the first assessment."
+        )
+    return snapshot
+
+
 def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
     require_current_assessment_date(as_of_date)
     evidence_at = timezone.now()
@@ -138,9 +154,7 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
             raise RiskSnapshotRefreshError(
                 "Loan is no longer active; assessment discarded."
             )
-        snapshot = (
-            LoanRiskSnapshot.objects.select_for_update().filter(loan=loan).first()
-        )
+        snapshot = _lock_for_publication(loan)
         old_projection = _projection(snapshot)
         after = _source_fingerprint(loan_id, workspace_id, as_of_date)
         if before != after:
@@ -371,9 +385,7 @@ def _record_error(
         require_current_assessment_date(as_of_date)
         if loan.state != PawnLoanState.ACTIVE.value:
             return  # A concurrent closure ends monitoring, including error attempts.
-        existing = (
-            LoanRiskSnapshot.objects.select_for_update().filter(loan=loan).first()
-        )
+        existing = _lock_for_publication(loan)
         old_projection = _projection(existing)
         from .risk_scheduling import failed_due_at
 

@@ -28,8 +28,10 @@ maturity warning, scheduled quote and inclusive freshness for each item.
 Keep every existing warning, unknown value and delinquency out of the count.
 Changes after the observation invalidate the forecast.
 
-The current rate and policy signals target affected assessment dates. A
-future policy or price written after the comparison can leave today's row
+For prices and policies applicable today, the candidate invalidates
+older active rows in the same scope too. See the
+[concurrent publication rules](../adr/2026-12-26-lean-cloud.md#concurrent-monitoring-writes).
+A policy or price effective on a later date can leave today's row
 current. Simply postponing the midnight hint would also conflict with the
 daily currentness check, reconciliation, administration and notice checks.
 A replacement must independently track those future activations and keep
@@ -38,10 +40,11 @@ the per-loan lock, retry and evidence rules. Keep the existing worker active.
 The [test-only exception pass](../implementation/lean-cloud.md#exception-pass-after-midnight)
 recalculates live risk in pages of ten after rollover. It leaves quiet
 assessments dated yesterday and due, so the ordinary worker can recover
-them. A price change today missed yesterday's rows in the signal, even
-though the live read saw it. Moving the due hint alone would leave a gap
-in proactive detection. The test scans every active loan. It provides no
-durable cursor or bound on the time to revisit a changed loan.
+them. The original price signal missed yesterday's rows. The corrected
+signal marks them stale while keeping the earliest due time. A later
+activation still needs an independent deadline. The test scans every
+active loan. It provides no durable cursor or bound on the time to
+revisit a changed loan.
 
 ### Saved worker source checks
 

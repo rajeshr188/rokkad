@@ -29,8 +29,8 @@ rows. The [final rehearsal](implementation/lean-cloud.md#issuance-settlement-ren
 added 24 issues, 24 settlements, 24 renewals and 96 manual vault
 operations. P95 including detail missed two seconds on all three loan
 saves. The [final restore](implementation/lean-cloud.md#final-local-recovery-and-staging-handoff)
-reconciled both shops and all seven files. The temporary Linode is no
-longer needed for this rehearsal and remains billable until deleted.
+reconciled both shops and all seven files. The owner confirmed deletion
+of the temporary Linode after the verified restore.
 Preserve the encrypted local captures and the separate test key.
 
 [Loan detail](implementation/lean-cloud.md#selected-loan-detail-tabs)
@@ -48,7 +48,7 @@ gave 0.710 s search P95 alone and 1.362 / 1.075 s during combined jobs.
 Both missed the combined lookup target. Lower worker priority delayed
 catch-up. Keep current limits. All 224 synthetic payments, 200 critical
 alerts and their cures reconciled. The report-only shop still has 50
-fixture errors. Staging containers are stopped and test data retained.
+fixture errors. The operator retains the encrypted local test captures.
 
 On staging the idle report worker exceeded the 60-second stop window.
 The [shutdown change](implementation/lean-cloud.md#report-worker-shutdown)
@@ -118,8 +118,15 @@ The [local exception rehearsal](implementation/lean-cloud.md#exception-pass-afte
 refreshed only the historical loan in 0.268 s against 2.291 s for all
 33. The ordinary worker recovered all 32 deferred assessments without
 new transitions. A fresh scan after repricing recorded all 32 critical
-events and alerts. The signal alone missed yesterday's assessments.
-Keep the daily worker enabled. The experiment still reads every loan.
+events and alerts. Keep the daily worker enabled. The experiment still
+reads every loan.
+
+The [concurrency tests](implementation/lean-cloud.md#concurrent-prices-and-policies)
+reproduced missed price and policy changes at rollover and on initial
+assessment, plus a deadlock during a new critical transition. The
+candidate now invalidates older assessments for applicable changes
+and coordinates first publication with the authorized writers.
+All 44 selected tests passed locally. Monitor contention before rollout.
 
 The [overview change](implementation/lean-cloud.md#full-business-overview)
 cut a 9,001-loan first render from 3.450 to 0.875 s and peak test RSS
