@@ -114,6 +114,8 @@ def _mark_rate_change(sender, instance, **kwargs):
         if signature is not None
     }
 
+    if not signatures:
+        return
     scope = Q()
     today = timezone.localdate()
     snapshots = LoanRiskSnapshot.objects.filter(
@@ -126,11 +128,10 @@ def _mark_rate_change(sender, instance, **kwargs):
             _advance_later_hints(snapshots.filter(affected), effective_date)
             affected &= Q(as_of_date__gte=effective_date)
         scope |= affected
-    if scope:
-        invalidate_risk_snapshots(
-            snapshots.filter(scope),
-            message="Applicable valuation rate changed; reassessment required.",
-        )
+    invalidate_risk_snapshots(
+        snapshots.filter(scope),
+        message="Applicable valuation rate changed; reassessment required.",
+    )
 
 
 def _rate_signature(rate):
