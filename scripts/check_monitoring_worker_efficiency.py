@@ -208,6 +208,7 @@ class WorkerEfficiency(TransactionTestCase):
                 ),
                 ("workspace_loans:live_rate_impact", {"gold": "2000"}),
                 ("workspace_slug_dashboard", {}),
+                ("workspace_slug_dashboard", {"view": "business", "section": "full"}),
                 (
                     "workspace_slug_dashboard",
                     {"view": "risk", "section": "full", "work": "transactions"},
@@ -227,6 +228,14 @@ class WorkerEfficiency(TransactionTestCase):
                         response.context["directory_rows"][0]["metric"],
                         Decimal("0.16666667"),
                     )
+                elif filters.get("view") == "business":
+                    overview = response.context["business_overview"]
+                    self.assertEqual(
+                        overview["principal_outstanding"], 500 * len(ids) + 1000
+                    )
+                    self.assertEqual(overview["active_loans"], len(ids) + 1)
+                    self.assertEqual(overview["unavailable_balance_count"], 0)
+                    self.assertEqual(overview["health"]["live_count"], len(ids))
                 elif filters.get("view") == "risk":
                     health = response.context["dashboard_health"]
                     self.assertEqual(health["live_count"], len(ids))
@@ -247,6 +256,8 @@ class WorkerEfficiency(TransactionTestCase):
                     self.assertEqual(response.context["page"].paginator.count, len(ids))
                 first = round(perf_counter() - started, 3)
                 query_count = len(queries)
+                if filters.get("view") == "business":
+                    self.assertLess(query_count, 90)
                 if name == "workspace_slug_parties":
                     self.assertLess(query_count, 100)
                     self.assertEqual(
