@@ -57,12 +57,12 @@ def monitoring_maturity_flag(days_to_maturity, policy):
     return None
 
 
-def monitoring_performance_class(days_past_due, policy):
+def monitoring_performance(days_past_due, policy):
     if days_past_due >= policy.dpd_substandard_threshold:
-        return "SUBSTANDARD"
+        return "SUBSTANDARD", "DPD_SUBSTANDARD"
     if days_past_due >= policy.dpd_watch_threshold:
-        return "WATCH"
-    return "STANDARD"
+        return "WATCH", "PAYMENT_OVERDUE"
+    return "STANDARD", None
 
 
 def assess_pawn_loan_risk(
@@ -84,12 +84,12 @@ def assess_pawn_loan_risk(
     elif maturity_flag:
         flags.append(maturity_flag)
         explanations.append(f"Contract matures in {days_to_maturity} day(s).")
-    performance = monitoring_performance_class(days_past_due, policy)
+    performance, dpd_flag = monitoring_performance(days_past_due, policy)
+    if dpd_flag:
+        flags.append(dpd_flag)
     if performance == "SUBSTANDARD":
-        flags.append("DPD_SUBSTANDARD")
         explanations.append(f"DPD {days_past_due} reached the substandard threshold.")
     elif performance == "WATCH":
-        flags.append("PAYMENT_OVERDUE")
         explanations.append(
             f"Oldest unpaid obligation is {days_past_due} day(s) past due."
         )

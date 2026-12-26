@@ -28,7 +28,9 @@ item valuation. A trial never restores missing or expired evidence.
 
 Use `monitoring_status --workspace-id ID --compare-live` in an isolated
 rehearsal. For each full live result the command independently checks
-the narrow directory projection. The `coverage_matched` and
+the narrow directory projection and the dashboard positions including
+DPD, flags and the original LTV threshold. A mismatch in either fails the
+combined coverage comparison. The `coverage_matched` and
 `coverage_different` counters include loans without a current V14 row.
 Compare their sum with `matched + different + no_current_snapshot`.
 A match on unknown coverage confirms only that the projection withheld
@@ -48,6 +50,16 @@ legacy support, communications and midnight work during comparison.
 before changing any saved consumers. The existing Live rate impact screen
 supports price trials independently of saved health. It excludes disputed
 dues from comparisons while preserving known excluded principal.
+
+### Owner collateral exposure
+
+Page or cap the selection before reading positions. Label the source as
+live or show the saved assessment time. Derive policy shortfall through
+the same LTV rule and frozen agreement limit. Show monitoring flags using
+the applicable monitoring policy. Missing value alone cannot erase a known
+debt. A disputed debt cannot support valuation, LTV or shortfall in this
+report. Historical and appraisal rows require supported V14 evidence.
+The CSV, Excel and PDF renderers consume the same cells.
 
 ### Dashboard health
 

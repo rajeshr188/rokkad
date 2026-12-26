@@ -184,6 +184,12 @@ class MonitoringOperationsTests(TransactionTestCase):
                 self.assertEqual(result["coverage_matched"], 1)
                 self.assertEqual(result["coverage_different"], 0)
                 with patch.object(
+                    monitoring_status, "projected_positions", return_value=({}, set())
+                ):
+                    mismatch = compare()
+                self.assertEqual(mismatch["coverage_different"], 1)
+                self.assertEqual(mismatch["matched"], 1)
+                with patch.object(
                     monitoring_status, "get_loan_coverage", return_value={}
                 ):
                     mismatch = compare()

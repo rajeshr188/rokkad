@@ -199,6 +199,40 @@ class WorkerEfficiency(TransactionTestCase):
                     flush=True,
                 )
                 del portfolio
+            from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+            from apps.tenant_apps.loans.web.reports import _owner_dataset
+            from apps.tenant_apps.loans.services.report_exports import (
+                render_report_dataset,
+            )
+
+            started = perf_counter()
+            with CaptureQueriesContext(connection) as queries:
+                report = get_owner_report(
+                    section="collateral_exposure", as_of_date=self.today, export=True
+                )
+            self.assertEqual(len(report["rows"]), len(ids) + 1)
+            self.assertEqual(
+                sum(row["cells"][7] == "Live" for row in report["rows"]), len(ids)
+            )
+            self.assertLessEqual(len(queries), 8)
+            selection_time = perf_counter() - started
+            data = _owner_dataset("collateral_exposure", report, self.today)
+            content, _ = render_report_dataset(data, "xlsx")
+            self.assertTrue(content.startswith(b"PK"))
+            print(
+                json.dumps(
+                    dict(
+                        coverage_export=len(report["rows"]),
+                        queries=len(queries),
+                        select_seconds=round(selection_time, 3),
+                        total_seconds=round(perf_counter() - started, 3),
+                        xlsx_bytes=len(content),
+                        peak_rss_mib=peak_rss_mib(),
+                    )
+                ),
+                flush=True,
+            )
+            del report, data, content
             routes = (
                 ("workspace_slug_loan_list", {"sort": "ltv_desc"}),
                 ("workspace_slug_parties", {"sort": "ltv"}),

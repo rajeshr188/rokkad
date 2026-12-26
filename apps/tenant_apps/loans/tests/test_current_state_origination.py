@@ -4627,6 +4627,58 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(context["risk_summary"]["by_register"][0]["count"], 1)
         self.assertEqual([row.pk for row in context["risk_page"]], [loan.pk])
 
+    def test_owner_coverage_and_exports_use_live_amounts_with_explicit_unknowns(self):
+        from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
+        from apps.tenant_apps.loans.web.reports import _owner_dataset
+        from apps.tenant_apps.loans.services.report_exports import render_report_dataset
+        from apps.tenant_apps.rates.models import Rate
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=15, initial_fees=20
+        )
+
+        def report(**kwargs):
+            return get_owner_report(
+                section="collateral_exposure", as_of_date=self.today, **kwargs
+            )
+
+        def cells():
+            return report(query=loan.loan_number)["rows"][0]["cells"]
+
+        first = cells()
+        self.assertEqual(first[2:6], (535, 3000, Decimal("17.833333"), 0))
+        self.assertEqual(first[7], "Live")
+        self.assertFalse(LoanRiskSnapshot.objects.filter(loan=loan).exists())
+        before = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        Rate.objects.create(rate_source=self.source, buying_rate=400, selling_rate=450)
+        legacy = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        screen = report()
+        exported = report(export=True)
+        self.assertEqual(exported["rows"], screen["rows"])
+        mixed = {r["loan_id"]: r["cells"] for r in exported["rows"]}
+        self.assertEqual(mixed[self.loan.pk][7], legacy.assessed_at)
+        self.assertEqual(mixed[loan.pk][2:6], (535, 400, Decimal("133.75"), 135))
+        self.assertIn("Ltv critical", mixed[loan.pk][8])
+        self.assertEqual(mixed[loan.pk][9], "Provisional / unknown activity")
+        data = _owner_dataset("collateral_exposure", exported, self.today)
+        self.assertEqual(data.rows[1][2:6], mixed[loan.pk][2:6])
+        for kind in ("csv", "xlsx", "pdf"):
+            content, _ = render_report_dataset(data, kind)
+            self.assertTrue(content)
+        PawnCollateralItem.objects.filter(loan=loan).update(
+            custody_state="WITH_CUSTOMER"
+        )
+        blocked = cells()
+        self.assertEqual(blocked[2:6], (535, None, None, None))
+        self.assertIn("Valuation unknown", blocked[8])
+        PawnLoanCurrentBalance.objects.filter(loan=loan).update(
+            interest_review_required=True
+        )
+        self.assertEqual(cells()[2:6], (None,) * 4)
+        before.refresh_from_db()
+        self.assertEqual(before.collateral_value, 3000)
+
     def test_live_metal_batch_is_bounded_and_preserves_unknowns(self):
         from django.db import connection
         from django.test.utils import CaptureQueriesContext

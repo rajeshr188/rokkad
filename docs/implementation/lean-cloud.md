@@ -511,6 +511,34 @@ and 0.862 s after populating synthetic V14 payloads. The default shell took
 0.942 s and price trial 0.762 s. These are separate workloads without
 concurrency, TLS or independent whole-host resource measurements.
 
+### Owner coverage and directory regression
+
+Current collateral exposure now shares dashboard positions. Only compatibility
+rows load V14 payloads. Keep the 50-row screen and 10,000-row export cap.
+The restricted scale scenario selected 9,001 rows with eight queries in
+0.644 s and rendered a 357,785-byte workbook in 2.042 s total. This measures
+selection and Excel generation without HTTP transfer. The historical row
+had no usable assessment. The combined 56 tests also covered CSV, PDF,
+a new price, a custody hold, disputed interest and owner access restrictions.
+
+For rankings only, skip DPD and maturity calculation. In the same run,
+20 serial requests per page gave these P95 seconds under the previous limits.
+
+| Page | Earlier | With narrow ranking read |
+| --- | ---: | ---: |
+| Ranked loans | 1.048 | 0.776 |
+| Ranked borrowers | 0.739 | 0.636 |
+| Gold collateral | 0.942 | 0.758 |
+| Price trial | 0.762 | 1.140 |
+| Business overview | 0.838 | 0.904 |
+| Loan health without current V14 | 0.789 | 0.943 |
+| Loan health with simulated current V14 | 0.862 | 1.036 |
+
+Peak runner RSS was 276.2 MiB. Other pages also varied, so do not attribute
+the full difference to the code or project these numbers onto the host.
+Full live reads for 9,000 loans in batches of 1,000 took 2.037-2.107 s
+and 54 queries. Keep that comparison off the foreground request path.
+
 ## Release, rollback and acceptance
 
 **Hold production changes.** This is a staged recommendation. Obtain
