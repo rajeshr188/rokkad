@@ -56,7 +56,7 @@
   <h2 class="h5" id="portfolio-ltv-title">Monitoring LTV</h2>
   {% with totals=portfolio.totals %}
   <p class="fs-4 fw-semibold mb-1">{% if totals.ltv != None %}{{ totals.ltv|ratio_percent:2 }}%{% else %}Unavailable{% endif %}</p>
-  <p class="small text-body-secondary">{{ totals.assessed }} of {{ totals.active }} active loans assessed as of {{ portfolio.today|date:"d M Y" }}{% if totals.oldest_assessment %} · Oldest included assessment {{ totals.oldest_assessment|date:"d M Y H:i" }}{% endif %}. Portfolio LTV uses total monitoring exposure divided by total eligible value for that same set.</p>
+  <p class="small text-body-secondary">{{ totals.assessed }} of {{ totals.active }} active loans assessed as of {{ portfolio.today|date:"d M Y" }}{% if totals.oldest_assessment %} · Oldest included saved assessment {{ totals.oldest_assessment|date:"d M Y H:i" }}{% endif %}. Portfolio LTV divides total exposure by eligible value for the same loans. Current metal loans use live prices. Historical and appraisal loans use current saved assessments.</p>
   {% if totals.assessed %}
   <p>{{ totals.warning_count }} at their LTV warning threshold or higher{% if totals.warning_exposure != None %} · ₹{{ totals.warning_exposure|indian_money }} in assessed exposure{% endif %}.</p>
   {% endif %}
@@ -84,7 +84,7 @@
     {% for loan in matches %}
     <li class="list-group-item px-0 d-flex justify-content-between gap-2">
       <a href="{% url 'workspace_slug_loan_detail' workspace.slug loan.pk %}">{{ loan.display_reference }}</a>
-      {% if selected_band != "unavailable" %}<span>{{ loan.risk_snapshot.ltv_ratio|ratio_percent:2 }}%</span>{% endif %}
+      {% if selected_band != "unavailable" %}<span>{{ loan.coverage_ratio|ratio_percent:2 }}%</span>{% endif %}
     </li>
     {% empty %}<li class="list-group-item px-0">No loans in this band.</li>{% endfor %}
   </ul>

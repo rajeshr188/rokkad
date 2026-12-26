@@ -81,7 +81,8 @@ class HealthTests(SimpleTestCase):
         self.assertEqual(
             describe("disk", ["capacity", now, 80, 15000], now)[0], "Attention"
         )
-        self.assertEqual(describe("backup", ["ok", now - 62000], now)[0], "Stale")
+        self.assertEqual(describe("backup", ["ok", now - 18000], now)[0], "Healthy")
+        self.assertEqual(describe("backup", ["ok", now - 18001], now)[0], "Stale")
 
     def test_no_raw_input_and_no_false_green(self):
         admin = SimpleNamespace(

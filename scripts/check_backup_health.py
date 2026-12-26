@@ -19,6 +19,7 @@ POLICY = "remote-latest-3-7-UTC-daily-local-2-plus-uncovered/5"
 GIB = 1024**3
 NAME = re.compile(r"production-(\d{8}T\d{6}Z)\.dump\Z")
 SHA = re.compile(r"[0-9a-f]{64}\Z")
+RECOVERY_TARGET = timedelta(hours=4)
 MAX_AGE = timedelta(hours=5)
 SKEW = timedelta(minutes=5)
 PUBLICATION_WAIT = timedelta(minutes=15)
@@ -58,6 +59,7 @@ def check_health(
     issues = []
     evidence = []
     dump_identity = None
+    applied_generation = None
     report = dict(
         profile="rokkad-backup-health/1",
         checked_at=now.isoformat(),
@@ -169,6 +171,10 @@ def check_health(
             tzinfo=timezone.utc
         )
         report["latest_remote_evidence_at"] = checked.isoformat()
+        # The retention receipt's check time can be much later than the dump.
+        # The operator needs the age of the data, including during publication.
+        if checked.tzinfo is not None and remote_stamp <= checked <= now:
+            applied_generation = remote_stamp
         if (
             not fresh(checked)
             or not fresh(remote_stamp)
@@ -225,6 +231,15 @@ def check_health(
                 issue("evidence_changed_during_check", "WARNING")
     except EVIDENCE_ERRORS:
         issue("evidence_changed_during_check", "WARNING")
+    if applied_generation is not None and not any(
+        item["code"] == "evidence_changed_during_check" for item in issues
+    ):
+        age = now - applied_generation
+        report["applied_remote_point"] = {
+            "generated_at": applied_generation.isoformat(),
+            "age_seconds": age.total_seconds(),
+            "over_four_hours": age > RECOVERY_TARGET,
+        }
     severity = {"OK": 0, "WARNING": 1, "CRITICAL": 2}
     code = max((severity[item["severity"]] for item in issues), default=0)
     return dict(report, status=("OK", "WARNING", "CRITICAL")[code], exit_code=code)

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [loans, monitoring, operations]
 ---
 
@@ -22,6 +22,68 @@ custody and fresh reference prices under that policy. Appraisal-based and
 lower-of valuations are counted separately. Loans without usable inputs are
 counted as unavailable. Trials leave rates, saved assessments and alerts
 untouched. Saved Loan health continues to use its background assessments.
+
+Loans awaiting interest review stay outside compared totals and known dues.
+The screen retains their known principal in excluded principal.
+
+## Loan and borrower LTV in the Lean cloud candidate
+
+The loan list, LTV sort and related exports use the latest accepted balance
+and current eligible metal prices. The borrower list shows the highest LTV
+only when every active loan has a usable value. Historical and appraisal
+loans still need a current saved assessment. Missing evidence, interest
+awaiting review and unresolved physical checks leave LTV unavailable.
+The Non-performing filter and borrower count also use the accepted
+position on supported loans. Saved alerts can still lag a payment.
+Price trials never affect these lists.
+
+Collateral metrics also uses live eligible metal values. Its loan counts
+show how many active loans contribute to the displayed LTV. Open a band
+to see those loans. A shortfall means exposure exceeds eligible collateral.
+Unavailable values do not enter either side of the displayed ratio.
+
+The borrower directory and account summary preview count maturity from
+the contract date and term, using the accepted position for active debt.
+A loan is past due from the day after maturity. A position dated in the
+future or awaiting interest review leaves the summary incomplete. The
+longest delay remains unavailable for incomplete summaries. Communication permissions and consent are still checked separately.
+
+On an active current loan, **Live calculation** shows risk from the
+accepted balance. **Last assessed** dates the saved record. Reload after
+a concurrent correction. **Refresh monitoring** remains a separate action.
+The owner collateral exposure report and its downloads mark calculated
+rows **Live**. A missing price can leave a known debt visible without an
+LTV. Review any disputed interest before relying on exposure.
+
+On the administration page, open **Loan health** and select **Awaiting
+assessment**. A **Live position** shows the accepted exposure, days past
+due and available collateral coverage for that loan. An old price can
+leave coverage unknown. Review disputed interest before using a balance.
+An outdated or failed saved assessment stays visible until refreshed.
+The figures in the cards and severity filters still use saved assessments.
+Looking at a live position never approves a reminder.
+
+## Operator comparison on an isolated copy
+
+Use the restricted runtime settings and supply each authorized Workspace ID
+explicitly, for example `python manage.py monitoring_status --workspace-id 1 --compare-live`.
+Run outside the web process and outside another transaction. This reads active
+loans in groups of 1,000 and reports aggregate counts only. It performs no refresh.
+Reconcile active against matched, different, excluded, historical and missing
+current snapshot counts. Missing optional counters mean no rows in that group.
+Check `coverage_different` as well as `different`. The former compares
+the directory and dashboard with the full calculation, even without a
+current saved record. A zero difference count alone cannot clear exclusions. Read the
+[rollout gates](../implementation/lean-cloud.md) before scheduling changes.
+
+The optional comparison reports `quiet_at_midnight` for unflagged matches
+with no open alert or known next-day change. The sum of consecutive
+midnights before the first known change on each qualifying loan is
+`quiet_loan_nights`. Two loans with three quiet nights each contribute
+two to the first count and six to the second. Exclude historical, unsupported,
+unmatched and already at-risk loans from this estimate. An intervening
+payment, rate, policy or custody change can invalidate it. Never use this
+count to mark a saved assessment current or to authorize communication.
 
 ## Update daily buying prices
 
@@ -131,8 +193,9 @@ monitoring; their earlier history limits remain.
 
 An advisory can describe measured risk, missing evidence, both or unavailable
 risk. Severity and operational alerts retain their meaning. An unknown result
-does not clear an earlier breach. Dashboard and Loan health totals use the same
-guarded evidence checks and disclose excluded/provisional loans. On Financial
+does not clear an earlier breach. The dashboard can include live positions
+while the administrative Loan health totals use saved assessments.
+Review the included and excluded loan counts before comparing totals. On Financial
 health, use the four completeness indicators to distinguish assessment refresh,
 financial calculation, valuation evidence and represented-position coverage.
 
@@ -280,11 +343,15 @@ have enough collateral. These labels do not introduce a regulatory NPA judgment.
 
 On the Loans page, **Performance** filters active loans. **Overdue** uses
 the unpaid obligations in the collection queue. Loans first due today
-appear there as due today. **Non-performing** shows current assessments
-marked Substandard or with eligible collateral value below outstanding
-principal plus accrued interest. The comparison excludes fees and uses
-recorded interest plus any interest the assessment has calculated through
-its date. Missing or stale assessments can leave a loan out of this view.
+appear there as due today. **Non-performing** shows Substandard loans
+and those with eligible collateral worth less than the balance excluding
+fees. The borrower count applies the same rule. Current calculated-metal
+loans use accepted principal and interest, the latest usable prices and
+today's days past due. Missing prices cannot erase a known Substandard
+classification. Disputed interest cannot support this calculation.
+Historical and appraisal-dependent loans still need a current saved
+assessment, including any interest calculated through its date.
+An omitted loan can have incomplete evidence. Check the review queue.
 
 Each loan labels its coverage exposure as **Maturity payoff** for bullet/flexible
 loans or **Economic exposure** for amortizing loans. The separate economic-exposure amount is not

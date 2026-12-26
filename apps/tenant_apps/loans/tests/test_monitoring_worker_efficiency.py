@@ -120,6 +120,34 @@ class MonitoringWorkerEfficiencyTests(TransactionTestCase):
                 self.assertEqual(missing, empty)
                 refresh.assert_not_called()
 
+    def test_history_markers_match_independent_counts_and_maxima(self):
+        from django.db.models import Count, Max
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = self.loan
+            histories = {
+                "events": loan.loan_events,
+                "transaction_reviews": loan.transaction_reviews,
+                "schedules": loan.repayment_schedules,
+                "obligations": loan.repayment_obligations,
+                "allocations": loan.obligation_allocations,
+                "schedule_changes": loan.repayment_schedule_changes,
+            }
+            expected = {
+                name: history.aggregate(count=Count("pk"), max_pk=Max("pk"))
+                for name, history in histories.items()
+            }
+            self.assertGreater(expected["events"]["count"], 0)
+            with self.assertNumQueries(1):
+                self.assertEqual(
+                    risk_snapshots._history_markers(loan.pk, self.tenant.pk), expected
+                )
+            with self.assertRaises(ValueError):
+                risk_snapshots._history_markers(loan.pk, self.tenant.pk + 1)
+        with self.assertRaises(ValueError):
+            risk_snapshots._history_markers(loan.pk, self.tenant.pk)
+
     def test_fingerprint_reuses_one_scoped_loan_read_and_still_changes_with_sources(
         self,
     ):
@@ -132,6 +160,7 @@ class MonitoringWorkerEfficiencyTests(TransactionTestCase):
             loan_reads = [
                 row for row in queries if 'FROM "loans_pawnloan"' in row["sql"]
             ]
+            self.assertLessEqual(len(queries), 7)
             self.assertEqual(len(loan_reads), 1)
             self.assertIn('"policy_snapshot_id"', loan_reads[0]["sql"])
             self.assertEqual(
