@@ -73,6 +73,46 @@ existing health receipt showed zero missing scopes, monitor errors,
 pending, late and failed report or export jobs. Available memory was
 1,111,328 KiB, free swap 134,940 KiB and disk free 17,246 MiB.
 
+### External observation
+
+The operator-side collector started at 01:37 UTC, 26 December, for up
+to seven days. It uses the existing pinned SSH destination and reads
+aggregate counters over stdin. No installation, timer, customer query,
+application change or output file on the host. A local process holds
+the reviewed code and writes JSON lines to the ignored task directory.
+Retain this checkout through 2 January 2027 while sampling. It will not
+survive a local reboot. The 5-minute interval may miss spikes. Missing
+observations, cumulative counters and health receipt age need review.
+
+For this capture run the local summary from the task checkout.
+
+```
+python scripts/sample_host_capacity.py --summary .tmp/lean-capacity-20261226-week.jsonl
+```
+
+For a single future sample use `python scripts/sample_host_capacity.py
+--ssh OPERATOR_ALIAS`. Add `--week` with stdout redirected to a new
+private local JSONL file only for another scheduled observation. Avoid
+duplicate observers. The cap is 2,016 attempts, each limited to 45 s.
+Use the existing pinned host. Confirm container names on a different
+deployment. The observer reads cgroup v2 CPU, memory, swap and OOM,
+host disk, swap counters, worker and backup health and PostgreSQL aggregate
+statistics under read-only settings with a two-second statement timeout.
+RSS, PSS and proportional swap are KiB, hourly. Other cgroup and disk
+sizes are bytes. Database connections include the probe. A healthy backup
+receipt contains the remote evidence timestamp. The source recovery age
+still requires the verified manifest. A timeout supplies no such proof.
+
+The first successful scheduled reading found 46.02% RAM available and
+34.63% disk free. Reports had 17,589 KiB PSS plus 134,632 KiB SwapPss.
+The DB retained its historical OOM count. Only differences within a boot
+or valid WAL statistics interval count toward the run. Five tests cover
+redaction, parsing, missed intervals, resets and bounded scheduling.
+The first attempted launch hit Python 3.12 syntax incompatibility after
+3.14 formatting. It was stopped and replaced. Keep the host probe usable
+on Python 3.12. Scheduled sampling does not collect request logs, prove
+latency or determine actual exception queue age.
+
 ## Recovery findings
 
 Installed timer 08:00 and 16:00 UTC persistent, stale threshold 17 h.
@@ -554,6 +594,13 @@ disputed interest, a switch to appraisal, stale and incomplete evidence,
 renewal, paid closure, ticket loss and chronological numbering. These
 functional tests do not measure detail latency under contention.
 
+A git archive of 2d5ad257 built a 426,691,842-byte image with the
+matching revision label. The isolated smoke run reprovisioned the runtime
+role, checked dependencies, restricted web startup, static collection,
+operator exclusions and comparison command availability. The same four
+test-configuration warnings remain. Neither PostgreSQL nor the test runner
+recorded an OOM kill in this series. The disposable database was removed.
+
 ## Release, rollback and acceptance
 
 **Hold production changes.** This is a staged recommendation. Obtain
@@ -622,8 +669,8 @@ decision and an isolated validated restore.
 Run a representative 2 GB / 50 GB staging host through opening, close,
 midnight, overdue and evidence transitions, representative portfolios and
 simultaneous foreground, export and full backup jobs. Include worker death
-mid-claim. Use existing journal, health receipts and a lightweight external
-read-only sampler for seven days where available. Every five minutes record
+mid-claim. Complete the external observation and supplement the journal and
+health receipts on staging. Every five minutes record
 timestamped aggregate cgroup memory, inactive file, OOM, host availability,
 swap deltas, disk free, WAL deltas, DB connections, oldest due work and
 backup age. Sample process PSS less often. Collect per-route timings without
