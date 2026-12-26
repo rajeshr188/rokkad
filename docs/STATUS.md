@@ -90,6 +90,12 @@ worklists. The full restricted Loan health view reached 0.735 s P95 with
 cost probe. See the [dashboard evidence](implementation/lean-cloud.md#loan-health-dashboard-and-measured-worklists).
 Keep monitoring administration and proactive alerts on V14.
 
+Business overview now reads accepted principal and recorded interest
+directly. Only historical loans load event histories. The isolated first
+render fell from 3.450 to 0.875 s and peak test RSS from 307.1 to 211.2
+MiB. The 47-check combined run at 330 MiB passed. [Full overview](implementation/lean-cloud.md#full-business-overview)
+P95 was 0.838 s. The ranked loan page still exceeded one second.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).

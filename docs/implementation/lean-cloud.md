@@ -490,6 +490,27 @@ shortfall, stale quotes, ageing across all four DPD bands, mixed register
 exposure, disputed interest, comparisons and transaction evidence. No
 monitoring lifecycle or alert suppression changes.
 
+### Full Business overview
+
+The existing overview loaded every loan, policy, event history, balance
+and collateral state to sum two recorded amounts. On 9,000 current loans
+and one historical loan, the first full Business overview took 3.450 s,
+109 statements and 307.1 MiB peak runner RSS. A scalar read of accepted
+balances plus bounded historical folds returned the same 4,501,000 INR
+of principal in 0.875 s and 72 statements, with 211.2 MiB peak RSS.
+Both single runs used a 620 MiB test cap, 0.85 CPU, full risk calculations
+and an isolated PostgreSQL instance. The higher cap was for measurement.
+
+With 330 MiB restored, 47 checks passed together, including the combined
+9,001-loan probe and posted, reversed, disputed, imported and future-dated
+positions. The runner and database reported zero OOM kills. Peak runner RSS
+was 264.8 MiB. Twenty serial renders per page gave 0.838 s P95 for full
+Business overview, 0.789 s for full Loan health without saved current rows
+and 0.862 s after populating synthetic V14 payloads. The default shell took
+0.089 s. Ranked loans reached 1.048 s, borrowers 0.739 s, gold collateral
+0.942 s and price trial 0.762 s. These are separate workloads without
+concurrency, TLS or independent whole-host resource measurements.
+
 ## Release, rollback and acceptance
 
 **Hold production changes.** This is a staged recommendation. Obtain

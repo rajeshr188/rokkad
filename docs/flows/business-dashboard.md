@@ -68,10 +68,12 @@ do not turn them into historical portfolio balances.
 | Principal outstanding | Recorded principal still unpaid on active loans, including capitalized interest that has become principal. |
 | Recorded interest outstanding | Finalized unpaid interest, after payments, capitalization and reversals. Estimated/unfinalized and future interest are excluded. A zero here does not mean that no interest has accumulated since the last finalization. |
 
-Amounts are INR. Financial cards use the canonical
-[recorded-event balance calculation](../domain/pawn-loan-financial-read-models.md#recorded-balance)
-through today. No interest is finalized and no loan state changes when viewing the
-dashboard. Closed-loan balances do not enter current totals.
+Amounts are INR. Current-state cards read the two recorded fields directly
+from accepted positions through today. Interest under review, missing dates
+or unsupported terms withhold both totals. Historical loans retain the
+[recorded-event balance calculation](../domain/pawn-loan-financial-read-models.md#recorded-balance).
+Viewing the dashboard never finalizes interest or changes a loan.
+Closed-loan balances stay outside current totals.
 
 If an active loan lacks opening evidence or its recorded balance cannot be
 calculated, both portfolio money cards show **Unavailable**, with the affected
@@ -157,8 +159,9 @@ affected count; activity counts remain available.
 ## Implementation and remaining scope
 
 `loans/selectors/business_overview.py` owns calculations. Counts use database
-aggregates. Active loan/policy rows and effective-dated events are read in batches
-of 250 loans and use the existing pure balance fold. Cash evidence streams in
+aggregates. One unordered projection returns recorded balances
+and identifies historical loans. Only these require loan and policy models
+and event prefetch in batches of 250 for the existing pure balance fold. Cash evidence streams in
 batches of 1,000 events. There are no per-loan database lookups, persistent caches,
 new tables or migrations. The recorded-balance and activity cards need no worker.
 `selectors/dashboard_health.py` groups historical assessments in PostgreSQL
