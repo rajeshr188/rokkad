@@ -306,6 +306,44 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(destination.read_bytes(), data)
         self.assertEqual(calls, [(0, 4), (2, 6), (7, 11), (12, 13)])
 
+    def test_slow_ranges_shrink_and_progress_has_a_finite_retry_budget(self):
+        mib = 1024**2
+        data = b"abcdefghij" * mib
+
+        class Partial(io.BytesIO):
+            def read(self, size):
+                if self.tell():
+                    raise TimeoutError
+                return super().read(size)
+
+        for interruptions in (3, 7):
+            calls = []
+
+            def get(**request):
+                start, end = map(int, request["Range"][6:].split("-"))
+                if calls:
+                    self.assertEqual(request["IfMatch"], '"same"')
+                calls.append((start, end + 1))
+                body = Partial if len(calls) <= interruptions else io.BytesIO
+                return {
+                    "ETag": '"same"',
+                    "ContentRange": f"bytes {start}-{end}/{len(data)}",
+                    "Body": body(data[start : end + 1]),
+                }
+
+            with patch.object(self.store, "get_object", side_effect=get):
+                chunks = publisher._artifact_chunks(self.store, "fixture", len(data))
+                if interruptions == 3:
+                    self.assertEqual(b"".join(chunks), data)
+                else:
+                    with self.assertRaises(TimeoutError):
+                        b"".join(chunks)
+                    self.assertEqual(len(calls), 7)
+            self.assertEqual(
+                calls[:4],
+                [(0, 8 * mib), (mib, 5 * mib), (2 * mib, 4 * mib), (3 * mib, 5 * mib)],
+            )
+
     def test_small_partial_read_requires_original_identity_to_resume(self):
         for identity in ('"original"', None):
             with self.subTest(identity=identity):
