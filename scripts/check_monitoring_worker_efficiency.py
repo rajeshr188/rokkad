@@ -38,6 +38,116 @@ class WorkerEfficiency(TransactionTestCase):
     restrict = fixtures.MonitoringOperationsTests.restrict
     add_invalidation_rows = fixtures.MonitoringOperationsTests.add_invalidation_rows
 
+    def test_rollover(self):
+        """Compare forecast and actual V14 transitions. Never change the worker."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+        from apps.tenant_apps.loans.management.commands.monitoring_status import (
+            compare_live,
+        )
+        from apps.tenant_apps.loans.models import LoanRiskEvent, LoanRiskAlert
+        from apps.tenant_apps.loans.services.risk_jobs import reassess_pawn_loans_pass
+        from apps.tenant_apps.rates.models import Rate
+
+        self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
+        workspace = self.tenant.pk
+
+        def drain(expected):
+            total = 0
+            started = perf_counter()
+            with CaptureQueriesContext(connection) as queries:
+                for _ in range(expected // 10 + 2):
+                    check = reassess_pawn_loans_pass(
+                        workspace_id=workspace,
+                        as_of_date=timezone.localdate(),
+                        batch_size=10,
+                        reconcile=total == 0,
+                    )
+                    self.assertFalse(check["errors"])
+                    self.assertLessEqual(check["selected"], 10)
+                    if not check["selected"]:
+                        break
+                    total += check["current"]
+            self.assertEqual(total, expected)
+            return dict(
+                refreshed=total,
+                seconds=round(perf_counter() - started, 3),
+                queries=len(queries),
+            )
+
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET ROLE {self.role}")
+        try:
+            with workspace_context(workspace):
+                ids = [
+                    fixtures.MonitoringOperationsTests.current_monitoring_loan(
+                        self, f"QUIET-{index}"
+                    ).pk
+                    for index in range(32)
+                ]
+                Rate.objects.create(
+                    rate_source=self.source, buying_rate=3000, selling_rate=3200
+                )
+            first = drain(33)
+            start = perf_counter()
+            with CaptureQueriesContext(connection) as checks:
+                forecast = compare_live(workspace)
+            diagnostic = dict(
+                seconds=round(perf_counter() - start, 3), queries=len(checks)
+            )
+            self.assertEqual(forecast["matched"], 32, forecast)
+            self.assertEqual(forecast["quiet_at_midnight"], 32, forecast)
+            self.assertEqual(forecast["historical"], 1)
+            with workspace_context(workspace):
+                events = LoanRiskEvent.objects.filter(loan_id__in=ids)
+                alerts = LoanRiskAlert.objects.filter(loan_id__in=ids, status="OPEN")
+                original = events.count()
+                self.assertEqual(original, 32)
+            midnight = next_midnight(self.today)
+            with patch("django.utils.timezone.now", return_value=midnight):
+                rollover = drain(33)
+                with workspace_context(workspace):
+                    self.assertEqual(events.count(), original)
+                    self.assertFalse(alerts.exists())
+                self.assertEqual(compare_live(workspace)["matched"], 32)
+            # A real change invalidates all earlier forecasts. Compare again
+            # before and after draining claims, including the critical alerts.
+            with patch(
+                "django.utils.timezone.now", return_value=midnight + timedelta(hours=1)
+            ):
+                with workspace_context(workspace):
+                    Rate.objects.create(
+                        rate_source=self.source, buying_rate=500, selling_rate=550
+                    )
+                stale = compare_live(workspace)
+                self.assertEqual(stale["quiet_at_midnight"], 0)
+                self.assertEqual(stale["no_current_snapshot"], 32)
+                repriced = drain(33)
+                critical = compare_live(workspace)
+                self.assertEqual(critical["quiet_at_midnight"], 0)
+                self.assertEqual(critical["matched"], 32)
+                with workspace_context(workspace):
+                    self.assertEqual(alerts.filter(alert_kind="LTV_BREACH").count(), 32)
+                    self.assertEqual(
+                        events.filter(event_type="LTV_CRITICAL_ENTERED").count(), 32
+                    )
+            print(
+                json.dumps(
+                    dict(
+                        initial=first,
+                        comparison=diagnostic,
+                        rollover=rollover,
+                        repriced=repriced,
+                        quiet=forecast["quiet_at_midnight"],
+                    )
+                ),
+                flush=True,
+            )
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute("RESET ROLE")
+
     def test_live_risk(self):
         """Measure a single current metal cohort on a disposable test database."""
         from apps.tenant_apps.rates.models import Rate

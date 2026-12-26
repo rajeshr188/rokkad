@@ -38,6 +38,11 @@ two-shop rehearsal matched 64 current assessments with two historical
 loans separate. The restricted comparison also checks both projections.
 Repeat on representative authorized data before changing scheduling.
 
+The [rollover rehearsal](implementation/lean-cloud.md#rollover-rehearsal)
+predicted 32 quiet loans on a fictional book. The real V14 worker recorded
+no new transitions on those loans at midnight. A later price drop triggered
+all 32 critical events and alerts. Keep the daily worker enabled.
+
 The [overview change](implementation/lean-cloud.md#full-business-overview)
 cut a 9,001-loan first render from 3.450 to 0.875 s and peak test RSS
 from 307.1 to 211.2 MiB. Latest serial P95 was 0.904 s for Business

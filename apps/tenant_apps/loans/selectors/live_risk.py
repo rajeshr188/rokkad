@@ -2,14 +2,21 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
+from functools import cache
 
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import ValuationMethod
-from apps.tenant_apps.loans.domain.risk import PawnLoanRiskAssessment
+from apps.tenant_apps.loans.domain.risk import (
+    PawnLoanRiskAssessment,
+    monitoring_maturity_flag,
+)
+from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
 from apps.tenant_apps.loans.models import (
+    LoanRiskAlert,
     LoanRiskSnapshot,
     PawnCollateralItem,
     PawnLoan,
@@ -25,8 +32,13 @@ from .collateral_valuation import (
     value_observation,
 )
 from .current_position import CurrentLoanPositionError, position_from_accepted_balance
-from .assessment_evidence import snapshot_coverage_usable, snapshot_financial_usable
-from .risk_portfolio import snapshot_is_current
+from .assessment_evidence import (
+    snapshot_coverage_usable,
+    snapshot_financial_usable,
+    usable_coverage_assessment,
+    with_assessment_amounts,
+)
+from .risk_portfolio import current_snapshot_filter, snapshot_is_current
 from .monitoring_inputs import resolve_monitoring_valuation_inputs, valuation_inputs
 from .monitoring_policy import (
     LoanRiskAssessmentError,
@@ -192,6 +204,91 @@ def live_risk(loan_ids, *, trial_rates=None):
     ):
         raise LoanRiskAssessmentError("Evidence changed during the read. Retry.")
     return results, errors
+
+
+def quiet_at_midnight(matched, *, day):
+    """Diagnostic only. Which matched loans have no known rollover trigger?
+
+    Assume no intervening writes. Never interpret this set as fresh assessments
+    or as permission to skip a claim, clear an alert or send a notice.
+    """
+    workspace = current_tenant_workspace_id()
+    if workspace is None or day != timezone.localdate():
+        raise ValueError("Rollover comparison requires today's active Workspace.")
+    eligible = {
+        pk: row
+        for pk, row in matched.items()
+        if row.assessment.as_of_date == day
+        and row.exposure > 0
+        and not row.assessment.flags
+        and row.assessment.severity == "LOW"
+        and row.days_past_due == 0
+        and row.collateral.ltv.ltv_ratio is not None
+    }
+    if not eligible:
+        return set()
+    tomorrow = day + timedelta(days=1)
+    policies = defaultdict(list)
+    for policy in effective_policies(workspace, tomorrow).order_by(
+        "license_id", "-version", "-effective_from"
+    ):
+        policies[policy.license_id].append(policy)
+
+    @cache
+    def next_policy(license_id):
+        try:
+            return choose_policy(license_id, policies.__getitem__)
+        except LoanRiskAssessmentError:
+            return None
+
+    loans = (
+        with_assessment_amounts(
+            PawnLoan.objects.filter(
+                current_snapshot_filter(day, "risk_snapshot__"),
+                workspace_id=workspace,
+                state="ACTIVE",
+                pk__in=eligible,
+                risk_snapshot__workspace_id=workspace,
+            ).annotate(assessment_status=F("risk_snapshot__status"))
+        )
+        .filter(usable_coverage_assessment())
+        .exclude(
+            pk__in=LoanRiskAlert.objects.filter(
+                workspace_id=workspace,
+                status=LoanRiskAlert.Status.OPEN,
+            ).values("loan_id")
+        )
+    )
+    quiet = set()
+    for pk, license_id in loans.values_list("pk", "license_id"):
+        row = eligible[pk]
+        valuation = row.collateral
+        policy = next_policy(license_id)
+        if (
+            not policy
+            or policy.pk != valuation.monitoring_policy_id
+            or monitoring_maturity_flag(row.assessment.days_to_maturity - 1, policy)
+            or not valuation.items
+            or (
+                valuation.next_evidence_at is not None
+                and timezone.localdate(valuation.next_evidence_at) <= tomorrow
+            )
+        ):
+            continue
+        if all(
+            item.rate_effective_at is not None
+            and item.rate_status == "CURRENT"
+            and evidence_freshness(
+                value=item.selected_value,
+                effective_date=timezone.localdate(item.rate_effective_at),
+                as_of_date=tomorrow,
+                maximum_age_days=policy.rate_freshness_days,
+            )[0]
+            == "CURRENT"
+            for item in valuation.items
+        ):
+            quiet.add(pk)
+    return quiet
 
 
 def current_detail_monitoring(loan, balance, *, today, blocked_ids):

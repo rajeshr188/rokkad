@@ -15,7 +15,7 @@ from apps.orgs.models import Company
 from apps.tenancy.checks import check_restricted_runtime_role
 from apps.tenancy.context import workspace_context, current_workspace_id
 from apps.tenant_apps.loans.models import LoanRiskSnapshot, PawnLoan
-from apps.tenant_apps.loans.selectors.live_risk import live_risk
+from apps.tenant_apps.loans.selectors.live_risk import live_risk, quiet_at_midnight
 from apps.tenant_apps.loans.selectors.rate_impact import (
     get_loan_coverage,
     projected_positions,
@@ -65,6 +65,7 @@ def compare_live(workspace_id):
         coverage_matched=0,
         coverage_different=0,
         no_current_snapshot=0,
+        quiet_at_midnight=0,
     )
     with transaction.atomic():
         with connection.cursor() as cursor:
@@ -90,17 +91,21 @@ def compare_live(workspace_id):
                 directory = get_loan_coverage(
                     loans, workspace_id=workspace_id, today=day
                 )
+                aligned = set()
                 for pk, result in rows.items():
                     same = _coverage_matches(
                         readings.get(pk), directory.get(pk), result
                     )
                     counts["coverage_matched" if same else "coverage_different"] += 1
+                    if same:
+                        aligned.add(pk)
                 saved = LoanRiskSnapshot.objects.filter(
                     current_snapshot_filter(day),
                     workspace_id=workspace_id,
                     loan_id__in=rows,
                 ).defer("source_provenance", "error_message", "explanations")
                 counts["no_current_snapshot"] += len(rows) - len(saved)
+                matched = {}
                 for snapshot in saved:
                     result = rows[snapshot.loan_id]
                     ratio = result.collateral.ltv.ltv_ratio
@@ -123,6 +128,9 @@ def compare_live(workspace_id):
                         and snapshot.severity == assessment.severity
                     )
                     counts["matched" if same else "different"] += 1
+                    if same and snapshot.loan_id in aligned:
+                        matched[snapshot.loan_id] = result
+                counts["quiet_at_midnight"] += len(quiet_at_midnight(matched, day=day))
             if timezone.localdate() != day:
                 raise CommandError("The comparison crossed midnight. Retry.")
     return dict(counts)

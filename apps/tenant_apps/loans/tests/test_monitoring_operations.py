@@ -94,11 +94,49 @@ class MonitoringOperationsTests(TransactionTestCase):
             )
             self.assertEqual(cursor.fetchone(), (False, False))
 
+    def current_monitoring_loan(self, number="COMPARE"):
+        from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+
+        loan = PawnLoan.objects.create(
+            workspace=self.tenant,
+            license=self.loan.license,
+            series=self.loan.series,
+            borrower=self.loan.borrower,
+            product_version=self.loan.product_version,
+            state="ACTIVE",
+            loan_number=number,
+            principal_amount=1000,
+            monthly_interest_rate=2,
+            loan_date=self.today,
+            tenure_months=6,
+        )
+        PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            principal_outstanding=900,
+            interest_outstanding=20,
+            fees_outstanding=5,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            position_date=self.today,
+            source_fingerprint="a" * 64,
+        )
+        PawnCollateralItem.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            description="Synthetic gold",
+            metal="GOLD",
+            gross_weight=1,
+            net_weight=1,
+            purity_percentage=100,
+            allocated_principal=1000,
+            custody_state="IN_VAULT",
+        )
+        return loan
+
     def test_live_comparison_requires_restricted_independent_read(self):
         from io import StringIO
         from django.core.management import call_command, CommandError
         from apps.tenant_apps.loans.management.commands import monitoring_status
-        from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 
         def compare():
             output = StringIO()
@@ -133,44 +171,12 @@ class MonitoringOperationsTests(TransactionTestCase):
                 self.assertEqual(result["different"], 0)
                 self.assertEqual(result["coverage_matched"], 0)
                 with workspace_context(self.tenant.pk):
-                    loan = PawnLoan.objects.create(
-                        workspace=self.tenant,
-                        license=self.loan.license,
-                        series=self.loan.series,
-                        borrower=self.loan.borrower,
-                        product_version=self.loan.product_version,
-                        state="ACTIVE",
-                        loan_number="COMPARE",
-                        principal_amount=1000,
-                        monthly_interest_rate=2,
-                        loan_date=self.today,
-                        tenure_months=6,
-                    )
-                    PawnLoanCurrentBalance.objects.create(
-                        workspace=self.tenant,
-                        loan=loan,
-                        principal_outstanding=900,
-                        interest_outstanding=20,
-                        fees_outstanding=5,
-                        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-                        position_date=self.today,
-                        source_fingerprint="a" * 64,
-                    )
-                    PawnCollateralItem.objects.create(
-                        workspace=self.tenant,
-                        loan=loan,
-                        description="Synthetic gold",
-                        metal="GOLD",
-                        gross_weight=1,
-                        net_weight=1,
-                        purity_percentage=100,
-                        allocated_principal=1000,
-                        custody_state="IN_VAULT",
-                    )
+                    loan = self.current_monitoring_loan()
                 # No fresh quote and no saved assessment. Unknown must agree.
                 result = compare()
                 self.assertEqual(result["coverage_matched"], 1, result)
                 self.assertEqual(result["no_current_snapshot"], 1)
+                self.assertEqual(result["quiet_at_midnight"], 0)
                 with workspace_context(self.tenant.pk):
                     Rate.objects.create(
                         rate_source=self.source, buying_rate=800, selling_rate=820
@@ -183,11 +189,22 @@ class MonitoringOperationsTests(TransactionTestCase):
                 self.assertEqual(result["matched"], 1, result)
                 self.assertEqual(result["coverage_matched"], 1)
                 self.assertEqual(result["coverage_different"], 0)
+                self.assertEqual(result["quiet_at_midnight"], 0)
+                with workspace_context(self.tenant.pk):
+                    Rate.objects.create(
+                        rate_source=self.source, buying_rate=3000, selling_rate=3200
+                    )
+                    risk_snapshots.refresh_loan_risk_snapshot(
+                        loan.pk, as_of_date=self.today
+                    )
+                result = compare()
+                self.assertEqual(result["quiet_at_midnight"], 1, result)
                 with patch.object(
                     monitoring_status, "projected_positions", return_value=({}, set())
                 ):
                     mismatch = compare()
                 self.assertEqual(mismatch["coverage_different"], 1)
+                self.assertEqual(mismatch["quiet_at_midnight"], 0)
                 self.assertEqual(mismatch["matched"], 1)
                 with patch.object(
                     monitoring_status, "get_loan_coverage", return_value={}
@@ -195,8 +212,174 @@ class MonitoringOperationsTests(TransactionTestCase):
                     mismatch = compare()
                 self.assertEqual(mismatch["coverage_different"], 1)
                 self.assertEqual(mismatch["matched"], 1)
+                self.assertEqual(mismatch["quiet_at_midnight"], 0)
+                # An outstanding earlier notice must remain eligible for review
+                # even if today's position has no measured risk flags.
+                from apps.tenant_apps.loans.models import LoanRiskAlert
+
+                with workspace_context(self.tenant.pk):
+                    LoanRiskAlert.objects.create(
+                        workspace=self.tenant,
+                        loan=loan,
+                        source_event=loan.risk_events.get(
+                            event_type="ASSESSMENT_INITIALIZED"
+                        ),
+                        alert_kind=LoanRiskAlert.Kind.MATURITY,
+                        severity="HIGH",
+                        message="Pending synthetic review",
+                        recommended_action="Review outstanding notice",
+                    )
+                guarded = compare()
+                self.assertEqual(guarded["matched"], 1)
+                self.assertEqual(guarded["quiet_at_midnight"], 0)
             finally:
                 cursor.execute("RESET ROLE")
+
+    def test_rollover_forecast_matches_daily_refresh_through_quote_expiry(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.tenant_apps.loans.models import LoanRiskEvent
+        from apps.tenant_apps.loans.selectors.live_risk import (
+            live_risk,
+            quiet_at_midnight,
+        )
+        from apps.tenant_apps.loans.services.risk_scheduling import next_midnight
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = self.current_monitoring_loan()
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+            current = risk_snapshots.refresh_loan_risk_snapshot(
+                loan.pk, as_of_date=self.today
+            )
+            self.assertEqual(current.flags, [])
+            events = LoanRiskEvent.objects.filter(loan=loan)
+            initial_count = events.count()
+
+        day = self.today
+        instant = timezone.now()
+        for age in range(self.policy.rate_freshness_days + 1):
+            with (
+                patch("django.utils.timezone.now", return_value=instant),
+                workspace_context(self.tenant.pk),
+            ):
+                self.restrict()
+                rows, errors = live_risk([loan.pk])
+                self.assertFalse(errors)
+                self.assertEqual(
+                    rows[loan.pk].assessment.fingerprint, current.assessment_fingerprint
+                )
+                expected = {loan.pk} if age < self.policy.rate_freshness_days else set()
+                self.assertEqual(quiet_at_midnight(rows, day=day), expected)
+                self.assertEqual(events.count(), initial_count)
+                instant = next_midnight(day) + timedelta(seconds=1)
+            day += timedelta(days=1)
+            with (
+                patch("django.utils.timezone.now", return_value=instant),
+                workspace_context(self.tenant.pk),
+            ):
+                self.restrict()
+                current = risk_snapshots.refresh_loan_risk_snapshot(
+                    loan.pk, as_of_date=day
+                )
+                if expected:
+                    self.assertEqual(current.flags, [])
+                    self.assertEqual(events.count(), initial_count)
+                else:
+                    self.assertIn("VALUATION_UNKNOWN", current.flags)
+                    self.assertTrue(
+                        events.filter(
+                            event_type="VALUATION_ERROR_ENTERED", as_of_date=day
+                        ).exists()
+                    )
+
+    def test_rollover_retains_maturity_and_scheduled_rate_work(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
+        from apps.tenant_apps.loans.selectors.live_risk import (
+            live_risk,
+            quiet_at_midnight,
+        )
+        from apps.tenant_apps.loans.services.risk_scheduling import next_midnight
+        from .test_monitoring_valuation_basis import MonitoringValuationTests
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = self.current_monitoring_loan()
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+            tomorrow = self.today + timedelta(days=1)
+            warning = (add_calendar_months(self.today, 6) - tomorrow).days
+            self.policy = create_loan_monitoring_policy(
+                workspace=self.tenant,
+                actor=self.actor,
+                **MonitoringValuationTests.data(self, maturity_warning_days=warning),
+            )
+            risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+            rows, _ = live_risk([loan.pk])
+            self.assertFalse(rows[loan.pk].assessment.flags)
+            self.assertEqual(quiet_at_midnight(rows, day=self.today), set())
+            with patch(
+                "django.utils.timezone.now", return_value=next_midnight(self.today)
+            ):
+                after, _ = live_risk([loan.pk])
+                self.assertIn("MATURITY_APPROACHING", after[loan.pk].assessment.flags)
+
+            self.policy = create_loan_monitoring_policy(
+                workspace=self.tenant,
+                actor=self.actor,
+                **MonitoringValuationTests.data(self, maturity_warning_days=1),
+            )
+            risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+            rows, _ = live_risk([loan.pk])
+            self.assertEqual(quiet_at_midnight(rows, day=self.today), {loan.pk})
+            Rate.objects.create(
+                rate_source=self.source,
+                buying_rate=500,
+                selling_rate=600,
+                effective_at=next_midnight(self.today),
+            )
+            risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+            rows, _ = live_risk([loan.pk])
+            self.assertFalse(rows[loan.pk].assessment.flags)
+            self.assertEqual(quiet_at_midnight(rows, day=self.today), set())
+            with patch(
+                "django.utils.timezone.now", return_value=next_midnight(self.today)
+            ):
+                after, _ = live_risk([loan.pk])
+                self.assertIn("LTV_CRITICAL", after[loan.pk].assessment.flags)
+
+    def test_rollover_keeps_tomorrows_policy_change_due(self):
+        from datetime import timedelta
+        from apps.tenant_apps.loans.selectors.live_risk import (
+            live_risk,
+            quiet_at_midnight,
+        )
+        from .test_monitoring_valuation_basis import MonitoringValuationTests
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = self.current_monitoring_loan()
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+            risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+            rows, _ = live_risk([loan.pk])
+            self.assertEqual(quiet_at_midnight(rows, day=self.today), {loan.pk})
+            create_loan_monitoring_policy(
+                workspace=self.tenant,
+                actor=self.actor,
+                **MonitoringValuationTests.data(
+                    self,
+                    effective_from=self.today + timedelta(days=1),
+                    valuation_basis="LATEST_APPRAISAL",
+                ),
+            )
+            self.assertEqual(quiet_at_midnight(rows, day=self.today), set())
 
     def add_invalidation_rows(self, count, **snapshot_fields):
         # Deliberately minimal synthetic source/projection rows, NOT admitted
