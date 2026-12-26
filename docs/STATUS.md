@@ -26,10 +26,15 @@ checkout available. The first sample showed 46.02% available RAM and
 The local summary now distinguishes missing queue receipts from zero
 counts and reports receipt ages, connection peaks and working sets.
 
-The [local candidate](adr/2026-12-26-lean-cloud.md) resumes interrupted
-encrypted readbacks while retaining both full verification passes. It backs
-off idle report polling to 30 seconds and flags verified backup evidence
-older than five hours. The installed check still uses 17 hours. Coordinate
+[Draft PR 87](https://github.com/rajeshr188/rokkad/pull/87) targets main.
+Draft CI skips the checks. Require exact-revision CI before integration.
+The [candidate](adr/2026-12-26-lean-cloud.md) resumes interrupted encrypted
+readbacks while retaining both full verification passes. Local S3 client
+tests now cover interrupted small and large reads. All 70 offline Linux
+backup tests passed.
+
+Idle report polling backs off to 30 seconds. The candidate flags verified
+backup evidence older than five hours. The installed check still uses 17 hours. Coordinate
 the timer and health policy. Do not release the threshold alone.
 
 [Live monitoring](architecture/post-origination-loan-monitoring.md) now

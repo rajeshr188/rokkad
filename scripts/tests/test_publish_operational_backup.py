@@ -306,6 +306,39 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(destination.read_bytes(), data)
         self.assertEqual(calls, [(0, 4), (2, 6), (7, 11), (12, 13)])
 
+    def test_small_partial_read_requires_original_identity_to_resume(self):
+        for identity in ('"original"', None):
+            with self.subTest(identity=identity):
+                interrupted = Mock()
+                interrupted.read.side_effect = [b"ab", TimeoutError]
+                first = {"Body": interrupted, "ETag": identity}
+                tail = {
+                    "Body": io.BytesIO(b"cdef"),
+                    "ETag": '"original"',
+                    "ContentRange": "bytes 2-5/6",
+                }
+                client = Mock()
+                client.get_object.side_effect = [first, tail]
+                args = (
+                    client,
+                    publisher.PREFIX + "small.age",
+                    None,
+                    hashlib.sha256(b"abcdef").hexdigest(),
+                    6,
+                )
+                if identity:
+                    publisher.download_verified(*args)
+                    self.assertEqual(client.get_object.call_count, 2)
+                    retry = client.get_object.call_args.kwargs
+                    self.assertEqual(retry["IfMatch"], identity)
+                    self.assertEqual(retry["Range"], "bytes=2-5")
+                else:
+                    with self.assertRaises(TimeoutError):
+                        publisher.download_verified(*args)
+                    self.assertEqual(client.get_object.call_count, 1)
+                self.assertNotIn("Range", client.get_object.call_args_list[0].kwargs)
+                interrupted.close.assert_called_once()
+
     def test_bad_ranges_changed_object_and_stalls_fail_closed(self):
         def verify():
             publisher.download_verified(
