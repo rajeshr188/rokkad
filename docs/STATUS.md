@@ -27,10 +27,21 @@ and encrypted backup missed them. Keep the release on hold. The separate
 verified 200 accepted positions, both media files and all 2,000 workbook
 rows. The temporary Linode remains billable until explicitly retired.
 
+[Precompiling Python](implementation/lean-cloud.md#worker-startup-on-the-linode)
+reduced empty monitor startup from 35-37 to 25-27 seconds on the Linode
+for about 11 MiB more per image. All 23 preview startup, deployment and
+worker tests passed. [Search and repricing](implementation/lean-cloud.md#counter-searches-and-alert-recovery)
+gave 0.710 s search P95 alone and 1.362 / 1.075 s during combined jobs.
+Both missed the combined lookup target. Lower worker priority delayed
+catch-up. Keep current limits. All 224 synthetic payments, 200 critical
+alerts and their cures reconciled. The report-only shop still has 50
+fixture errors. Staging containers are stopped and test data retained.
+
 On staging the idle report worker exceeded the 60-second stop window.
 The [shutdown change](implementation/lean-cloud.md#report-worker-shutdown)
 passed local Docker SIGTERM checks at idle and during export. The active
-job finished with all 2,000 rows. Recheck the packaged image before
+job finished with all 2,000 rows. The patched staging worker stopped
+in 3.16 s. Recheck the final packaged image before
 release. No production worker was stopped.
 
 The [report recovery exercise](implementation/lean-cloud.md#report-worker-interruption)

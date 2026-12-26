@@ -1014,6 +1014,114 @@ containers after reconciliation and retained the host and test data.
 The idle report process required a forced stop after the 60 s grace
 period (exit 137, OOM flag false). The monitor exited normally.
 
+### Worker startup on the Linode
+
+The same two synthetic shops had no outstanding assessments at the start
+of each trial. From the Docker run request, poll logs at 0.35 s plus
+command overhead until both initial turns complete. Read the CPU usage,
+peak and current memory from the cgroup before SIGTERM. All seven
+processes ran under the 0.35 CPU and 200 MiB limits. Every first turn
+selected zero, reported no errors and exited cleanly on stop. No OOM.
+
+| Startup method | First round, s | CPU seconds | Peak MiB | After round MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 35.20 / 36.79 | 12.20 / 12.69 | 155.1 / 155.2 | 144.2 / 144.2 |
+| Run command in preflight process | 19.61 / 19.63 | 6.64 / 6.67 | 155.2 / 155.2 | 154.9 / 154.9 |
+| Precompile application modules | 26.86 / 25.14 | 9.26 / 8.72 | 150.8 / 150.6 | 143.4 / 143.2 |
+| Precompile and share process | 14.29 | 4.88 | 150.6 | 150.3 |
+
+Original and shared-process tests ran in forward then reverse order.
+Precompiled runs followed, with one shared-process sample last.
+During the first cached run an additional low-CPU image inspection ran.
+Shared CPU and page cache effects limit comparisons. Keep separate
+processes. Reusing the preflight interpreter retained more memory after
+the first round. Clearing the interpreter also discards migration and
+preflight state before running the command.
+
+The candidate builds bytecode as the application user. It keeps source,
+test files, restricted checks, existing process boundaries and disabled
+runtime cache writes. The staging layer over 06c950c1 held 1,216 cache
+files totalling 11,600,925 bytes. Verified a cache hit with verbose
+import. The local 8e818c9a preview with the Dockerfile change grew from
+426,724,399 to 438,326,777 bytes. All 1,216 generated files were outside
+test modules. Package consistency and the non-root identity passed.
+The cost recurs per distinct image layer. Retain recovery images.
+
+### Counter searches and alert recovery
+
+On the same private host the precompiled image served the web and both
+workers. The report command was the checksum-verified 8e818c9a file
+mounted read-only. The two synthetic clients searched by loan number
+and checked the matching detail link and absence of a different loan's
+link. Before starting either worker, 64 searches had P95 0.710 s,
+maximum 0.757 s. This is a warmed, search-only result.
+
+Two additional combined trials used the same caps as the original
+Chennai run, with the monitor starting at the beginning of the client
+window. Repriced gold from 3,000 to 500 before the first trial and
+back to 3,000 before the second. Both changes immediately invalidated
+202 assessments. Each time all 200 accepted loans reflected the new
+value before starting the worker. The next table gives nearest-rank
+P95 seconds across 32 requests per row and trial.
+
+| Route | Price drop, default shares | Recovery, 128 worker shares |
+| --- | ---: | ---: |
+| Loan number search | 1.362 | 1.075 |
+| Loan detail | 1.469 | 1.017 |
+| Loans by LTV | 2.393 | 1.823 |
+| Borrowers by LTV | 2.085 | 1.456 |
+| Full business overview | 1.752 | 1.360 |
+| Full loan health and worklist | 1.959 | 1.366 |
+| Trial price | 1.333 | 0.979 |
+| Payment POST | 0.816 | 0.830 |
+| Payment including detail | 2.182 | 1.555 |
+
+Client windows lasted 112.06 and 106.04 s. The two 2,000-entry
+workbooks were ready in 18.26 and 12.86 s. Both artifact checksums,
+ordered pledge numbers, totals and worksheet data digests reconciled.
+Synthetic database and private file capture through local encryption
+and verification took 5.20 and 3.07 s. No remote publication.
+
+| Host measurement | Drop | Recovery |
+| --- | ---: | ---: |
+| Samples every 3 s | 41 | 40 |
+| Minimum available memory | 35.38% | 35.83% |
+| Minimum free disk | 84.66% | 84.61% |
+| Swap pages in / out | 14 / 5,335 | 4 / 5 |
+| WAL bytes added | 2,075,803 | 729,680 |
+| Peak database connections including observer | 5 | 5 |
+| OOM kills / PostgreSQL temporary bytes added | 0 / 0 | 0 / 0 |
+
+Container samples were incomplete during startup. Host measurements
+cover warm-up and client windows, excluding the tail of catch-up.
+Both workers had 128 CPU shares in the recovery trial, mapping to
+cgroup weight 21 versus 100 for web. The first ten-loan batch finished
+about 36 s after the start request with default shares and 103 s
+with the lower weight. The first worker drained its backlog in about
+133 s. By then all 200 accepted loans had one critical entry and one
+linked open breach alert each. The historical loans were excluded from these counts.
+Both projection comparisons matched all 200. None qualified as quiet.
+
+The recovery worker drained both shops in about 195 s. Confirmed all
+200 alerts resolved through linked critical cure events and no open
+alerts remained on those positions. Both comparisons again matched
+all 200, now forecast quiet. The two historical loans stayed separate.
+An early payment assertion ran while the clients were still posting.
+After the run all 224 payments reconciled, including the 32 second
+payments, accepted principal, interest, exposure and revisions. The
+monitored shops finished with zero errors. The report-only shop still
+had 50 errors. Stopped all containers. The patched report worker exited
+zero in 3.16 s. The idle test driver running sleep required a forced
+stop after five seconds, with no OOM. Retained all test artifacts.
+
+Keep the existing CPU settings. Both combined trials missed lookup
+targets and the lower weight delayed proactive work. The second trial
+also differed in price direction, payment revision, concurrent checks
+and shared CPU conditions. These observations do not establish the
+effect of shares alone. Avoid planned backup and export overlap during
+restarts and large repricings. Retest with controlled arrivals and
+separate load generation before adopting scheduling changes.
+
 ### Report worker shutdown
 
 The follow-up branch change handles SIGTERM in the repeating report
@@ -1169,7 +1277,7 @@ workload, peaks and gaps. No continuous sampler was installed in production.
 | Target | Decision |
 | --- | --- |
 | No OOM, ordinary available RAM and free disk at least 20% | Short staging runs passed. Historical kills and observed production swap activity require a sustained run. |
-| Lookup P95 below 1 s | Both ordinary runs passed for detail. Initial catch-up plus backup and export reached 1.480 s. Validate counter search separately. |
+| Lookup P95 below 1 s | Both ordinary runs passed for detail. Initial catch-up plus backup and export reached 1.480 s. Search-only passed. Both combined repricing trials missed the search target. |
 | Transaction P95 below 2 s | Ordinary payment with redirect passed. Initial combined P95 was 2.288 s. Full issuance, settlement and renewal load outstanding. |
 | Dashboard and portfolio P95 below 2 s | Ordinary trials passed. Initial combined Loan health and loan ranking exceeded 2 s. Production-scale demand remains unproven. |
 | Latest data, complete parity and preserved alerts | Partial. Dashboard financial reads are live for eligible positions. Administrative evidence, exception delivery and daily expiry remain on V14. |
