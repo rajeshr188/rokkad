@@ -20,26 +20,18 @@ from apps.tenant_apps.loans.access import (
 )
 from apps.tenant_apps.loans.domain.assignment_handover import ASSIGNMENT_HANDOVER_FIELDS
 from apps.tenant_apps.loans.models import (
-    LoanRiskSnapshot,
     LoanDocumentIssue,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanPayment,
 )
-from apps.tenant_apps.loans.selectors.assessment_evidence import (
-    snapshot_coverage_usable,
-    snapshot_financial_usable,
-)
+from apps.tenant_apps.loans.selectors.live_risk import current_detail_monitoring
 from apps.tenant_apps.loans.selectors.loan_cash import (
     current_payout_cash,
     current_release_payment,
 )
-from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
 from apps.tenant_apps.loans.services.physical_verification import (
     unresolved_physical_verification_item_ids,
-)
-from apps.tenant_apps.loans.selectors.monitoring_inputs import (
-    resolve_monitoring_valuation_inputs,
 )
 from apps.tenant_apps.loans.selectors.navigation import get_pawn_loan_series_navigation
 from apps.tenant_apps.loans.selectors.retained_agreement import (
@@ -656,26 +648,7 @@ def detail(request, pk):
     if borrower_form is not None:
         borrower_forms[borrower_detail] = borrower_form
     custody = {item.custody_state for item in forms["items"]}
-    risk = (
-        LoanRiskSnapshot.objects.filter(loan=loan).first()
-        if loan.state == "ACTIVE"
-        else None
-    )
     today = timezone.localdate()
-    risk_is_current = bool(risk and snapshot_is_current(risk, today))
-    monitoring_inputs = (
-        resolve_monitoring_valuation_inputs(loan, as_of_date=today)
-        if loan.state == "ACTIVE"
-        else None
-    )
-    if risk_is_current:
-        valuation = risk.source_provenance.get("valuation", {})
-        policy_id = monitoring_inputs.policy.pk if monitoring_inputs.policy else None
-        risk_is_current = valuation.get(
-            "monitoring_policy_id"
-        ) == policy_id and valuation.get("method", "") == (
-            monitoring_inputs.method or ""
-        )
     blocked_ids = unresolved_physical_verification_item_ids(
         item.pk for item in forms["items"]
     )
@@ -808,14 +781,9 @@ def detail(request, pk):
                 if loan.state == "CANCELLED"
                 else None
             ),
-            "risk": risk,
-            "risk_is_current": risk_is_current,
-            "risk_financial_usable": risk_is_current
-            and snapshot_financial_usable(risk),
-            "risk_coverage_usable": not blocked_ids
-            and risk_is_current
-            and snapshot_coverage_usable(risk),
-            "monitoring_inputs": monitoring_inputs,
+            **current_detail_monitoring(
+                loan, balance, today=today, blocked_ids=blocked_ids
+            ),
             "can_record_payment": (
                 access.can("loan.repay")
                 and balance.total_due > 0

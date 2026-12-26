@@ -17,6 +17,10 @@ do not satisfy the four-hour target. Keep unverified artifacts protected.
 passes. 69 local Linux tests passed, including the real age roundtrip,
 interrupted reads, retention guards and tampering. No production writes, deployment, retention change or WAL adoption.
 
+Active current-state loan detail reads live severity, overdue days, value
+and LTV under calculated metal policies. Manual refresh and saved times
+remain separate. Appraisal loans still need matching current evidence.
+
 Owner collateral exposure now uses live calculated positions on screen
 and in CSV, Excel and PDF. Historical and appraisal coverage still needs
 current saved evidence. The 9,001-row Excel probe used eight queries and

@@ -68,6 +68,11 @@ database cgroups held about 67, 131, 96 and 14 MiB of swap respectively.
 No new cgroup OOM kill observed. Low resident memory during quiet hours
 can mask pages that need to return when staff resume work.
 
+At 01:31 UTC the same timeout and next run remained in systemd. The
+existing health receipt showed zero missing scopes, monitor errors,
+pending, late and failed report or export jobs. Available memory was
+1,111,328 KiB, free swap 134,940 KiB and disk free 17,246 MiB.
+
 ## Recovery findings
 
 Installed timer 08:00 and 16:00 UTC persistent, stale threshold 17 h.
@@ -280,9 +285,9 @@ filename-based deletion. Archived historical records remain in docs/archive.
 | --- | --- |
 | Directory and borrower ranking | Live LTV on eligible current loans in directory, directory_metrics and pawn_reads, including exports. Live Non-performing filter and borrower count for the same cohort. Keep verified saved compatibility. |
 | Dashboard and portfolio | Collateral metrics and dashboard worklists use projected positions locally. Administration, saved worker status and alert readiness remain on V14. |
-| Reports and work lists | reports, owner_reports, operations, evidence_quality, release_inventory, monitoring_readiness. Reconcile background and dated outputs including historical exclusions. |
+| Reports and work lists | Owner exposure and downloads use live calculated loans. Retain saved operational evidence in reports, operations, evidence_quality, release_inventory and monitoring_readiness. Reconcile background and dated outputs including historical exclusions. |
 | Exception and communication | risk_alerts, risk_jobs, risk_scheduling, risk_signals, risk_refresh, risk_communication_readiness and notice_delivery_readiness. Preserve freshness, locks, transition history, suppression and consent. |
-| Recovery and detail | pawn_recovery, current_state_actions, risk_snapshots, risk_valuation. Keep saved compatibility, explicit refresh and provenance. |
+| Recovery and detail | Active current-state detail reads live calculated risk and the last saved time. Keep appraisal compatibility, pawn_recovery, risk_snapshots, risk_valuation, explicit refresh and provenance. |
 
 A future scheduled exception pass must wake at actual maturity, DPD thresholds,
 rate and appraisal effect or expiry and on source invalidation. A daily scan
@@ -538,6 +543,16 @@ Peak runner RSS was 276.2 MiB. Other pages also varied, so do not attribute
 the full difference to the code or project these numbers onto the host.
 Full live reads for 9,000 loans in batches of 1,000 took 2.037-2.107 s
 and 54 queries. Keep that comparison off the foreground request path.
+
+### Loan detail verification
+
+All 24 selected PostgreSQL tests passed after the detail change. The
+initial live fingerprint matched the subsequent manual V14 refresh. A
+lower buying price produced critical risk on GET with the old saved
+value untouched. Tests also cover revision mismatch, missing custody,
+disputed interest, a switch to appraisal, stale and incomplete evidence,
+renewal, paid closure, ticket loss and chronological numbering. These
+functional tests do not measure detail latency under contention.
 
 ## Release, rollback and acceptance
 
