@@ -17,7 +17,10 @@ Retain the restricted report process and all three queues. Double the wait
 after consecutive empty passes from 5 to 10, 20 and at most 30 seconds.
 Reset after any work. Preserve longer explicitly configured waits and one-shot
 runs. A new idle request may wait an extra 25 seconds plus processing.
-Watch queue age and heartbeat health before rollout.
+Watch queue age and heartbeat health before rollout. On SIGTERM the
+repeating worker should wake from idle or finish its current queue
+operation before exit. Preserve existing claim recovery if the grace
+period runs out. See the [shutdown rehearsal](../implementation/lean-cloud.md#report-worker-shutdown).
 
 Extend the [Form E report decision](2026-10-19-background-current-form-e-reports.md)
 to Excel. A synchronous 2,000-entry workbook blocked a second client for

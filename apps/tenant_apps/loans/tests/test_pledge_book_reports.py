@@ -559,7 +559,7 @@ class PledgeBookReportCommandTests(SimpleTestCase):
                 raise KeyboardInterrupt
 
         with (
-            patch.object(worker.threading, "Event") as event,
+            patch.object(worker.time, "sleep", side_effect=wait),
             patch.object(worker, "close_old_connections"),
             patch.object(worker, "process_report_pass", return_value=False),
             patch.object(worker, "process_summary_pass", return_value=False),
@@ -569,11 +569,55 @@ class PledgeBookReportCommandTests(SimpleTestCase):
                 side_effect=[False] * 5 + [True, False, False],
             ),
         ):
-            event.return_value.wait.side_effect = wait
             call_command(
                 "prepare_pledge_book_reports", workspace_id=[1], repeat_seconds=5
             )
         self.assertEqual(waits, [5, 10, 20, 30, 30, 5, 5, 10])
+
+    def test_termination_wakes_idle_wait_and_finishes_only_the_active_queue(self):
+        from apps.tenant_apps.loans.management.commands import (
+            prepare_pledge_book_reports as worker,
+        )
+
+        for idle in (False, True):
+            with (
+                self.subTest(idle=idle),
+                patch.object(worker.signal, "signal") as register,
+                patch.object(worker.time, "sleep") as sleep,
+                patch.object(worker, "close_old_connections") as close,
+                patch.object(worker, "process_report_pass") as report,
+                patch.object(
+                    worker, "process_summary_pass", return_value=False
+                ) as summary,
+                patch.object(
+                    worker, "process_workbook_pass", return_value=False
+                ) as book,
+            ):
+
+                def terminate(*args, **kwargs):
+                    handler = register.call_args.args[1]
+                    handler(worker.signal.SIGTERM, None)
+                    return True
+
+                sleep.side_effect = (
+                    terminate if idle else AssertionError("slept after stop")
+                )
+                report.side_effect = [False, False] if idle else terminate
+                call_command(
+                    "prepare_pledge_book_reports", workspace_id=[1, 2], repeat_seconds=5
+                )
+                self.assertEqual(register.call_count, 2)
+                register.assert_called_with(
+                    worker.signal.SIGTERM, register.return_value
+                )
+                if idle:
+                    sleep.assert_called_once_with(5)
+                    self.assertEqual(report.call_count, 2)
+                else:
+                    report.assert_called_once_with(workspace_id=1)
+                    summary.assert_not_called()
+                    book.assert_not_called()
+                    self.assertEqual(close.call_count, 2)
 
     def test_scope_is_explicit_and_invalid_worker_bounds_are_rejected(self):
         for arguments in (

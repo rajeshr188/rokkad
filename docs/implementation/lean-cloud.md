@@ -1014,6 +1014,24 @@ containers after reconciliation and retained the host and test data.
 The idle report process required a forced stop after the 60 s grace
 period (exit 137, OOM flag false). The monitor exited normally.
 
+### Report worker shutdown
+
+The follow-up branch change handles SIGTERM in the repeating report
+command on the main thread. Interrupt idle sleep, finish an active
+queue operation, close its connections and check the stop flag before
+starting another queue. Restore the prior handler on exit. Keep the
+one-shot path and adaptive polling bounds. The container grace period
+still applies to long operations. Preserve interrupted-claim recovery.
+
+Local Linux tests mounted the changed command over the 06c950c1 runtime
+with a 245 MiB limit, 0.5 CPU and the restored restricted role. After the
+first idle receipt, Docker stop returned in 3.57 s with exit zero. For
+a separate 2,000-row workbook, the driver confirmed RUNNING before
+sending SIGTERM. Docker stop returned in 10.16 s with exit zero. The
+job became READY. Verified its stored checksum, every pledge number and
+the same ordered data digest as the staging workbook. Neither test
+reported an OOM. Repeat with the final packaged image before release.
+
 ### Independent synthetic restore
 
 During the first window, the level 1 custom dump took 1.72 s and the

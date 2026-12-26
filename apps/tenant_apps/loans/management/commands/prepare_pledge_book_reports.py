@@ -1,5 +1,6 @@
 """One ordinary restricted worker for temporary Form E reports."""
 
+import signal
 import threading
 import time
 
@@ -38,11 +39,24 @@ class Command(BaseCommand):
             raise CommandError(
                 "Use explicit positive Workspace IDs and a repeat interval of 5–300 seconds."
             )
-        pause = threading.Event()
+        stopping = sleeping = False
+
+        def request_stop(signum, frame):
+            nonlocal stopping
+            stopping = True
+            # Interrupt only the idle sleep. Let a claimed job finish normally.
+            if sleeping:
+                raise KeyboardInterrupt
+
+        handles_term = (
+            interval and threading.current_thread() is threading.main_thread()
+        )
         delay = interval
         next_sample = 0
+        if handles_term:
+            previous_handler = signal.signal(signal.SIGTERM, request_stop)
         try:
-            while True:
+            while not stopping:
                 busy = False
                 scopes = (
                     tuple(
@@ -52,6 +66,8 @@ class Command(BaseCommand):
                     else ids
                 )
                 for workspace_id in scopes:
+                    if stopping:
+                        return
                     close_old_connections()
                     try:
                         completed = process_report_pass(workspace_id=workspace_id)
@@ -60,11 +76,15 @@ class Command(BaseCommand):
                             self.stdout.write(
                                 f"workspace={workspace_id} report_processed=1"
                             )
+                        if stopping:
+                            return
                         if process_summary_pass(workspace_id=workspace_id):
                             busy = True
                             self.stdout.write(
                                 f"workspace={workspace_id} summary_processed=1"
                             )
+                        if stopping:
+                            return
                         if process_workbook_pass(workspace_id=workspace_id):
                             busy = True
                             self.stdout.write(
@@ -72,15 +92,21 @@ class Command(BaseCommand):
                             )
                     finally:
                         close_old_connections()
-                if not interval:
+                if not interval or stopping:
                     return
                 if options["all_workspaces"] and time.monotonic() >= next_sample:
                     record_pass("reports", scopes=scopes)
                     next_sample = time.monotonic() + 60
                 if busy:
                     delay = interval
-                pause.wait(delay)
+                sleeping = True
+                if not stopping:
+                    time.sleep(delay)
+                sleeping = False
                 if not busy:
                     delay = min(delay * 2, max(interval, 30))
         except KeyboardInterrupt:
             self.stdout.write("Report worker stopped.")
+        finally:
+            if handles_term:
+                signal.signal(signal.SIGTERM, previous_handler)
