@@ -27,6 +27,12 @@ and encrypted backup missed them. Keep the release on hold. The separate
 verified 200 accepted positions, both media files and all 2,000 workbook
 rows. The temporary Linode remains billable until explicitly retired.
 
+On staging the idle report worker exceeded the 60-second stop window.
+The [shutdown change](implementation/lean-cloud.md#report-worker-shutdown)
+passed local Docker SIGTERM checks at idle and during export. The active
+job finished with all 2,000 rows. Recheck the packaged image before
+release. No production worker was stopped.
+
 The [report recovery exercise](implementation/lean-cloud.md#report-worker-interruption)
 recovered a killed worker and verified 2,000 PDF entries. A second client
 waited 2.112-2.251 s behind synchronous Excel. The candidate prepares
