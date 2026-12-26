@@ -16,10 +16,25 @@ from apps.tenancy.checks import check_restricted_runtime_role
 from apps.tenancy.context import workspace_context, current_workspace_id
 from apps.tenant_apps.loans.models import LoanRiskSnapshot, PawnLoan
 from apps.tenant_apps.loans.selectors.live_risk import live_risk
+from apps.tenant_apps.loans.selectors.rate_impact import BANDS, get_loan_coverage
 from apps.tenant_apps.loans.selectors.risk_portfolio import current_snapshot_filter
 from apps.tenant_apps.loans.selectors.monitoring_readiness import (
     get_monitoring_readiness,
 )
+
+
+def _coverage_matches(reading, result):
+    if reading is None or reading.saved_at is not None:
+        return False
+    ratio = result.collateral.ltv.ltv_ratio
+    return (
+        reading.ltv == ratio
+        and reading.exposure == (result.exposure if ratio is not None else None)
+        and reading.collateral
+        == (result.collateral.eligible_collateral_value if ratio is not None else None)
+        and reading.warning
+        == any(flag in BANDS[1:] for flag in result.assessment.flags)
+    )
 
 
 def compare_live(workspace_id):
@@ -28,7 +43,14 @@ def compare_live(workspace_id):
         None, databases=["default"]
     ):
         raise CommandError("Use a separate restricted runtime connection.")
-    counts = Counter(active=0, matched=0, different=0)
+    counts = Counter(
+        active=0,
+        matched=0,
+        different=0,
+        coverage_matched=0,
+        coverage_different=0,
+        no_current_snapshot=0,
+    )
     with transaction.atomic():
         with connection.cursor() as cursor:
             cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
@@ -46,6 +68,16 @@ def compare_live(workspace_id):
                 counts["active"] += len(batch)
                 counts["excluded"] += len(errors)
                 counts["historical"] += len(batch) - len(rows) - len(errors)
+                if not rows:
+                    continue
+                readings = get_loan_coverage(
+                    PawnLoan.objects.filter(workspace_id=workspace_id, pk__in=rows),
+                    workspace_id=workspace_id,
+                    today=day,
+                )
+                for pk, result in rows.items():
+                    same = _coverage_matches(readings.get(pk), result)
+                    counts["coverage_matched" if same else "coverage_different"] += 1
                 saved = LoanRiskSnapshot.objects.filter(
                     current_snapshot_filter(day),
                     workspace_id=workspace_id,

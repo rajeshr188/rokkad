@@ -26,6 +26,14 @@ into the accepted balance. The contractual payoff estimate remains a separate
 servicing read. Trial gold and silver prices change only the hypothetical
 item valuation. A trial never restores missing or expired evidence.
 
+Use `monitoring_status --workspace-id ID --compare-live` in an isolated
+rehearsal. For each full live result the command independently checks
+the narrow directory projection. The `coverage_matched` and
+`coverage_different` counters include loans without a current V14 row.
+Compare their sum with `matched + different + no_current_snapshot`.
+A match on unknown coverage confirms only that the projection withheld
+amounts and warnings. Review exclusions and missing evidence separately.
+
 The comparison command runs on the restricted role with PostgreSQL repeatable
 read and read-only mode. The caller owns this consistent view. A plain series
 of READ COMMITTED queries cannot guarantee the same view across concurrent
