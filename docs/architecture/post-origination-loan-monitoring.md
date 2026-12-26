@@ -49,6 +49,27 @@ before changing any saved consumers. The existing Live rate impact screen
 supports price trials independently of saved health. It excludes disputed
 dues from comparisons while preserving known excluded principal.
 
+### Dashboard health
+
+The dashboard groups historical evidence in PostgreSQL while selecting
+accepted IDs from the same statement. Skip saved amount parsing on those
+IDs, then load the live facts once and return appraisal-dependent IDs to
+the saved aggregate. Exclude paid, undisputed records awaiting closure.
+A known accepted position contributes its recorded debt, no projected
+interest, and its DPD even when coverage is unknown. Disputed positions
+go to assessment review. Shortfalls sum per loan. Group exposure by
+register before displaying the page. Preserve the current, stale, failed
+and unassessed categories for saved results. Show live counts distinctly.
+
+The same projected rows feed worklist membership and days past due.
+Do not infer transaction completeness from a current balance. This matches
+the absence of a transaction coverage claim on accepted V14 positions.
+A dashboard result cannot clear an outstanding alert or certify a worker
+refresh. The administrator portfolio retains these independent saved
+evidence checks. As before, ordinary concurrent page reads use PostgreSQL
+read committed isolation. A payment after selection may require reloading.
+Use the independent repeatable-read command for formal parity checks.
+
 ### Live loan and borrower LTV
 
 In the Lean cloud branch, the loan cards, both LTV sort directions,

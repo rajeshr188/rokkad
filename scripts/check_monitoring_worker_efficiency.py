@@ -208,9 +208,14 @@ class WorkerEfficiency(TransactionTestCase):
                 ),
                 ("workspace_loans:live_rate_impact", {"gold": "2000"}),
                 ("workspace_slug_dashboard", {}),
+                (
+                    "workspace_slug_dashboard",
+                    {"view": "risk", "section": "full", "work": "transactions"},
+                ),
                 ("workspace_loans:pawn_risk_portfolio", {}),
             )
-            for name, filters in routes:
+
+            def render_page(name, filters, *, populated=False):
                 url = reverse(name, args=[self.tenant.slug])
                 started = perf_counter()
                 with CaptureQueriesContext(connection) as queries:
@@ -221,6 +226,18 @@ class WorkerEfficiency(TransactionTestCase):
                     self.assertEqual(
                         response.context["directory_rows"][0]["metric"],
                         Decimal("0.16666667"),
+                    )
+                elif filters.get("view") == "risk":
+                    health = response.context["dashboard_health"]
+                    self.assertEqual(health["live_count"], len(ids))
+                    self.assertEqual(health["economic_exposure"], 500 * len(ids))
+                    self.assertEqual(health["coverage_count"], len(ids))
+                    self.assertEqual(
+                        response.context["risk_page"].paginator.count, len(ids)
+                    )
+                    self.assertEqual(
+                        response.context["risk_summary"]["by_register"][0]["count"],
+                        len(ids),
                     )
                 elif name == "workspace_loans:pawn_collateral_metrics":
                     self.assertEqual(
@@ -246,6 +263,8 @@ class WorkerEfficiency(TransactionTestCase):
                     json.dumps(
                         dict(
                             page=name,
+                            populated=populated,
+                            view=filters.get("view", ""),
                             queries=query_count,
                             first_seconds=first,
                             samples=len(samples),
@@ -257,6 +276,33 @@ class WorkerEfficiency(TransactionTestCase):
                     flush=True,
                 )
                 del response
+
+            for name, filters in routes:
+                render_page(name, filters)
+
+            # Replicate one fresh V14 payload for query cost only. These rows
+            # are synthetic load, never evidence of financial parity or servicing.
+            example = risk_snapshots.refresh_loan_risk_snapshot(
+                ids[0], as_of_date=self.today
+            )
+            fields = {
+                field.attname: getattr(example, field.attname)
+                for field in LoanRiskSnapshot._meta.concrete_fields
+                if field.name not in {"id", "loan"}
+            }
+            for batch in batched(ids[1:], 250):
+                LoanRiskSnapshot.objects.bulk_create(
+                    [LoanRiskSnapshot(loan_id=pk, **fields) for pk in batch]
+                )
+            with connection.cursor() as cursor:
+                cursor.execute("RESET ROLE")
+                cursor.execute("ANALYZE loans_loanrisksnapshot")
+            self.restrict()
+            render_page(
+                "workspace_slug_dashboard",
+                {"view": "risk", "section": "full", "work": "transactions"},
+                populated=True,
+            )
             for size in (250, 1000):
                 samples = []
                 for _ in range(3):

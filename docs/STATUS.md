@@ -60,9 +60,8 @@ The earlier image and HTTP timings predate this change.
 Collateral metrics now uses the same live coverage as rankings, with
 validated V14 evidence for historical and appraisal loans. On the isolated
 9,001-loan probe, direct held-metal filters reduced the gold view selector
-from 14.990 s to 0.327 s. The all-metal read took 0.318 s. Dashboard
-classification, exception processing and communication eligibility remain
-on V14 pending separate parity evidence.
+from 14.990 s to 0.327 s. The all-metal read took 0.318 s. The full dashboard follow-up is recorded below. Exception processing
+and communication eligibility remain on V14 pending separate parity evidence.
 
 The [rendered scale check](implementation/lean-cloud.md#rendered-scale-probe)
 passed at a 330 MiB runner limit. Projected maturity counts cut the first
@@ -81,6 +80,15 @@ backup unit still reported timeout. Production remains unchanged.
 Local image e68ab169 passed restricted startup, package and static
 checks. It measured 426,660,146 bytes. See [candidate details](implementation/lean-cloud.md#candidate-image-after-directory-changes)
 for the remaining configuration warnings and limits of this check.
+
+Business overview exception cards and the full Loan health dashboard
+now read current calculated-metal debt, coverage, DPD and register totals
+without waiting for V14. A 114-test selection passed on isolated PostgreSQL.
+It covers mixed cohorts, policy switches, evidence expiry and read-only
+worklists. The full restricted Loan health view reached 0.735 s P95 with
+9,000 unassessed current positions and 0.878 s in a separate populated
+cost probe. See the [dashboard evidence](implementation/lean-cloud.md#loan-health-dashboard-and-measured-worklists).
+Keep monitoring administration and proactive alerts on V14.
 
 ## Directory, borrower communication and historical review - 25 December 2026
 

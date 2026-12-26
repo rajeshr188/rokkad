@@ -33,5 +33,14 @@ accepted interest. Saved V14 transition and exception writers remain authoritati
 for proactive work. Never extend a saved assessment past midnight by relabelling
 it. Only migrate a consumer after proving equivalent scope, ordering, amounts,
 unknowns, concurrency and latency. Keep historical and appraisal compatibility.
+
+Dashboard health now uses one live read for accepted calculated-metal
+loans. Group saved compatibility evidence separately and keep transaction
+proof independent of financial calculations. Do not infer proof from the
+presence of an accepted balance. Use the same rows for register exposure,
+non-netted shortfalls, DPD bands and their paginated worklists. Saved worker
+failures, operational alerts and communication eligibility still belong to
+the administration screen. Keep the comparison and staging gates in force.
+
 Change scheduling only after the last reader and alert path passes. This proposal
 does not authorize production changes or supersede existing recovery holds.

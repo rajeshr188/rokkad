@@ -15,6 +15,7 @@ from apps.tenant_apps.loans.domain.ltv import calculate_ltv_ratio
 from apps.tenant_apps.loans.domain.risk import (
     monitoring_custody_eligible,
     monitoring_ltv_flag,
+    monitoring_maturity_flag,
     monitoring_performance_class,
 )
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
@@ -170,6 +171,7 @@ def _facts(loans, workspace_id, *, include_names):
             "pk",
             "borrower_id",
             "license_id",
+            "series_id",
             "loan_date",
             "tenure_months",
             "current_balance__workspace_id",
@@ -223,6 +225,18 @@ class LoanCoverage:
     days_past_due: int | None = None
     performance_class: str | None = None
     fees: Decimal | None = None
+    series_id: int | None = None
+    recorded_due: Decimal | None = None
+    maturity_flag: str | None = None
+    open_debt: bool = False
+
+    @property
+    def measured(self):
+        return bool(
+            self.maturity_flag
+            or self.warning
+            or self.performance_class in ("WATCH", "SUBSTANDARD")
+        )
 
     @property
     def non_performing(self):
@@ -241,15 +255,17 @@ def get_loan_coverage(loans, *, workspace_id, today):
     return readings
 
 
-def performance_candidates(loans, *, today):
-    """Separate live matches from the IDs requiring the existing saved predicate."""
+def projected_positions(loans, *, today):
+    """Return scoped live positions separately from the IDs requiring V14."""
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
         raise ValueError("Performance requires the active Workspace.")
     readings, compatibility = _read(
         loans, workspace_id, {}, coverage_day=today, performance_only=True
     )
-    return [pk for pk, row in readings.items() if row.non_performing], compatibility
+    for pk in compatibility:
+        del readings[pk]
+    return readings, compatibility
 
 
 def _include_saved(readings, compatibility, today, workspace_id):
@@ -420,7 +436,12 @@ def _calculate(
         )
         disputed = known and loan.current_balance__interest_review_required
         if coverage_day is not None:
-            readings[loan.pk] = LoanCoverage(loan.borrower_id)
+            readings[loan.pk] = LoanCoverage(
+                loan.borrower_id,
+                series_id=loan.series_id,
+                recorded_due=loan.total_due if known and not disputed else None,
+                open_debt=known and loan.total_due > 0,
+            )
             if coverage_day != today:
                 continue
             if not accepted:
@@ -457,11 +478,14 @@ def _calculate(
                 and items[0].collateral_items__workspace_id == workspace_id
             ):
                 # A hold or stale quote cannot erase a known overdue obligation.
-                _, dpd = accepted_maturity_and_dpd(
+                maturity, dpd = accepted_maturity_and_dpd(
                     loan.loan_date, loan.tenure_months, loan.total_due, today
                 )
-                readings[loan.pk] = LoanCoverage(
-                    loan.borrower_id,
+                readings[loan.pk] = replace(
+                    readings[loan.pk],
+                    maturity_flag=monitoring_maturity_flag(
+                        (maturity - today).days, policy
+                    ),
                     days_past_due=dpd,
                     performance_class=monitoring_performance_class(dpd, policy),
                     fees=loan.current_balance__fees_outstanding,
