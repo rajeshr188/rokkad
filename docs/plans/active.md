@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-26
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -19,7 +19,9 @@ the deployed application. Keep [deferred operations](future-work.md#phase-1a-fol
 separate from development housekeeping. Jewellery, cashbook and accounting
 remain outside this work.
 
-Use the repository root for development. Start a task branch from verified
+For a clean working set use the repository root for development. Keep the
+isolated Lean cloud checkout while unrelated UX edits occupy the root.
+Start a task branch from verified
 main and follow [the working-set rules](../../AGENTS.md). The former Form E,
 loan validation and pilot checkouts have been retired. Their local files
 and the original root drafts were reconstructed against their base commits

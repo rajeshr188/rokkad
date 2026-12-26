@@ -281,3 +281,134 @@ rate and appraisal effect or expiry and on source invalidation. A daily scan
 under a new timer would still repeat the work. Compare backlog drainage,
 restart and the oldest exception under contention before changing the resident
 worker or removing any midnight deadline.
+
+## Committed build and fresh-cluster rehearsal
+
+Built revision 983f6b7c from its Git archive, without pushing. The image
+label matched the full commit. Local virtual size was 426,627,384 bytes,
+39,901,143 bytes smaller than the local release baseline (8.55%). The
+preview figures above are separate. Package consistency, expected content,
+restricted startup, static collection and both comparisons passed. Recheck
+the four configuration warnings above in staging.
+
+Restored the byte-verified decrypted fixture into a newly initialized
+PostgreSQL 16 cluster with a 470 MiB cap on an internal network. Used an
+empty database, single-transaction restore without source grants or owners,
+then the owner-only provisioning script to create the restricted login.
+This fixture uses the disposable cluster administrator as schema owner.
+Never transfer that privilege to web or workers. Verified 170 forced-RLS
+relations, no superuser or bypass on the runtime login, all 469 relation
+and sequence checks, both media sizes and SHA-256 hashes, restricted startup
+and 64 matches again. About 65 s elapsed from cluster creation to comparison,
+including correcting the test-only age binary lookup. This excludes fetching
+an off-site artifact, key retrieval and incident response. Production also
+requires its own roles, privacy journal, grants and release compatibility.
+
+Two restored authenticated sessions, one sync worker, same caps, test
+settings, 24 timed responses per route. P95 in seconds was 0.416 lookup,
+0.285 dashboard, 0.623 loan portfolio and 0.512 borrower order. Then each
+shop submitted 16 payments through the normal detail form with CSRF.
+An initial origin mismatch was rejected with 403 on both clients. With the
+correct internal HTTP origin all 32 committed, each principal fell by 10,
+each revision advanced once and untouched balances were unchanged. P95 was
+0.575 s POST and 0.870 s including the redirected detail response. A nice
+level 10 custom level 1 dump ran 2.60-3.50 s into the 15.13 s payment run
+and listed 4,311 catalogue lines. This overlaps the database stage only.
+Web peak was 188,375,040 bytes with no cgroup kill. No real TLS, external
+media delivery, off-site upload or full-sized database in this timing.
+
+Before catch-up the restricted comparison recorded 16 matches and 16
+missing current snapshots per shop. At 200 MiB and 0.4 CPU, three
+one-shot V14 passes selected 10, 7 and 0 per shop, with no errors.
+Afterwards the 64 current loans all matched again. Two historical positions
+remained outside comparison. Worker peak was 152,797,184 bytes without an
+OOM kill. The first cross-shop test expected a 403 or 404. All eight
+unauthorized route probes instead redirected to the Workspace chooser
+with membership warnings. Without a Workspace the restricted role saw
+zero loan rows and zero current balances.
+
+## Release, rollback and acceptance
+
+**Hold production changes.** This is a staged recommendation. Obtain
+owner authorization for production work and keep retention changes and
+artifact disposal outside this release.
+
+1. Treat the timed-out backup as an incident. Recheck the installed unit
+   result, latest verified remote generation time, last applied receipt,
+   newly generated dumps, disk space and active locks. Preserve incomplete
+   uploads and all unverified copies. Do not assume a local dump is a
+   recovery point. If the gap persists, prioritize an attended verified
+   recovery point using the approved host bindings. Do not run expiry
+   or replace an object to clear a failing status.
+2. Review the diff from current main, including concurrent jewellery work.
+   Require exact-revision CI, test the archive image and its rollback
+   counterpart with restored data, and record release hashes, static
+   manifests and operator files. No schema change required. Keep operator
+   programs outside the web container. Test If-Match, ETag, Content-Range,
+   interrupted reads, upload and both full digests against a dedicated
+   private test bucket with a disposable non-customer object. Record end
+   to end times under load, including lock wait. Require margin inside
+   the installed 900 s timeout before changing any host reader.
+3. Follow the [independent recovery procedure](../flows/off-server-database-recovery.md)
+   on an isolated clean host. Use authorized read-only retrieval, separate
+   identities, the exact encrypted image and configuration and an independent
+   private-media copy. Deny outbound messages, real payments and live storage
+   writes. Validate every required media key, digest, length and ownership
+   against restored references. Reconcile balances, sequences, issued
+   documents, releases, vault, evidence and restricted-role isolation.
+   Time from declared incident to usable service including retrieval,
+   startup and verification. Repeat monthly and on recovery changes.
+4. On an approved change window, preserve the installed paths, versioned
+   operator files, receipts and configuration. Validate the host publisher
+   separately from the application release. Do not install repository
+   defaults over site-local paths. Keep the existing shared scheduler lock.
+   Offset storage scans, exports and maintenance from the backup window.
+   Record contention as a missed run. Never silently skip a backup. Keep
+   persistent report and monitoring workers during this evaluation.
+5. After successful publication and recovery, review the existing
+   `deploy/systemd/rokkad-production-backup.timer.d/70-four-hourly.conf`
+   with the owner. Confirm six UTC firings and persistence, matching
+   host health, console and independent failure alerts. The five-hour
+   grace check is not an RPO measure. Track the age of the newest
+   recoverable source timestamp, including verification delay. A strict
+   four-hour ceiling may require shorter spacing. Keep retention intact.
+6. Release the approved application through the existing release workflow
+   with the tested static bundle and one sync worker. Check restricted
+   startup, both worker receipts, real queue pickup, scoped counter and
+   reporting smoke checks, recovery-image acceptance and the next verified
+   backup. Do not activate automatic live comparisons on the small host.
+   Do not deploy the console threshold in isolation from operations.
+
+Stop rollout on an isolation breach, financial discrepancy, incorrect
+custody, numbering, missing evidence, worker stalls, a verification failure,
+OOM or sustained latency regression. Preserve evidence. Quiesce affected
+work, restore the last compatible application image, static bundle, worker
+configuration and affected host scripts from their recorded versions.
+Recheck startup, roles, queues, compatibility and next backup. Keep explicit
+failure alerting during a schedule rollback. Never roll back business
+transactions, restore over newer writes, discard unverified copies or
+silently relax recovery checks. Data recovery requires a separate incident
+decision and an isolated validated restore.
+
+### Remaining acceptance record
+
+Run a representative 2 GB / 50 GB staging host through opening, close,
+midnight, overdue and evidence transitions, representative portfolios and
+simultaneous foreground, export and full backup jobs. Include worker death
+mid-claim. Use existing journal, health receipts and a lightweight external
+read-only sampler for seven days where available. Every five minutes record
+timestamped aggregate cgroup memory, inactive file, OOM, host availability,
+swap deltas, disk free, WAL deltas, DB connections, oldest due work and
+backup age. Sample process PSS less often. Collect per-route timings without
+identifiers, credentials, payloads or URLs. Report sample counts, P95 by
+workload, peaks and gaps. No continuous sampler was installed in production.
+
+| Target | Decision |
+| --- | --- |
+| No OOM, ordinary available RAM and free disk at least 20% | Open. Historical kills and current swap activity require a sustained run. Disk met reserve at sampling. |
+| Lookup P95 below 1 s | Mixed. A concurrent run reached 1.015 s. |
+| Transaction P95 below 2 s | Small HTTP payment probe passed. Full issuance, settlement and renewal load outstanding. |
+| Dashboard and portfolio P95 below 2 s | Small saved reads passed. Representative combined live path unproven. |
+| Latest data, complete parity and preserved alerts | Partial. No migration of remaining V14 readers or removal of daily expiry. |
+| Four-hour RPO, RTO below two hours | RPO failed at observation. Production-scale independent data, key, media and runtime recovery remain open. |
+| No financial, operational or isolation regression | Targeted checks passed. Require complete release gates and the representative run before approval. |

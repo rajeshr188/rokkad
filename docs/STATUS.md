@@ -37,6 +37,14 @@ loans stayed separate. Daily refresh and alert handling remain active. Live
 rate impact excludes balances awaiting interest review. The new selector
 is for bounded comparison. Large portfolio response time remains a gate.
 
+The committed 983f6b7c image measured 426,627,384 bytes. On a fresh
+disposable cluster the restricted role was provisioned again, all 469
+relation and sequence checks agreed and both fictional photos verified.
+P95 for 32 concurrent shop payments including the redirected page was
+0.870 s with a short overlapping dump. After catch-up all 64 current
+loans matched again. See [release gates](implementation/lean-cloud.md#release-rollback-and-acceptance).
+Do not sign off on the 2 GB host or independent production recovery yet.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
