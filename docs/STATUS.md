@@ -80,12 +80,15 @@ counts and reports receipt ages, connection peaks and working sets.
 Draft CI skips the checks. Require exact-revision CI before integration.
 The [candidate](adr/2026-12-26-lean-cloud.md) resumes interrupted encrypted
 readbacks while retaining both full verification passes. Local S3 client
-tests now cover interrupted small and large reads. All 70 offline Linux
-backup tests passed.
+tests now cover interrupted small and large reads.
 
 Idle report polling backs off to 30 seconds. The candidate flags verified
 backup evidence older than five hours. The installed check still uses
 17 hours. Coordinate the timer and health policy. Do not release the threshold alone.
+The read-only [operator report](implementation/lean-cloud.md#age-of-the-applied-remote-point)
+now separates the remote data age from the time of the retention check.
+It flags ages over four hours independently of the grace period. All
+72 offline Linux backup tests and six observer tests passed.
 
 [Live monitoring](architecture/post-origination-loan-monitoring.md) now
 covers eligible accepted positions on detail, dashboards, worklists, loan

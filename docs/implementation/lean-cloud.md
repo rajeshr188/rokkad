@@ -168,6 +168,24 @@ restore time, archive gaps, timeline handling and stalled upload disk growth
 remain untested. Keep full dumps. Require isolated point-in-time recovery
 including a missing-segment failure before reconsidering WAL.
 
+### Age of the applied remote point
+
+The candidate [operator check](../flows/off-server-database-recovery.md#read-only-operator-health-check)
+reports the age of the dump identified by the last applied receipt.
+The retention tool takes its check timestamp before planning and readback.
+That time cannot establish the recovery point or the completion time.
+The new field uses the UTC generation in the verified record, ignores
+a newer local dump and omits the age for missing, inconsistent, future
+or concurrently changing evidence. It does not check the bucket again.
+A publication-only run has independent evidence and can be newer.
+
+The offline Linux suite passed all 72 backup and six observer cases.
+At 14,400 seconds the point remained inside target. At 14,401 seconds
+the field flagged the excess while the five-hour health check remained
+OK. A recent check on a five-hour-old generation and a newer local dump
+preserved the full 18,000-second remote age. No changes to the console
+receipt, schedule, protection policy or exit codes.
+
 ### Attended publication
 
 On 26 December the owner approved a single encrypted backup to the
