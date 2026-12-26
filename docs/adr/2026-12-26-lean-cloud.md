@@ -42,6 +42,10 @@ reads with If-Match. Retry transient interrupted bodies at most twice total.
 A stale identity, malformed range, truncation or mismatched digest fails closed.
 Keep publication and expiry verification independent. An ETag alone proves
 neither durability nor immutability. No change to completion or expiry authority.
+Bound slow range bodies on the operator main thread to 30 seconds per
+attempt. Keep the unit limit, digest and identity checks. The
+[slow transfer rehearsal](../implementation/lean-cloud.md#slow-readback-investigation)
+showed how an active response could exceed the socket inactivity timeout.
 
 For active current balances reuse the dated position, valuation and classification
 rules in a read-only batch. Keep estimated contractual interest distinct from
