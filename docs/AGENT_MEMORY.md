@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-03
+updated: 2026-12-26
 tags: [agents, context, architecture]
 related: [README.md, STATUS.md, constitution.md, plans/active.md]
 ---
@@ -69,7 +69,10 @@ retained evidence. The previous memory is available with
 - [Monitoring](architecture/post-origination-loan-monitoring.md) consumes
   accepted position and valuation evidence. It owns assessment freshness,
   invalidation and alerts. Preserve provenance and access rules when reusing
-  a saved assessment.
+  a saved assessment. The restricted `monitoring_status --compare-live`
+  diagnostic compares calculated-metal current balances with V14 on an
+  isolated copy. Do not treat excluded or missing rows as matches or
+  replace scheduled processing based on a partial comparison.
 - [Business Data](implementation/simple-business-xlsx-20261121.md) is the
   ordinary exchange contract. [Data portability](architecture/data-portability.md)
   describes supported older evidence and formats. Use the reviewed admission

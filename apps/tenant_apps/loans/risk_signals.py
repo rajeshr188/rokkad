@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.db.models import Q
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -15,8 +17,9 @@ from .models import (
     RepaymentObligation,
     RepaymentScheduleChange,
     RepaymentScheduleVersion,
+    current_tenant_workspace_id,
 )
-from .services.risk_scheduling import invalidate_risk_snapshots
+from .services.risk_scheduling import invalidate_risk_snapshots, next_midnight
 
 LOAN_SOURCES = (
     PawnLoan,
@@ -58,6 +61,21 @@ for source in LOAN_SOURCES:
     )
 
 
+def _advance_later_hints(queryset, day):
+    """Keep today's evidence intact and wake before a scheduled change."""
+    workspace = current_tenant_workspace_id()
+    if workspace is None:
+        raise ValueError("Monitoring scheduling requires an active Workspace.")
+    deadline = next_midnight(day - timedelta(days=1))
+    # Keep the time predicate on the UPDATE target, outside the joined
+    # scope subquery. Recheck it after any wait for a concurrent writer.
+    LoanRiskSnapshot.objects.filter(
+        workspace_id=workspace,
+        pk__in=queryset.values("pk"),
+        refresh_due_at__gt=deadline,
+    ).update(refresh_due_at=deadline)
+
+
 @receiver(
     post_save,
     sender=LoanMonitoringPolicy,
@@ -69,9 +87,17 @@ def _mark_policy_scope(sender, instance, **kwargs):
     )
     if instance.license_id:
         queryset = queryset.filter(loan__license_id=instance.license_id)
-    queryset = queryset.filter(as_of_date__gte=instance.effective_from)
-    if instance.effective_until:
-        queryset = queryset.filter(as_of_date__lte=instance.effective_until)
+    # A worker holding yesterday's row can publish today's assessment after
+    # its final input check. Include both dates in the same locking UPDATE.
+    today = timezone.localdate()
+    if instance.effective_from > today:
+        _advance_later_hints(queryset, instance.effective_from)
+    if instance.effective_from > today or (
+        instance.effective_until and instance.effective_until < today
+    ):
+        queryset = queryset.filter(as_of_date__gte=instance.effective_from)
+        if instance.effective_until:
+            queryset = queryset.filter(as_of_date__lte=instance.effective_until)
     invalidate_risk_snapshots(
         queryset, message="Monitoring policy changed; reassessment required."
     )
@@ -88,19 +114,24 @@ def _mark_rate_change(sender, instance, **kwargs):
         if signature is not None
     }
 
+    if not signatures:
+        return
     scope = Q()
-    for metal, effective_date in signatures:
-        scope |= Q(
-            loan__collateral_items__metal=metal,
-            as_of_date__gte=effective_date,
-        )
-    if scope:
-        invalidate_risk_snapshots(
-            LoanRiskSnapshot.objects.filter(
-                scope, workspace_id=instance.workspace_id, loan__state="ACTIVE"
-            ),
-            message="Applicable valuation rate changed; reassessment required.",
-        )
+    today = timezone.localdate()
+    snapshots = LoanRiskSnapshot.objects.filter(
+        workspace_id=instance.workspace_id, loan__state="ACTIVE"
+    )
+    for metal, effective_date in sorted(signatures):
+        affected = Q(loan__collateral_items__metal=metal)
+        # Keep the rollover lock even when the visible row predates the rate.
+        if effective_date > today:
+            _advance_later_hints(snapshots.filter(affected), effective_date)
+            affected &= Q(as_of_date__gte=effective_date)
+        scope |= affected
+    invalidate_risk_snapshots(
+        snapshots.filter(scope),
+        message="Applicable valuation rate changed; reassessment required.",
+    )
 
 
 def _rate_signature(rate):
