@@ -106,7 +106,7 @@ still requires the verified manifest. A timeout supplies no such proof.
 The first successful scheduled reading found 46.02% RAM available and
 34.63% disk free. Reports had 17,589 KiB PSS plus 134,632 KiB SwapPss.
 The DB retained its historical OOM count. Only differences within a boot
-or valid WAL statistics interval count toward the run. Five tests cover
+or valid WAL statistics interval count toward the run. Six tests cover
 redaction, parsing, missed intervals, resets and bounded scheduling.
 The first attempted launch hit Python 3.12 syntax incompatibility after
 3.14 formatting. It was stopped and replaced. Keep the host probe usable
@@ -119,6 +119,23 @@ backup timeout. The minimum available RAM and free disk were 46.02% and
 34.63%. No incremental host OOM kill, WAL byte change or swap-out was
 observed. The swap-in counter grew by 90 pages. This quiet window does
 not represent trading or backup demand.
+
+Through 03:52 UTC, 15 observations included a 4,424-second gap. The
+minimum available RAM and free disk were 45.71% and 34.61%. PostgreSQL
+peaked at two connections including the observer. Host swap-in and
+swap-out increased by 1,143 and 451 pages. No additional host OOM kill
+or WAL growth appeared. All 15 backup readings still showed timeout.
+Monitoring receipts were at most 295 seconds old and queue receipts
+116 seconds old. None showed missing coverage, errors or queued work.
+Cumulative changes span gaps when counters remain valid. Peaks cannot
+describe activity during a gap.
+
+The local summary counts intervals longer than ten minutes separately
+from failed SSH attempts. It estimates each working set as cgroup usage
+less inactive file bytes, bounded below by zero. Individual peaks may
+occur at different times. Queue figures are peaks across observations,
+including repeated receipts. Missing or future timestamps contribute no
+readings. Check receipt age before interpreting a zero count.
 
 ## Recovery findings
 
