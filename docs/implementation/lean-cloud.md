@@ -244,6 +244,18 @@ throughput guarantee. Run network acceptance before adopting the reader.
 69 offline Linux tests covered wrong keys, tampering, failed publication,
 retries, rotation and expiry.
 
+A follow-up used boto3 1.43.98 against an HTTP server on loopback with
+fictional credentials and synthetic bytes. The server cut two large
+responses short and required If-Match on every retry. A 483,087,704-byte
+read verified in 60 GETs. Cutting a 4,000,000-byte read short revealed
+that the initial whole-object response did not retain its ETag. Its
+resumed range was rejected by the test server. The reader now keeps
+that identity and refuses partial continuation without it. Full SHA-256
+and length checks still apply. Repeating the small case verified in two
+GETs with interruption and one GET without. The large test passed again.
+All 70 offline Linux backup cases passed, including the new regression.
+These tests measure client behavior only. The installed reader is unchanged.
+
 A separate native custom dump of the two shops was 2,191,395 bytes. The
 encrypted multipart roundtrip, both verifications, decryption, byte equality,
 empty-database restore and row and sequence reconciliation took 34.12 s

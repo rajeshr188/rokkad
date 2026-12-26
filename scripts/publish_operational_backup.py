@@ -250,9 +250,11 @@ def _artifact_chunks(client, key, size):
                 expected = f"bytes {offset}-{end}/{size}"
                 if response.get("ContentRange") != expected:
                     raise ValueError("Unexpected remote artifact range")
-                if not response.get("ETag") or (etag and response["ETag"] != etag):
-                    raise ValueError("Remote artifact identity changed")
-                etag = response["ETag"]
+            # A small, initially un-ranged GET can also break mid-body.
+            identity = response.get("ETag")
+            if ("Range" in request and not identity) or (etag and identity != etag):
+                raise ValueError("Remote artifact identity changed")
+            etag = identity
             while chunk := stream.read(1024 * 1024):
                 offset += len(chunk)
                 if offset > end + 1:
@@ -261,7 +263,7 @@ def _artifact_chunks(client, key, size):
             if offset != end + 1:
                 raise ValueError("Remote artifact size does not match")
         except retryable:
-            if retries >= 2 or offset == end + 1:
+            if retries >= 2 or offset == end + 1 or (offset and not etag):
                 raise
             retries += 1
         finally:
