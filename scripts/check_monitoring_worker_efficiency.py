@@ -165,6 +165,35 @@ class WorkerEfficiency(TransactionTestCase):
                 flush=True,
             )
             del impact
+            from apps.tenant_apps.loans.selectors.collateral_metrics import (
+                collateral_portfolio,
+            )
+
+            for metal in ("", "GOLD"):
+                started = perf_counter()
+                with CaptureQueriesContext(connection) as queries:
+                    portfolio = collateral_portfolio(
+                        workspace=self.tenant, licence=None, series=None, metal=metal
+                    )
+                totals = portfolio["totals"]
+                self.assertEqual(totals["assessed"], len(ids))
+                self.assertEqual(totals["active"], len(ids) + 1)
+                self.assertEqual(totals["ltv"], Decimal(500) / 3000)
+                self.assertEqual(len(portfolio["band_ids"]["within"]), len(ids))
+                self.assertLessEqual(len(queries), 8)
+                print(
+                    json.dumps(
+                        dict(
+                            collateral=totals["active"],
+                            metal=metal,
+                            queries=len(queries),
+                            seconds=round(perf_counter() - started, 3),
+                            peak_rss_mib=peak_rss_mib(),
+                        )
+                    ),
+                    flush=True,
+                )
+                del portfolio
             for size in (250, 1000):
                 samples = []
                 for _ in range(3):

@@ -9,7 +9,6 @@ from django.db.models import (
     Exists,
     ExpressionWrapper,
     F,
-    Min,
     OuterRef,
     Q,
     Subquery,
@@ -25,11 +24,8 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     PawnLoanCurrentBalance,
 )
-from apps.tenant_apps.loans.selectors.assessment_evidence import (
-    usable_coverage_assessment,
-    with_assessment_amounts,
-)
-from apps.tenant_apps.loans.selectors.risk_portfolio import _active_portfolio
+from apps.tenant_apps.loans.domain.ltv import calculate_ltv_ratio
+from .rate_impact import get_loan_coverage
 from apps.tenancy.context import current_workspace_id
 
 HELD_CUSTODY = (
@@ -101,7 +97,7 @@ def collateral_portfolio(*, workspace, licence, series, metal):
         raise ValueError("Collateral metrics require the matching Workspace context.")
     today = timezone.localdate()
     items = PawnCollateralItem.objects.filter(workspace=workspace)
-    loans = _active_portfolio(today)
+    loans = PawnLoan.objects.filter(workspace=workspace, state="ACTIVE")
     for name, value in (("license", licence), ("series", series)):
         if value:
             items = items.filter(**{f"loan__{name}": value})
@@ -111,15 +107,13 @@ def collateral_portfolio(*, workspace, licence, series, metal):
     gold = Exists(held.filter(metal="GOLD"))
     silver = Exists(held.filter(metal="SILVER"))
     other = Exists(held.exclude(metal__in=("GOLD", "SILVER")))
-    loans = loans.alias(
-        metal_group=Case(
-            When(gold & ~silver & ~other, then=Value("GOLD")),
-            When(silver & ~gold & ~other, then=Value("SILVER")),
-            When(gold | silver, then=Value("MIXED")),
-            When(other, then=Value("OTHER")),
-            default=Value("NO_HELD"),
-        )
-    )
+    groups = {
+        "GOLD": gold & ~silver & ~other,
+        "SILVER": silver & ~gold & ~other,
+        "MIXED": (gold & silver) | ((gold | silver) & other),
+        "OTHER": other & ~gold & ~silver,
+        "NO_HELD": ~Exists(held),
+    }
     pure_weight = (
         held.order_by()
         .values("loan_id")
@@ -131,9 +125,9 @@ def collateral_portfolio(*, workspace, licence, series, metal):
         current_balance__position_date__lte=today,
     ) & ~Exists(held.filter(~MEASURED_WEIGHT))
     principal_rows = (
-        loans.filter(metal_group__in=("GOLD", "SILVER"))
+        loans.filter(groups["GOLD"] | groups["SILVER"])
         .order_by()
-        .annotate(cohort=F("metal_group"))
+        .annotate(cohort=Case(When(gold, then=Value("GOLD")), default=Value("SILVER")))
         .values("cohort")
         .annotate(
             active=Count("pk"),
@@ -147,56 +141,48 @@ def collateral_portfolio(*, workspace, licence, series, metal):
         row["per_gram"] = row["principal"] / row["grams"] if row["grams"] else None
 
     if metal:
-        loans = loans.filter(metal_group=metal)
-    loans = with_assessment_amounts(loans)
-    loans = loans.alias(
-        has_coverage=Case(
-            When(
-                usable_coverage_assessment() & Q(risk_snapshot__collateral_value__gt=0),
-                then=Value(True),
-            ),
-            default=Value(False),
-        )
-    )
-    usable = Q(has_coverage=True)
-    warning = (
-        Q(risk_snapshot__flags__contains=["LTV_WARNING"])
-        | Q(risk_snapshot__flags__contains=["LTV_BREACH"])
-        | Q(risk_snapshot__flags__contains=["LTV_CRITICAL"])
-    )
-    shortfall = Q(shortfall__gt=0)
-    band_filters = {
-        "within": usable & ~warning & ~shortfall,
-        "warning": usable & warning & ~shortfall,
-        "shortfall": usable & shortfall,
-        "unavailable": ~usable,
-    }
-    totals = loans.aggregate(
-        active=Count("pk"),
-        assessed=Count("pk", filter=usable),
-        warning_count=Count("pk", filter=usable & warning),
-        warning_exposure=Sum("coverage_exposure", filter=usable & warning),
-        collateral=Sum("risk_snapshot__collateral_value", filter=usable),
-        exposure=Sum("coverage_exposure", filter=usable),
-        oldest_assessment=Min("risk_snapshot__assessed_at", filter=usable),
-        **{
-            f"band_{key}": Count("pk", filter=value)
-            for key, value in band_filters.items()
-        },
-    )
-    totals["ltv"] = (
-        totals["exposure"] / totals["collateral"] if totals["collateral"] else None
-    )
+        loans = loans.filter(groups[metal])
+    coverage = get_loan_coverage(loans, workspace_id=workspace.pk, today=today)
+    bands = {key: [] for key, _ in BANDS}
+    exposure = collateral = warning_exposure = Decimal(0)
+    warning_count = 0
+    oldest_saved = None
+    for pk, row in coverage.items():
+        if row.ltv is None:
+            bands["unavailable"].append(pk)
+            continue
+        exposure += row.exposure
+        collateral += row.collateral
+        if row.saved_at and (oldest_saved is None or row.saved_at < oldest_saved):
+            oldest_saved = row.saved_at
+        if row.warning:
+            warning_count += 1
+            warning_exposure += row.exposure
+        if row.exposure > row.collateral:
+            bands["shortfall"].append(pk)
+        elif row.warning:
+            bands["warning"].append(pk)
+        else:
+            bands["within"].append(pk)
+    assessed = len(coverage) - len(bands["unavailable"])
     return {
         "today": today,
         "inventory": held_metal_weights(items),
         "principal": principal,
-        "totals": totals,
+        "totals": dict(
+            active=len(coverage),
+            assessed=assessed,
+            warning_count=warning_count,
+            warning_exposure=warning_exposure if warning_count else None,
+            collateral=collateral if assessed else None,
+            exposure=exposure if assessed else None,
+            ltv=calculate_ltv_ratio(exposure, collateral),
+            oldest_assessment=oldest_saved,
+        ),
         "bands": [
-            {"key": key, "label": label, "count": totals[f"band_{key}"]}
+            {"key": key, "label": label, "count": len(bands[key])}
             for key, label in BANDS
         ],
-        "band_loans": {
-            key: loans.filter(condition) for key, condition in band_filters.items()
-        },
+        "band_ids": bands,
+        "coverage": coverage,
     }

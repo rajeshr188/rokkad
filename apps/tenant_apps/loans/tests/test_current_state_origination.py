@@ -5148,6 +5148,46 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             round(concentration["rows"][0]["cells"][4], 2), Decimal("66.67")
         )
 
+        from apps.tenant_apps.loans.selectors.collateral_metrics import (
+            collateral_portfolio,
+        )
+
+        def portfolio(metal):
+            return collateral_portfolio(
+                workspace=self.tenant, licence=None, series=None, metal=metal
+            )
+
+        combined = portfolio("")
+        self.assertEqual(combined["totals"]["ltv"], report.current_ltv)
+        self.assertEqual(combined["totals"]["exposure"], 70000)
+        self.assertEqual(combined["totals"]["assessed"], 2)
+        self.assertEqual(portfolio("OTHER")["totals"]["active"], 1)
+        self.assertEqual(portfolio("SILVER")["totals"]["ltv"], Decimal("0.75"))
+        self.assertEqual(portfolio("GOLD")["totals"]["ltv"], Decimal(40000) / 60000)
+        self.assertEqual(portfolio("MIXED")["totals"]["active"], 0)
+        split = replace(command.collateral[0], allocated_principal=Decimal("250"))
+        silver_item = replace(
+            split,
+            metal="SILVER",
+            description="Silver bangle",
+            net_weight=Decimal("10"),
+            gross_weight=Decimal("10"),
+        )
+        mixed_loan = originate_current_state_loan(
+            replace(command, product_version_id=None, collateral=(split, silver_item)),
+            actor=self.actor,
+        )
+        mixed = portfolio("MIXED")
+        self.assertEqual(list(mixed["coverage"]), [mixed_loan.pk])
+        self.assertEqual(mixed["totals"]["ltv"], Decimal("0.125"))
+        self.assertNotIn(mixed_loan.pk, portfolio("GOLD")["coverage"])
+        PawnCollateralItem.objects.filter(loan=mixed_loan).update(
+            custody_state="WITH_CUSTOMER"
+        )
+        no_held = portfolio("NO_HELD")
+        self.assertEqual(list(no_held["coverage"]), [mixed_loan.pk])
+        self.assertIsNone(no_held["totals"]["ltv"])
+
     def test_live_rate_impact_compares_before_snapshot_and_excludes_unusable_loans(
         self,
     ):
@@ -5307,20 +5347,56 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "series": loan.series_id,
             "metal": "GOLD",
         }
-        page = client.get(url, {**filters, "band": "warning"})
+        page = client.get(url, {**filters, "band": "within"})
         self.assertContains(page, "Outstanding principal per pure gram")
         portfolio = page.context["portfolio"]
         self.assertEqual(portfolio["principal"]["GOLD"]["included"], 1)
         self.assertEqual(portfolio["principal"]["GOLD"]["grams"], Decimal("1.5"))
         self.assertEqual(portfolio["principal"]["GOLD"]["principal"], Decimal("500"))
-        self.assertEqual(portfolio["totals"]["ltv"], Decimal("0.8"))
-        self.assertEqual(portfolio["totals"]["warning_exposure"], Decimal("500"))
+        self.assertEqual(portfolio["totals"]["ltv"], Decimal("500") / 4500)
+        self.assertIsNone(portfolio["totals"]["warning_exposure"])
         self.assertEqual([row.pk for row in page.context["matches"]], [loan.pk])
+        self.assertContains(page, "11.11%")
+        self.assertEqual(portfolio["totals"]["assessed"], 1)
+        self.assertEqual(portfolio["totals"]["active"], 2)
 
+        from apps.tenant_apps.rates.models import Rate
+
+        Rate.objects.create(rate_source=self.source, buying_rate=400, selling_rate=500)
         LoanRiskSnapshot.objects.filter(loan=loan).update(status="STALE")
+        warning = client.get(url, {**filters, "band": "warning"})
+        self.assertEqual(
+            warning.context["portfolio"]["totals"]["warning_exposure"], 500
+        )
+        self.assertEqual([row.pk for row in warning.context["matches"]], [loan.pk])
+        self.assertContains(warning, "83.33%")
+
+        Rate.objects.create(rate_source=self.source, buying_rate=300, selling_rate=400)
+        historical = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        self.assertIsNotNone(historical.ltv_ratio)
+        mixed = client.get(url, {**filters, "band": "shortfall"})
+        totals = mixed.context["portfolio"]["totals"]
+        self.assertEqual(totals["assessed"], 2)
+        self.assertEqual(totals["collateral"], 450 + historical.collateral_value)
+        self.assertEqual(
+            totals["ltv"],
+            (500 + Decimal(historical.source_provenance["coverage"]["exposure"]))
+            / totals["collateral"],
+        )
+        self.assertEqual([row.pk for row in mixed.context["matches"]], [loan.pk])
+        self.assertEqual(totals["warning_count"], 1)
+        self.assertIsNotNone(totals["oldest_assessment"])
+
+        LoanRiskSnapshot.objects.filter(loan=self.loan).update(status="STALE")
+        PawnLoanCurrentBalance.objects.filter(loan=loan).update(
+            interest_review_required=True
+        )
         stale = client.get(url, {**filters, "band": "unavailable"})
         self.assertIsNone(stale.context["portfolio"]["totals"]["ltv"])
-        self.assertIn(loan.pk, [row.pk for row in stale.context["matches"]])
+        self.assertIsNone(stale.context["portfolio"]["totals"]["exposure"])
+        self.assertEqual(
+            [row.pk for row in stale.context["matches"]], [self.loan.pk, loan.pk]
+        )
 
         items = client.get(
             reverse("workspace_loans:pawn_collateral_list", args=[slug]),
