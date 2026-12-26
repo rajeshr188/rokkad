@@ -4484,6 +4484,53 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             self.assertContains(page, loan.loan_number)
             self.assertContains(page, "Recorded balance at maturity")
 
+    def test_live_metal_batch_is_bounded_and_preserves_unknowns(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from apps.tenant_apps.loans.selectors.live_risk import live_risk
+
+        self.start_active_trial()
+        loans = [
+            originate_current_state_loan(self.command(), actor=self.actor)
+            for _ in range(4)
+        ]
+        ids = [loan.pk for loan in loans]
+        with CaptureQueriesContext(connection) as single:
+            live_risk(ids[:1])
+        with CaptureQueriesContext(connection) as batch:
+            readings, errors = live_risk(ids + [self.loan.pk])
+        self.assertEqual(len(single), len(batch))
+        self.assertLessEqual(len(batch), 8)
+        self.assertEqual(set(readings), set(ids))
+        self.assertFalse(errors)
+        self.assertFalse(LoanRiskSnapshot.objects.filter(loan_id__in=ids).exists())
+        shocks, _ = live_risk(ids, trial_rates={"GOLD": Decimal("2400")})
+        self.assertEqual(
+            shocks[ids[0]].collateral.eligible_collateral_value, Decimal("2400")
+        )
+        self.assertEqual(
+            readings[ids[0]].collateral.eligible_collateral_value, Decimal("3000")
+        )
+        with self.assertRaises(ValueError):
+            live_risk(ids, trial_rates={"GOLD": Decimal("NaN")})
+        PawnLoanCurrentBalance.objects.filter(loan_id=ids[0]).update(
+            interest_review_required=True
+        )
+        PawnCollateralItem.objects.filter(loan_id=ids[1]).update(
+            custody_state="WITH_CUSTOMER"
+        )
+        readings, errors = live_risk(ids)
+        self.assertEqual(errors[ids[0]], "INTEREST_REVIEW_REQUIRED")
+        self.assertNotIn(ids[0], readings)
+        from apps.tenant_apps.loans.selectors.rate_impact import get_live_rate_impact
+
+        impact = get_live_rate_impact(trial_rates={})
+        self.assertEqual(impact.interest_review_count, 1)
+        self.assertNotIn(ids[0], [row.loan_id for row in impact.rows])
+        self.assertEqual(impact.known_due, Decimal("1500"))
+        self.assertIsNone(readings[ids[1]].collateral.ltv.ltv_ratio)
+        self.assertIn("VALUATION_UNKNOWN", readings[ids[1]].assessment.flags)
+
     def test_saved_monitoring_reuses_metal_value_with_new_balance_until_evidence_changes(
         self,
     ):
@@ -4500,6 +4547,28 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(previous.collateral_value, Decimal("3000"))
         self.assertIn("valuation_source", previous.source_provenance)
 
+        from apps.tenant_apps.loans.selectors.live_risk import live_risk
+
+        def compare(snapshot):
+            rows, errors = live_risk([loan.pk])
+            self.assertFalse(errors)
+            result = rows[loan.pk]
+            self.assertEqual(result.exposure, snapshot.exposure)
+            self.assertEqual(result.days_past_due, snapshot.days_past_due)
+            self.assertEqual(
+                result.collateral.eligible_collateral_value, snapshot.collateral_value
+            )
+            self.assertEqual(result.collateral.ltv.ltv_ratio, snapshot.ltv_ratio)
+            self.assertEqual(
+                result.assessment.fingerprint, snapshot.assessment_fingerprint
+            )
+            self.assertEqual(result.assessment.severity, snapshot.severity)
+            self.assertEqual(
+                result.assessment.performance_class, snapshot.performance_class
+            )
+            self.assertEqual(result.assessment.action_hint, snapshot.action_hint)
+
+        compare(previous)
         now = (timezone.localtime() + timedelta(days=1)).replace(
             hour=9, minute=0, second=0, microsecond=0
         )
@@ -4521,6 +4590,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
             with CaptureQueriesContext(connection) as reuse_queries:
                 refreshed = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            compare(refreshed)
             revalue.assert_not_called()
             self.assertEqual(refreshed.as_of_date, day)
             self.assertEqual(refreshed.collateral_value, previous.collateral_value)
@@ -4550,6 +4620,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 selling_rate=2600,
             )
             repriced = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            compare(repriced)
             revalue.assert_called_once()
             self.assertEqual(repriced.collateral_value, Decimal("2500"))
             self.assertEqual(
@@ -4572,6 +4643,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
 
         with patch("django.utils.timezone.now", return_value=next_at):
             changed = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            compare(changed)
             self.assertEqual(changed.collateral_value, Decimal("2200"))
             self.assertEqual(
                 changed.source_provenance["valuation_rate_ids"], [scheduled.pk]
@@ -4580,6 +4652,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 net_weight=Decimal("0.5")
             )
             corrected = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
+            compare(corrected)
             self.assertEqual(corrected.collateral_value, Decimal("1100"))
 
         then = now + timedelta(days=self.policy.rate_freshness_days + 1)
@@ -4587,6 +4660,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             expired = refresh_loan_risk_snapshot(
                 loan.pk, as_of_date=timezone.localdate()
             )
+            compare(expired)
         self.assertIsNone(expired.collateral_value)
         self.assertIn("STALE_RATE", expired.source_provenance["coverage"]["blockers"])
 
@@ -4854,6 +4928,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual([row.exposure for row in report.rows], [30000, 40000])
         self.assertEqual(report.current_ltv, Decimal("0.70"))
         self.assertEqual(report.trial_ltv, Decimal("0.875"))
+        from apps.tenant_apps.loans.selectors.live_risk import live_risk
+
+        readings, errors = live_risk(
+            [row.loan_id for row in report.rows], trial_rates=report.trial_rates
+        )
+        self.assertFalse(errors)
+        for row in report.rows:
+            self.assertEqual(
+                readings[row.loan_id].collateral.ltv.ltv_ratio, row.trial_ltv
+            )
         prices = list(Rate.objects.order_by("pk").values_list("buying_rate", flat=True))
         shock = get_live_rate_impact(trial_rates={}, decline="25", metal="SILVER")
         self.assertEqual(shock.trial_rates, {"SILVER": Decimal("75")})

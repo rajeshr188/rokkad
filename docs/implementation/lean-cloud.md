@@ -90,3 +90,194 @@ the short late-night samples. Segment switches, peaks, base copies,
 restore time, archive gaps, timeline handling and stalled upload disk growth
 remain untested. Keep full dumps. Require isolated point-in-time recovery
 including a missing-segment failure before reconsidering WAL.
+
+## Local acceptance report
+
+Isolated Docker Desktop internal network, Linux amd64, PostgreSQL 16
+at 470 MiB, shared buffers 96 MiB, 0.6 CPU. One sync Gunicorn worker at
+330 MiB without swap and 0.85 CPU. The test driver had 850 MiB and one
+CPU. Docker Desktop itself had about 7.6 GiB and 251 GiB storage. No
+production secrets, uploads, sends or third-party traffic in the rehearsal.
+These component limits do not reproduce a whole 2 GB, 50 GB VM or its IO.
+Candidate files were overlaid on the local dc1813f9 runtime for the first
+HTTP tests. Use the final exact image for release acceptance.
+
+### Foreground
+
+Two fictional shops each had 32 issued current loans, 20 partial payments,
+one historical loan and saved assessments. Two simultaneous authenticated
+clients used a restricted role. Each cycled through four URLs, with one
+warm-up and 12 measured cycles each. Seconds below are nearest-rank P95
+of 24 observations per route including response transfer, without TLS.
+The directory requested a ticket and the borrower URL requested overdue
+ordering. The dashboard and portfolio still used saved V14 health.
+
+| Run | Lookup | Dashboard | Loan health | Borrowers |
+| --- | ---: | ---: | ---: | ---: |
+| Concurrent test processes | 0.556 | 0.411 | 0.762 | 0.592 |
+| Test processes plus dump | 1.015 | 0.752 | 1.179 | 1.267 |
+| Separate run | 0.396 | 0.298 | 0.492 | 0.447 |
+| Separate run plus delayed dump | 0.586 | 0.393 | 0.623 | 0.534 |
+
+Dump runs started a nice 10 compressed pg_dump, with a three-second delay
+in the final run. Catalogues had 4,311 lines. Duration of actual overlap
+was not instrumented. The mixed lookup exceeds target. No causal attribution
+to backup alone. Web cgroup high-water 326,471,680 bytes (311 MiB) versus
+330 MiB. No observed local OOM kills. Ordinary whole-host 20% memory and
+disk reserves require staging measurement.
+
+Service-call P95 for issue was 0.479/0.773 s and payment 0.106/0.217 s
+in shops A/B. Timed inside fixture transactions, including query capture.
+These exclude HTTP and final commit. The two-second transaction SLO remains open.
+The 48-test directory, ranking, exports, current settlement, renewal, release,
+shared vault concurrency, reconciliation and Loans RLS selection passed.
+Eighteen report tests include interrupted claims, retries, output cleanup
+and cross-Workspace denial. In a 1,000-entry restricted SELECT-only probe,
+the 86-page compact Form E PDF took 5.144 s and Excel 3.473 s. All ticket
+numbers matched across formats. Peak test process RSS 218,696 KiB includes
+fixtures and PDF inspection. A first assertion omitted the workbook caption
+row. Rechecked 1,002 rows including caption and headings. Keep large work
+off the request path. The separate synchronous download still needs a
+realistic worker-memory test before increasing the allowed volume.
+
+### Polling, transfer and recovery
+
+Preview monitoring (200 MiB limit) processed one outstanding loan per
+shop and then selected zero in each. A controlled container stop and start
+produced a newer heartbeat, both scopes, zero selected and zero errors.
+Reports (245 MiB) indicated no failed, pending or late work. Sampled
+137 MiB monitoring during startup and 144 MiB reports. No worker cgroup
+OOM event observed. This checks process restart and idle convergence.
+Mid-job termination is covered separately by the interrupted-claim tests.
+
+A simulated wait trace with five empty passes, one workbook and two empty
+passes produced 5, 10, 20, 30, 30, 5, 5, 10 seconds. Steady idle maximum
+drops from 720 to 120 passes/hour before processing time. Confirm actual
+CPU and pickup times on the installed configuration. This does not remove
+the resident process or guarantee proportional RAM savings.
+
+One Linux run on 460 MiB of synthetic zero bytes as a post-compression
+input used real tar and age with a local file sink. Staged encryption,
+source hash and copy took 16.61 s. Multipart streaming and source hash took
+10.75 s, removing one 482,473,160-byte staged ciphertext. Sequential range
+readback took 3.08 s and a second pass saving a restore copy took 10.47 s.
+Python peak RSS 37,664 KiB excludes the age child and page cache. Different
+I/O paths and concurrent tests make these directional observations. No R2
+throughput guarantee. Run network acceptance before adopting the reader.
+69 offline Linux tests covered wrong keys, tampering, failed publication,
+retries, rotation and expiry.
+
+A separate native custom dump of the two shops was 2,191,395 bytes. The
+encrypted multipart roundtrip, both verifications, decryption, byte equality,
+empty-database restore and row and sequence reconciliation took 34.12 s
+including a separate encrypted media archive. Compared all 469 public tables
+and sequence entries combined, including 66 loans, 40 payments and 64
+snapshots. Recovered both photo files in a separate root with another age
+identity and checked size and digest against restored references. The
+restricted application started on the restored database. This is a small
+same-cluster rehearsal with simulated off-site storage. It does not prove
+independent production key custody, current media coverage, new-host role
+recreation, four-hour RPO or two-hour RTO.
+
+### Live reads and migration gate
+
+Per shop the 32 individual risk reads took 448 queries and 1.47/2.13 s.
+A full V14 refresh including writes took 1,824 queries and 6.53/9.08 s.
+The first live batch used six queries and median 0.029/0.078 s over ten
+samples each. The read-only comparison on restored data matched all 64
+current loans with two historical loans excluded. No V14 writes or alerts
+come from comparison. Current positions use accepted interest and fees.
+The agreed servicing projection remains a separate payoff calculation.
+
+116 monitoring regressions passed on the shared-rule extraction including
+concurrent writers, lifecycle, recovery, ageing, upgrades and policy changes.
+Six command and work-view tests passed. A subsequent six-case check covered
+current parity, disputed interest, stale and scheduled quotes, payment,
+midnight, corrected weight, custody, gold/silver trials, unavailable metal,
+5,000-loan ordering and collateral metrics. Tests are overlapping selections,
+not a count of distinct full-suite executions.
+
+The restricted scale probe used 9,000 minimal single-metal current rows,
+one licence, one current quote and one held item each. The first fixture
+had a 100-day-old quote. It correctly failed the known-LTV assertion.
+With fresh evidence and 250 per batch, the first implementation used
+216 queries in 4.893/5.593 s alongside other tests and 3.365/2.683 s
+in isolation. Reading item fields as tuples and resolving policy once
+per scope took 2.254/2.055 s. Batches of 1,000 reduced this to 54 queries
+and 1.913/1.868/1.743 s. Peak test RSS rose from 207 to 218 MiB including
+setup. The comparison uses 1,000 at a time in a separate process. These
+are selector measurements without aggregation, comparisons, HTTP or page
+rendering. They do not clear the two-second dashboard P95. Keep portfolio
+reads and scheduled V14 work until the combined path meets that target.
+
+Reproduce on a disposable PostgreSQL test cluster from a source checkout
+with the development dependencies and test-only role creation privileges.
+
+```sh
+python manage.py test scripts.check_monitoring_worker_efficiency.WorkerEfficiency.test_live_risk --settings django_project.settings.test --keepdb
+```
+
+This opt-in test verifies known LTV and bounded queries under a restricted
+role. Its repeat with both idle workers present used 216 queries in
+2.378-2.922 s at 250 and 54 queries in 1.885-1.990 s at 1,000. Peak RSS
+was 206.7 and 219.8 MiB respectively. Three samples do not establish P95.
+
+## Repository inventory and decisions
+
+Counts from tracked paths on 1b580626 with the comparison selector added
+where stated, plus Django 6.1.2 test startup. Resolved recursively through
+URLResolver and URLPattern, including admin and aliases. Compare the deployed
+settings before retiring any URL. 14 urls.py files, 1,191 resolved patterns,
+1,180 distinct paths and 536 callbacks. No identical path/callback pair.
+13 views.py and 108 web package modules. 490 HTML files under templates,
+57 JavaScript files under static. Package module counts omit initializers.
+
+233 registered models, 12 models.py files and 38 model package modules.
+75 selector modules including the new comparison, 237 service modules,
+81 project commands of 117 total, 249 migration modules. There were 466
+test_*.py files and 1,491 tracked docs paths including 258 under archive.
+13 systemd files, with additional installed host units outside the tree.
+42 installed apps including Django, allauth, orgs, subscriptions, tenancy,
+configuration, onboarding, platform mail and WhatsApp, Party, Loans, Rates,
+Notify v2 and data portability. 39 direct runtime pins and 62 locked packages.
+
+Settings inspection found current-state issuance and Workspace slug switches,
+Business Data, Standard practice, account and platform email, checkout and
+recurring billing, three platform WhatsApp switches and two sandbox identity
+switches. Preserve activation and switch-off servicing tests. No new flag.
+No remote jewellery branch matched at the initial Git check. Avoid shared
+schema or release changes during concurrent work without comparing both heads.
+
+| Class | Reviewed candidates and decision |
+| --- | --- |
+| 1 Active | Current servicing, Rates facade, report queues, forced RLS, monitoring signals, valuation, V14 scheduler, overdue and notice eligibility. Keep. |
+| 2 Historical | Legacy financial fold, opening and paper cohorts, appraisal and lower-of, historical directory and original ticket formats. Keep. Old active loans exercised alongside current ones. |
+| 3 Recovery or regulatory | All migrations, risk events, receipts, Form E, original documents, media, 54 contract files, installed host operator bindings and rollback anchors. Keep. Startup actually failed with contracts omitted in the first disposable copy. |
+| 4 Redundant work | Fixed idle scans and restarted full-body transfers. Replaced locally. Preserve independent publication and expiry reads because they validate different decisions. |
+| 5 Safe to retire from image | Archived documentation and development/host tooling outside the Docker runtime list. Tracked source remains available. Release image contained about 42 MiB of docs and 1.5 MiB of scripts. Candidate contained 820 KiB and 44 KiB. |
+
+Tar image preview reduced virtual size by 40,270,782 bytes. The host publisher
+runs separately. The image retained application source, contract data, assets,
+translations and startup/provisioning scripts. Checked restricted startup,
+static collection, two restored scopes and pip check. Local test configuration
+warned about mail, HSTS, HTTPS redirect and debug toolbar middleware. Recheck
+against actual release configuration. No proven whole-package or template
+retirement. django-redis remains selectable through CACHE_URL. Dynamic template
+selection, permissions, issued formats and optional recovery paths preclude
+filename-based deletion. Archived historical records remain in docs/archive.
+
+### Saved consumer checklist
+
+| Group | Current dependencies and cutover condition |
+| --- | --- |
+| Directory and borrower ranking | browse, directory, directory_metrics, pawn_reads. Preserve before-pagination ordering, unknown-last, ties, excluded holds and identical exports. |
+| Dashboard and portfolio | dashboard_health, collateral_metrics, assessment_evidence, risk_portfolio. Prove scoped counts, same-cohort sums, unknown bands, maturity and weighted LTV at realistic volume. |
+| Reports and work lists | reports, owner_reports, operations, evidence_quality, release_inventory, monitoring_readiness. Reconcile background and dated outputs including historical exclusions. |
+| Exception and communication | risk_alerts, risk_jobs, risk_scheduling, risk_signals, risk_refresh, risk_communication_readiness and notice_delivery_readiness. Preserve freshness, locks, transition history, suppression and consent. |
+| Recovery and detail | pawn_recovery, current_state_actions, risk_snapshots, risk_valuation. Keep saved compatibility, explicit refresh and provenance. |
+
+A future scheduled exception pass must wake at actual maturity, DPD thresholds,
+rate and appraisal effect or expiry and on source invalidation. A daily scan
+under a new timer would still repeat the work. Compare backlog drainage,
+restart and the oldest exception under contention before changing the resident
+worker or removing any midnight deadline.

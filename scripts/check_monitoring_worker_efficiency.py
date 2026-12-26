@@ -5,6 +5,7 @@ python manage.py test scripts.check_monitoring_worker_efficiency.WorkerEfficienc
 """
 
 import json
+from itertools import batched
 from statistics import median
 from time import perf_counter
 from unittest.mock import patch
@@ -14,7 +15,13 @@ from django.test import TransactionTestCase
 from django.test.utils import CaptureQueriesContext
 
 from apps.tenancy.context import workspace_context
-from apps.tenant_apps.loans.models import PawnLoan, LoanRiskSnapshot
+from apps.tenant_apps.loans.models import (
+    LoanRiskSnapshot,
+    PawnLoan,
+    PawnCollateralItem,
+    PawnLoanCurrentBalance,
+)
+from apps.tenant_apps.loans.selectors.live_risk import live_risk
 from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
 from apps.tenant_apps.loans.services import risk_snapshots
 from apps.tenant_apps.loans.services.risk_scheduling import (
@@ -30,6 +37,101 @@ class WorkerEfficiency(TransactionTestCase):
     drop_role = fixtures.MonitoringOperationsTests.drop_role
     restrict = fixtures.MonitoringOperationsTests.restrict
     add_invalidation_rows = fixtures.MonitoringOperationsTests.add_invalidation_rows
+
+    def test_live_risk(self):
+        """Measure a single current metal cohort on a disposable test database."""
+        from apps.tenant_apps.rates.models import Rate
+        from scripts.check_pledge_book_capacity import peak_rss_mib
+
+        self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
+        ids = []
+        with workspace_context(self.tenant.pk):
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL jit = off")
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+            for batch in batched(range(9000), 250):
+                loans = PawnLoan.objects.bulk_create(
+                    [
+                        PawnLoan(
+                            workspace=self.tenant,
+                            license=self.loan.license,
+                            series=self.loan.series,
+                            borrower=self.loan.borrower,
+                            product_version=self.loan.product_version,
+                            state="ACTIVE",
+                            loan_number=f"READ-{i}",
+                            principal_amount=1000,
+                            monthly_interest_rate=2,
+                            loan_date=self.today,
+                            tenure_months=6,
+                        )
+                        for i in batch
+                    ]
+                )
+                PawnCollateralItem.objects.bulk_create(
+                    [
+                        PawnCollateralItem(
+                            workspace=self.tenant,
+                            loan=loan,
+                            description="Synthetic",
+                            metal="GOLD",
+                            gross_weight=1,
+                            net_weight=1,
+                            purity_percentage=100,
+                            allocated_principal=1000,
+                            custody_state="IN_VAULT",
+                        )
+                        for loan in loans
+                    ]
+                )
+                PawnLoanCurrentBalance.objects.bulk_create(
+                    [
+                        PawnLoanCurrentBalance(
+                            workspace=self.tenant,
+                            loan=loan,
+                            principal_outstanding=500,
+                            interest_outstanding=0,
+                            fees_outstanding=0,
+                            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                            position_date=self.today,
+                            source_fingerprint="a" * 64,
+                        )
+                        for loan in loans
+                    ]
+                )
+                ids.extend(loan.pk for loan in loans)
+            self.restrict()
+            for size in (250, 1000):
+                samples = []
+                for _ in range(3):
+                    started = perf_counter()
+                    with CaptureQueriesContext(connection) as queries:
+                        for group in batched(ids, size):
+                            rows, errors = live_risk(group)
+                            self.assertFalse(errors)
+                            self.assertEqual(len(rows), len(group))
+                            self.assertTrue(
+                                all(
+                                    row.collateral.ltv.ltv_ratio is not None
+                                    for row in rows.values()
+                                )
+                            )
+                    samples.append(round(perf_counter() - started, 3))
+                    self.assertLessEqual(len(queries), 6 * (len(ids) // size))
+                print(
+                    json.dumps(
+                        dict(
+                            loans=len(ids),
+                            batch=size,
+                            queries=len(queries),
+                            seconds=samples,
+                            peak_rss_mib=peak_rss_mib(),
+                        )
+                    ),
+                    flush=True,
+                )
 
     def test_due_work(self):
         with workspace_context(self.tenant.pk):

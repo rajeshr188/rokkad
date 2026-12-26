@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [loans, monitoring, operations]
 ---
 
@@ -22,6 +22,20 @@ custody and fresh reference prices under that policy. Appraisal-based and
 lower-of valuations are counted separately. Loans without usable inputs are
 counted as unavailable. Trials leave rates, saved assessments and alerts
 untouched. Saved Loan health continues to use its background assessments.
+
+Loans awaiting interest review stay outside compared totals and known dues.
+The screen retains their known principal in excluded principal.
+
+## Operator comparison on an isolated copy
+
+Use the restricted runtime settings and supply each authorized Workspace ID
+explicitly, for example `python manage.py monitoring_status --workspace-id 1 --compare-live`.
+Run outside the web process and outside another transaction. This reads active
+loans in groups of 1,000 and reports aggregate counts only. It performs no refresh.
+Reconcile active against matched, different, excluded, historical and missing
+current snapshot counts. Missing optional counters mean no rows in that group.
+A zero difference count alone cannot clear exclusions. Read the
+[rollout gates](../implementation/lean-cloud.md) before scheduling changes.
 
 ## Update daily buying prices
 

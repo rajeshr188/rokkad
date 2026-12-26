@@ -31,6 +31,12 @@ explicitly. It measured 426,257,745 bytes versus 466,528,527 in the installed
 revision's local image. Restricted startup, pip check, static collection and
 restored-workspace comparison passed. This preview is not a release artifact.
 
+The [V14 comparison](architecture/post-origination-loan-monitoring.md)
+matched 64 accepted loans across two restored fictional shops. Two historical
+loans stayed separate. Daily refresh and alert handling remain active. Live
+rate impact excludes balances awaiting interest review. The new selector
+is for bounded comparison. Large portfolio response time remains a gate.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
