@@ -137,7 +137,7 @@ class MonitoringOperationsTests(TransactionTestCase):
     def test_live_comparison_requires_restricted_independent_read(self):
         from io import StringIO
         from django.core.management import call_command, CommandError
-        from apps.tenant_apps.loans.management.commands import monitoring_status
+        from apps.tenant_apps.loans.selectors import monitoring_comparison
 
         def compare():
             output = StringIO()
@@ -151,7 +151,7 @@ class MonitoringOperationsTests(TransactionTestCase):
 
         with self.assertRaises(CommandError):
             compare()
-        read = monitoring_status.live_risk
+        read = monitoring_comparison.live_risk
 
         def verify(ids):
             with connection.cursor() as cursor:
@@ -164,7 +164,9 @@ class MonitoringOperationsTests(TransactionTestCase):
         with connection.cursor() as cursor:
             cursor.execute(f"SET ROLE {self.role}")
             try:
-                with patch.object(monitoring_status, "live_risk", side_effect=verify):
+                with patch.object(
+                    monitoring_comparison, "live_risk", side_effect=verify
+                ):
                     result = compare()
                 self.assertEqual(result["active"], 1)
                 self.assertEqual(result["historical"], 1)
@@ -204,14 +206,16 @@ class MonitoringOperationsTests(TransactionTestCase):
                     result["quiet_loan_nights"], self.policy.rate_freshness_days
                 )
                 with patch.object(
-                    monitoring_status, "projected_positions", return_value=({}, set())
+                    monitoring_comparison,
+                    "projected_positions",
+                    return_value=({}, set()),
                 ):
                     mismatch = compare()
                 self.assertEqual(mismatch["coverage_different"], 1)
                 self.assertEqual(mismatch["quiet_at_midnight"], 0)
                 self.assertEqual(mismatch["matched"], 1)
                 with patch.object(
-                    monitoring_status, "get_loan_coverage", return_value={}
+                    monitoring_comparison, "get_loan_coverage", return_value={}
                 ):
                     mismatch = compare()
                 self.assertEqual(mismatch["coverage_different"], 1)

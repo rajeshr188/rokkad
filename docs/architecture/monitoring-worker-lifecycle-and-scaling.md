@@ -50,12 +50,22 @@ revisit a changed loan.
 
 The [multi-day experiment](../implementation/lean-cloud.md#multi-day-deadlines)
 uses the existing due index and per-loan claims with synthetic deadlines.
-Only the test writes a later date. A future policy or quote can shorten
-it to the start of the activation day. Keep daily reconciliation in the
-shipping worker. It repairs non-current rows with later hints, including
-intentionally deferred test rows. Before changing that rule, distinguish
-an intentional deferral from a missed invalidation, serialize publication
-with writers and preserve recovery after interruption.
+The [worker pilot](../implementation/lean-cloud.md#quiet-worker-pilot)
+replaces the manual test scheduling step. It is disabled by default.
+Use `--defer-quiet` only with explicit Workspace IDs on an isolated
+candidate. Retain the same role, claims, batch limits, heartbeat,
+retry policy and reconciliation frequency. Do not mix worker modes
+for the same Workspace.
+
+A future policy or quote can shorten a hint to the activation day.
+Reconciliation recognizes only matching `quiet_until_v1` timestamps in
+otherwise valid dated evidence. A changed hint may cause an earlier
+conservative refresh. Ordinary source changes make work due immediately.
+Open alerts retain daily processing. A deferred assessment is still
+out of date to saved readers. Use live positions for supported amounts.
+The administrative pending count can include intentional deferrals.
+Never use them to justify a reminder or waive review. Removing the option
+restores ordinary bounded reconciliation on startup and subsequent turns.
 
 ### Saved worker source checks
 

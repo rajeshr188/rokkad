@@ -157,7 +157,7 @@ class WorkerEfficiency(TransactionTestCase):
             queries=len(queries),
         )
 
-    def drain(self, expected, *, reconcile=True):
+    def drain(self, expected, *, defer_quiet=False):
         from apps.tenant_apps.loans.services.risk_jobs import reassess_pawn_loans_pass
 
         workspace = self.tenant.pk
@@ -169,7 +169,8 @@ class WorkerEfficiency(TransactionTestCase):
                     workspace_id=workspace,
                     as_of_date=timezone.localdate(),
                     batch_size=10,
-                    reconcile=reconcile and total == 0,
+                    reconcile=total == 0,
+                    defer_quiet=defer_quiet,
                 )
                 self.assertFalse(check["errors"])
                 self.assertLessEqual(check["selected"], 10)
@@ -309,12 +310,11 @@ class WorkerEfficiency(TransactionTestCase):
                 cursor.execute("RESET ROLE")
 
     def test_indexed_midnights(self):
-        """Seed only test hints, then use real bounded claims without reconciliation."""
+        """Run bounded pilot claims with startup reconciliation at every midnight."""
         from apps.tenant_apps.loans.management.commands.monitoring_status import (
             compare_live,
         )
         from apps.tenant_apps.loans.models import LoanRiskEvent
-        from apps.tenant_apps.loans.selectors.live_risk import quiet_midnights
         from apps.tenant_apps.rates.models import Rate
 
         self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
@@ -332,32 +332,16 @@ class WorkerEfficiency(TransactionTestCase):
                 Rate.objects.create(
                     rate_source=self.source, buying_rate=3000, selling_rate=3200
                 )
-            self.drain(33)
+            seed = self.drain(33, defer_quiet=True)
             days = self.policy.rate_freshness_days
             forecast = compare_live(workspace)
             self.assertEqual(forecast["quiet_loan_nights"], 32 * days, forecast)
-            start = perf_counter()
-            with (
-                CaptureQueriesContext(connection) as checks,
-                workspace_context(workspace),
-            ):
-                rows, errors = live_risk(ids)
-                self.assertFalse(errors)
-                quiet = quiet_midnights(rows, day=self.today)
-                self.assertEqual(quiet, dict.fromkeys(ids, days))
-                snapshots = LoanRiskSnapshot.objects.filter(
-                    workspace_id=workspace, loan_id__in=ids
-                )
-                expiry = next_midnight(self.today + timedelta(days=days))
-                self.assertEqual(
-                    snapshots.filter(
-                        refresh_due_at=next_midnight(self.today),
-                        as_of_date=self.today,
-                        status="CURRENT",
-                    ).update(refresh_due_at=expiry),
-                    32,
-                )
-            seed = dict(seconds=round(perf_counter() - start, 3), queries=len(checks))
+            snapshots = LoanRiskSnapshot.objects.filter(
+                workspace_id=workspace, loan_id__in=ids
+            )
+            expiry = next_midnight(self.today + timedelta(days=days))
+            with workspace_context(workspace):
+                self.assertEqual(snapshots.filter(refresh_due_at=expiry).count(), 32)
             events = LoanRiskEvent.objects.filter(
                 workspace_id=workspace, loan_id__in=ids
             )
@@ -365,7 +349,7 @@ class WorkerEfficiency(TransactionTestCase):
             for age in range(days):
                 midnight = next_midnight(self.today + timedelta(days=age))
                 with patch("django.utils.timezone.now", return_value=midnight):
-                    indexed.append(self.drain(1, reconcile=False))
+                    indexed.append(self.drain(1, defer_quiet=True))
                     # Audit separately from the measured pass.
                     with workspace_context(workspace):
                         self.assertEqual(
@@ -384,7 +368,7 @@ class WorkerEfficiency(TransactionTestCase):
                     self.assertEqual(audit["coverage_matched"], 32, audit)
                     self.assertEqual(audit["no_current_snapshot"], 32, audit)
             with patch("django.utils.timezone.now", return_value=expiry):
-                expired = self.drain(33, reconcile=False)
+                expired = self.drain(33, defer_quiet=True)
                 with workspace_context(workspace):
                     self.assertEqual(
                         events.filter(
