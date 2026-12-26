@@ -18,13 +18,15 @@ new scheduler, production policy change or resumption of the shelved capacity te
 [Current installed evidence and rehearsal](../implementation/lean-cloud.md#rollover-rehearsal)
 supersedes the host sizing observations below. The existing worker still
 refreshes V14 daily. The isolated read-only comparison estimates how many
-matched assessments have no known trigger through tomorrow. It does not
+matched assessments have no known trigger through tomorrow and how many
+consecutive midnights each could skip with no intervening writes. It does not
 change freshness, selection, claims, failure backoff, reminders or delivery.
 
 Only current, positive, unflagged accepted debt with both projections and
 the full V14 calculation in agreement qualifies. Check saved financial and
-coverage support, open alerts, tomorrow's effective policy for this licence,
-maturity warning, scheduled quote and inclusive freshness for each item.
+coverage support, open alerts, the current policy, all upcoming Workspace
+and licence policy boundaries, the maturity warning, the first scheduled
+quote and inclusive freshness for each item.
 Keep every existing warning, unknown value and delinquency out of the count.
 Changes after the observation invalidate the forecast.
 
@@ -45,6 +47,15 @@ signal marks them stale while keeping the earliest due time. A later
 activation still needs an independent deadline. The test scans every
 active loan. It provides no durable cursor or bound on the time to
 revisit a changed loan.
+
+The [multi-day experiment](../implementation/lean-cloud.md#multi-day-deadlines)
+uses the existing due index and per-loan claims with synthetic deadlines.
+Only the test writes a later date. A future policy or quote can shorten
+it to the start of the activation day. Keep daily reconciliation in the
+shipping worker. It repairs non-current rows with later hints, including
+intentionally deferred test rows. Before changing that rule, distinguish
+an intentional deferral from a missed invalidation, serialize publication
+with writers and preserve recovery after interruption.
 
 ### Saved worker source checks
 

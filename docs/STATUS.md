@@ -130,6 +130,14 @@ new transitions. A fresh scan after repricing recorded all 32 critical
 events and alerts. Keep the daily worker enabled. The experiment still
 reads every loan.
 
+The [multi-day rehearsal](implementation/lean-cloud.md#multi-day-deadlines)
+deferred 224 reassessments in seven simulated nights. The historical
+loan refreshed each night. All 32 valuations became unknown on expiry.
+A future quote or policy now shortens later hints in scope. The diagnostic
+counts quiet nights. Only test fixtures set longer deadlines.
+All 62 selected checks passed, including concurrent writers.
+Keep daily scheduling and reconciliation enabled.
+
 The [concurrency tests](implementation/lean-cloud.md#concurrent-prices-and-policies)
 reproduced missed price and policy changes at rollover and on initial
 assessment, plus a deadlock during a new critical transition. The
