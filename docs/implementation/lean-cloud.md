@@ -1179,6 +1179,90 @@ matched their own stored receipts. Recovery checks completed within
 four minutes including report replay with a prepared local image and
 key. This small exercise cannot establish the production RTO.
 
+### Issuance, settlement, renewal and vault rehearsal
+
+The final two-counter trial reused the private TLS proxy and precompiled
+staging application. The counter code matched e1433d68. Enabled current
+lending just for the two fictional shops in the trial web container.
+The original saved settings stayed unchanged. Restored the ordinary
+0.35 and 0.50 CPU limits and 1,024 worker shares. Both resident workers
+were up. The monitor slept through the client window. No concurrent
+backup or workbook generation in this run.
+
+Two clients completed 12 rounds each over 78.88 s. In each round they
+issued a new loan, placed and moved two existing pledges, settled and
+returned one, and renewed the other with a top-up. Used the signed
+payout and renewal reviews, CSRF, the displayed balance revision and
+the custody and borrower confirmations. Timings are nearest-rank P95
+in seconds. Each save column starts with the final POST. The last
+column includes fetching the redirected page. Entry, amount review
+and customer decision time are outside the save measurements.
+
+| Action | Samples | Save | Save through detail |
+| --- | ---: | ---: | ---: |
+| New issue | 24 | 1.433 | 2.297 |
+| Settlement and release | 24 | 1.451 | 2.256 |
+| Retained collateral renewal | 24 | 1.453 | 2.303 |
+| First placement | 48 | 0.544 | Unmeasured |
+| Box transfer | 48 | 0.483 | Unmeasured |
+
+Close review took 1.528 s and renewal preview 0.600 s at P95. Keep
+the two-second transaction gate open for all three journeys through
+detail. Profile the save and the following GET separately under two
+clients. The 29 three-second samples had at least 37.58% available
+memory and 84.56% free disk, four or fewer database connections,
+2,641,422 bytes of WAL growth, zero temporary byte growth and zero OOM
+kills. These short same-host client runs do not establish peak demand.
+
+Both shops rejected another shop's detail ID and foreign box. Verified
+each register assigned PL-00102 through PL-00125 in order and retained
+the correct next number. The first check incorrectly assumed the
+chronological sequence field. Both fixtures use the ordinary allocator.
+Checked REL-00001 through REL-00012 per shop against the actual
+settlement payment, 490 principal plus 10 interest, zero balance and
+customer handover. Each renewal carried 490, added 100, paid out 90
+after interest, closed the original and put the successor in the same
+box. One repeated confirmation per shop returned the same successor.
+All 168 storage movements reconciled, including workflow removals and
+successor placements. The two shops now have 248 payments in total.
+
+The first comparison during catch-up still lacked 14 current snapshots
+per shop. The next comparison after three turns of 10, 10 and 4 per
+shop matched both projections across all 200 accepted active positions
+with zero worker errors. Keep the two historical positions separate.
+The report-only fixture's 50 incomplete positions remain excluded.
+
+### Final local recovery and staging handoff
+
+Stopped the test application and workers. Captured the quiescent test
+database, complete media tree and diagnostic archive with the original
+synthetic public recipient. Stopped the remaining staging containers.
+The operator machine holds six sets of encrypted captures in the
+ignored Lean Cloud checkout under `.tmp/lean94`. All 13 ciphertexts
+(66,288,702 bytes) passed SHA-256 verification. Independently decrypted
+them with the local test key and checked every plaintext digest. The
+evidence archive includes all eight client timing and sample pairs.
+Preserve the checkout and separate local synthetic key volume. Do not
+commit the captured data or secrets.
+
+With the image and key already available, a fresh 470 MiB PostgreSQL
+16 container started at 06:32:59 UTC. Checked zero initial public
+tables, restored in one transaction without source ownership or grants,
+and provisioned the restricted runtime. By 06:33:58 the e1433d68
+archive image had passed runtime checks with the four existing fixture
+warnings. The balances, ticket identities, transitions of custody,
+payments and two projections reconciled again. Verified all seven
+media files by digest, including both synthetic private files and five
+Form E workbooks. Checked each workbook against its stored hash, all
+2,000 ordered pledge numbers, row digest and totals. Stopped the local
+test containers and preserved the copies.
+
+This completes the rehearsal that needed this particular temporary
+host. It can be retired with owner approval. Further local investigation
+uses the restored copy. A later representative acceptance run still
+needs isolated capacity. This test does not establish production RTO,
+independent production key access, R2 media recovery or sustained RPO.
+
 ## Release, rollback and acceptance
 
 ### Decisions and prerequisites
@@ -1278,7 +1362,7 @@ workload, peaks and gaps. No continuous sampler was installed in production.
 | --- | --- |
 | No OOM, ordinary available RAM and free disk at least 20% | Short staging runs passed. Historical kills and observed production swap activity require a sustained run. |
 | Lookup P95 below 1 s | Both ordinary runs passed for detail. Initial catch-up plus backup and export reached 1.480 s. Search-only passed. Both combined repricing trials missed the search target. |
-| Transaction P95 below 2 s | Ordinary payment with redirect passed. Initial combined P95 was 2.288 s. Full issuance, settlement and renewal load outstanding. |
+| Transaction P95 below 2 s | Ordinary payment with redirect passed. Initial combined P95 was 2.288 s. All three other counter saves passed before redirect. Including detail, P95 was 2.256-2.303 s. |
 | Dashboard and portfolio P95 below 2 s | Ordinary trials passed. Initial combined Loan health and loan ranking exceeded 2 s. Production-scale demand remains unproven. |
 | Latest data, complete parity and preserved alerts | Partial. Dashboard financial reads are live for eligible positions. Administrative evidence, exception delivery and daily expiry remain on V14. |
 | Four-hour RPO, RTO below two hours | RPO failed at observation. A small independent synthetic restore passed. Production-scale data, key, media and runtime recovery remain open. |

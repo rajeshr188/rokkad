@@ -25,7 +25,13 @@ dashboard and ranking targets. Initial monitor catch-up with an export
 and encrypted backup missed them. Keep the release on hold. The separate
 [synthetic restore](implementation/lean-cloud.md#independent-synthetic-restore)
 verified 200 accepted positions, both media files and all 2,000 workbook
-rows. The temporary Linode remains billable until explicitly retired.
+rows. The [final rehearsal](implementation/lean-cloud.md#issuance-settlement-renewal-and-vault-rehearsal)
+added 24 issues, 24 settlements, 24 renewals and 96 manual vault
+operations. P95 including detail missed two seconds on all three loan
+saves. The [final restore](implementation/lean-cloud.md#final-local-recovery-and-staging-handoff)
+reconciled both shops and all seven files. The temporary Linode is no
+longer needed for this rehearsal and remains billable until deleted.
+Preserve the encrypted local captures and the separate test key.
 
 [Precompiling Python](implementation/lean-cloud.md#worker-startup-on-the-linode)
 reduced empty monitor startup from 35-37 to 25-27 seconds on the Linode
