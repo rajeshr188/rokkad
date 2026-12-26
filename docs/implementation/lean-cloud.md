@@ -1,7 +1,7 @@
 ---
 status: active
 owner: operations
-updated: 2026-12-26
+updated: 2026-12-27
 tags: [capacity, recovery, monitoring]
 ---
 
@@ -329,6 +329,44 @@ within this pass. Keep the independent checks. On a run with nothing to
 expire, skipping the latest read would also change what the applied
 health receipt certifies. Consider that only with a separate receipt
 contract. Do not enable expiry based on a publication receipt alone.
+
+### Evening backup and owner verification
+
+On 26 December at 16:00 UTC the scheduled job captured a 486,035,623-byte
+dump at 16:00:13. Streaming encryption and upload took 497.992 s.
+Publication readback hit three ReadTimeoutError exceptions after
+139,460,608, 146,800,640 and 152,043,520 bytes. The service exited with
+status 1 at 16:12:09 UTC before retention. Eight local dumps remained.
+No new completion marker was present. The earlier 08:00 marker and
+object size still matched the prior receipt.
+
+Two later GET-only reads of the 486,180,936-byte object matched each
+other by SHA-256 in 27.23 and 11.14 seconds. The original encrypted
+digest was lost when the publisher exited. With owner authorization,
+streamed the pinned object over SSH for authenticated age decryption on
+the owner's computer. Checked the dump header, length and SHA-256 against
+the rehashed production dump, backup metadata, image binding and all four
+configuration hashes. No archive or extracted file was saved. The
+identity stayed local. No marker was fabricated, no expiry ran and
+database restoration remains untested for this generation.
+
+The 5def0208 reader halves 8 MiB reads down to 2 MiB after partial timeouts.
+It allows six retries per artifact and stops at three consecutive
+failures without progress. ETag pinning, exact offsets, digest checks
+and the 30 s body deadline remain. All 74 backup and retention checks
+passed across Linux and the local age roundtrip. The 900 s unit ceiling
+left 171 s at failure. A longer limit alone would not fix retry exhaustion.
+Keep the current ceiling pending full-cycle timing including shared-lock
+wait and additional coverage reads. Two reads at the observed slow
+379 s plus a 498 s upload would already take over 20 minutes, so a
+successful quick recheck cannot establish reliable scheduled completion.
+
+Installed only the approved reader under both locks at 22:43 UTC on
+26 December. Verified the normalized source and site path, prior file
+digest (sibling suffix `.pre-5def0208`), publication and retention imports,
+unchanged timeout and next firing, eight dumps and HTTPS 200. The prior
+failure remains visible. No service restart, manual backup, permission
+change, marker repair or retention action was performed.
 
 ## Local acceptance report
 

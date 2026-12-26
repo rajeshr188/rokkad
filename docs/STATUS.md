@@ -1,15 +1,49 @@
 ---
 status: active
 owner: project
-updated: 2026-12-26
+updated: 2026-12-27
 tags: [status, release, housekeeping]
 ---
 
 # Status
 
-## Lean cloud review - 26 December 2026
+## Lean cloud review - 27 December 2026
 
-**Release on hold.** Production still serves dc1813f9 with one sync web
+**Backup service critical. Application release remains on hold.** The
+[26 December evening run](implementation/lean-cloud.md#evening-backup-and-owner-verification)
+uploaded an encrypted archive but failed during publication readback.
+Two subsequent downloads agreed. Local authenticated decryption verified
+the embedded database against the original dump, configuration digests
+and image reference. This separate check created no completion marker or
+retention receipt. No database restore was attempted. The four-hour
+recovery point target is still missed. The approved reader-only update
+from 5def0208 was installed under both locks at 22:43 UTC on 26 December.
+Both operator imports and the rollback digest passed. No job was started.
+Check the next scheduled run at
+08:00 UTC on 27 December, including expiry coverage and applied receipt.
+
+### First reader rollout on 26 December
+
+**Backup reader deployed, application release on hold.** At 10:20 UTC
+on 26 December, the host publisher from d2591114 replaced the previous
+reader under both existing locks. The deployment preserved the site path
+and a byte-identical sibling rollback copy with suffix `.pre-d2591114`.
+Both operator imports and the normalized source digest passed. The web
+endpoint returned 200. No backup run, expiry, health reset, application,
+schedule or retention change was triggered by the installation.
+
+The preceding GET-only test on the server verified the same 486,150,216
+encrypted bytes twice against the publication SHA-256 in 379.19 and
+13.84 seconds. The second pass resumed at 1 MiB after an injected
+interruption. A separate reconnect experiment also passed both digests.
+The first connection recovered without forced reconnects, so the reason
+for the variable throughput remains open. This exercised no new upload,
+expiry or restore. Additional coverage reads may still exceed the 900 s
+unit limit. Candidate and rollback startup passed on a clean PostgreSQL
+16 schema. The rollback image configuration, ordered layers and static
+manifest matched production.
+
+Production still serves dc1813f9 with one sync web
 worker. The installed backup timer runs twice daily. The 16:00 UTC
 publication on 25 December timed out. The owner-authorized
 [attended backup](implementation/lean-cloud.md#attended-publication)
@@ -29,7 +63,7 @@ stall. The [slow transfer test](implementation/lean-cloud.md#slow-readback-inves
 reproduced a transfer outlasting the socket timeout. The Linux candidate
 limits each range body to 30 seconds and reports interrupted offsets.
 All 73 backup tests passed. Keep both verification stages. Production
-root cause and real off-site timing remain open.
+root cause and full scheduled job timing remain open.
 
 The [Chennai rehearsal](implementation/lean-cloud.md#chennai-staging-rehearsal)
 used one temporary encrypted 2 GB / 50 GB Linode and private synthetic
