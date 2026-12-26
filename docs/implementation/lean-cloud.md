@@ -1232,6 +1232,78 @@ shop matched both projections across all 200 accepted active positions
 with zero worker errors. Keep the two historical positions separate.
 The report-only fixture's 50 incomplete positions remain excluded.
 
+### Selected loan detail tabs
+
+The previous page returned the HTML of all four sections, including
+handover forms and photographs, when the browser requested only one.
+Use the existing server-side tab links and prepare only the visible
+section. Overview retains the live calculation and borrower shortcuts.
+Payments retains the payoff, handover, correction and hold controls.
+Clear the payoff date when switching tabs so the dated calculation
+cannot keep the user in Payments. Show invalid submissions on the
+relevant tab. Keep permissions, blocked pickup, release holds, custody
+summary and navigation shared. Preserve the existing fragment redirect
+for older collateral links.
+
+Read payment correction eligibility outside Payments with an existence
+check for recorded payments excluding the auction entries. On Payments
+reuse the displayed rows. Only load photographs and parent locations
+on Collateral and recent changes on Documents. The separate Edit Loan
+page owns the current correction UI. Removed unused blank position and
+per-item correction forms from detail. Retained both POST handlers for
+compatibility, including revision checks.
+
+The first 90-test run had seven failures from a shared assertion for a
+photo link hidden on Overview. Check photographs on Collateral,
+exceptional handover controls on Payments and Form H on Documents.
+The updated 135 tests passed across origination, payments and counter
+workflows. New coverage checks for unused reads, tab isolation, unknown
+tabs, payoff navigation and validation on a mismatched incoming tab.
+
+The local Django client used the restricted role, the restored
+synthetic fixture and plain static-file resolution. These are complete
+GET responses, including middleware. Counts include CSRF forms.
+
+| Page | Bytes before / after | SQL statements before / after | Forms before / after |
+| --- | ---: | ---: | ---: |
+| New loan overview | 74,931 / 42,880 | 77 / 75 | 20 / 9 |
+| Successor overview | 74,760 / 42,743 | 78 / 76 | 20 / 9 |
+| Completed release documents | 46,162 / 31,254 | 66 / 60 | 6 / 3 |
+| Payments | 76,173 / 58,793 | 75 / 59 | 20 / 15 |
+| Collateral | 77,662 / 34,951 | 75 / 60 | 20 / 6 |
+
+For an end-to-end comparison, cloned the local final rehearsal
+database twice. Used the same e1433d68 image, mounting just the
+candidate view and template read-only in the second web process.
+Each version had one sync Gunicorn worker at 330 MiB and 0.85 CPU
+without swap. A private TLS proxy served two concurrent clients.
+The clones shared the 470 MiB PostgreSQL 16 container. No monitor,
+report or backup load during either trial. Replayed issue, placement,
+transfer, settlement and renewal with actual CSRF and signed reviews.
+Each shop repeated its first renewal confirmation per trial.
+Verified access denial for the other shop's ticket and box.
+
+Nearest-rank P95 seconds from final POST through redirected detail.
+The first pair ran the baseline first with 24 operations per row per
+version. The second ran the candidate first on another 20 per row
+per version. Do not pool the two pairs or compare local seconds with
+the Linode as if the hardware were equivalent.
+
+| Journey | First baseline | First candidate | Repeat baseline | Repeat candidate |
+| --- | ---: | ---: | ---: | ---: |
+| New issue | 1.897 | 1.235 | 0.970 | 0.886 |
+| Settlement | 0.852 | 0.603 | 0.580 | 0.551 |
+| Renewal | 1.182 | 0.884 | 0.941 | 0.858 |
+
+The candidate was faster in both orders. The smaller second-pair
+differences and changes in POST-only timings suggest substantial
+variation outside the GET. Peak web cgroup usage was 186,621,952
+bytes before and 184,389,632 after, with zero OOM kills. Both versions
+reconciled the original and replayed workflows, including 146 payments,
+34 settlements, 34 renewals and 238 movements per shop. Active ticket,
+exposure, balance revision and severity digests matched across both
+copies. Keep the Linode latency gate open until a representative retest.
+
 ### Final local recovery and staging handoff
 
 Stopped the test application and workers. Captured the quiescent test

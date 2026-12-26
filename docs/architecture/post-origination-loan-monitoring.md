@@ -53,7 +53,12 @@ dues from comparisons while preserving known excluded principal.
 
 ### Active loan detail
 
-Use the full live assessment for a single accepted calculated-metal loan.
+On the Overview tab use the full live assessment for a single accepted
+calculated-metal loan. Recalculate on each visit. Payments, Collateral
+and Documents render their own sections without building a hidden risk
+panel. Keep custody alerts, release holds, action checks and navigation
+on every tab. Follow [the counter trials](../implementation/lean-cloud.md#selected-loan-detail-tabs)
+for measurements and remaining acceptance work.
 Compare the page balance revision and amount, date and policy with the
 returned position. Withhold a mismatched or disputed reading. Mark missing
 valuation explicitly and preserve known DPD. Display the last saved time
