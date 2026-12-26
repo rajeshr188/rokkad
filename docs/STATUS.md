@@ -38,6 +38,11 @@ two-shop rehearsal matched 64 current assessments with two historical
 loans separate. The restricted comparison also checks both projections.
 Repeat on representative authorized data before changing scheduling.
 
+The [worker source check](implementation/lean-cloud.md#worker-source-queries)
+now uses seven statements per fingerprint, down from thirteen. The
+restricted comparison preserved the complete fingerprints on historical
+and current fixtures. Keep the independent check after acquiring locks.
+
 The [rollover rehearsal](implementation/lean-cloud.md#rollover-rehearsal)
 predicted 32 quiet loans on a fictional book. The real V14 worker recorded
 no new transitions on those loans at midnight. A later price drop triggered

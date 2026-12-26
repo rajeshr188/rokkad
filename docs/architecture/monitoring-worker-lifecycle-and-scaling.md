@@ -35,6 +35,16 @@ daily currentness check, reconciliation, administration and notice checks.
 A replacement must independently track those future activations and keep
 the per-loan lock, retry and evidence rules. Keep the existing worker active.
 
+### Saved worker source checks
+
+Each before/after fingerprint still checks the independent record counts
+and largest IDs of seven histories. One PostgreSQL UNION ALL statement
+reads these in a single round trip. Each branch uses both Workspace and
+loan IDs under the existing restricted role. Correction history includes
+only collateral corrections and omits its key when none exist. Preserve
+zero counts and null maxima for the other histories. Reusing the first
+read at commit would defeat the race check. Never cache it between claims.
+
 ## 20 October bounded local efficiency refinement
 
 At the owner's request, a local candidate narrows the current-snapshot subquery

@@ -644,6 +644,45 @@ rehearsal. Comparison, rollover and repricing took 0.069, 2.551 and
 The forecast is diagnostic only. Future-dated writes created after a pass,
 administrative evidence, alert eligibility and reconciliation remain gates.
 
+### Worker source queries
+
+Before and after each refresh, V14 reads seven independent sets of
+corrections, reviews, events, schedules, obligations, allocations and
+schedule changes. Returning seven counts and greatest IDs with PostgreSQL
+UNION ALL removes six round trips per check. Joining the underlying rows
+would multiply counts. No history, fingerprint input, lock or invalidation
+is removed. Keep the Workspace predicate in every branch and forced RLS.
+
+Isolated restricted timing, 0.85 CPU and 330 MiB test runner with the
+470 MiB PostgreSQL container. Seven groups of 15 reads per variant
+alternated order on each of two loans. Compare the full assessment and
+valuation fingerprints on every iteration. Median milliseconds per read
+below are medians of group means. No production rows were used.
+
+| Trial | Historical baseline | Candidate | Accepted baseline | Candidate |
+| --- | ---: | ---: | ---: | ---: |
+| Django combined query | 17.973 | 13.978 | 14.257 | 14.043 |
+| Parameterized PostgreSQL | 15.341 | 9.751 | 15.943 | 9.263 |
+
+Both trials reduced statements from 13 to seven. The small difference for
+accepted balances in the first trial did not justify the ORM construction
+cost. Retain the second version. Only model metadata supplies table names.
+Loan identity, Workspace, source names and correction kind are bound values.
+
+In the 33-loan rehearsal, each completed refresh saved 12 statements,
+six before and six under lock. Initialization fell from 2,445 to 2,049
+statements, midnight processing from 1,996 to 1,600 and repricing from
+2,736 to 2,340. The final run took 2.886, 2.079 and 3.976 s respectively.
+The reduced query count is repeatable. These short synthetic timings do
+not establish an improvement on the installed host.
+
+All 40 selected checks passed, including actual corrections from four
+origins, restricted role checks, quote and policy races, reversal, source
+rollback, stale failures, concurrent claims, evidence expiry and all 32
+critical alerts. A first fixture attempted to insert incomplete correction
+evidence. The database rejected it. The final test uses the authorized
+correction workflow and retains the guard.
+
 ## Release, rollback and acceptance
 
 ### Decisions and prerequisites
