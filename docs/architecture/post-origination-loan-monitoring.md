@@ -61,6 +61,15 @@ A borrower's maximum is incomplete if any active loan lacks usable coverage.
 Directory performance filters and proactive communications still use V14.
 These reads cannot authorize a payment, release or notification.
 
+The collateral metrics page uses the same projected `LoanCoverage` rows.
+Calculate portfolio LTV from the sum of exposures divided by the sum of
+eligible collateral for the same known population. Keep the ratio unrounded
+for classification. Shortfall takes display precedence over a threshold
+warning, and warning exposure still includes every threshold breach.
+Unavailable loans form a separate band. The oldest saved timestamp refers
+only to included compatibility assessments. A band page hydrates at most
+25 loan references and displays the ratios used to classify them.
+
 ## Historical implementation notes
 
 The [16 October hardening candidate](../implementation/loans-architecture-hardening-20261016.md)

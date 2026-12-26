@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from itertools import batched
 
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.db.models import Case, F, Prefetch, Q, Value, When, prefetch_related_objects
+from django.db.models import Case, F, Prefetch, Q, When, prefetch_related_objects
 
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
@@ -15,13 +15,8 @@ from apps.tenant_apps.loans.models import (
 from apps.tenant_apps.loans.services.current_state_payoff import (
     suggest_current_state_interest,
 )
-from apps.tenant_apps.loans.services.physical_verification import (
-    unresolved_verifications,
-)
 from .accrual_evidence import load_pawn_accrual_evidence
-from .assessment_evidence import usable_coverage_assessment, with_assessment_amounts
-from .risk_portfolio import current_snapshot_filter
-from .rate_impact import live_directory_ratios
+from .rate_impact import get_loan_coverage
 from .servicing_contract import get_servicing_position
 
 METRICS = {
@@ -64,43 +59,17 @@ def sql_metric(loans, key, today, workspace_id):
 
 def directory_ltvs(loans, *, today, workspace_id):
     """One ranking precision for live metal, compatibility evidence and export."""
-    ratios, compatibility = live_directory_ratios(
-        loans, workspace_id=workspace_id, today=today
-    )
-    if compatibility:
-        held = (
-            unresolved_verifications()
-            .filter(workspace_id=workspace_id, collateral_item__loan_id__isnull=False)
-            .values("collateral_item__loan_id")
-        )
-        saved = PawnLoan.objects.filter(
-            workspace_id=workspace_id,
-            pk__in=compatibility,
-            state="ACTIVE",
-            risk_snapshot__workspace_id=workspace_id,
-        ).alias(assessment_status=Value("CURRENT"))
-        valid = (
-            with_assessment_amounts(saved)
-            .filter(
-                current_snapshot_filter(today, "risk_snapshot__"),
-                usable_coverage_assessment(),
-            )
-            .exclude(pk__in=held)
-        )
-        for pk, borrower, ratio in valid.values_list(
-            "pk", "borrower_id", "risk_snapshot__ltv_ratio"
-        ):
-            ratios[pk] = (borrower, ratio)
+    readings = get_loan_coverage(loans, workspace_id=workspace_id, today=today)
     return {
         pk: (
-            borrower,
+            row.borrower_id,
             (
-                ratio.quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP)
-                if ratio is not None
+                row.ltv.quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP)
+                if row.ltv is not None
                 else None
             ),
         )
-        for pk, (borrower, ratio) in ratios.items()
+        for pk, row in readings.items()
     }
 
 

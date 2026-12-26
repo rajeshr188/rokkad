@@ -52,6 +52,13 @@ reads took 0.182-0.486 s after fixture statistics were refreshed. See the
 [query-plan caveat](implementation/lean-cloud.md#live-ltv-ranking-follow-up).
 The earlier image and HTTP timings predate this change.
 
+Collateral metrics now uses the same live coverage as rankings, with
+validated V14 evidence for historical and appraisal loans. On the isolated
+9,001-loan probe, direct held-metal filters reduced the gold view selector
+from 14.990 s to 0.327 s. The all-metal read took 0.318 s. Dashboard
+classification, exception processing and communication eligibility remain
+on V14 pending separate parity evidence.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).

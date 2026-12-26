@@ -7,7 +7,7 @@ from collections import defaultdict
 from functools import cache
 from itertools import groupby
 
-from django.db.models import Exists, F, OuterRef
+from django.db.models import Exists, F, OuterRef, Value
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import ValuationMethod
@@ -31,6 +31,8 @@ from apps.tenant_apps.loans.services.physical_verification import (
     unresolved_verifications,
 )
 
+from .assessment_evidence import usable_coverage_assessment, with_assessment_amounts
+from .risk_portfolio import current_snapshot_filter
 from .collateral_valuation import calculated_monitoring_metal_value
 from .monitoring_inputs import effective_monitoring_basis
 from .monitoring_policy import (
@@ -207,15 +209,70 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
     return _read(loans, workspace_id, trial_rates, decline, metal)
 
 
-def live_directory_ratios(loans, *, workspace_id, today):
-    """Return current LTV by loan and the IDs requiring the historical reader."""
+@dataclass(frozen=True, slots=True)
+class LoanCoverage:
+    borrower_id: int
+    ltv: Decimal | None = None
+    exposure: Decimal | None = None
+    collateral: Decimal | None = None
+    warning: bool = False
+    saved_at: datetime | None = None
+
+
+def get_loan_coverage(loans, *, workspace_id, today):
+    """Use live calculated metal or eligible V14 evidence for other cohorts."""
     if workspace_id is None or workspace_id != current_tenant_workspace_id():
         raise ValueError("LTV requires the active Workspace.")
-    return _read(loans, workspace_id, {}, ranking_day=today)
+    return _read(loans, workspace_id, {}, coverage_day=today)
+
+
+def _include_saved(readings, compatibility, today, workspace_id):
+    if compatibility:
+        held = (
+            unresolved_verifications()
+            .filter(workspace_id=workspace_id, collateral_item__loan_id__isnull=False)
+            .values("collateral_item__loan_id")
+        )
+        saved = PawnLoan.objects.filter(
+            workspace_id=workspace_id,
+            pk__in=compatibility,
+            state="ACTIVE",
+            risk_snapshot__workspace_id=workspace_id,
+        ).alias(assessment_status=Value("CURRENT"))
+        valid = (
+            with_assessment_amounts(saved)
+            .filter(
+                current_snapshot_filter(today, "risk_snapshot__"),
+                usable_coverage_assessment(),
+            )
+            .exclude(pk__in=held)
+        )
+        for row in (
+            valid.filter(risk_snapshot__collateral_value__gt=0)
+            .values_list(
+                "pk",
+                "borrower_id",
+                "risk_snapshot__ltv_ratio",
+                "coverage_exposure",
+                "risk_snapshot__collateral_value",
+                "risk_snapshot__flags",
+                "risk_snapshot__assessed_at",
+                named=True,
+            )
+            .iterator(chunk_size=1000)
+        ):
+            readings[row.pk] = LoanCoverage(
+                row.borrower_id,
+                row.risk_snapshot__ltv_ratio,
+                row.coverage_exposure,
+                row.risk_snapshot__collateral_value,
+                any(flag in BANDS[1:] for flag in row.risk_snapshot__flags),
+                row.risk_snapshot__assessed_at,
+            )
 
 
 def _read(
-    loans, workspace_id, trial_rates, decline=None, metal=None, *, ranking_day=None
+    loans, workspace_id, trial_rates, decline=None, metal=None, *, coverage_day=None
 ):
     # Quotes and policy versions are immutable. Recheck their identities around
     # the joined read, including scheduled prices becoming effective mid-read.
@@ -234,7 +291,7 @@ def _read(
             trial_rates,
             decline,
             metal,
-            ranking_day,
+            coverage_day,
         )
         if policies != _policies(workspace_id, today):
             continue
@@ -243,11 +300,10 @@ def _read(
             finished
         ) and quotes == get_current_workspace_quotes(as_of=finished):
             return result
-    if ranking_day is not None:
+    if coverage_day is not None:
         # Retain the active count. A changing quote must never present a
         # borrower as debt-free or substitute an older snapshot.
-        ratios, _ = result
-        return {pk: (borrower, None) for pk, (borrower, _) in ratios.items()}, set()
+        return {pk: LoanCoverage(row.borrower_id) for pk, row in result.items()}
     raise LoanRiskAssessmentError(
         "Prices or policy changed during comparison. Please retry."
     )
@@ -263,12 +319,12 @@ def _calculate(
     trial_rates,
     decline,
     metal,
-    ranking_day,
+    coverage_day,
 ):
     by_scope = defaultdict(list)
     for policy in policies:
         by_scope[policy.license_id].append(policy)
-    ratios, compatibility = {}, set()
+    readings, compatibility = {}, set()
     if decline:
         trial_rates = {
             code: max(
@@ -315,7 +371,7 @@ def _calculate(
     excluded_principal = Decimal("0")
     excluded_due = custody_due = Decimal("0")
     custody_count = interest_review_count = 0
-    for loan, items in _facts(loans, workspace_id, include_names=ranking_day is None):
+    for loan, items in _facts(loans, workspace_id, include_names=coverage_day is None):
         accepted = (
             loan.current_balance__source == PawnLoanCurrentBalance.Source.CURRENT_STATE
         )
@@ -325,16 +381,16 @@ def _calculate(
             and loan.current_balance__position_date <= today
         )
         disputed = known and loan.current_balance__interest_review_required
-        if ranking_day is not None:
-            ratios[loan.pk] = (loan.borrower_id, None)
+        if coverage_day is not None:
+            readings[loan.pk] = LoanCoverage(loan.borrower_id)
+            if coverage_day != today:
+                continue
             if not accepted:
                 compatibility.add(loan.pk)
                 continue
-            if ranking_day != today:
-                continue
         if disputed:
             interest_review_count += 1
-        if ranking_day is None and known and not disputed and loan.total_due == 0:
+        if coverage_day is None and known and not disputed and loan.total_due == 0:
             settled_count += 1
             continue
         if known:
@@ -362,7 +418,7 @@ def _calculate(
             ValuationMethod.LATEST_APPRAISAL,
             ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL,
         ):
-            if known and ranking_day is not None:
+            if known and coverage_day is not None:
                 compatibility.add(loan.pk)
             appraisal_count += 1
             continue
@@ -407,8 +463,14 @@ def _calculate(
         if current_ltv is None or trial_ltv is None:
             unavailable_count += 1
             continue
-        if ranking_day is not None:
-            ratios[loan.pk] = (loan.borrower_id, current_ltv)
+        if coverage_day is not None:
+            readings[loan.pk] = LoanCoverage(
+                loan.borrower_id,
+                current_ltv,
+                exposure,
+                current_value,
+                monitoring_ltv_flag(current_ltv, policy) is not None,
+            )
             continue
         excluded_principal -= loan.current_balance__principal_outstanding
         excluded_due -= exposure
@@ -427,8 +489,9 @@ def _calculate(
                 loan.borrower__display_name,
             )
         )
-    if ranking_day is not None:
-        return ratios, compatibility
+    if coverage_day is not None:
+        _include_saved(readings, compatibility, coverage_day, workspace_id)
+        return readings
     rows.sort(key=lambda row: (-row.trial_ltv, row.loan_id))
     return RateImpact(
         quotes,

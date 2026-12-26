@@ -271,7 +271,7 @@ filename-based deletion. Archived historical records remain in docs/archive.
 | Group | Current dependencies and cutover condition |
 | --- | --- |
 | Directory and borrower ranking | Live LTV on eligible current loans in directory, directory_metrics and pawn_reads, including exports. Keep verified saved compatibility and performance filters. |
-| Dashboard and portfolio | dashboard_health, collateral_metrics, assessment_evidence, risk_portfolio. Prove scoped counts, same-cohort sums, unknown bands, maturity and weighted LTV at realistic volume. |
+| Dashboard and portfolio | Collateral metrics migrated locally. Preserve dashboard_health, assessment_evidence and risk_portfolio until full financial, maturity, status and review parity. |
 | Reports and work lists | reports, owner_reports, operations, evidence_quality, release_inventory, monitoring_readiness. Reconcile background and dated outputs including historical exclusions. |
 | Exception and communication | risk_alerts, risk_jobs, risk_scheduling, risk_signals, risk_refresh, risk_communication_readiness and notice_delivery_readiness. Preserve freshness, locks, transition history, suppression and consent. |
 | Recovery and detail | pawn_recovery, current_state_actions, risk_snapshots, risk_valuation. Keep saved compatibility, explicit refresh and provenance. |
@@ -362,6 +362,25 @@ Nine focused cases passed, including the highest LTV on the last of 5,000
 loans before pagination. The test with conflicting snapshot values checks
 the V14 performance filter. Its card now follows the actual recorded debt
 and measured metal rather than the injected ratio.
+
+### Collateral metrics follow-up
+
+The opt-in restricted probe also checks 9,000 current rows plus a historical
+loan without a usable saved result. The initial all-metal read took 0.588 s
+and filtering a CASE expression for gold took 14.990 s. An experimental
+15 s statement limit also interrupted Django teardown. Direct held-metal
+predicates replaced the CASE filter, with no database setting change.
+A clean rerun including teardown passed. Eight statements took 0.318 s
+for all metals and 0.327 s for gold. Directory LTV took 0.189-0.358 s and
+price impact 0.265 s. The full assessment still took 1.927-2.133 s at
+1,000 per batch. These are selector observations on the disposable fixture.
+The worklist and dashboard cutover gate remains open.
+
+11 focused checks passed and a subsequent overlapping selection of 31
+tests covered dashboard, directory, exports and collateral. Checks included
+a saved appraisal mixed with live metal, a stale compatibility assessment,
+disputed interest, a warning changing to shortfall, a mixed pledge,
+missing prices, held-metal groups and an empty usable population.
 
 ## Release, rollback and acceptance
 

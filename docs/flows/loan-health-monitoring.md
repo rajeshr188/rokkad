@@ -36,6 +36,11 @@ awaiting review and unresolved physical checks leave LTV unavailable.
 A payment can update LTV before the saved performance filter catches up.
 Price trials never affect these lists.
 
+Collateral metrics also uses live eligible metal values. Its loan counts
+show how many active loans contribute to the displayed LTV. Open a band
+to see those loans. A shortfall means exposure exceeds eligible collateral.
+Unavailable values do not enter either side of the displayed ratio.
+
 ## Operator comparison on an isolated copy
 
 Use the restricted runtime settings and supply each authorized Workspace ID
