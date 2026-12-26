@@ -775,6 +775,50 @@ rehearsal. Comparison, rollover and repricing took 0.069, 2.551 and
 The forecast is diagnostic only. Future-dated writes created after a pass,
 administrative evidence, alert eligibility and reconciliation remain gates.
 
+### Exception pass after midnight
+
+Run `test_rollover` above with
+`scripts.check_monitoring_worker_efficiency.WorkerEfficiency.test_rollover_new_inputs`.
+Both use fictional positions, a restricted role and in-memory photo storage.
+The script is outside the production image. It reads all active loans in
+pages of ten, using a fresh live calculation after midnight. Only positive,
+unchanged, low-risk accepted balances with usable evidence, no open alert
+and no pending quote can defer a write. Compare the underlying evidence,
+including policy, quote and item identities. Use the existing scheduled
+single-loan claim for everything else. Never advance a date or due hint.
+
+| Consecutive local test steps | V14 writes | Statements | Seconds |
+| --- | ---: | ---: | ---: |
+| First midnight, ordinary worker | 33 | 1,600 | 2.291 |
+| Second midnight, exceptions only | 1 | 162 | 0.268 |
+| Ordinary worker resumes | 32 | 1,506 | 2.341 |
+| Third midnight, exceptions only | 1 | 162 | 0.268 |
+| Price drop one hour later | 33 | 2,214 | 4.151 |
+
+Both quiet passes refreshed the historical loan. After the second midnight,
+all 32 live projections agreed, all 32 saved assessments were visibly old
+and the ordinary worker recovered them without new transitions. The prior
+rehearsal used the model's default quote time, bound before the simulated
+clock advanced. It tested repricing but could not establish the effective
+date of that write relative to rollover. An assertion on the unchanged
+rows caught this. The final test explicitly gives the quote the simulated
+effective time. Both script cases passed on rerun. Nine related scheduling,
+concurrency and evidence checks passed in the earlier run.
+
+After a new price took effect, the signal left yesterday's 32 rows
+untouched because it targets assessment dates from today forward. They
+were already due. The fresh pass still detected all 32 critical transitions
+and breach alerts. The ordinary worker then found no outstanding claims.
+Separate checks kept a new equal-price quote, an upcoming intraday quote,
+a changed policy and a pending notice in scope despite unchanged LTV.
+
+The smaller write count does not eliminate the full read. This comparison
+used consecutive simulated midnights on one small book, with no concurrent
+writes during a page. It only defers one day. A repeated scan must bound
+detection time for changes behind the cursor, and administrative readers,
+reminders and notices still require current evidence. Keep daily processing
+active while those gates remain open.
+
 ### Worker source queries
 
 Before and after each refresh, V14 reads seven independent sets of

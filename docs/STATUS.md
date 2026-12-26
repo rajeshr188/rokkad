@@ -114,10 +114,12 @@ now uses seven statements per fingerprint, down from thirteen. The
 restricted comparison preserved the complete fingerprints on historical
 and current fixtures. Keep the independent check after acquiring locks.
 
-The [rollover rehearsal](implementation/lean-cloud.md#rollover-rehearsal)
-predicted 32 quiet loans on a fictional book. The real V14 worker recorded
-no new transitions on those loans at midnight. A later price drop triggered
-all 32 critical events and alerts. Keep the daily worker enabled.
+The [local exception rehearsal](implementation/lean-cloud.md#exception-pass-after-midnight)
+refreshed only the historical loan in 0.268 s against 2.291 s for all
+33. The ordinary worker recovered all 32 deferred assessments without
+new transitions. A fresh scan after repricing recorded all 32 critical
+events and alerts. The signal alone missed yesterday's assessments.
+Keep the daily worker enabled. The experiment still reads every loan.
 
 The [overview change](implementation/lean-cloud.md#full-business-overview)
 cut a 9,001-loan first render from 3.450 to 0.875 s and peak test RSS

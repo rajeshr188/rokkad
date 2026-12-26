@@ -35,6 +35,14 @@ daily currentness check, reconciliation, administration and notice checks.
 A replacement must independently track those future activations and keep
 the per-loan lock, retry and evidence rules. Keep the existing worker active.
 
+The [test-only exception pass](../implementation/lean-cloud.md#exception-pass-after-midnight)
+recalculates live risk in pages of ten after rollover. It leaves quiet
+assessments dated yesterday and due, so the ordinary worker can recover
+them. A price change today missed yesterday's rows in the signal, even
+though the live read saw it. Moving the due hint alone would leave a gap
+in proactive detection. The test scans every active loan. It provides no
+durable cursor or bound on the time to revisit a changed loan.
+
 ### Saved worker source checks
 
 Each before/after fingerprint still checks the independent record counts
