@@ -17,6 +17,13 @@ do not satisfy the four-hour target. Keep unverified artifacts protected.
 passes. 69 local Linux tests passed, including the real age roundtrip,
 interrupted reads, retention guards and tampering. No production writes, deployment, retention change or WAL adoption.
 
+The seven-day [capacity observation](implementation/lean-cloud.md#external-observation)
+started locally at 01:37 UTC on 26 December. Keep the task checkout
+available while the read-only collector runs. The first sample showed
+46.02% available RAM and 34.63% free disk, with the backup timeout still
+present. These are spot readings. The candidate image at 2d5ad257 passed
+restricted startup and static collection on an isolated synthetic database.
+
 Active current-state loan detail reads live severity, overdue days, value
 and LTV under calculated metal policies. Manual refresh and saved times
 remain separate. Appraisal loans still need matching current evidence.
@@ -48,8 +55,7 @@ restored-workspace comparison passed. This preview is not a release artifact.
 The [V14 comparison](architecture/post-origination-loan-monitoring.md)
 matched 64 accepted loans across two restored fictional shops. Two historical
 loans stayed separate. Daily refresh and alert handling remain active. Live
-rate impact excludes balances awaiting interest review. The new selector
-is for bounded comparison. Large portfolio response time remains a gate.
+rate impact excludes balances awaiting interest review. The full selector serves one loan or a bounded comparison. Large portfolio response time remains a gate.
 
 The committed 983f6b7c image measured 426,627,384 bytes. On a fresh
 disposable cluster the restricted role was provisioned again, all 469
