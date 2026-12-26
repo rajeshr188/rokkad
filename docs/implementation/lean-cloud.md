@@ -447,6 +447,20 @@ double missing date and scope fields. Updated the fixture and added
 licence and Workspace mismatch checks. All 32 non-scale tests passed
 on rerun, covering current position, portfolio, transitions and assessment.
 
+### Candidate image after directory changes
+
+Built the local Git archive of e68ab16975c4a8871ddc402de39fc5a2e1372ad7
+and verified its revision label. Local image ID
+`sha256:0feaf1482c5c48b6972e07346786bb62ab2b86d7dbb482740fe510d78b77011b`.
+426,660,146 bytes versus 466,528,527 for the baseline, down 39,868,381
+bytes (8.55%). Dependency check, archive exclusions, separate owner role
+provisioning, restricted startup on the disposable migrated database,
+static collection and availability of the comparison command passed.
+The four test configuration warnings above remain. No release or new
+recovery certification. Runner and PostgreSQL final cgroup counters showed
+zero OOM kills. The runner reached the limit 754 times cumulatively across
+the test sessions. This is a reclaim counter, not a count of failed requests.
+
 ## Release, rollback and acceptance
 
 **Hold production changes.** This is a staged recommendation. Obtain

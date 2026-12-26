@@ -78,6 +78,10 @@ produced the expected count in six statements and 0.335 s. Ranked
 loan P95 rose above one second on this run. At 00:48 UTC the installed
 backup unit still reported timeout. Production remains unchanged.
 
+Local image e68ab169 passed restricted startup, package and static
+checks. It measured 426,660,146 bytes. See [candidate details](implementation/lean-cloud.md#candidate-image-after-directory-changes)
+for the remaining configuration warnings and limits of this check.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
