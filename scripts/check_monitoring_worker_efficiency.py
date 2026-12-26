@@ -5,24 +5,37 @@ python manage.py test scripts.check_monitoring_worker_efficiency.WorkerEfficienc
 """
 
 import json
+from datetime import timedelta
+from decimal import Decimal, ROUND_HALF_UP
 from itertools import batched
 from statistics import median
 from time import perf_counter
 from unittest.mock import patch
 
-from django.db import connection
-from django.test import TransactionTestCase
+from django.db import connection, transaction
+from django.test import TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans.models import (
+    LoanRiskAlert,
     LoanRiskSnapshot,
     PawnLoan,
     PawnCollateralItem,
     PawnLoanCurrentBalance,
 )
 from apps.tenant_apps.loans.selectors.live_risk import live_risk
-from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+from apps.tenant_apps.loans.selectors.assessment_evidence import (
+    snapshot_coverage_usable,
+)
+from apps.tenant_apps.loans.selectors.risk_portfolio import (
+    SNAPSHOT_CONTRACT,
+    current_snapshot_filter,
+)
+from apps.tenant_apps.loans.services.risk_valuation import (
+    collateral_valuation_provenance,
+)
 from apps.tenant_apps.loans.services import risk_snapshots
 from apps.tenant_apps.loans.services.risk_scheduling import (
     invalidate_risk_snapshots,
@@ -32,21 +45,124 @@ from apps.tenant_apps.loans.services.risk_scheduling import (
 from apps.tenant_apps.loans.tests import test_monitoring_operations as fixtures
 
 
+def _unchanged_low_risk(saved, row):
+    """Compare evidence, never give yesterday's assessment a new date."""
+    risk = row.assessment
+    valuation = row.collateral
+    if not (
+        snapshot_coverage_usable(saved)
+        and saved.exposure == row.exposure > 0
+        and saved.days_past_due == row.days_past_due == 0
+        and saved.days_to_maturity == risk.days_to_maturity + 1
+        and saved.policy_identity == risk.policy_identity
+        and saved.performance_class == risk.performance_class == "STANDARD"
+        and saved.severity == risk.severity == "LOW"
+        and saved.action_hint == risk.action_hint == "NONE"
+        and saved.flags == []
+        and not risk.flags
+        and valuation.ltv.ltv_ratio is not None
+        and saved.ltv_ratio
+        == valuation.ltv.ltv_ratio.quantize(
+            Decimal("0.00000001"), rounding=ROUND_HALF_UP
+        )
+        and saved.collateral_value == valuation.eligible_collateral_value
+        and valuation.items
+        and valuation.next_evidence_at is None
+    ):
+        return False
+    evidence = collateral_valuation_provenance(valuation)
+    # Compare the actual quote and item identities even for equal prices.
+    previous = saved.source_provenance
+    basis = previous.get("valuation")
+    if not isinstance(basis, dict) or not basis.get("evidence_at"):
+        return False
+    evidence["valuation"]["evidence_at"] = basis["evidence_at"]
+    return all(previous.get(key) == value for key, value in evidence.items())
+
+
+def _quiet_after_rollover(workspace, batch, day):
+    """Fictional rehearsal only. Re-read after rollover, without using a forecast."""
+    rows, _ = live_risk(batch)
+    yesterday = day - timedelta(days=1)
+    prior = LoanRiskSnapshot.objects.filter(
+        current_snapshot_filter(yesterday),
+        workspace_id=workspace,
+        loan_id__in=rows,
+        refresh_due_at=next_midnight(yesterday),
+        failure_count=0,
+    ).exclude(
+        loan_id__in=LoanRiskAlert.objects.filter(
+            workspace_id=workspace, loan_id__in=rows, status="OPEN"
+        ).values("loan_id")
+    )
+    return {
+        saved.loan_id
+        for saved in prior
+        if _unchanged_low_risk(saved, rows[saved.loan_id])
+    }
+
+
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
 class WorkerEfficiency(TransactionTestCase):
     setUp = fixtures.MonitoringOperationsTests.setUp
     drop_role = fixtures.MonitoringOperationsTests.drop_role
     restrict = fixtures.MonitoringOperationsTests.restrict
     add_invalidation_rows = fixtures.MonitoringOperationsTests.add_invalidation_rows
 
-    def test_rollover(self):
-        """Compare forecast and actual V14 transitions. Never change the worker."""
-        from datetime import timedelta
+    def exception_pass(self, workspace):
+        """One bounded page at a time. Only the existing writer may emit events."""
+        self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
+        day = timezone.localdate()
+        last = refreshed = deferred = 0
+        started = perf_counter()
+        with CaptureQueriesContext(connection) as queries:
+            while True:
+                with workspace_context(workspace):
+                    batch = tuple(
+                        PawnLoan.objects.filter(
+                            workspace_id=workspace, state="ACTIVE", pk__gt=last
+                        )
+                        .order_by("pk")
+                        .values_list("pk", flat=True)[:10]
+                    )
+                    if not batch:
+                        break
+                    last = batch[-1]
+                    quiet = _quiet_after_rollover(workspace, batch, day)
+                    deferred += len(quiet)
+                for pk in batch:
+                    if pk in quiet:
+                        continue
+                    with workspace_context(workspace):
+                        result = risk_snapshots.reassess_pawn_loans_batch(
+                            workspace_id=workspace,
+                            as_of_date=day,
+                            batch_size=1,
+                            loan_ids=(pk,),
+                            scheduled_only=True,
+                        )
+                        self.assertFalse(result["errors"])
+                        refreshed += result["current"]
+        return dict(
+            refreshed=refreshed,
+            deferred=deferred,
+            seconds=round(perf_counter() - started, 3),
+            queries=len(queries),
+        )
 
-        from django.utils import timezone
+    def test_rollover(self):
+        """Compare the unchanged worker to a test-only exception pass."""
         from apps.tenant_apps.loans.management.commands.monitoring_status import (
             compare_live,
         )
-        from apps.tenant_apps.loans.models import LoanRiskEvent, LoanRiskAlert
+        from apps.tenant_apps.loans.models import LoanRiskEvent
         from apps.tenant_apps.loans.services.risk_jobs import reassess_pawn_loans_pass
         from apps.tenant_apps.rates.models import Rate
 
@@ -111,19 +227,58 @@ class WorkerEfficiency(TransactionTestCase):
                     self.assertEqual(events.count(), original)
                     self.assertFalse(alerts.exists())
                 self.assertEqual(compare_live(workspace)["matched"], 32)
-            # A real change invalidates all earlier forecasts. Compare again
-            # before and after draining claims, including the critical alerts.
+            # On the second midnight use an actual exception pass. Deferred
+            # assessments stay visibly out of date. Do not modify their hints.
+            midnight = next_midnight(timezone.localdate(midnight))
+            with patch("django.utils.timezone.now", return_value=midnight):
+                exceptions = self.exception_pass(workspace)
+                self.assertEqual(exceptions["deferred"], 32, exceptions)
+                self.assertEqual(exceptions["refreshed"], 1)
+                deferred = compare_live(workspace)
+                self.assertEqual(deferred["no_current_snapshot"], 32)
+                self.assertEqual(deferred["coverage_matched"], 32)
+                # An ordinary worker restart must still see every due row.
+                recovery = drain(32)
+                self.assertEqual(compare_live(workspace)["matched"], 32)
+                with workspace_context(workspace):
+                    self.assertEqual(events.count(), original)
+                    self.assertFalse(alerts.exists())
+
+            midnight = next_midnight(timezone.localdate(midnight))
+            with patch("django.utils.timezone.now", return_value=midnight):
+                repeat = self.exception_pass(workspace)
+                self.assertEqual(repeat["deferred"], 32, repeat)
+                self.assertEqual(repeat["refreshed"], 1)
+
+            # A later quote can miss the signal's assessment-date filter.
+            # The next scan must still catch all 32 and publish real alerts.
             with patch(
                 "django.utils.timezone.now", return_value=midnight + timedelta(hours=1)
             ):
                 with workspace_context(workspace):
                     Rate.objects.create(
-                        rate_source=self.source, buying_rate=500, selling_rate=550
+                        rate_source=self.source,
+                        buying_rate=500,
+                        selling_rate=550,
+                        # The model default captured the real clock at import.
+                        effective_at=timezone.now(),
+                    )
+                    self.assertEqual(
+                        LoanRiskSnapshot.objects.filter(
+                            loan_id__in=ids,
+                            as_of_date=timezone.localdate() - timedelta(days=1),
+                            status="CURRENT",
+                            refresh_due_at=midnight,
+                        ).count(),
+                        32,
                     )
                 stale = compare_live(workspace)
                 self.assertEqual(stale["quiet_at_midnight"], 0)
                 self.assertEqual(stale["no_current_snapshot"], 32)
-                repriced = drain(33)
+                repriced = self.exception_pass(workspace)
+                self.assertEqual(repriced["refreshed"], 33, repriced)
+                self.assertEqual(repriced["deferred"], 0)
+                drain(0)
                 critical = compare_live(workspace)
                 self.assertEqual(critical["quiet_at_midnight"], 0)
                 self.assertEqual(critical["matched"], 32)
@@ -138,6 +293,9 @@ class WorkerEfficiency(TransactionTestCase):
                         initial=first,
                         comparison=diagnostic,
                         rollover=rollover,
+                        exceptions=exceptions,
+                        recovery=recovery,
+                        repeat=repeat,
                         repriced=repriced,
                         quiet=forecast["quiet_at_midnight"],
                     )
@@ -147,6 +305,73 @@ class WorkerEfficiency(TransactionTestCase):
         finally:
             with connection.cursor() as cursor:
                 cursor.execute("RESET ROLE")
+
+    def test_rollover_new_inputs(self):
+        """A quiet forecast must not hide later amendments or a pending alert."""
+        from apps.tenant_apps.loans.selectors.live_risk import quiet_at_midnight
+        from apps.tenant_apps.loans.tests.test_monitoring_valuation_basis import (
+            MonitoringValuationTests,
+        )
+        from apps.tenant_apps.rates.models import Rate
+
+        workspace = self.tenant.pk
+        midnight = next_midnight(self.today)
+        tomorrow = timezone.localdate(midnight)
+        with workspace_context(workspace):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            batch = (loan.pk, self.loan.pk)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+            risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+            rows, _ = live_risk(batch)
+            self.assertEqual(quiet_at_midnight(rows, day=self.today), {loan.pk})
+            with patch("django.utils.timezone.now", return_value=midnight):
+                self.assertEqual(
+                    _quiet_after_rollover(workspace, batch, tomorrow), {loan.pk}
+                )
+            for case in ("same_price", "intraday", "policy", "notice"):
+                with self.subTest(case=case), transaction.atomic():
+                    if case == "policy":
+                        fixtures.create_loan_monitoring_policy(
+                            workspace=self.tenant,
+                            actor=self.actor,
+                            **MonitoringValuationTests.data(
+                                self, effective_from=tomorrow, maturity_warning_days=1
+                            ),
+                        )
+                    elif case == "notice":
+                        LoanRiskAlert.objects.create(
+                            workspace=self.tenant,
+                            loan=loan,
+                            source_event=loan.risk_events.get(
+                                event_type="ASSESSMENT_INITIALIZED"
+                            ),
+                            alert_kind=LoanRiskAlert.Kind.MATURITY,
+                            severity="HIGH",
+                            message="Pending review",
+                            recommended_action="Review notice",
+                        )
+                    else:
+                        Rate.objects.create(
+                            rate_source=self.source,
+                            buying_rate=3000,
+                            selling_rate=3200,
+                            effective_at=midnight
+                            + timedelta(hours=1 if case == "intraday" else 0),
+                        )
+                    with patch("django.utils.timezone.now", return_value=midnight):
+                        # The numerical result alone would miss all four cases.
+                        fresh, _ = live_risk(batch)
+                        self.assertEqual(
+                            fresh[loan.pk].collateral.ltv, rows[loan.pk].collateral.ltv
+                        )
+                        self.assertFalse(fresh[loan.pk].assessment.flags)
+                        self.assertEqual(
+                            _quiet_after_rollover(workspace, batch, tomorrow), set()
+                        )
+                    transaction.set_rollback(True)
 
     def test_live_risk(self):
         """Measure a single current metal cohort on a disposable test database."""
