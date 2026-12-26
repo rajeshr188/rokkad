@@ -26,6 +26,16 @@ untouched. Saved Loan health continues to use its background assessments.
 Loans awaiting interest review stay outside compared totals and known dues.
 The screen retains their known principal in excluded principal.
 
+## Loan and borrower LTV in the Lean cloud candidate
+
+The loan list, LTV sort and related exports use the latest accepted balance
+and current eligible metal prices. The borrower list shows the highest LTV
+only when every active loan has a usable value. Historical and appraisal
+loans still need a current saved assessment. Missing evidence, interest
+awaiting review and unresolved physical checks leave LTV unavailable.
+A payment can update LTV before the saved performance filter catches up.
+Price trials never affect these lists.
+
 ## Operator comparison on an isolated copy
 
 Use the restricted runtime settings and supply each authorized Workspace ID

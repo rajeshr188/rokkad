@@ -102,7 +102,69 @@ class WorkerEfficiency(TransactionTestCase):
                     ]
                 )
                 ids.extend(loan.pk for loan in loans)
+            # TransactionTestCase truncates these tables. Autovacuum cannot
+            # see the uncommitted synthetic portfolio to update zero-row estimates.
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "ANALYZE loans_pawnloan, loans_pawnloancurrentbalance, "
+                    "loans_pawncollateralitem, loans_loanpolicysnapshot"
+                )
             self.restrict()
+            from apps.tenant_apps.loans.selectors.directory_metrics import (
+                directory_ltvs,
+            )
+            from apps.tenant_apps.loans.selectors.rate_impact import (
+                get_live_rate_impact,
+            )
+            from decimal import Decimal
+
+            cohort = PawnLoan.objects.filter(
+                workspace_id=self.tenant.pk, loan_number__startswith="READ-"
+            )
+            samples = []
+            for _ in range(5):
+                started = perf_counter()
+                with CaptureQueriesContext(connection) as queries:
+                    ratios = directory_ltvs(
+                        cohort, workspace_id=self.tenant.pk, today=self.today
+                    )
+                samples.append(round(perf_counter() - started, 3))
+                self.assertLessEqual(len(queries), 5)
+                self.assertEqual(len(ratios), len(ids))
+                self.assertTrue(
+                    all(ratios[pk][1] == Decimal("0.16666667") for pk in ids)
+                )
+            print(
+                json.dumps(
+                    dict(
+                        directory=len(ratios),
+                        queries=len(queries),
+                        seconds=samples,
+                        peak_rss_mib=peak_rss_mib(),
+                    )
+                ),
+                flush=True,
+            )
+            del ratios
+            started = perf_counter()
+            with CaptureQueriesContext(connection) as queries:
+                impact = get_live_rate_impact(trial_rates={"GOLD": Decimal("2000")})
+            self.assertEqual(len(impact.rows), len(ids))
+            self.assertTrue(
+                all(row.trial_ltv == Decimal("0.25") for row in impact.rows)
+            )
+            print(
+                json.dumps(
+                    dict(
+                        impact=len(impact.rows),
+                        queries=len(queries),
+                        seconds=round(perf_counter() - started, 3),
+                        peak_rss_mib=peak_rss_mib(),
+                    )
+                ),
+                flush=True,
+            )
+            del impact
             for size in (250, 1000):
                 samples = []
                 for _ in range(3):

@@ -41,6 +41,26 @@ before changing any saved consumers. The existing Live rate impact screen
 supports price trials independently of saved health. It excludes disputed
 dues from comparisons while preserving known excluded principal.
 
+### Live loan and borrower LTV
+
+In the Lean cloud branch, the loan cards, both LTV sort directions,
+borrower maximum and their exports share a narrower projection with Live
+rate impact. One ordered SQL statement returns accepted debt, maturity
+inputs, saved precision, every pledged item and unresolved verification
+holds. Apply the selection as a loan ID subquery so a metal filter never
+changes which items contribute to valuation. The Rates facade and immutable
+effective monitoring policies bracket this statement. Retry once on a change
+of quote, day or policy. Repeated churn makes ratios unavailable. Ranking
+queries omit borrower names and round ratios to the saved eight places,
+retaining the existing stable tie order and unknown-last behavior.
+
+An active current loan with missing evidence cannot fall back to an older
+saved number. A historical or appraisal-dependent loan can only use a current,
+eligible V14 assessment with validated coverage and no verification hold.
+A borrower's maximum is incomplete if any active loan lacks usable coverage.
+Directory performance filters and proactive communications still use V14.
+These reads cannot authorize a payment, release or notification.
+
 ## Historical implementation notes
 
 The [16 October hardening candidate](../implementation/loans-architecture-hardening-20261016.md)

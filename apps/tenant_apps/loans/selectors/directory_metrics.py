@@ -1,6 +1,6 @@
 """Read-only ranking for loan values that cannot be sorted by entry fields."""
 
-from decimal import InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from itertools import batched
 
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
@@ -21,6 +21,7 @@ from apps.tenant_apps.loans.services.physical_verification import (
 from .accrual_evidence import load_pawn_accrual_evidence
 from .assessment_evidence import usable_coverage_assessment, with_assessment_amounts
 from .risk_portfolio import current_snapshot_filter
+from .rate_impact import live_directory_ratios
 from .servicing_contract import get_servicing_position
 
 METRICS = {
@@ -32,7 +33,7 @@ UNAVAILABLE = (ObjectDoesNotExist, ValidationError, ValueError, InvalidOperation
 
 
 def sql_metric(loans, key, today, workspace_id):
-    """Keep current portfolios and assessment ordering in PostgreSQL."""
+    """Keep direct balance ordering in PostgreSQL."""
     if key in ("outstanding", "total", "recorded_interest"):
         accepted = Q(
             current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
@@ -58,27 +59,49 @@ def sql_metric(loans, key, today, workspace_id):
                     then=amount,
                 )
             )
-    if key == "ltv":
+    return loans, None
+
+
+def directory_ltvs(loans, *, today, workspace_id):
+    """One ranking precision for live metal, compatibility evidence and export."""
+    ratios, compatibility = live_directory_ratios(
+        loans, workspace_id=workspace_id, today=today
+    )
+    if compatibility:
         held = (
             unresolved_verifications()
             .filter(workspace_id=workspace_id, collateral_item__loan_id__isnull=False)
             .values("collateral_item__loan_id")
         )
+        saved = PawnLoan.objects.filter(
+            workspace_id=workspace_id,
+            pk__in=compatibility,
+            state="ACTIVE",
+            risk_snapshot__workspace_id=workspace_id,
+        ).alias(assessment_status=Value("CURRENT"))
         valid = (
-            current_snapshot_filter(today, "risk_snapshot__")
-            & usable_coverage_assessment()
-            & ~Q(pk__in=held)
-        )
-        loans = with_assessment_amounts(loans.alias(assessment_status=Value("CURRENT")))
-        return loans, Case(
-            When(
-                valid,
-                state="ACTIVE",
-                risk_snapshot__workspace_id=workspace_id,
-                then=F("risk_snapshot__ltv_ratio"),
+            with_assessment_amounts(saved)
+            .filter(
+                current_snapshot_filter(today, "risk_snapshot__"),
+                usable_coverage_assessment(),
             )
+            .exclude(pk__in=held)
         )
-    return loans, None
+        for pk, borrower, ratio in valid.values_list(
+            "pk", "borrower_id", "risk_snapshot__ltv_ratio"
+        ):
+            ratios[pk] = (borrower, ratio)
+    return {
+        pk: (
+            borrower,
+            (
+                ratio.quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP)
+                if ratio is not None
+                else None
+            ),
+        )
+        for pk, (borrower, ratio) in ratios.items()
+    }
 
 
 def _amounts(loans, key, today, workspace_id):
@@ -176,7 +199,7 @@ BORROWER_ORDERS = {
 
 def borrower_ranking(parties, *, workspace_id, key, maturities=None):
     """Return only the selected measure and active count, never partial debt totals."""
-    from django.db.models import Count, Max, Min, Sum
+    from django.db.models import Count, Min, Sum
     from django.utils import timezone
     from apps.tenant_apps.loans.models import current_tenant_workspace_id
 
@@ -199,6 +222,20 @@ def borrower_ranking(parties, *, workspace_id, key, maturities=None):
         state="ACTIVE",
         borrower_id__in=parties.order_by().values("pk"),
     ).order_by()
+    if key == "ltv":
+        result = {}
+        ratios = directory_ltvs(loans, today=today, workspace_id=workspace_id)
+        for borrower, ratio in ratios.values():
+            count, highest = result.get(borrower, (0, ratio))
+            result[borrower] = (
+                count + 1,
+                (
+                    max(highest, ratio)
+                    if highest is not None and ratio is not None
+                    else None
+                ),
+            )
+        return result
     grouped = loans.values("borrower_id").annotate(n=Count("pk"))
     if key in ("active", "earliest"):
         rows = grouped.annotate(first=Min("loan_date"))
@@ -211,7 +248,7 @@ def borrower_ranking(parties, *, workspace_id, key, maturities=None):
         rows = loans.values("borrower_id").annotate(
             n=Count("pk"),
             known=Count(metric),
-            amount=Max(metric) if key == "ltv" else Sum(metric),
+            amount=Sum(metric),
         )
         return {
             r["borrower_id"]: (r["n"], r["amount"] if r["known"] == r["n"] else None)
@@ -236,19 +273,24 @@ def borrower_ranking(parties, *, workspace_id, key, maturities=None):
     return result
 
 
-def ranked_references(references, *, workspace_id, key, descending, today):
+def ranked_references(references, *, loans, workspace_id, key, descending, today):
     # Retain scalar keys only. Equal values keep the stable date/identity order.
     rows = list(references.iterator(chunk_size=500))
     active = (row for row in rows if row["directory_rank"] == 0)
-    for batch in batched(active, 250):
-        loans = PawnLoan.objects.filter(
-            workspace_id=workspace_id,
-            state="ACTIVE",
-            pk__in=[row["directory_pk"] for row in batch],
-        ).order_by()
-        values = dict(_amounts(loans, key, today, workspace_id))
-        for row in batch:
-            row["metric"] = values.get(row["directory_pk"])
+    if key == "ltv":
+        ratios = directory_ltvs(loans, today=today, workspace_id=workspace_id)
+        for row in active:
+            row["metric"] = ratios.get(row["directory_pk"], (None, None))[1]
+    else:
+        for batch in batched(active, 250):
+            subset = PawnLoan.objects.filter(
+                workspace_id=workspace_id,
+                state="ACTIVE",
+                pk__in=[row["directory_pk"] for row in batch],
+            ).order_by()
+            values = dict(_amounts(subset, key, today, workspace_id))
+            for row in batch:
+                row["metric"] = values.get(row["directory_pk"])
     rows.sort(
         key=lambda r: (
             r.get("metric") is None,

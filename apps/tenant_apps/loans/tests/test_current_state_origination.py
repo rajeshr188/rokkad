@@ -4490,9 +4490,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.selectors.live_risk import live_risk
 
         self.start_active_trial()
+        command = self.command()
         loans = [
-            originate_current_state_loan(self.command(), actor=self.actor)
-            for _ in range(4)
+            originate_current_state_loan(command, actor=self.actor) for _ in range(4)
         ]
         ids = [loan.pk for loan in loans]
         with CaptureQueriesContext(connection) as single:
@@ -4525,6 +4525,32 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.selectors.rate_impact import get_live_rate_impact
 
         impact = get_live_rate_impact(trial_rates={})
+        from apps.tenant_apps.loans.selectors.directory_metrics import (
+            directory_ltvs,
+            borrower_ranking,
+        )
+
+        ratios = directory_ltvs(
+            PawnLoan.objects.filter(pk__in=ids),
+            workspace_id=self.tenant.pk,
+            today=self.today,
+        )
+        self.assertIsNone(ratios[ids[0]][1])
+        self.assertIsNone(ratios[ids[1]][1])
+        self.assertEqual(ratios[ids[2]][1], Decimal("0.16666667"))
+        borrower = loans[0].borrower
+        ranked = borrower_ranking(
+            type(borrower).objects.filter(pk=borrower.pk),
+            workspace_id=self.tenant.pk,
+            key="ltv",
+        )
+        self.assertEqual(ranked[borrower.pk], (4, None))
+        with self.assertRaises(ValueError):
+            directory_ltvs(
+                PawnLoan.objects.all(),
+                workspace_id=self.tenant.pk + 1,
+                today=self.today,
+            )
         self.assertEqual(impact.interest_review_count, 1)
         self.assertNotIn(ids[0], [row.loan_id for row in impact.rows])
         self.assertEqual(impact.known_due, Decimal("1500"))
@@ -4550,6 +4576,28 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.selectors.live_risk import live_risk
 
         def compare(snapshot):
+            from apps.tenant_apps.loans.selectors.directory_metrics import (
+                directory_ltvs,
+            )
+            from decimal import ROUND_HALF_UP
+
+            ratios = directory_ltvs(
+                PawnLoan.objects.filter(pk=loan.pk),
+                workspace_id=self.tenant.pk,
+                today=timezone.localdate(),
+            )
+            ratio = snapshot.ltv_ratio
+            self.assertEqual(
+                ratios[loan.pk],
+                (
+                    loan.borrower_id,
+                    (
+                        ratio.quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP)
+                        if ratio is not None
+                        else None
+                    ),
+                ),
+            )
             rows, errors = live_risk([loan.pk])
             self.assertFalse(errors)
             result = rows[loan.pk]
@@ -4825,7 +4873,124 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             report = get_live_rate_impact(trial_rates={})
         self.assertEqual(len(report.rows), 5000)
         self.assertEqual(report.rows[0].loan_id, loans[-1].pk)
+        self.assertLessEqual(len(queries), 5)
+        from apps.tenant_apps.loans.filters import PawnLoanFilter
+        from apps.tenant_apps.loans.selectors.directory import loan_directory_page
+
+        loan_filter = PawnLoanFilter(
+            {"state": "ACTIVE", "sort": "ltv_desc"},
+            queryset=PawnLoan.objects.filter(workspace=self.tenant),
+            workspace=self.tenant,
+        )
+        with CaptureQueriesContext(connection) as queries:
+            page, _ = loan_directory_page(
+                workspace_id=self.tenant.pk, loan_filter=loan_filter, page=1
+            )
+        self.assertEqual(len(page.object_list), 25)
+        self.assertEqual(page.object_list[0]["loan"].pk, loans[-1].pk)
+        self.assertEqual(page.object_list[0]["metric"], Decimal("0.83333333"))
         self.assertLess(len(queries), 25)
+
+    def test_directory_ltv_reads_whole_loan_before_paging_and_export(self):
+        from io import BytesIO
+        from openpyxl import load_workbook
+        from apps.tenant_apps.loans.selectors.directory_metrics import (
+            borrower_ranking,
+            directory_ltvs,
+        )
+        from apps.tenant_apps.loans.selectors import rate_impact
+        from apps.tenant_apps.rates.models import Rate
+
+        self.start_active_trial()
+        command = self.command()
+        first = originate_current_state_loan(command, actor=self.actor)
+        second = originate_current_state_loan(
+            command, actor=self.actor, initial_fees=40
+        )
+        borrower = first.borrower
+        loans = PawnLoan.objects.filter(borrower=borrower)
+        parties = type(borrower).objects.filter(pk=borrower.pk)
+
+        def highest():
+            return borrower_ranking(parties, workspace_id=self.tenant.pk, key="ltv")[
+                borrower.pk
+            ]
+
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_slug_loan_list", args=[self.tenant.slug])
+        query = {"borrower": borrower.pk, "sort": "ltv_desc"}
+
+        def order():
+            rows = client.get(url, query).context["directory_rows"]
+            return [
+                (row["loan"].pk, row["metric"], row["directory_ltv"]) for row in rows
+            ]
+
+        self.assertEqual(highest(), (2, Decimal("0.18")))
+        self.assertEqual(order()[0], (second.pk, Decimal("0.18"), Decimal("0.18")))
+        self.assertFalse(LoanRiskSnapshot.objects.filter(loan__in=loans).exists())
+        refresh_loan_risk_snapshot(second.pk, as_of_date=self.today)
+        record_current_state_payment(
+            second.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=1,
+        )
+        second.current_balance.refresh_from_db()
+        self.assertEqual(second.current_balance.interest_outstanding, 10)
+        self.assertEqual(second.current_balance.total_due, 450)
+        Rate.objects.create(
+            rate_source=self.source, buying_rate=2000, selling_rate=2100
+        )
+        self.assertEqual(
+            order(),
+            [
+                (first.pk, Decimal("0.25"), Decimal("0.25")),
+                (second.pk, Decimal("0.225"), Decimal("0.225")),
+            ],
+        )
+        self.assertEqual(highest(), (2, Decimal("0.25")))
+        response = client.get(url, dict(query, export="xlsx"))
+        sheet = load_workbook(BytesIO(response.content))["Loans"]
+        self.assertEqual(
+            [(r[1], r[-1]) for r in list(sheet.values)[1:]],
+            [(first.loan_number, 25), (second.loan_number, 22.5)],
+        )
+
+        # A new price committed between the statement and recheck forces a retry.
+        original = rate_impact.get_current_workspace_quotes
+        calls = []
+
+        def change_once(*, as_of):
+            calls.append(as_of)
+            if len(calls) == 2:
+                Rate.objects.create(
+                    rate_source=self.source,
+                    buying_rate=2500,
+                    selling_rate=2600,
+                    effective_at=as_of,
+                )
+            return original(as_of=as_of)
+
+        with patch.object(
+            rate_impact, "get_current_workspace_quotes", side_effect=change_once
+        ):
+            self.assertEqual(highest(), (2, Decimal("0.2")))
+        self.assertEqual(len(calls), 4)
+        with patch.object(
+            rate_impact,
+            "get_current_workspace_quotes",
+            side_effect=[original(), {}, original(), {}],
+        ):
+            self.assertEqual(highest(), (2, None))
+        # Partial evidence must not turn the remaining loan into a complete ranking.
+        PawnCollateralItem.objects.filter(loan=first).update(metal="SILVER")
+        self.assertEqual(highest(), (2, None))
+        self.assertEqual(order()[-1], (first.pk, None, None))
+        current = directory_ltvs(loans, workspace_id=self.tenant.pk, today=self.today)
+        self.assertIsNone(current[first.pk][1])
 
     def test_missing_security_retains_both_debts_until_explicit_resolution(self):
         from apps.tenant_apps.loans.selectors.rate_impact import get_live_rate_impact
@@ -4862,6 +5027,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(impact.known_due, baseline.known_due)
         self.assertEqual(impact.excluded_due, baseline.excluded_due + 520)
         self.assertEqual((impact.custody_count, impact.custody_due), (1, 520))
+        from apps.tenant_apps.loans.selectors.directory_metrics import directory_ltvs
+
+        def ratio():
+            return directory_ltvs(
+                PawnLoan.objects.filter(pk=missing.pk),
+                workspace_id=self.tenant.pk,
+                today=self.today,
+            )[missing.pk][1]
+
+        self.assertIsNone(ratio())
         vault.resolve_physical_verification_discrepancy(
             discrepancy.pk,
             outcome="CONFIRMED_FOUND",
@@ -4871,6 +5046,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         restored = get_live_rate_impact(trial_rates={})
         self.assertEqual(restored.rows, baseline.rows)
         self.assertEqual(restored.custody_count, 0)
+        self.assertEqual(ratio(), Decimal("0.17333333"))
         discrepancy.refresh_from_db()
         self.assertEqual(discrepancy.classification, "MISSING")
 
@@ -5231,18 +5407,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         f"{url}?borrower={loan.borrower_id}&amp;performance=non_performing",
                     )
                 directory = client.get(url, {"q": loan.loan_number, "amounts": "0"})
-                has_current_ltv = (
-                    value is not None and status == "CURRENT" and day == self.today
-                )
+                # The performance filter still follows saved V14 evidence.
+                # The card uses the current 535 due and 3,000 of eligible metal.
                 self.assertEqual(
                     directory.context["directory_rows"][0]["directory_ltv"],
-                    Decimal("1.02") if has_current_ltv else None,
+                    Decimal("0.17833333"),
                 )
-                self.assertContains(
-                    directory,
-                    "<dd>102%</dd>" if has_current_ltv else "<dd>Unavailable</dd>",
-                    html=True,
-                )
+                self.assertContains(directory, "<dd>17.83%</dd>", html=True)
                 self.assertNotContains(directory, "<dt>Register</dt>", html=True)
                 preview = client.post(
                     reverse(
