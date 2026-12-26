@@ -14,9 +14,18 @@ worker. The installed backup timer runs twice daily. The 16:00 UTC
 publication on 25 December timed out. The owner-authorized
 [attended backup](implementation/lean-cloud.md#attended-publication)
 captured at 04:06:48 UTC on 26 December passed encrypted off-site readback
-at 04:09:15 UTC. The scheduled service still reports its earlier timeout.
-All five previous dumps remain. No expiry, retention or timer change.
-Four-hour coverage and independent disaster recovery remain open.
+at 04:09:15 UTC.
+
+The [08:00 scheduled run](implementation/lean-cloud.md#scheduled-backup-on-26-december)
+published and verified the 08:00:32 UTC dump. The unit timed out at
+08:15:02 during the separate readback required before retention. No
+expiry ran. All seven local dumps remain. The applied receipt is still
+from 25 December. No timer or retention change. The verified point
+reaches four hours at 12:00:32 UTC, before the 16:00 timer. Keep the
+incident open. Independent disaster recovery remains unproven.
+In a local simulation at the same size, the candidate completed a
+second full read despite two stalls and stopped on a third consecutive
+stall. Real off-site timing remains open.
 
 The [Chennai rehearsal](implementation/lean-cloud.md#chennai-staging-rehearsal)
 used one temporary encrypted 2 GB / 50 GB Linode and private synthetic
@@ -31,7 +40,8 @@ operations. P95 including detail missed two seconds on all three loan
 saves. The [final restore](implementation/lean-cloud.md#final-local-recovery-and-staging-handoff)
 reconciled both shops and all seven files. The owner confirmed deletion
 of the temporary Linode after the verified restore.
-Preserve the encrypted local captures and the separate test key.
+After deletion all 13 encrypted local files still matched their digests.
+Preserve the captures and the separate test key.
 
 [Loan detail](implementation/lean-cloud.md#selected-loan-detail-tabs)
 now renders only the selected tab. The new-loan overview fell from
@@ -72,7 +82,9 @@ for the baseline, inventories, successive timings and release gates. The
 [seven-day observation](implementation/lean-cloud.md#external-observation)
 started from the local checkout at 01:37 UTC on 26 December. Keep that
 checkout available. The first sample showed 46.02% available RAM and
-34.63% free disk. The first 15 samples included a 4,424-second gap.
+34.63% free disk. Through 08:17 UTC the 68 samples included a 4,424-second gap.
+Minimum available RAM was 40.48% and free disk was 32.71%.
+No new OOM kill was recorded.
 The local summary now distinguishes missing queue receipts from zero
 counts and reports receipt ages, connection peaks and working sets.
 
