@@ -373,6 +373,7 @@ def loan_directory_references(*, workspace_id, loan_filter, as_of_date=None):
     if key in METRICS and metric is None:
         references = ranked_references(
             references,
+            loans=loans,
             workspace_id=workspace_id,
             key=key,
             descending=sort.endswith("_desc"),
@@ -393,8 +394,6 @@ def _directory_rows(workspace_id, selected, *, for_export=False):
         .select_related("borrower", "license", "series", "current_balance")
         .prefetch_related("series__number_sequences")
     )
-    if not for_export:
-        local = local.select_related("risk_snapshot")
     local = local.prefetch_related(
         Prefetch(
             "collateral_items",

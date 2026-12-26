@@ -270,7 +270,7 @@ filename-based deletion. Archived historical records remain in docs/archive.
 
 | Group | Current dependencies and cutover condition |
 | --- | --- |
-| Directory and borrower ranking | browse, directory, directory_metrics, pawn_reads. Preserve before-pagination ordering, unknown-last, ties, excluded holds and identical exports. |
+| Directory and borrower ranking | Live LTV on eligible current loans in directory, directory_metrics and pawn_reads, including exports. Keep verified saved compatibility and performance filters. |
 | Dashboard and portfolio | dashboard_health, collateral_metrics, assessment_evidence, risk_portfolio. Prove scoped counts, same-cohort sums, unknown bands, maturity and weighted LTV at realistic volume. |
 | Reports and work lists | reports, owner_reports, operations, evidence_quality, release_inventory, monitoring_readiness. Reconcile background and dated outputs including historical exclusions. |
 | Exception and communication | risk_alerts, risk_jobs, risk_scheduling, risk_signals, risk_refresh, risk_communication_readiness and notice_delivery_readiness. Preserve freshness, locks, transition history, suppression and consent. |
@@ -326,6 +326,42 @@ OOM kill. The first cross-shop test expected a 403 or 404. All eight
 unauthorized route probes instead redirected to the Workspace chooser
 with membership warnings. Without a Workspace the restricted role saw
 zero loan rows and zero current balances.
+
+## Live LTV ranking follow-up
+
+The directory, borrower rankings, Excel and rate impact no longer need an
+up-to-date saved assessment for an accepted calculated-metal LTV. The
+same ordered projection supplies a complete set of items for each loan.
+Keep the full risk selector for comparisons involving classification, days,
+flags and evidence. The narrower read cannot establish parity for those.
+
+The opt-in scale test above now also measures the restricted LTV projection.
+With zero-row fixture statistics a first cursor fetch exceeded 70 s and
+was cancelled. The plan estimated one match and intersected item loan and
+Workspace bitmaps inside a nested loop. Autovacuum cannot see the test's
+uncommitted bulk load. As in the existing scheduling probe, analyze the
+fictional tables before switching to the restricted role. PostgreSQL then
+estimated 8,911 matches and used ordered joins. These measurements apply
+to a populated database with current statistics. Evaluate plans after bulk
+imports or a fresh restore and update statistics with the database owner
+before serving traffic. No planner settings changed on the host.
+
+Five restricted 9,000-loan reads took 0.182-0.486 s at five queries.
+One price trial took 0.268 s and five queries. The full risk comparison
+selector took 1.908-2.649 s in groups of 1,000 at 54 queries. Peak RSS
+including fixtures was 207.2 MiB after LTV, 209.4 after the trial and
+219.0 after the full calculation. The projected timings exclude search,
+sorting the directory references, page hydration, rendering and the network.
+The old V14-only read could not rank these loans before refresh.
+
+64 directory and export tests passed, including the new screen, payment,
+repricing, borrower maximum, export and mid-read price-change case.
+Stable saved assessments remain required for historical and appraisal
+cohorts. A separate test forces a physical hold and checks its resolution.
+Nine focused cases passed, including the highest LTV on the last of 5,000
+loans before pagination. The test with conflicting snapshot values checks
+the V14 performance filter. Its card now follows the actual recorded debt
+and measured metal rather than the injected ratio.
 
 ## Release, rollback and acceptance
 

@@ -15,6 +15,7 @@
         hx-get="{% url 'workspace_loans:live_rate_impact' workspace.slug %}"
         hx-target="#live-rate-impact" hx-select="#live-rate-impact" hx-swap="outerHTML" hx-push-url="true"
         class="card card-body mb-4">
+    {{ form.non_field_errors }}
     <div class="row g-3 align-items-end">
       {% for field in form %}
         <div class="col-sm-6 col-xl">
