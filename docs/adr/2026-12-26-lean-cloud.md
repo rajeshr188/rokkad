@@ -76,6 +76,15 @@ even if the visible assessment is older. Preserve both sides of a quote
 correction, the licence and metal filters, error diagnostics and the
 earliest due time. Keep date filtering for future inputs.
 
+For a scheduled policy or quote, shorten any later hint in the affected
+scope to local midnight on the activation day. The ordinary refresh then
+schedules intraday evidence at its exact time. Recheck the earlier-time
+condition on the row being updated after lock waits. Never change a
+diagnostic, status, retry count or assessment date to do this. Normal
+daily and retry deadlines already meet the bound. Only the
+[isolated experiment](../implementation/lean-cloud.md#multi-day-deadlines)
+writes longer hints. Do not publish them in the running worker.
+
 A first assessment has no snapshot row to lock. Before the final source
 check, try the same Workspace lock for both success and failure. If
 busy, leave the loan unassessed and retryable. Never wait in reverse

@@ -15,7 +15,7 @@ from apps.orgs.models import Company
 from apps.tenancy.checks import check_restricted_runtime_role
 from apps.tenancy.context import workspace_context, current_workspace_id
 from apps.tenant_apps.loans.models import LoanRiskSnapshot, PawnLoan
-from apps.tenant_apps.loans.selectors.live_risk import live_risk, quiet_at_midnight
+from apps.tenant_apps.loans.selectors.live_risk import live_risk, quiet_midnights
 from apps.tenant_apps.loans.selectors.rate_impact import (
     get_loan_coverage,
     projected_positions,
@@ -66,6 +66,7 @@ def compare_live(workspace_id):
         coverage_different=0,
         no_current_snapshot=0,
         quiet_at_midnight=0,
+        quiet_loan_nights=0,
     )
     with transaction.atomic():
         with connection.cursor() as cursor:
@@ -130,7 +131,9 @@ def compare_live(workspace_id):
                     counts["matched" if same else "different"] += 1
                     if same and snapshot.loan_id in aligned:
                         matched[snapshot.loan_id] = result
-                counts["quiet_at_midnight"] += len(quiet_at_midnight(matched, day=day))
+                quiet = quiet_midnights(matched, day=day)
+                counts["quiet_at_midnight"] += len(quiet)
+                counts["quiet_loan_nights"] += sum(quiet.values())
             if timezone.localdate() != day:
                 raise CommandError("The comparison crossed midnight. Retry.")
     return dict(counts)

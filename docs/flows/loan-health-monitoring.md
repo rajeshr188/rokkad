@@ -77,7 +77,10 @@ current saved record. A zero difference count alone cannot clear exclusions. Rea
 [rollout gates](../implementation/lean-cloud.md) before scheduling changes.
 
 The optional comparison reports `quiet_at_midnight` for unflagged matches
-with no open alert or known next-day change. Exclude historical, unsupported,
+with no open alert or known next-day change. The sum of consecutive
+midnights before the first known change on each qualifying loan is
+`quiet_loan_nights`. Two loans with three quiet nights each contribute
+two to the first count and six to the second. Exclude historical, unsupported,
 unmatched and already at-risk loans from this estimate. An intervening
 payment, rate, policy or custody change can invalidate it. Never use this
 count to mark a saved assessment current or to authorize communication.

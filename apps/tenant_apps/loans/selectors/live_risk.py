@@ -2,7 +2,6 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import timedelta
 from decimal import Decimal
 from functools import cache
 
@@ -10,12 +9,9 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import ValuationMethod
-from apps.tenant_apps.loans.domain.risk import (
-    PawnLoanRiskAssessment,
-    monitoring_maturity_flag,
-)
-from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
+from apps.tenant_apps.loans.domain.risk import PawnLoanRiskAssessment
 from apps.tenant_apps.loans.models import (
+    LoanMonitoringPolicy,
     LoanRiskAlert,
     LoanRiskSnapshot,
     PawnCollateralItem,
@@ -229,10 +225,10 @@ def show_pending_positions(loans, *, day):
             loan.live_exclusion = "RETRY"
 
 
-def quiet_at_midnight(matched, *, day):
-    """Diagnostic only. Which matched loans have no known rollover trigger?
+def quiet_midnights(matched, *, day):
+    """Count consecutive midnights before each matched loan's first known change.
 
-    Assume no intervening writes. Never interpret this set as fresh assessments
+    Assume no intervening writes. Never interpret these counts as fresh assessments
     or as permission to skip a claim, clear an alert or send a notice.
     """
     workspace = current_tenant_workspace_id()
@@ -245,25 +241,13 @@ def quiet_at_midnight(matched, *, day):
         and row.exposure > 0
         and not row.assessment.flags
         and row.assessment.severity == "LOW"
+        and row.assessment.action_hint == "NONE"
+        and row.assessment.performance_class == "STANDARD"
         and row.days_past_due == 0
         and row.collateral.ltv.ltv_ratio is not None
     }
     if not eligible:
-        return set()
-    tomorrow = day + timedelta(days=1)
-    policies = defaultdict(list)
-    for policy in effective_policies(workspace, tomorrow).order_by(
-        "license_id", "-version", "-effective_from"
-    ):
-        policies[policy.license_id].append(policy)
-
-    @cache
-    def next_policy(license_id):
-        try:
-            return choose_policy(license_id, policies.__getitem__)
-        except LoanRiskAssessmentError:
-            return None
-
+        return {}
     loans = (
         with_assessment_amounts(
             PawnLoan.objects.filter(
@@ -272,6 +256,7 @@ def quiet_at_midnight(matched, *, day):
                 state="ACTIVE",
                 pk__in=eligible,
                 risk_snapshot__workspace_id=workspace,
+                risk_snapshot__failure_count=0,
             ).annotate(assessment_status=F("risk_snapshot__status"))
         )
         .filter(usable_coverage_assessment())
@@ -282,35 +267,70 @@ def quiet_at_midnight(matched, *, day):
             ).values("loan_id")
         )
     )
-    quiet = set()
-    for pk, license_id in loans.values_list("pk", "license_id"):
+    scopes = dict(loans.values_list("pk", "license_id"))
+    if not scopes:
+        return {}
+    # Even a retired licence override can expire and change the fallback.
+    # Conservatively stop at any policy boundary in either applicable scope.
+    policies = defaultdict(list)
+    boundaries = {}
+    for policy in (
+        LoanMonitoringPolicy.objects.filter(workspace_id=workspace)
+        .filter(Q(license_id__in=set(scopes.values())) | Q(license_id=None))
+        .filter(Q(effective_until__gte=day) | Q(effective_until=None))
+        .order_by("license_id", "-version", "-effective_from")
+    ):
+        scope = policy.license_id
+        if policy.effective_from > day:
+            last = (policy.effective_from - day).days - 1
+        else:
+            policies[scope].append(policy)
+            if not policy.effective_until:
+                continue
+            last = (policy.effective_until - day).days
+        boundaries[scope] = min(boundaries.get(scope, last), last)
+
+    @cache
+    def current_policy(license_id):
+        try:
+            return choose_policy(license_id, policies.__getitem__)
+        except LoanRiskAssessmentError:
+            return None
+
+    quiet = {}
+    for pk, license_id in scopes.items():
         row = eligible[pk]
         valuation = row.collateral
-        policy = next_policy(license_id)
+        policy = current_policy(license_id)
         if (
             not policy
             or policy.pk != valuation.monitoring_policy_id
-            or monitoring_maturity_flag(row.assessment.days_to_maturity - 1, policy)
             or not valuation.items
-            or (
-                valuation.next_evidence_at is not None
-                and timezone.localdate(valuation.next_evidence_at) <= tomorrow
+            or any(
+                item.rate_status != "CURRENT"
+                or item.rate_age_days is None
+                or item.selected_value is None
+                or item.selected_value <= 0
+                for item in valuation.items
             )
         ):
             continue
-        if all(
-            item.rate_effective_at is not None
-            and item.rate_status == "CURRENT"
-            and evidence_freshness(
-                value=item.selected_value,
-                effective_date=timezone.localdate(item.rate_effective_at),
-                as_of_date=tomorrow,
-                maximum_age_days=policy.rate_freshness_days,
-            )[0]
-            == "CURRENT"
-            for item in valuation.items
-        ):
-            quiet.add(pk)
+        # A quote remains fresh on the last allowed day. Maturity warnings
+        # begin on the threshold day. Recheck intraday quotes at day start.
+        count = min(
+            row.assessment.days_to_maturity - policy.maturity_warning_days - 1,
+            policy.rate_freshness_days
+            - max(item.rate_age_days for item in valuation.items),
+        )
+        if valuation.next_evidence_at is not None:
+            count = min(
+                count, (timezone.localdate(valuation.next_evidence_at) - day).days - 1
+            )
+        count = min(
+            count, boundaries.get(None, count), boundaries.get(license_id, count)
+        )
+        if count > 0:
+            quiet[pk] = count
     return quiet
 
 

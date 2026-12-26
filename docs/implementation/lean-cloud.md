@@ -871,6 +871,66 @@ detection time for changes behind the cursor, and administrative readers,
 reminders and notices still require current evidence. Keep daily processing
 active while those gates remain open.
 
+### Multi-day deadlines
+
+Run `scripts.check_monitoring_worker_efficiency.WorkerEfficiency.test_indexed_midnights`
+with the same isolated test settings as the rollover rehearsal.
+`monitoring_status --compare-live` retains the next-day count and adds
+`quiet_loan_nights`. Sum the whole quiet days before the first known
+warning or scheduled change per eligible loan. Price age is inclusive.
+The maturity warning starts on the threshold day. Stop before a scheduled
+quote's local date or a policy start, and after the inclusive policy end.
+Check both the Workspace and licence scopes even if an override could
+make one change irrelevant. Treat that extra work conservatively.
+
+Only the script sets multi-day hints. After comparing every accepted loan
+in the small book with V14 and both live projections, it sets the same
+day-eight expiry for the 32 identical positions. Time the initial check
+and hint update separately. Run the ordinary ten-loan selection and claims
+with reconciliation off inside this test. Audit the full book separately
+after each pass. The selection still checks for unassessed active loans.
+The experiment avoids a full financial recalculation. It does not prove
+constant query cost at scale.
+
+| Local PostgreSQL case | Reassessments | Statements | Seconds |
+| --- | ---: | ---: | ---: |
+| Daily rollover in the paired run | 33 | 1,600 | 1.906 |
+| Read-only comparison before deferral, paired fixture | 0 | 32 | 0.077 |
+| Compute and seed test hints once | 0 | 16 | 0.043 |
+| Each of seven quiet midnights | 1 | 120 | 0.158-0.191 |
+| First expired day | 33 | 2,175 | 3.154 |
+
+Only the historical loan refreshed each quiet day. All 224 deferred
+readings remained visibly out of date. Live projections agreed and the
+32 initial events remained unchanged. Day eight produced exactly 32
+valuation error entries, unknown coverage and no invented LTV. All 32
+new V14 results agreed. Restart with normal reconciliation found no work
+after expiry. A shared quote can still concentrate work on one day.
+
+A separate regression first reproduced a newly scheduled policy leaving
+a day-eight hint untouched despite taking effect on day three. The fix
+shortens later hints in the same source transaction. A future change adds
+one conditional update per affected future date and metal or policy scope.
+It leaves today's assessment intact. The policy triggered a maturity
+alert on day three. Rolling it back restored the original hint. A silver
+quote left the gold loan alone. The gold quote triggered a midnight check
+and an exact intraday reassessment with a breach alert. A later quote
+did not delay the earlier one.
+
+All 62 selected PostgreSQL tests passed, including the historical policy
+upgrade, failure backoff, bounded reconciliation and the two rollover
+experiments. Both the price and policy writers waited on a real worker
+lock and preserved the earlier midnight hint after the worker committed.
+The repeat used 1,600 statements in 2.140 s for the daily run and 120
+in 0.168-0.273 s for each quiet night. Expiry took 2.959 s.
+
+No running worker writes a multi-day hint. The script uses a fixed book
+without concurrent writes during setup. A real publisher would need to
+serialize new deadlines with authorized writers. Otherwise a source could
+commit between comparison and publication. Keep daily refresh, bounded
+reconciliation and alert and communication checks enabled until those
+races, restart, evidence and representative load gates pass.
+
 ### Concurrent prices and policies
 
 The rollover rehearsal exposed a race in ordinary daily processing too.
