@@ -97,6 +97,24 @@ evidence checks. As before, ordinary concurrent page reads use PostgreSQL
 read committed isolation. A payment after selection may require reloading.
 Use the independent repeatable-read command for formal parity checks.
 
+### Pending assessments in Loan health
+
+The administration page selects its saved work queue and paginates
+before calling `live_risk` once for pending rows on the visible page.
+Show supported calculated-metal positions alongside the dated worker
+status. Preserve failure messages and distinguish unavailable coverage
+from a missing or disputed position. If evidence changes during the read,
+request a reload. Preserve saved totals, filters, transaction evidence,
+refresh actions, alert and delivery checks. This page cannot certify
+a refresh or count live readings as saved assessments.
+
+Readiness groups active loans separately from held items to avoid
+counting a loan twice. Resolve the effective monitoring method using
+the shared accepted-balance fallback and licence policy. Keep historic
+registers in scope. Only the page needs licence and price disclosures.
+The status command uses the [same queue counts](../implementation/lean-cloud.md#pending-assessments-in-loan-health)
+without building those disclosures.
+
 ### Live loan and borrower LTV
 
 In the Lean cloud branch, the loan cards, both LTV sort directions,

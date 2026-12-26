@@ -174,7 +174,9 @@ class Command(BaseCommand):
                     workspace = Company.objects.get(pk=workspace_id)
                 except Company.DoesNotExist as exc:
                     raise CommandError("Workspace not found.") from exc
-                result = get_monitoring_readiness(workspace=workspace)
+                result = get_monitoring_readiness(
+                    workspace=workspace, include_scopes=False
+                )
                 self.stdout.write(
                     json.dumps(
                         dict(

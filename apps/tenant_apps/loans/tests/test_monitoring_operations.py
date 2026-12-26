@@ -94,13 +94,14 @@ class MonitoringOperationsTests(TransactionTestCase):
             )
             self.assertEqual(cursor.fetchone(), (False, False))
 
-    def current_monitoring_loan(self, number="COMPARE"):
+    def current_monitoring_loan(self, number="COMPARE", *, series=None):
         from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 
+        series = series or self.loan.series
         loan = PawnLoan.objects.create(
             workspace=self.tenant,
-            license=self.loan.license,
-            series=self.loan.series,
+            license=series.license,
+            series=series,
             borrower=self.loan.borrower,
             product_version=self.loan.product_version,
             state="ACTIVE",

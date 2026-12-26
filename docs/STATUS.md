@@ -96,6 +96,12 @@ two-shop rehearsal matched 64 current assessments with two historical
 loans separate. The restricted comparison also checks both projections.
 Repeat on representative authorized data before changing scheduling.
 
+The [administrative Loan health table](implementation/lean-cloud.md#pending-assessments-in-loan-health)
+shows live amounts for supported pending rows. Saved totals, alerts
+and reminder checks remain independent. Readiness fell from 31 to 10
+queries on six licences, with five for the status selector. Both two
+and 50 visible rows used 60 queries. All 53 selected tests passed.
+
 The [integrated candidate rehearsal](implementation/lean-cloud.md#integrated-candidate-rehearsal)
 at a949cd24 passed 24 payments with concurrent HTTPS clients, both workers
 and a short database dump. P95 for payment including detail was 0.656 s.

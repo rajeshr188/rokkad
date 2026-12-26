@@ -4,13 +4,13 @@
 {% block workspace_content %}
 {% include "loans/setup/_navigation.html" %}
 <div class="app-heading">
-  <div><a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_operations_console' request.workspace.slug %}">&larr; Operations console</a><h1 class="h3 mt-2 mb-1">Loan health</h1><p class="text-muted mb-0">All active loans, with repayment performance and collateral coverage shown separately. Refresh recalculates from recorded evidence; it cannot supply a new metal price or staff appraisal.</p></div>
+  <div><a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_operations_console' request.workspace.slug %}">&larr; Operations console</a><h1 class="h3 mt-2 mb-1">Loan health</h1><p class="text-muted mb-0">Totals and risk filters use saved assessments. While a refresh is pending, supported loans show live figures in the table. Viewing them leaves the assessment and alerts unchanged.</p></div>
   <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_risk_guide' request.workspace.slug %}">Loan monitoring guide</a><form method="post" action="{% url 'workspace_loans:pawn_risk_refresh_batch' request.workspace.slug %}" hx-post="{% url 'workspace_loans:pawn_risk_refresh_batch' request.workspace.slug %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Refresh up to 50 due assessments</button></form></div>
 </div>
 <a class="btn btn-outline-primary mb-3" href="{% url 'workspace_loans:live_rate_impact' request.workspace.slug %}"><i class="bi bi-graph-up me-1" aria-hidden="true"></i>Live rate impact</a>
 <div class="row g-3 mb-4">
   <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Active loans</div><div class="h3 mb-0">{{ summary.loan_count }}</div><div>{{ summary.current_count }} assessed for today</div></div></div></div>
-  <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Calculated exposure from current assessments</div><div class="h3 mb-0">{% if summary.total_exposure != None %}{{ summary.total_exposure|indian_money }}{% else %}Unavailable{% endif %}</div><div class="small">Overdue: {% if summary.total_overdue != None %}{{ summary.total_overdue|indian_money }}{% else %}Unavailable{% endif %}{% if not summary.totals_complete %}<br>Based on entered records. Provisional: {{ summary.provisional_count }} · Unavailable: {{ summary.unavailable_count }}.{% endif %}</div></div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Exposure from current saved assessments</div><div class="h3 mb-0">{% if summary.total_exposure != None %}{{ summary.total_exposure|indian_money }}{% else %}Unavailable{% endif %}</div><div class="small">Overdue: {% if summary.total_overdue != None %}{{ summary.total_overdue|indian_money }}{% else %}Unavailable{% endif %}{% if not summary.totals_complete %}<br>Based on entered records. Provisional: {{ summary.provisional_count }} · Unavailable: {{ summary.unavailable_count }}.{% endif %}</div></div></div></div>
   <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Needs assessment</div><div>Unassessed: {{ summary.unassessed_count }}</div><div>Outdated: {{ summary.stale_count }}</div><div>Failed: {{ summary.error_count }}</div></div></div></div>
   <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Unknown collateral coverage</div><div class="h3 mb-0">{{ summary.unknown_coverage_count }}</div><div class="small">Among today's assessments; review missing or old evidence.</div></div></div></div>
 </div>
@@ -38,12 +38,40 @@
 <span class="badge {% if loan.assessment_status == 'CURRENT' %}text-bg-info{% elif loan.assessment_status == 'ERROR' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ loan.assessment_status }}</span>
 {% if row %}<div class="small">As of {{ row.as_of_date }}{% if row.assessed_at %}; assessed {{ row.assessed_at }}{% endif %}</div>{% endif %}
 {% if loan.assessment_status == 'STALE' %}<div class="small">Date, rules or source evidence changed. Refresh required.</div>{% endif %}
-{% if row.error_message %}<div class="small text-danger">{{ row.error_message }}</div>{% endif %}{% include "loans/pawn/_evidence_quality.html" with evidence_quality=loan.evidence_quality compact=True %}</td>
+{% if row.error_message %}<div class="small text-danger">{{ row.error_message }}</div>{% endif %}{% include "loans/pawn/_evidence_quality.html" with evidence_quality=loan.evidence_quality compact=True saved_only=loan.live_position %}</td>
 {% if loan.assessment_status == 'CURRENT' %}
 {% if loan.evidence_quality.calculation.status == "SUPPORTED" %}<td>{{ row.performance_class|default:"Unknown" }}<div>Days past due: {{ row.days_past_due|default_if_none:"Unknown" }}</div><div>Due now: {{ row.due|indian_money }}</div><div>Overdue: {{ row.overdue|indian_money }}</div><div class="small text-muted">Economic exposure: {{ row.exposure|indian_money }}</div></td>{% else %}<td>Financial calculation unavailable; review the evidence before using these amounts.</td>{% endif %}
 <td>{% if loan.evidence_quality.valuation.status == "ELIGIBLE" %}<div>Eligible value: {{ row.collateral_value|indian_money }}</div><div>LTV: {% if row.ltv_ratio != None %}{{ row.ltv_ratio|ratio_percent:2 }}%{% else %}Unknown{% endif %}</div><div>Full shortfall: {{ row.source_provenance.coverage.shortfall|indian_money }}</div><div>Headroom under saved limit: {% if row.source_provenance.coverage.headroom != None %}{{ row.source_provenance.coverage.headroom|indian_money }}{% else %}Unavailable{% endif %}</div><div class="small mt-2">Coverage exposure: {{ row.source_provenance.coverage.exposure|indian_money }}</div><div class="small text-muted">{{ row.source_provenance.coverage.basis }}</div>{% else %}<strong>Unknown coverage</strong>{% endif %}</td>
 <td><strong>{{ loan.evidence_quality.risk.label }}</strong><div>Advisory severity: {{ loan.evidence_quality.risk.severity }}</div>{% include "loans/pawn/_monitoring_evidence.html" with row=row %}<details><summary>Prices and appraisals</summary>{% for item in row.source_provenance.evidence %}<div class="small border-bottom py-2">Collateral #{{ item.item_id }}<br>Price: {{ item.rate_at|default:"Missing" }} ({{ item.rate_status }})<br>Appraisal: {{ item.appraisal_at|default:"Missing" }} ({{ item.appraisal_status }}){% for message in item.messages %}<div class="text-danger">{{ message }}</div>{% endfor %}</div>{% endfor %}<div class="small">Policy: {{ row.policy_identity }}</div></details></td>
-{% else %}<td colspan="3" class="text-muted">Current amounts and coverage are unavailable until this loan is assessed successfully for today. Open the loan for live details.{% if loan.assessment_status == "ERROR" %}{% include "loans/pawn/_monitoring_evidence.html" with row=row %}{% endif %}</td>{% endif %}
+{% elif loan.live_position %}
+{% with live=loan.live_position %}
+<td>
+  <strong>Live position</strong>
+  <div>{{ live.assessment.performance_class }}</div>
+  <div>Days past due: {{ live.days_past_due }}</div>
+  <div>Economic exposure: {{ live.exposure|indian_money }}</div>
+</td>
+<td>
+  {% if live.collateral.ltv.ltv_ratio != None %}
+    <div>Eligible value: {{ live.collateral.eligible_collateral_value|indian_money }}</div>
+    <div>LTV: {{ live.collateral.ltv.ltv_ratio|ratio_percent:2 }}%</div>
+    <div>Full shortfall: {{ live.collateral.ltv.full_shortfall|indian_money }}</div>
+  {% else %}
+    <strong>Unknown coverage</strong>
+    {% for item in live.collateral.items %}{% for message in item.blocker_messages %}<div class="small">{{ message }}</div>{% endfor %}{% endfor %}
+  {% endif %}
+</td>
+<td>
+  <div>Live severity: {{ live.assessment.severity }}</div>
+  {% for reason in live.assessment.explanations %}<div class="small">{{ reason }}</div>{% endfor %}
+  <div class="small text-muted">Based on the accepted balance and current valuation evidence. Excluded from saved totals.</div>
+  {% if loan.assessment_status == "ERROR" %}{% include "loans/pawn/_monitoring_evidence.html" with row=row %}{% endif %}
+</td>
+{% endwith %}
+{% else %}<td colspan="3" class="text-muted">
+{% if loan.live_exclusion == "INTEREST_REVIEW_REQUIRED" %}Review the recorded interest before using this balance.
+{% elif loan.live_exclusion == "RETRY" %}Valuation inputs changed. Reload to check the current position.
+{% else %}Current amounts and coverage are unavailable here. Open the loan to review its evidence.{% endif %}{% if loan.assessment_status == "ERROR" %}{% include "loans/pawn/_monitoring_evidence.html" with row=row %}{% endif %}</td>{% endif %}
 <td><form method="post" action="{% url 'workspace_loans:pawn_risk_refresh_one' request.workspace.slug loan.pk %}" hx-post="{% url 'workspace_loans:pawn_risk_refresh_one' request.workspace.slug loan.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary" type="submit">Refresh</button></form></td></tr>
 {% endwith %}{% empty %}<tr><td colspan="5" class="text-center py-4 text-muted">No active loans match these filters.</td></tr>{% endfor %}
 </tbody></table></div>{% include "loans/_pagination.html" with page_obj=page_obj %}</div>
