@@ -33,6 +33,13 @@ reconciled both shops and all seven files. The temporary Linode is no
 longer needed for this rehearsal and remains billable until deleted.
 Preserve the encrypted local captures and the separate test key.
 
+[Loan detail](implementation/lean-cloud.md#selected-loan-detail-tabs)
+now renders only the selected tab. The new-loan overview fell from
+74,931 to 42,880 bytes. Two local HTTPS comparisons improved issue,
+settlement and renewal P95 through the redirected detail page in both
+orders. Both database copies reconciled. All 135 selected tests passed.
+Repeat on representative hardware before clearing the latency hold.
+
 [Precompiling Python](implementation/lean-cloud.md#worker-startup-on-the-linode)
 reduced empty monitor startup from 35-37 to 25-27 seconds on the Linode
 for about 11 MiB more per image. All 23 preview startup, deployment and

@@ -4595,6 +4595,48 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertIn(loan.pk, [row.pk for row in disputed["risk_page"]])
         self.assertEqual(disputed["dashboard_health"]["live_count"], 0)
 
+    def test_counter_tabs_only_prepare_visible_sections_and_keep_validation(self):
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        url = reverse(
+            "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+        )
+        view = "apps.tenant_apps.loans.web.current_state_actions"
+        with (
+            patch(f"{view}._recent_changes", side_effect=AssertionError),
+            patch(f"{view}.CurrentStateClosureForm", side_effect=AssertionError),
+        ):
+            overview = client.get(url, {"tab": "unknown"})
+            self.assertContains(overview, "Live calculation")
+            self.assertContains(overview, "tab=payments")
+            self.assertContains(overview, "tab=documents")
+            self.assertNotContains(overview, 'id="payment-action"')
+            self.assertNotContains(overview, 'id="change-history"')
+            self.assertNotContains(overview, 'id="collateral-gallery"')
+
+        with (
+            patch(f"{view}.current_detail_monitoring", side_effect=AssertionError),
+            patch(f"{view}.party_identification", side_effect=AssertionError),
+        ):
+            for tab, marker in (
+                ("documents", "change-history"),
+                ("collateral", "collateral-gallery"),
+                ("payments", "payment-action"),
+            ):
+                with self.subTest(tab=tab):
+                    page = client.get(url, {"tab": tab})
+                    self.assertContains(page, f'id="{marker}"')
+                    self.assertNotContains(page, 'id="monitoring-heading"')
+            payoff = client.get(url, {"payoff_date": self.today.isoformat()})
+            self.assertEqual(payoff.context["active_tab"], "payments")
+            self.assertContains(payoff, 'href="?tab=overview"')
+            invalid = client.post(url + "?tab=documents", {"action": "close"})
+            self.assertContains(invalid, "This field is required.")
+            self.assertEqual(invalid.context["active_tab"], "payments")
+            self.assertFalse(loan.releases.exists())
+
     def test_counter_detail_reads_live_coverage_without_refresh(self):
         from apps.tenant_apps.rates.models import Rate
         from apps.tenant_apps.loans.selectors.live_risk import current_detail_monitoring
@@ -8828,7 +8870,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 "photo_pk": photo.pk,
             },
         )
-        self.assertContains(confirmation, photo_url + "?inline=1")
+        self.assertNotContains(confirmation, photo_url + "?inline=1")
+        self.assertContains(collateral_page, photo_url + "?inline=1")
         self.assertEqual(client.get(photo_url + "?inline=1").content, photo_bytes)
         response = client.post(
             detail_url,
@@ -9065,7 +9108,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         release_data["close-expected_revision"] = created.revision
         if assignment:
-            self.assertContains(client.get(detail_url), "Confirm assignee handover")
+            self.assertContains(
+                client.get(detail_url, {"tab": "payments"}), "Confirm assignee handover"
+            )
             assignment_data["assignment-expected_revision"] = created.revision
             del assignment_data["assignment-assignment_handover_confirmed"]
             self.assertContains(
@@ -9086,7 +9131,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             response = client.post(detail_url, assignment_data)
         elif representative:
             self.assertContains(
-                client.get(detail_url), "Confirm representative handover"
+                client.get(detail_url, {"tab": "payments"}),
+                "Confirm representative handover",
             )
             representative_data = {
                 key.replace("close-", "representative-", 1): value
@@ -9141,7 +9187,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             response = client.post(detail_url, agent_data)
         elif lost_ticket:
             self.assertContains(
-                client.get(detail_url),
+                client.get(detail_url, {"tab": "payments"}),
                 "Release to the borrower after a lost or destroyed ticket",
             )
             lost_ticket_data["lost-ticket-expected_revision"] = created.revision
@@ -9238,13 +9284,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         form_h_url = reverse(
             "workspace_loans:pawn_form_h_pdf", args=[self.tenant.slug, release.pk]
         )
-        self.assertContains(detail, form_h_url)
+        self.assertContains(detail, "Review release records")
+        documents = client.get(detail_url, {"tab": "documents"})
+        self.assertContains(documents, form_h_url)
         self.assertContains(release_detail, form_h_url)
         release_url = reverse(
             "workspace_loans:pawn_release_memo_pdf",
             kwargs={"workspace_slug": self.tenant.slug, "release_pk": release.pk},
         )
         self.assertNotContains(detail, release_url)
+        self.assertNotContains(documents, release_url)
         self.assertNotContains(release_detail, release_url)
         memo = client.get(release_url)
         self.assertEqual(memo.status_code, 200)
