@@ -17,6 +17,11 @@ do not satisfy the four-hour target. Keep unverified artifacts protected.
 passes. 69 local Linux tests passed, including the real age roundtrip,
 interrupted reads, retention guards and tampering. No production writes, deployment, retention change or WAL adoption.
 
+The optional read-only monitoring comparison now checks the directory
+projection independently of V14. A restricted PostgreSQL regression
+confirmed unknown coverage, a critical LTV match and detection of a
+missing projection despite a matching saved assessment.
+
 The local report worker backs off to 30 seconds when all queues are empty
 and resumes the configured five-second interval on work. All 18 report tests
 passed on disposable PostgreSQL, including worker interruption, permissions

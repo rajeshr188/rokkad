@@ -98,6 +98,7 @@ class MonitoringOperationsTests(TransactionTestCase):
         from io import StringIO
         from django.core.management import call_command, CommandError
         from apps.tenant_apps.loans.management.commands import monitoring_status
+        from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
 
         def compare():
             output = StringIO()
@@ -130,6 +131,64 @@ class MonitoringOperationsTests(TransactionTestCase):
                 self.assertEqual(result["historical"], 1)
                 self.assertEqual(result["matched"], 0)
                 self.assertEqual(result["different"], 0)
+                self.assertEqual(result["coverage_matched"], 0)
+                with workspace_context(self.tenant.pk):
+                    loan = PawnLoan.objects.create(
+                        workspace=self.tenant,
+                        license=self.loan.license,
+                        series=self.loan.series,
+                        borrower=self.loan.borrower,
+                        product_version=self.loan.product_version,
+                        state="ACTIVE",
+                        loan_number="COMPARE",
+                        principal_amount=1000,
+                        monthly_interest_rate=2,
+                        loan_date=self.today,
+                        tenure_months=6,
+                    )
+                    PawnLoanCurrentBalance.objects.create(
+                        workspace=self.tenant,
+                        loan=loan,
+                        principal_outstanding=900,
+                        interest_outstanding=20,
+                        fees_outstanding=5,
+                        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                        position_date=self.today,
+                        source_fingerprint="a" * 64,
+                    )
+                    PawnCollateralItem.objects.create(
+                        workspace=self.tenant,
+                        loan=loan,
+                        description="Synthetic gold",
+                        metal="GOLD",
+                        gross_weight=1,
+                        net_weight=1,
+                        purity_percentage=100,
+                        allocated_principal=1000,
+                        custody_state="IN_VAULT",
+                    )
+                # No fresh quote and no saved assessment. Unknown must agree.
+                result = compare()
+                self.assertEqual(result["coverage_matched"], 1, result)
+                self.assertEqual(result["no_current_snapshot"], 1)
+                with workspace_context(self.tenant.pk):
+                    Rate.objects.create(
+                        rate_source=self.source, buying_rate=800, selling_rate=820
+                    )
+                    snapshot = risk_snapshots.refresh_loan_risk_snapshot(
+                        loan.pk, as_of_date=self.today
+                    )
+                    self.assertIn("LTV_CRITICAL", snapshot.flags)
+                result = compare()
+                self.assertEqual(result["matched"], 1, result)
+                self.assertEqual(result["coverage_matched"], 1)
+                self.assertEqual(result["coverage_different"], 0)
+                with patch.object(
+                    monitoring_status, "get_loan_coverage", return_value={}
+                ):
+                    mismatch = compare()
+                self.assertEqual(mismatch["coverage_different"], 1)
+                self.assertEqual(mismatch["matched"], 1)
             finally:
                 cursor.execute("RESET ROLE")
 
