@@ -41,6 +41,12 @@ show how many active loans contribute to the displayed LTV. Open a band
 to see those loans. A shortfall means exposure exceeds eligible collateral.
 Unavailable values do not enter either side of the displayed ratio.
 
+The borrower directory and account summary preview count maturity from
+the contract date and term, using the accepted position for active debt.
+A loan is past due from the day after maturity. A position dated in the
+future or awaiting interest review leaves the summary incomplete. The
+longest delay remains unavailable for incomplete summaries. Communication permissions and consent are still checked separately.
+
 ## Operator comparison on an isolated copy
 
 Use the restricted runtime settings and supply each authorized Workspace ID

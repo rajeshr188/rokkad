@@ -382,6 +382,42 @@ a saved appraisal mixed with live metal, a stale compatibility assessment,
 disputed interest, a warning changing to shortfall, a mixed pledge,
 missing prices, held-metal groups and an empty usable population.
 
+### Rendered scale probe
+
+The same optional test now includes Django test client rendering. Runner
+limited to 330 MiB with swap disabled and 0.85 CPU. PostgreSQL remained at
+470 MiB and 0.6 CPU. JIT disabled in the fixture transaction. One authenticated
+restricted session, 9,000 synthetic accepted positions concentrated on one
+borrower plus one historical loan. Current rows have no V14 assessments.
+The dashboard and health list numbers describe their default routes on
+that sparse evidence, not a fully assessed or live-classification workload.
+
+The first borrower LTV request took 2.720 s and 246 queries. Its maturity
+counts loaded balances and custody in batches of 100 beyond what LTV
+needed. A single projected read now checks the presence of accepted debt,
+dates and review state for current loans. The same calendar-month rule
+and historical balance reader still apply. The equivalent first request
+then took 0.422 s and 66 queries. The separate 31-case selection checked
+maturity, communication and export behavior, including the due date and
+first overdue day. No message sent.
+
+Each route used one query-counted warm-up then 20 serial renders.
+Nearest-rank P95 and maximum in seconds exclude network, a Gunicorn
+master, simultaneous requests and real storage. Peak RSS was 261.1 MiB
+including the fixtures and test runner. The cgroup reached its memory
+limit and reclaimed pages, with zero OOM events. This cannot certify
+whole-host memory margin. The test uses the local test settings and
+reported the expected missing collected-static directory warning.
+
+| Page | Warm-up queries | P95 | Maximum |
+| --- | ---: | ---: | ---: |
+| Loan LTV descending | 70 | 0.890 | 0.901 |
+| Borrower LTV | 66 | 0.559 | 0.708 |
+| Gold collateral, within warning limit | 50 | 0.651 | 0.691 |
+| Live price trial | 44 | 0.874 | 1.012 |
+| Default dashboard | 53 | 0.081 | 0.086 |
+| Loan health | 62 | 0.419 | 0.563 |
+
 ## Release, rollback and acceptance
 
 **Hold production changes.** This is a staged recommendation. Obtain
