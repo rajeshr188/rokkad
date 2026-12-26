@@ -62,7 +62,10 @@ def snapshot_export(workspace, generated_at, export_format, *, actor, selection=
         raise PermissionDenied("Pledge book requires the matching Workspace context.")
     caption = f"{workspace.name} | Generated {generated_at:%d %b %Y, %H:%M %Z}"
     if export_format == "xlsx":
-        return _workbook(workspace, actor, generated_at.date(), caption, selection)
+        with form_e_workbook(
+            workspace, actor, generated_at.date(), caption, selection
+        ) as output:
+            return output.getvalue(), EXCEL_CONTENT_TYPE
     loans = (
         PawnLoan.objects.filter(workspace=workspace, state__in=("ACTIVE", "CLOSED"))
         .select_related("license", "series", "borrower")
@@ -160,7 +163,10 @@ def _pdf(rows, caption):
     return output.getvalue()
 
 
-def _workbook(workspace, actor, cutoff, caption, selection):
+EXCEL_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def form_e_workbook(workspace, actor, cutoff, caption, selection, *, reports=None):
     workbook = Workbook(write_only=True)
     append_form_e_review(
         workbook,
@@ -169,17 +175,16 @@ def _workbook(workspace, actor, cutoff, caption, selection):
         cutoff=cutoff,
         caption=caption,
         selection=selection,
+        reports=reports,
     )
     output = BytesIO()
     workbook.save(output)
-    return (
-        output.getvalue(),
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    )
+    output.seek(0)
+    return output
 
 
 def append_form_e_review(
-    workbook, *, workspace, actor, cutoff, caption, selection=None
+    workbook, *, workspace, actor, cutoff, caption, selection=None, reports=None
 ):
     sheet = workbook.create_sheet(FORM_E_REVIEW_SHEETS[0])
     sheet.freeze_panes = "A3"
@@ -296,7 +301,11 @@ def append_form_e_review(
                 cells.append(cell)
             sheet.append(cells)
             last_row += 1
-        check_working_report_unchanged(report, workspace=workspace)
+        if reports is None:
+            check_working_report_unchanged(report, workspace=workspace)
+        else:
+            # The job checks all licences together before and after storage.
+            reports.append(report)
     sheet.auto_filter.ref = f"A2:{get_column_letter(len(headings))}{last_row}"
 
 

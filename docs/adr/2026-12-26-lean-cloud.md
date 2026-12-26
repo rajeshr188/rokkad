@@ -19,6 +19,19 @@ Reset after any work. Preserve longer explicitly configured waits and one-shot
 runs. A new idle request may wait an extra 25 seconds plus processing.
 Watch queue age and heartbeat health before rollout.
 
+Extend the [Form E report decision](2026-10-19-background-current-form-e-reports.md)
+to Excel. A synchronous 2,000-entry workbook blocked a second client for
+over two seconds in both trials. Use the existing report job for Excel
+above 500 eligible entries across the selection. A filtered 500-entry
+workbook took 0.777 s. Reassess this provisional boundary on staging.
+Reuse the eligibility query, workbook writer, restricted role, claim,
+one pending report per Workspace, private storage, 24-hour lifetime and
+actor-bound download. The all-licence scope requires an explicit request.
+Recheck each licence before and after storage. Keep GET free of queue
+writes and preserve existing PDF jobs, thresholds and permanent books.
+Deploy the worker and web together. Earlier versions cannot serve the
+new temporary workbook jobs.
+
 Keep the [four-hour recovery target](2026-11-16-lean-four-hour-backups.md).
 Verify large encrypted objects sequentially in 8 MiB ranges, checking exact
 offsets, total length, ETag continuity and whole-object SHA-256. Pin subsequent

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-09-30
+updated: 2026-12-26
 tags: [fw-013, form-e, pledge-book, printing]
 ---
 
@@ -22,6 +22,18 @@ and the daily annotation aid were deployed on 30 September 2026. No real books
 were auto-created; physical acceptance and opening scope remain branch decisions.
 
 ## Current delivery
+
+The [current working export decision](../adr/2026-12-26-lean-cloud.md)
+extends temporary preparation to Excel. A bounded eligibility check
+uses the same dated pledge selection as the register. Above 500 entries
+a filtered POST or confirmed all-licence POST creates one restricted job.
+The worker resolves the selected licence and optional series again,
+preserves the requested cutoff and writes the existing review sheets.
+Legacy jobs omit the format field and keep their PDF keys. Excel jobs
+use a separate UUID-derived workbook key. Both go through the original
+requester, permission, digest, interruption and expiry checks.
+The [measurements](lean-cloud.md#background-excel-comparison) describe
+the trade-off. The physical book process below is unchanged.
 
 **Reports > Statutory forms & notices > Pledge book (Form E) preview** selects a
 licence, all or one series, loan-date range, activity cutoff and print layout. The

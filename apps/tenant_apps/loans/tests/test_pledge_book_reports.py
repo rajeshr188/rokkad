@@ -3,6 +3,8 @@
 from contextlib import contextmanager
 from datetime import timedelta
 import hashlib
+from io import BytesIO
+from openpyxl import load_workbook
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import uuid4
@@ -194,6 +196,138 @@ class PledgeBookReportTests(TransactionTestCase):
                 ),
             )
             self.assertEqual(response.status_code, 302)
+
+    def test_filtered_excel_offloads_only_above_limit_and_keeps_the_selection(self):
+        prepare = reverse(
+            "workspace_loans:pledge_book_prepare", args=[self.workspace.slug]
+        )
+        preview = reverse(
+            "workspace_loans:pledge_book_preview", args=[self.workspace.slug]
+        )
+        data = dict(
+            license=self.fixture.license.pk,
+            series=self.fixture.series.pk,
+            start=self.parameters["start"],
+            end=self.parameters["end"],
+            cutoff=self.parameters["cutoff"],
+            format="xlsx",
+            request_key=str(uuid4()),
+        )
+        with patch("apps.tenant_apps.loans.web.pledge_book.IMMEDIATE_EXCEL_LIMIT", 1):
+            immediate = self.client.post(prepare, data)
+            self.assertIn("spreadsheetml", immediate["Content-Type"])
+            with workspace_context(self.workspace.pk):
+                self.fixture.add_native_loans(1)
+            small = self.client.post(prepare, dict(data, start=data["cutoff"]))
+            self.assertIn("spreadsheetml", small["Content-Type"])
+            confirmation = self.client.get(preview, data)
+            self.assertContains(confirmation, "Prepare Form E Excel")
+            with workspace_context(self.workspace.pk):
+                self.assertFalse(m.PledgeBookReportJob.objects.exists())
+            response = self.client.post(prepare, data)
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(self.client.post(prepare, data).url, response.url)
+        with workspace_context(self.workspace.pk):
+            job = m.PledgeBookReportJob.objects.get()
+        self.assertEqual(job.parameters["series_id"], self.fixture.series.pk)
+        self.assertEqual(job.parameters["start"], data["start"])
+        self.assertEqual(self.url(job), response.url)
+        with self.assertRaisesMessage(ValueError, "Another pledge-book"):
+            self.request()
+        self.assertTrue(self.process())
+        self.assertEqual(self.refresh(job).status, "READY")
+        self.assertTrue(job.storage_key.endswith(".xlsx"))
+        self.assertContains(self.client.get(self.url(job)), "Download Excel")
+        response = self.client.get(self.url(job, True))
+        self.assertIn("spreadsheetml", response["Content-Type"])
+        self.assertIn(".xlsx", response["Content-Disposition"])
+        self.assertIn("private", response["Cache-Control"])
+        content = b"".join(response.streaming_content)
+        self.assertEqual(hashlib.sha256(content).hexdigest(), job.artifact_sha256)
+        workbook = load_workbook(BytesIO(content), read_only=True)
+        try:
+            rows = list(workbook.active.values)
+            ix = rows[1].index("Pledge number")
+            self.assertEqual([r[ix] for r in rows[2:]], ["00001", "00002"])
+            self.assertEqual(
+                list(workbook["Form E scope"].values)[1],
+                (data["start"], data["end"], data["cutoff"]),
+            )
+        finally:
+            workbook.close()
+
+    def test_all_licences_excel_requires_explicit_csrf_post_and_preserves_cutoff(self):
+        expire_workspace_trial(self.workspace)
+        get_url = reverse(
+            "workspace_loans:pledge_book_snapshot_download", args=[self.workspace.slug]
+        )
+        prepare = reverse(
+            "workspace_loans:pledge_book_prepare", args=[self.workspace.slug]
+        )
+        client = WorkspaceClient(self.workspace, enforce_csrf_checks=True)
+        client.force_login(self.actor)
+        with patch("apps.tenant_apps.loans.web.pledge_book.IMMEDIATE_EXCEL_LIMIT", 0):
+            page = client.get(get_url, {"format": "xlsx"})
+        self.assertContains(page, "All licences and registers")
+        self.assertIn("no-store", page["Cache-Control"])
+        data = dict(
+            format="xlsx_all",
+            cutoff=self.parameters["cutoff"],
+            request_key=str(uuid4()),
+        )
+        self.assertEqual(client.post(prepare, data).status_code, 403)
+        data["csrfmiddlewaretoken"] = client.cookies["csrftoken"].value
+        self.assertEqual(
+            client.post(prepare, dict(data, series=self.fixture.series.pk)).status_code,
+            400,
+        )
+        self.assertEqual(
+            client.post(
+                prepare, dict(data, cutoff=self.parameters["start"])
+            ).status_code,
+            400,
+        )
+        with workspace_context(self.workspace.pk):
+            self.assertFalse(m.PledgeBookReportJob.objects.exists())
+        self.assertEqual(client.post(prepare, data).status_code, 302)
+        with workspace_context(self.workspace.pk):
+            job = m.PledgeBookReportJob.objects.get()
+        self.assertTrue(job.parameters["all_licences"])
+        self.assertTrue(self.process())
+        self.assertEqual(self.refresh(job).status, "READY")
+        response = client.get(self.url(job, True))
+        workbook = load_workbook(
+            BytesIO(b"".join(response.streaming_content)), read_only=True
+        )
+        try:
+            self.assertEqual(
+                list(workbook["Form E scope"].values)[1][-1], data["cutoff"]
+            )
+            self.assertEqual(len(list(workbook.active.values)), 3)
+        finally:
+            workbook.close()
+
+    def test_excel_rechecks_access_and_source_after_storage(self):
+        params = dict(
+            format="xlsx", all_licences=True, cutoff=self.parameters["cutoff"]
+        )
+        job = self.request(parameters=params)
+        with patch(
+            "apps.tenant_apps.loans.services.pledge_book_reports.require_workspace_action",
+            side_effect=PermissionDenied,
+        ):
+            self.process()
+        self.assertEqual(self.refresh(job).status, "FAILED")
+        job = self.request(parameters=params)
+        with patch(
+            "apps.tenant_apps.loans.services.pledge_book_reports.check_working_report_unchanged",
+            side_effect=[None, ValueError("Changed")],
+        ) as check:
+            self.process()
+        self.assertEqual(check.call_count, 2)
+        self.assertEqual(self.refresh(job).status, "FAILED")
+        self.assertFalse(job.artifact.storage.exists(job.storage_key))
+        self.assertEqual(self.client.get(self.url(job, True)).status_code, 409)
 
     def test_permission_is_rechecked_when_worker_runs(self):
         job = self.request()

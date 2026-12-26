@@ -1,0 +1,20 @@
+{% extends "base_tenant.html" %}
+{% block title %}Prepare Form E Excel{% endblock %}
+{% block workspace_content %}
+<a href="{% url 'workspace_loans:pledge_book_preview' request.workspace.slug %}?form_e=1">&larr; Pledge book (Form E)</a>
+<h1 class="h3 mt-3">Prepare Form E Excel</h1>
+<p>{{ request.workspace.name }} &middot; {% if selection %}{{ selection.license.license_number }} &middot; {{ selection.series.pawn_display_name|default:"All registers" }} &middot; {{ selection.start }} to {{ selection.end }}{% else %}All licences and registers{% endif %}. Activity through {{ cutoff }}.</p>
+<p>This workbook will be prepared in the background. You can return to Recent reports to download it.</p>
+<form method="post" action="{% url 'workspace_loans:pledge_book_prepare' request.workspace.slug %}">
+  {% csrf_token %}
+  <input type="hidden" name="request_key" value="{{ request_key }}">
+  <input type="hidden" name="cutoff" value="{{ cutoff|date:'Y-m-d' }}">
+  {% if selection %}
+  <input type="hidden" name="license" value="{{ selection.license.pk }}">
+  <input type="hidden" name="series" value="{{ selection.series.pk }}">
+  <input type="hidden" name="start" value="{{ selection.start|date:'Y-m-d' }}">
+  <input type="hidden" name="end" value="{{ selection.end|date:'Y-m-d' }}">
+  {% endif %}
+  <button class="btn btn-primary" type="submit" name="format" value="{% if selection %}xlsx{% else %}xlsx_all{% endif %}">Prepare Excel</button>
+</form>
+{% endblock %}
