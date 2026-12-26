@@ -2,7 +2,7 @@
 
 from calendar import monthrange
 from datetime import date, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 from django.core.paginator import Paginator
 from django.db.models import Exists, F, Max, OuterRef, Q, Subquery, Sum, TextField
@@ -10,7 +10,9 @@ from django.db.models.fields.json import KeyTextTransform, KeyTransform
 from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain.ltv import calculate_ltv
 from apps.tenant_apps.loans.models import (
+    LoanRiskSnapshot,
     PawnLoan,
     PawnCollateralCustodyEvent,
     PawnLoanCurrentBalance,
@@ -41,6 +43,10 @@ from .loan_summary import ACCEPTED_MONTHS_BASIS, get_loan_summary, MONTHS_BASIS
 from .assessment_evidence import snapshot_coverage_usable
 from .portfolio_analysis import iter_recorded_portfolio_balances
 from .risk_portfolio import snapshot_is_current
+from .rate_impact import projected_positions
+from apps.tenant_apps.loans.services.physical_verification import (
+    unresolved_verifications,
+)
 
 ZERO = Decimal("0")
 BATCH_SIZE = 100
@@ -185,9 +191,7 @@ def get_owner_report(
     ):
         raise ValueError("Choose a valid date range of at most 366 days.")
     if section == "collateral_exposure" and as_of_date != today:
-        raise ValueError(
-            "Collateral exposure uses today's saved assessments; historical snapshots are unavailable."
-        )
+        raise ValueError("Collateral exposure is available only for today.")
     loans = _loans(workspace_id, license_id, series_id, query)
     if section == "monthly_business":
         cutoff = monthly_cutoff or min(_month_end(as_of_date), today)
@@ -1526,74 +1530,143 @@ def _last_retained_interest_receipt(loan, on):
     )
 
 
-def _coverage(loans, on, page, export):
-    selected, page_obj = _paged(
-        loans.filter(state="ACTIVE").select_related("risk_snapshot"), page, export
+def _saved_coverage_cells(snapshot, on):
+    try:
+        current = snapshot_is_current(snapshot, on)
+        usable = current and snapshot_coverage_usable(snapshot)
+    except ValueError, TypeError, AttributeError, InvalidOperation:
+        current = usable = False
+    source = snapshot.source_provenance if current else {}
+    coverage = source.get("coverage")
+    transactions = source.get("transactions")
+    flags = snapshot.flags if current else []
+    complete = isinstance(transactions, dict) and transactions.get("complete") is True
+    if not current:
+        if snapshot is None:
+            status = "Unassessed"
+        elif snapshot.status == "ERROR":
+            status = "Assessment error"
+        else:
+            status = "Assessment stale"
+        evidence = "A current supported assessment is required"
+    else:
+        status = (
+            coverage["status"].replace("_", " ").capitalize()
+            if usable
+            else "Coverage unavailable"
+        )
+        blockers = coverage.get("blockers") if isinstance(coverage, dict) else None
+        evidence = str(
+            source.get("valuation", {}).get("method_label")
+            or "Valuation method unavailable"
+        )
+        if isinstance(blockers, list) and blockers:
+            evidence += " / " + ", ".join(map(str, blockers))
+        if snapshot.verification_hold:
+            usable = False
+            status = "Coverage unavailable"
+            evidence = "Physical verification required"
+            flags = []
+    return (
+        snapshot.exposure if usable else None,
+        snapshot.collateral_value if usable else None,
+        snapshot.ltv_ratio * 100 if usable else None,
+        Decimal(coverage["shortfall"]) if usable else None,
+        status,
+        snapshot.assessed_at if snapshot else None,
+        (
+            ", ".join(str(flag).replace("_", " ").capitalize() for flag in flags)
+            if isinstance(flags, list)
+            else ""
+        ),
+        (
+            "Complete represented position"
+            if complete
+            else "Provisional / unknown activity"
+        ),
+        evidence,
     )
+
+
+def _live_coverage_cells(position):
+    if position is None or position.days_past_due is None:
+        return (
+            None,
+            None,
+            None,
+            None,
+            "Coverage unavailable",
+            None,
+            "",
+            "Provisional / unknown activity",
+            "Review the accepted balance, terms and monitoring policy.",
+        )
+    result = calculate_ltv(
+        exposure=position.recorded_due,
+        collateral_value=position.collateral,
+        allowed_ltv_ratio=position.reference_ltv,
+    )
+    ratio = result.ltv_ratio
+    return (
+        position.recorded_due,
+        position.collateral,
+        (
+            ratio.quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP) * 100
+            if ratio is not None
+            else None
+        ),
+        result.full_shortfall,
+        (
+            result.status.replace("_", " ").capitalize()
+            if ratio is not None
+            else "Coverage unavailable"
+        ),
+        "Live",
+        ", ".join(flag.replace("_", " ").capitalize() for flag in position.flags),
+        "Provisional / unknown activity",
+        (
+            "Calculated metal value"
+            if ratio is not None
+            else "Check custody, measurements and current metal prices."
+        ),
+    )
+
+
+def _coverage(loans, on, page, export):
+    # Select the page or capped export first. Avoid loading history, borrower
+    # models and large snapshot JSON for current calculated-metal loans.
+    selected, page_obj = _paged(
+        loans.filter(state="ACTIVE").values_list(
+            "pk", "loan_number", "borrower__display_name", named=True
+        ),
+        page,
+        export,
+    )
+    ids = [loan.pk for loan in selected]
+    positions, compatibility = projected_positions(
+        PawnLoan.objects.filter(pk__in=ids), today=on
+    )
+    holds = unresolved_verifications().filter(
+        workspace_id=current_tenant_workspace_id(),
+        collateral_item__loan_id=OuterRef("loan_id"),
+    )
+    saved = {
+        snapshot.loan_id: _saved_coverage_cells(snapshot, on)
+        for snapshot in LoanRiskSnapshot.objects.filter(
+            workspace_id=current_tenant_workspace_id(),
+            loan_id__in=compatibility,
+            loan__state="ACTIVE",
+        )
+        .annotate(verification_hold=Exists(holds))
+        .iterator(chunk_size=250)
+    }
     rows = []
     for loan in selected:
-        snapshot = getattr(loan, "risk_snapshot", None)
-        try:
-            current = snapshot_is_current(snapshot, on)
-            usable = current and snapshot_coverage_usable(snapshot)
-        except ValueError, TypeError, AttributeError, InvalidOperation:
-            current = usable = False
-        coverage = snapshot.source_provenance.get("coverage", {}) if current else {}
-        transactions = (
-            snapshot.source_provenance.get("transactions", {}) if current else {}
-        )
-        rows.append(
-            _row(
-                (
-                    loan.loan_number,
-                    loan.borrower.display_name,
-                    snapshot.exposure if usable else None,
-                    snapshot.collateral_value if usable else None,
-                    snapshot.ltv_ratio * 100 if usable else None,
-                    Decimal(coverage["shortfall"]) if usable else None,
-                    (
-                        coverage.get("status", "Unavailable")
-                        .replace("_", " ")
-                        .capitalize()
-                        if usable
-                        else (
-                            "Coverage unavailable"
-                            if current
-                            else (
-                                "Assessment error"
-                                if snapshot and snapshot.status == "ERROR"
-                                else "Assessment stale" if snapshot else "Unassessed"
-                            )
-                        )
-                    ),
-                    snapshot.assessed_at if snapshot else None,
-                    (
-                        ", ".join(
-                            flag.replace("_", " ").capitalize()
-                            for flag in snapshot.flags
-                        )
-                        if current
-                        else ""
-                    ),
-                    (
-                        "Complete represented position"
-                        if transactions.get("complete") is True
-                        else "Provisional / unknown activity"
-                    ),
-                    (
-                        "Valuation: "
-                        + snapshot.source_provenance.get("valuation", {}).get(
-                            "method_label", "Not recorded"
-                        )
-                        + "; "
-                        + ", ".join(coverage.get("blockers", []))
-                        if current
-                        else "A current supported assessment is required"
-                    ),
-                ),
-                loan,
-            )
-        )
+        if loan.pk in compatibility:
+            cells = saved.get(loan.pk) or _saved_coverage_cells(None, on)
+        else:
+            cells = _live_coverage_cells(positions.get(loan.pk))
+        rows.append(_row((loan.loan_number, loan.borrower__display_name, *cells), loan))
     return _result(
         "collateral_exposure",
         (
@@ -1604,13 +1677,13 @@ def _coverage(loans, on, page, export):
             "Current LTV (%)",
             "Policy shortfall (INR)",
             "Coverage status",
-            "Assessed at",
+            "Live or saved assessment time",
             "Monitoring flags",
             "Position coverage",
             "Evidence notes",
         ),
         rows,
-        scope=f"Currently active ordinary loans, {on}. Uses existing saved monitoring assessments; opening this report does not refresh risk. Stale, failed or unsupported coverage amounts are unavailable. Policy shortfall is the monitoring result, not a new charge. Original lending approval and current monitoring limits remain independent.",
+        scope=f"Currently active ordinary loans, {on}. Live rows use accepted debt and current calculated metal value. Known debt can remain visible when collateral is unavailable. Historical and appraisal-based positions require current saved evidence. Viewing this report never refreshes an assessment. Shortfall is advisory. Original approval and monitoring thresholds are independent.",
         page_obj=page_obj,
     )
 

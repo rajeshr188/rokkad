@@ -16,36 +16,39 @@ from apps.tenancy.checks import check_restricted_runtime_role
 from apps.tenancy.context import workspace_context, current_workspace_id
 from apps.tenant_apps.loans.models import LoanRiskSnapshot, PawnLoan
 from apps.tenant_apps.loans.selectors.live_risk import live_risk
-from apps.tenant_apps.loans.selectors.rate_impact import BANDS, get_loan_coverage
+from apps.tenant_apps.loans.selectors.rate_impact import (
+    get_loan_coverage,
+    projected_positions,
+)
 from apps.tenant_apps.loans.selectors.risk_portfolio import current_snapshot_filter
 from apps.tenant_apps.loans.selectors.monitoring_readiness import (
     get_monitoring_readiness,
 )
 
 
-def _coverage_matches(reading, result):
-    if reading is None or reading.saved_at is not None:
+def _coverage_matches(reading, directory, result):
+    if (
+        reading is None
+        or directory is None
+        or reading.saved_at is not None
+        or directory.saved_at is not None
+        or directory.ltv != reading.ltv
+        or directory.exposure != reading.exposure
+        or directory.collateral != reading.collateral
+        or directory.ltv_flag != reading.ltv_flag
+    ):
         return False
     ratio = result.collateral.ltv.ltv_ratio
     return (
         reading.recorded_due == result.exposure
-        and reading.maturity_flag
-        == next(
-            (
-                flag
-                for flag in result.assessment.flags
-                if flag in ("MATURITY_APPROACHING", "PAST_MATURITY")
-            ),
-            None,
-        )
+        and reading.flags == result.assessment.flags
+        and reading.reference_ltv == result.collateral.ltv.allowed_ltv_ratio
         and reading.days_past_due == result.days_past_due
         and reading.performance_class == result.assessment.performance_class
         and reading.ltv == ratio
         and reading.exposure == (result.exposure if ratio is not None else None)
         and reading.collateral
         == (result.collateral.eligible_collateral_value if ratio is not None else None)
-        and reading.warning
-        == any(flag in BANDS[1:] for flag in result.assessment.flags)
     )
 
 
@@ -82,13 +85,15 @@ def compare_live(workspace_id):
                 counts["historical"] += len(batch) - len(rows) - len(errors)
                 if not rows:
                     continue
-                readings = get_loan_coverage(
-                    PawnLoan.objects.filter(workspace_id=workspace_id, pk__in=rows),
-                    workspace_id=workspace_id,
-                    today=day,
+                loans = PawnLoan.objects.filter(workspace_id=workspace_id, pk__in=rows)
+                readings, _ = projected_positions(loans, today=day)
+                directory = get_loan_coverage(
+                    loans, workspace_id=workspace_id, today=day
                 )
                 for pk, result in rows.items():
-                    same = _coverage_matches(readings.get(pk), result)
+                    same = _coverage_matches(
+                        readings.get(pk), directory.get(pk), result
+                    )
                     counts["coverage_matched" if same else "coverage_different"] += 1
                 saved = LoanRiskSnapshot.objects.filter(
                     current_snapshot_filter(day),

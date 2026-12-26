@@ -42,5 +42,12 @@ non-netted shortfalls, DPD bands and their paginated worklists. Saved worker
 failures, operational alerts and communication eligibility still belong to
 the administration screen. Keep the comparison and staging gates in force.
 
+For the [owner report](2026-10-20-owner-operational-reports.md), change
+the saved-only rule for collateral exposure on accepted calculated-metal
+loans. Use the dashboard projection, preserving known debt with unknown
+coverage and distinguishing monitoring thresholds from the contractual
+shortfall. Retain saved assessment times for compatibility rows. Leave
+dated statements, permissions and background exports unchanged.
+
 Change scheduling only after the last reader and alert path passes. This proposal
 does not authorize production changes or supersede existing recovery holds.

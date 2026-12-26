@@ -16,7 +16,7 @@ from apps.tenant_apps.loans.domain.risk import (
     monitoring_custody_eligible,
     monitoring_ltv_flag,
     monitoring_maturity_flag,
-    monitoring_performance_class,
+    monitoring_performance,
 )
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
 from apps.tenant_apps.loans.models import (
@@ -182,6 +182,7 @@ def _facts(loans, workspace_id, *, include_names):
             "current_balance__fees_outstanding",
             "policy_snapshot__valuation_method",
             "policy_snapshot__currency_quantum",
+            "policy_snapshot__maximum_ltv_ratio",
             "collateral_items__workspace_id",
             *fields,
             "total_due",
@@ -220,7 +221,7 @@ class LoanCoverage:
     ltv: Decimal | None = None
     exposure: Decimal | None = None
     collateral: Decimal | None = None
-    warning: bool = False
+    ltv_flag: str | None = None
     saved_at: datetime | None = None
     days_past_due: int | None = None
     performance_class: str | None = None
@@ -229,13 +230,24 @@ class LoanCoverage:
     recorded_due: Decimal | None = None
     maturity_flag: str | None = None
     open_debt: bool = False
+    dpd_flag: str | None = None
+    reference_ltv: Decimal | None = None
+
+    @property
+    def warning(self):
+        return self.ltv_flag is not None
 
     @property
     def measured(self):
-        return bool(
-            self.maturity_flag
-            or self.warning
-            or self.performance_class in ("WATCH", "SUBSTANDARD")
+        return bool(self.maturity_flag or self.dpd_flag or self.warning)
+
+    @property
+    def flags(self):
+        if self.days_past_due is None:
+            return ()
+        coverage = self.ltv_flag if self.ltv is not None else "VALUATION_UNKNOWN"
+        return tuple(
+            flag for flag in (self.maturity_flag, self.dpd_flag, coverage) if flag
         )
 
     @property
@@ -261,7 +273,7 @@ def projected_positions(loans, *, today):
     if workspace_id is None:
         raise ValueError("Performance requires the active Workspace.")
     readings, compatibility = _read(
-        loans, workspace_id, {}, coverage_day=today, performance_only=True
+        loans, workspace_id, {}, coverage_day=today, with_performance=True
     )
     for pk in compatibility:
         del readings[pk]
@@ -308,7 +320,10 @@ def _include_saved(readings, compatibility, today, workspace_id):
                 row.risk_snapshot__ltv_ratio,
                 row.coverage_exposure,
                 row.risk_snapshot__collateral_value,
-                any(flag in BANDS[1:] for flag in row.risk_snapshot__flags),
+                next(
+                    (flag for flag in row.risk_snapshot__flags if flag in BANDS[1:]),
+                    None,
+                ),
                 row.risk_snapshot__assessed_at,
             )
 
@@ -321,7 +336,7 @@ def _read(
     metal=None,
     *,
     coverage_day=None,
-    performance_only=False,
+    with_performance=False,
 ):
     # Quotes and policy versions are immutable. Recheck their identities around
     # the joined read, including scheduled prices becoming effective mid-read.
@@ -341,8 +356,9 @@ def _read(
             decline,
             metal,
             coverage_day,
+            with_performance,
         )
-        if coverage_day is not None and not performance_only:
+        if coverage_day is not None and not with_performance:
             _include_saved(*result, coverage_day, workspace_id)
         if policies != _policies(workspace_id, today):
             continue
@@ -374,6 +390,7 @@ def _calculate(
     decline,
     metal,
     coverage_day,
+    with_performance,
 ):
     by_scope = defaultdict(list)
     for policy in policies:
@@ -436,11 +453,15 @@ def _calculate(
         )
         disputed = known and loan.current_balance__interest_review_required
         if coverage_day is not None:
-            readings[loan.pk] = LoanCoverage(
-                loan.borrower_id,
-                series_id=loan.series_id,
-                recorded_due=loan.total_due if known and not disputed else None,
-                open_debt=known and loan.total_due > 0,
+            readings[loan.pk] = (
+                LoanCoverage(
+                    loan.borrower_id,
+                    series_id=loan.series_id,
+                    recorded_due=loan.total_due if known and not disputed else None,
+                    open_debt=known and loan.total_due > 0,
+                )
+                if with_performance
+                else LoanCoverage(loan.borrower_id)
             )
             if coverage_day != today:
                 continue
@@ -472,7 +493,8 @@ def _calculate(
             if appraisal:
                 compatibility.add(loan.pk)
             elif (
-                method == ValuationMethod.CALCULATED_METAL_VALUE
+                with_performance
+                and method == ValuationMethod.CALCULATED_METAL_VALUE
                 and loan.loan_date
                 and loan.tenure_months
                 and items[0].collateral_items__workspace_id == workspace_id
@@ -481,13 +503,16 @@ def _calculate(
                 maturity, dpd = accepted_maturity_and_dpd(
                     loan.loan_date, loan.tenure_months, loan.total_due, today
                 )
+                performance, dpd_flag = monitoring_performance(dpd, policy)
                 readings[loan.pk] = replace(
                     readings[loan.pk],
+                    dpd_flag=dpd_flag,
+                    reference_ltv=loan.policy_snapshot__maximum_ltv_ratio,
                     maturity_flag=monitoring_maturity_flag(
                         (maturity - today).days, policy
                     ),
                     days_past_due=dpd,
-                    performance_class=monitoring_performance_class(dpd, policy),
+                    performance_class=performance,
                     fees=loan.current_balance__fees_outstanding,
                 )
         if any(item.blocked for item in items):
@@ -544,13 +569,19 @@ def _calculate(
             unavailable_count += 1
             continue
         if coverage_day is not None:
-            readings[loan.pk] = replace(
-                readings[loan.pk],
-                ltv=current_ltv,
-                exposure=exposure,
-                collateral=current_value,
-                warning=monitoring_ltv_flag(current_ltv, policy) is not None,
-            )
+            ltv_flag = monitoring_ltv_flag(current_ltv, policy)
+            if with_performance:
+                readings[loan.pk] = replace(
+                    readings[loan.pk],
+                    ltv=current_ltv,
+                    exposure=exposure,
+                    collateral=current_value,
+                    ltv_flag=ltv_flag,
+                )
+            else:
+                readings[loan.pk] = LoanCoverage(
+                    loan.borrower_id, current_ltv, exposure, current_value, ltv_flag
+                )
             continue
         excluded_principal -= loan.current_balance__principal_outstanding
         excluded_due -= exposure

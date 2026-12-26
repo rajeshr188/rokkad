@@ -1,7 +1,7 @@
 ---
 status: implemented-locally
 owner: project
-updated: 2026-10-21
+updated: 2026-12-26
 tags: [loans, reports, cash, owner, evidence]
 related: [../adr/2026-10-20-owner-operational-reports.md, ../domain/pawn-loan-financial-read-models.md]
 ---
@@ -9,9 +9,9 @@ related: [../adr/2026-10-20-owner-operational-reports.md, ../domain/pawn-loan-fi
 # Owner operational reports
 
 The owner selected the seven decision reports after the Portfolio summary and
-monitoring changes were committed. Implementation remains in the isolated
-work/payout-timing-20261020 checkout. Separate root-checkout WhatsApp work is
-untouched. No new model, migration, financial writer, permission or worker is added.
+monitoring changes were committed. See the
+[lean cloud decision](../adr/2026-12-26-lean-cloud.md) for current collateral
+exposure in the release candidate. No new model, migration, financial writer, permission or worker is added.
 
 ## Screens and source boundaries
 
@@ -28,9 +28,11 @@ Reports now includes:
    counts explicitly cover those rows. Monthly attribution can remain unknown.
 3. Loan cash daybook: date-range source events, actual money in/out, receipt
    components, withheld deductions, unresolved amounts and known subtotals.
-4. Collateral coverage and exposure: today's existing usable saved assessments,
-   monitoring flags, valuation/position disclosures and assessment timestamps.
-   Opening the report never assesses a loan or makes old evidence current.
+4. Collateral coverage and exposure uses live accepted debt, calculated
+   metal value and monitoring flags on supported loans. Known debt remains
+   visible without a price. Historical and appraisal rows use eligible
+   saved assessments. The screen and downloads identify the source. Reading
+   the report never refreshes saved evidence.
 5. Borrower concentration: current active Party identities, canonical recorded
    principal/interest and principal shares. Incomplete denominators withhold shares.
 6. Upcoming maturities: canonical due dates within 7/30/60 days and recorded debt,
