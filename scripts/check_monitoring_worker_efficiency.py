@@ -44,7 +44,12 @@ class WorkerEfficiency(TransactionTestCase):
         from scripts.check_pledge_book_capacity import peak_rss_mib
 
         self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
+        from django.urls import reverse
+        from apps.tenancy.testing import start_workspace_trial
+
         ids = []
+        start_workspace_trial(self.tenant)
+        self.client.force_login(self.actor)
         with workspace_context(self.tenant.pk):
             with connection.cursor() as cursor:
                 cursor.execute("SET LOCAL jit = off")
@@ -194,6 +199,64 @@ class WorkerEfficiency(TransactionTestCase):
                     flush=True,
                 )
                 del portfolio
+            routes = (
+                ("workspace_slug_loan_list", {"sort": "ltv_desc"}),
+                ("workspace_slug_parties", {"sort": "ltv"}),
+                (
+                    "workspace_loans:pawn_collateral_metrics",
+                    {"metal": "GOLD", "band": "within"},
+                ),
+                ("workspace_loans:live_rate_impact", {"gold": "2000"}),
+                ("workspace_slug_dashboard", {}),
+                ("workspace_loans:pawn_risk_portfolio", {}),
+            )
+            for name, filters in routes:
+                url = reverse(name, args=[self.tenant.slug])
+                started = perf_counter()
+                with CaptureQueriesContext(connection) as queries:
+                    response = self.client.get(url, filters)
+                self.assertEqual(response.status_code, 200, name)
+                if name == "workspace_slug_loan_list":
+                    self.assertEqual(len(response.context["directory_rows"]), 25)
+                    self.assertEqual(
+                        response.context["directory_rows"][0]["metric"],
+                        Decimal("0.16666667"),
+                    )
+                elif name == "workspace_loans:pawn_collateral_metrics":
+                    self.assertEqual(
+                        response.context["matches"].paginator.count, len(ids)
+                    )
+                elif name == "workspace_loans:live_rate_impact":
+                    self.assertEqual(response.context["page"].paginator.count, len(ids))
+                first = round(perf_counter() - started, 3)
+                query_count = len(queries)
+                if name == "workspace_slug_parties":
+                    self.assertLess(query_count, 100)
+                    self.assertEqual(
+                        response.context["page_obj"].object_list[0].maturity.active,
+                        len(ids) + 1,
+                    )
+                samples = []
+                for _ in range(20):
+                    started = perf_counter()
+                    response = self.client.get(url, filters)
+                    self.assertEqual(response.status_code, 200, name)
+                    samples.append(perf_counter() - started)
+                print(
+                    json.dumps(
+                        dict(
+                            page=name,
+                            queries=query_count,
+                            first_seconds=first,
+                            samples=len(samples),
+                            p95_seconds=round(sorted(samples)[18], 3),
+                            max_seconds=round(max(samples), 3),
+                            peak_rss_mib=peak_rss_mib(),
+                        )
+                    ),
+                    flush=True,
+                )
+                del response
             for size in (250, 1000):
                 samples = []
                 for _ in range(3):

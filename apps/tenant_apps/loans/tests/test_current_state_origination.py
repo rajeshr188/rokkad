@@ -4431,12 +4431,26 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
         )
         self.assertContains(detail, 'value="second_reminder"', count=1)
+        from apps.tenant_apps.loans.selectors.borrower_maturity import (
+            borrower_maturities,
+            summarize,
+        )
+
         for day, expected in (
             (maturity - timedelta(days=1), None),
             (maturity, "due"),
             (maturity + timedelta(days=1), "overdue"),
         ):
             with self.subTest(day=day):
+                with patch("django.utils.timezone.localdate", return_value=day):
+                    with self.assertNumQueries(1):
+                        entry = borrower_maturities(self.tenant.pk, [loan.borrower_id])[
+                            loan.borrower_id
+                        ]
+                    self.assertEqual(entry, summarize([loan])[loan.borrower_id])
+                    self.assertEqual(entry.overdue, int(expected == "overdue"))
+                    self.assertEqual(entry.unknown, 0)
+                    self.assertEqual(entry.longest, max(0, (day - maturity).days))
                 queues = get_workspace_counter_work(
                     workspace=self.tenant, as_of_date=day
                 )["queues"]
@@ -4545,6 +4559,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             key="ltv",
         )
         self.assertEqual(ranked[borrower.pk], (4, None))
+        from apps.tenant_apps.loans.selectors.borrower_maturity import (
+            borrower_maturities,
+        )
+
+        with self.assertNumQueries(1):
+            summary = borrower_maturities(self.tenant.pk, [borrower.pk])[borrower.pk]
+        self.assertEqual((summary.active, summary.unknown), (4, 1))
         with self.assertRaises(ValueError):
             directory_ltvs(
                 PawnLoan.objects.all(),

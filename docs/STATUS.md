@@ -59,6 +59,12 @@ from 14.990 s to 0.327 s. The all-metal read took 0.318 s. Dashboard
 classification, exception processing and communication eligibility remain
 on V14 pending separate parity evidence.
 
+The [rendered scale check](implementation/lean-cloud.md#rendered-scale-probe)
+passed at a 330 MiB runner limit. Projected maturity counts cut the first
+borrower LTV request from 246 queries to 66 on 9,001 loans. Its 20-render
+P95 was 0.559 s. The single-session test reached the cgroup cap without
+OOM and does not prove host headroom or simultaneous demand.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
