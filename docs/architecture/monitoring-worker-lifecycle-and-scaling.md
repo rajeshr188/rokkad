@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [monitoring, worker, operations, scalability, reference]
 related: [post-origination-loan-monitoring.md, ../adr/2026-09-11-monitoring-worker-turns.md, ../implementation/jcl-monitoring-coverage-review-20261016.md]
 ---
@@ -12,6 +12,28 @@ Owner and developer reference for the implemented worker, documented at the
 owner's request after the combined Loans release. Current behaviour and possible
 improvements are deliberately identified separately. This review authorizes no
 new scheduler, production policy change or resumption of the shelved capacity test.
+
+## December comparison candidate
+
+[Current installed evidence and rehearsal](../implementation/lean-cloud.md#rollover-rehearsal)
+supersedes the host sizing observations below. The existing worker still
+refreshes V14 daily. The isolated read-only comparison estimates how many
+matched assessments have no known trigger through tomorrow. It does not
+change freshness, selection, claims, failure backoff, reminders or delivery.
+
+Only current, positive, unflagged accepted debt with both projections and
+the full V14 calculation in agreement qualifies. Check saved financial and
+coverage support, open alerts, tomorrow's effective policy for this licence,
+maturity warning, scheduled quote and inclusive freshness for each item.
+Keep every existing warning, unknown value and delinquency out of the count.
+Changes after the observation invalidate the forecast.
+
+The current rate and policy signals target affected assessment dates. A
+future policy or price written after the comparison can leave today's row
+current. Simply postponing the midnight hint would also conflict with the
+daily currentness check, reconciliation, administration and notice checks.
+A replacement must independently track those future activations and keep
+the per-loan lock, retry and evidence rules. Keep the existing worker active.
 
 ## 20 October bounded local efficiency refinement
 

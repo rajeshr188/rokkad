@@ -606,6 +606,44 @@ operator exclusions and comparison command availability. The same four
 test-configuration warnings remain. Neither PostgreSQL nor the test runner
 recorded an OOM kill in this series. The disposable database was removed.
 
+### Rollover rehearsal
+
+On the restricted PostgreSQL fixture, `monitoring_status --compare-live`
+now estimates `quiet_at_midnight`. Treat this as an upper bound on possible
+savings from known inputs, subject to new writes, queue races and evidence
+checks. Unknown or incomplete evidence never counts as a quiet loan. See
+[worker semantics](../architecture/monitoring-worker-lifecycle-and-scaling.md).
+
+Run the opt-in rehearsal on the isolated test database.
+
+```
+python manage.py test scripts.check_monitoring_worker_efficiency.WorkerEfficiency.test_rollover --settings django_project.settings.test --keepdb
+```
+
+The initial rehearsal used 32 unflagged accepted positions, one historical
+loan, ten per turn and real single-loan claims. Each V14 came from the
+worker. The comparison used 32 statements and 0.112 s. The worker refreshed
+all 33 at the next simulated midnight in 2.453 s and 1,996 statements.
+All 32 predicted quiet loans retained their prior transition count and
+had no open alerts. An hour later a lower buying quote withdrew all 32
+matches. Real catch-up in 4.448 s and 2,736 statements produced all 32
+critical events and breach alerts. No rows were skipped in the experiment.
+The workload intentionally concentrates one metal, one policy and one
+borrower. Do not extrapolate the quiet fraction to production.
+
+A separate real refresh sequence crossed eight local midnights. No transition
+occurred during the seven inclusive fresh days. The eighth day correctly
+produced a valuation error transition. Separate checks covered a maturity
+warning, new policy, price effective at midnight and divergent projections.
+All 17 baseline scheduling and transition tests passed, including migration
+rollback and re-upgrade. After the change, 20 checks passed including
+open-alert exclusion, borrower communication eligibility and a repeated
+rehearsal. Comparison, rollover and repricing took 0.069, 2.551 and
+4.447 s respectively with the same query counts.
+
+The forecast is diagnostic only. Future-dated writes created after a pass,
+administrative evidence, alert eligibility and reconciliation remain gates.
+
 ## Release, rollback and acceptance
 
 ### Decisions and prerequisites

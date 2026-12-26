@@ -68,6 +68,12 @@ the directory and dashboard with the full calculation, even without a
 current saved record. A zero difference count alone cannot clear exclusions. Read the
 [rollout gates](../implementation/lean-cloud.md) before scheduling changes.
 
+The optional comparison reports `quiet_at_midnight` for unflagged matches
+with no open alert or known next-day change. Exclude historical, unsupported,
+unmatched and already at-risk loans from this estimate. An intervening
+payment, rate, policy or custody change can invalidate it. Never use this
+count to mark a saved assessment current or to authorize communication.
+
 ## Update daily buying prices
 
 Select **Update prices** in the buying-price strip at the top of the Workspace.
