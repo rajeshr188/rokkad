@@ -409,12 +409,20 @@ def collateral_metrics(request):
             workspace=workspace, licence=licence, series=series, metal=metal
         )
         if band:
-            query = (
-                result["band_loans"][band]
-                .select_related("risk_snapshot")
-                .order_by("pk")
+            matches = Paginator(result["band_ids"][band], 25).get_page(
+                request.GET.get("page")
             )
-            context["matches"] = Paginator(query, 25).get_page(request.GET.get("page"))
+            loans = (
+                PawnLoan.objects.filter(workspace=workspace, state="ACTIVE")
+                .only("pk", "loan_number")
+                .in_bulk(matches.object_list)
+            )
+            matches.object_list = [
+                loans[pk] for pk in matches.object_list if pk in loans
+            ]
+            for loan in matches.object_list:
+                loan.coverage_ratio = result["coverage"][loan.pk].ltv
+            context["matches"] = matches
             context["band_label"] = dict(BANDS)[band]
             context["selected_band"] = band
         context.update(

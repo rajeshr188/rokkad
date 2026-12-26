@@ -159,7 +159,7 @@ def get_pawn_loan_collateral_observation(
         raise ValueError(
             "Prepared monitoring inputs must match this loan, date and Workspace."
         )
-    policy, method, quantum = inputs.policy, inputs.method, inputs.currency_quantum
+    method = inputs.method
     items = tuple(loan.collateral_items.all())
     appraisal_rows = CollateralAppraisal.objects.filter(
         workspace_id=workspace_id,
@@ -184,7 +184,7 @@ def get_pawn_loan_collateral_observation(
         )
         if next_appraisal is not None:
             changes.append(next_appraisal)
-    results, rates = [], {}
+    rates = {}
     from apps.tenant_apps.loans.services.collateral_corrections import (
         invalidated_appraisal_versions,
     )
@@ -195,6 +195,38 @@ def get_pawn_loan_collateral_observation(
 
     blocked = unresolved_physical_verification_item_ids(item.pk for item in items)
     invalidated = invalidated_appraisal_versions(loan)
+    return value_observation(
+        loan_id=loan.pk,
+        inputs=inputs,
+        items=items,
+        blocked=blocked,
+        appraisals=appraisals,
+        invalidated=invalidated,
+        changes=changes,
+        rates=rates,
+        evidence_at=evidence_at,
+        live=live,
+    )
+
+
+def value_observation(
+    *,
+    loan_id,
+    inputs,
+    items,
+    blocked,
+    appraisals,
+    invalidated,
+    changes,
+    rates,
+    evidence_at,
+    live,
+    trial_rates=None,
+):
+    """Apply the same per-item evidence, custody and rounding rules to prepared facts."""
+    as_of_date = inputs.as_of_date
+    policy, method, quantum = inputs.policy, inputs.method, inputs.currency_quantum
+    results = []
     for item in items:
         eligible = monitoring_custody_eligible(item.custody_state, None)
         blockers = [] if eligible else ["CUSTODY_NOT_ELIGIBLE"]
@@ -216,9 +248,9 @@ def get_pawn_loan_collateral_observation(
                 and method != ValuationMethod.LATEST_APPRAISAL,
             )
             rates[item.metal] = lookup
-            if lookup.next_effective_at is not None:
-                changes.append(lookup.next_effective_at)
         lookup = rates[item.metal]
+        if lookup.next_effective_at is not None:
+            changes.append(lookup.next_effective_at)
         calculated = None
         if (
             lookup.status == RATE_FOUND
@@ -226,7 +258,9 @@ def get_pawn_loan_collateral_observation(
             and lookup.rate.buying_rate > 0
         ):
             calculated = calculated_monitoring_metal_value(
-                item, lookup.rate.buying_rate, quantum
+                item,
+                (trial_rates or {}).get(item.metal, lookup.rate.buying_rate),
+                quantum,
             )
         appraisal = appraisals.get(item.pk)
         if appraisal and appraisal.version <= invalidated.get(item.pk, -1):
@@ -296,7 +330,7 @@ def get_pawn_loan_collateral_observation(
         else sum((row.selected_value for row in results), Decimal("0"))
     )
     return PawnLoanCollateralObservation(
-        loan.pk,
+        loan_id,
         as_of_date,
         tuple(results),
         total,
@@ -319,12 +353,21 @@ def get_pawn_loan_collateral_valuation(
     observed = get_pawn_loan_collateral_observation(
         loan_id, as_of_date=as_of_date, evidence_at=evidence_at
     )
-    inputs, policy = observed.inputs, observed.inputs.policy
     exposure = (
         _exposure
         if _exposure is not None
         else get_pawn_loan_exposure(loan_id, as_of_date=as_of_date)
     )
+    return valuation_from_observation(observed, exposure)
+
+
+def valuation_from_observation(observed, exposure):
+    loan_id, as_of_date = observed.loan_id, observed.as_of_date
+    inputs, policy = observed.inputs, observed.inputs.policy
+    if exposure.loan_id != loan_id or exposure.as_of_date != as_of_date:
+        raise ValueError(
+            "Exposure and collateral must describe the same loan and date."
+        )
     blockers = tuple(code for row in observed.items for code in row.blockers)
     if exposure.integrity_findings:
         blockers += ("FINANCIAL_EVIDENCE_INCONSISTENT",)

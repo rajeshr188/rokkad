@@ -8,6 +8,7 @@ from django.views.decorators.http import require_safe
 
 from apps.tenant_apps.loans.access import loans_workspace_required
 from apps.tenant_apps.loans.selectors.rate_impact import get_live_rate_impact
+from apps.tenant_apps.loans.selectors.monitoring_policy import LoanRiskAssessmentError
 
 
 class RateImpactForm(forms.Form):
@@ -82,11 +83,15 @@ def live_rate_impact(request):
             for name in ("gold", "silver")
             if form.cleaned_data[name] is not None
         }
-        impact = get_live_rate_impact(
-            trial_rates=trial_rates,
-            decline=form.cleaned_data["decline"],
-            metal=form.cleaned_data["metal"],
-        )
+        try:
+            impact = get_live_rate_impact(
+                trial_rates=trial_rates,
+                decline=form.cleaned_data["decline"],
+                metal=form.cleaned_data["metal"],
+            )
+        except LoanRiskAssessmentError as exc:
+            form.add_error(None, str(exc))
+            return render(request, "loans/pawn/live_rate_impact.html", context)
         trial_rates = impact.trial_rates
         comparisons = [impact.comparison(trial=False)] if impact.rows else []
         if trial_rates and impact.rows:

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-12-24
+updated: 2026-12-26
 tags: [form-e, staff-guide, printing, fw-013]
 ---
 
@@ -16,8 +16,19 @@ Each page shows up to 100 pledges. Expand a row for details or open its loan.
 Download PDF and Download Form E Excel use the entire filter selection,
 subject to their respective limits. Compact A4 is the default. Compact PDFs
 over 1,000 entries use background preparation and support up to 10,000.
-Spacious layouts support up to 100. Save the file to retain a particular
-edition. Later entries and reviewed corrections can change a new export.
+Spacious layouts support up to 100. Excel downloads of up to 500
+entries are immediate. For larger selections the report worker prepares
+the workbook. A direct link may show a confirmation screen. Check the
+licence, dates and activity cutoff before choosing **Prepare Excel**.
+The all-licences option covers every register. Excel retains its limit of
+50,000 entries per licence.
+
+Only one Form E job can be pending per Workspace. Leave the preparation
+page open or return to **Your recent reports**. The requester needs export
+access to download. Save a copy within 24 hours of the request. If a
+worker interruption or a change to loan evidence causes failure, review
+the selection and submit a new request. Later entries and reviewed
+corrections can change a new export.
 
 A new ordinary same-day issue retains pawner name and an unambiguous
 address without waiting for printing. Historical agreements still need

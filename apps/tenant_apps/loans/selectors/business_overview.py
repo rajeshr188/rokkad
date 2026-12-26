@@ -1,4 +1,4 @@
-"""Workspace business metrics from canonical records, without risk recalculation."""
+"""Workspace business metrics from accepted balances and historical event evidence."""
 
 from decimal import Decimal, InvalidOperation
 
@@ -8,6 +8,7 @@ from django.utils import timezone
 from apps.tenant_apps.party.facade import party_detail_queryset
 from apps.tenant_apps.loans.models import (
     PawnLoan,
+    PawnLoanCurrentBalance,
     PawnLoanEvent,
     current_tenant_workspace_id,
 )
@@ -17,7 +18,6 @@ from .balances import (
     _optional_policy_snapshot,
 )
 from .dashboard_health import get_dashboard_health_summary
-from .current_position import get_current_state_position_overrides
 from .khata_summary import portfolio_summary
 from .owner_reports import get_current_counter_cash
 from apps.tenant_apps.loans.models import KhataAccount
@@ -72,11 +72,44 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
 
     principal = interest = ZERO
     unavailable = 0
+    # Split cohorts and read accepted amounts in one statement. No policy,
+    # event stream, custody objects or contractual payoff preview is required
+    # to sum the two recorded fields of an accepted position.
+    historical = []
+    positions = active.order_by().values_list(
+        "pk",
+        "loan_date",
+        "tenure_months",
+        "current_balance__source",
+        "current_balance__workspace_id",
+        "current_balance__position_date",
+        "current_balance__interest_review_required",
+        "current_balance__principal_outstanding",
+        "current_balance__interest_outstanding",
+        named=True,
+    )
+    for row in positions.iterator(chunk_size=1000):
+        if row.current_balance__source != PawnLoanCurrentBalance.Source.CURRENT_STATE:
+            historical.append(row.pk)
+            continue
+        if (
+            row.current_balance__workspace_id != workspace.pk
+            or row.current_balance__position_date > today
+            or row.current_balance__interest_review_required
+            or not row.loan_date
+            or not row.tenure_months
+            or not row.current_balance__principal_outstanding.is_finite()
+            or not row.current_balance__interest_outstanding.is_finite()
+        ):
+            unavailable += 1
+            continue
+        principal += row.current_balance__principal_outstanding
+        interest += row.current_balance__interest_outstanding
+
     events = PawnLoanEvent.objects.filter(workspace_id=workspace.pk)
-    # Share the repayment/reversal fold, batch database reads, and bound retained
-    # models to one batch. No schedule, appraisal, price or health calculation.
     rows = (
-        active.select_related("policy_snapshot")
+        active.filter(pk__in=historical)
+        .select_related("policy_snapshot")
         .prefetch_related(
             Prefetch(
                 "loan_events",
@@ -93,24 +126,8 @@ def get_business_overview(*, workspace, activity_start=None, activity_end=None):
         )
         .order_by("pk")
     )
-    rows = list(rows.iterator(chunk_size=BALANCE_BATCH_SIZE))
-    overrides = get_current_state_position_overrides(
-        (loan.pk for loan in rows), as_of_date=today
-    )
-    for loan in rows:
+    for loan in rows.iterator(chunk_size=BALANCE_BATCH_SIZE):
         try:
-            if loan.pk in overrides.errors:
-                raise PawnLoanBalanceSelectorError(overrides.errors[loan.pk])
-            current = overrides.positions.get(loan.pk)
-            if current is not None:
-                if (
-                    not current.principal_outstanding.is_finite()
-                    or not current.recorded_interest_outstanding.is_finite()
-                ):
-                    raise PawnLoanBalanceSelectorError("Non-finite recorded balance.")
-                principal += current.principal_outstanding
-                interest += current.recorded_interest_outstanding
-                continue
             # Opening corrections consult this same relation cache. Retain all
             # source events there, but fold/check only today's financial rows.
             # A separate to_attr caused one correction query per imported loan.

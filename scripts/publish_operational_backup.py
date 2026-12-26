@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
+import threading
 import stat
 import subprocess
 import sys
@@ -34,6 +36,7 @@ PROFILE = "rokkad-encrypted-recovery/1"
 CONFIG = Path("/etc/rokkad/backup-r2.json")
 AGE_HEADER = b"age-encryption.org/v1\n"
 PART_BYTES = 8 * 1024**2
+RANGE_SECONDS = 30
 MAX_ARCHIVE_BYTES = 4 * 1024**3
 
 
@@ -225,6 +228,93 @@ def stage(name):
         emit("complete")
 
 
+def _range_timeout(signum, frame):
+    raise TimeoutError("Encrypted readback range exceeded its time budget")
+
+
+def _read_chunk(stream, deadline):
+    # A socket inactivity timeout alone permits an indefinitely slow trickle.
+    # Limit only the blocking read. Never interrupt the caller hashing/writing
+    # a yielded chunk, or replace an existing alarm in an embedding program.
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("Encrypted readback range exceeded its time budget")
+    if (
+        not hasattr(signal, "setitimer")
+        or threading.current_thread() is not threading.main_thread()
+        or signal.getsignal(signal.SIGALRM) != signal.SIG_DFL
+        or any(signal.getitimer(signal.ITIMER_REAL))
+    ):
+        return stream.read(1024 * 1024)
+    previous = signal.signal(signal.SIGALRM, _range_timeout)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, remaining)
+        return stream.read(1024 * 1024)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def _artifact_chunks(client, key, size):
+    """Retry interrupted bodies from the last hashed byte, never from zero."""
+    retryable = (TimeoutError,)
+    # The offline recovery tests also use a standard-library store without boto.
+    with suppress(ImportError):
+        from botocore.exceptions import ReadTimeoutError, ResponseStreamingError
+
+        retryable += (ReadTimeoutError, ResponseStreamingError)
+
+    offset = retries = 0
+    etag = None
+    while offset < size:
+        end = min(offset + PART_BYTES, size) - 1
+        request = {"Bucket": BUCKET, "Key": key}
+        if size > PART_BYTES or offset:
+            request["Range"] = f"bytes={offset}-{end}"
+        if etag:
+            request["IfMatch"] = etag
+        response = client.get_object(**request)
+        stream = response["Body"]
+        try:
+            if "Range" in request:
+                expected = f"bytes {offset}-{end}/{size}"
+                if response.get("ContentRange") != expected:
+                    raise ValueError("Unexpected remote artifact range")
+            # A small, initially un-ranged GET can also break mid-body.
+            identity = response.get("ETag")
+            if ("Range" in request and not identity) or (etag and identity != etag):
+                raise ValueError("Remote artifact identity changed")
+            etag = identity
+            deadline = time.monotonic() + RANGE_SECONDS
+            while chunk := _read_chunk(stream, deadline):
+                offset += len(chunk)
+                if offset > end + 1:
+                    raise ValueError("Remote artifact exceeds its accepted size")
+                yield chunk
+            if offset != end + 1:
+                raise ValueError("Remote artifact size does not match")
+        except retryable as error:
+            retry = retries < 2 and offset != end + 1 and (not offset or bool(etag))
+            with suppress(OSError):
+                print(
+                    json.dumps(
+                        {
+                            "backup_readback": "resume" if retry else "stop",
+                            "bytes_read": offset,
+                            "attempt": retries + 1,
+                            "error_type": type(error).__name__,
+                        }
+                    ),
+                    file=sys.stderr,
+                    flush=True,
+                )
+            if not retry:
+                raise
+            retries += 1
+        finally:
+            stream.close()
+
+
 def download_verified(client, key, destination, digest, size, *, prefix=PREFIX):
     """Verify the remote stream, optionally saving a copy for restore."""
     if (
@@ -235,23 +325,14 @@ def download_verified(client, key, destination, digest, size, *, prefix=PREFIX):
         or size <= 0
     ):
         raise ValueError("Invalid remote artifact evidence")
-    response = client.get_object(Bucket=BUCKET, Key=key)
-    stream = response["Body"]
-    total = 0
     hashed = hashlib.sha256()
-    try:
-        output = destination.open("xb") if destination is not None else nullcontext()
-        with output as target:
-            while chunk := stream.read(1024 * 1024):
-                total += len(chunk)
-                if total > size:
-                    raise ValueError("Remote artifact exceeds its accepted size")
-                if target is not None:
-                    target.write(chunk)
-                hashed.update(chunk)
-    finally:
-        stream.close()
-    if total != size or hashed.hexdigest() != digest:
+    output = destination.open("xb") if destination is not None else nullcontext()
+    with output as target:
+        for chunk in _artifact_chunks(client, key, size):
+            if target is not None:
+                target.write(chunk)
+            hashed.update(chunk)
+    if hashed.hexdigest() != digest:
         raise ValueError("Remote artifact checksum or size does not match")
 
 

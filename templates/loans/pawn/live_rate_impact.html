@@ -15,6 +15,7 @@
         hx-get="{% url 'workspace_loans:live_rate_impact' workspace.slug %}"
         hx-target="#live-rate-impact" hx-select="#live-rate-impact" hx-swap="outerHTML" hx-push-url="true"
         class="card card-body mb-4">
+    {{ form.non_field_errors }}
     <div class="row g-3 align-items-end">
       {% for field in form %}
         <div class="col-sm-6 col-xl">
@@ -47,6 +48,9 @@
       <div class="col"><div class="card card-body h-100"><dt class="small text-body-secondary">Higher / lower LTV band</dt><dd class="h5 mb-0">{{ higher_count }} / {{ lower_count }}</dd></div></div>
     </dl>
     <p>Known recorded dues &#8377;{{ impact.known_due|indian_money }} including &#8377;{{ impact.excluded_due|indian_money }} outside comparison.</p>
+    {% if impact.interest_review_count %}
+      <p class="alert alert-warning">{{ impact.interest_review_count }} loan{{ impact.interest_review_count|pluralize }} awaiting interest review. Their dues and LTV are excluded until confirmed.</p>
+    {% endif %}
     {% if impact.custody_count %}
       <p class="alert alert-warning">Unresolved physical verification on {{ impact.custody_count }} loan{{ impact.custody_count|pluralize }}.
         Known dues &#8377;{{ impact.custody_due|indian_money }} remain outstanding. Security is uncertain until resolved. This is not a confirmed loss. <a href="{% url 'workspace_loans:pawn_physical_verification_list' workspace.slug %}">Review counts</a></p>

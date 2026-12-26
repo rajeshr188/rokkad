@@ -46,7 +46,7 @@
 <tbody>{% for loan in risk_page %}<tr>
 <td><a href="{% counter_url 'workspace_slug_loan_detail' workspace_slug=workspace.slug pk=loan.pk from_page=True %}">{{ loan.display_reference }}</a><div class="small">{{ loan.borrower.display_name }}</div></td>
 <td>{{ loan.assessment_status|title }}</td>
-<td>{% if loan.assessment_status == 'CURRENT' and loan.evidence_quality.calculation.status == 'SUPPORTED' %}{{ loan.risk_snapshot.days_past_due }}{% else %}Unavailable{% endif %}</td>
+<td>{% if loan.dashboard_dpd != None %}{{ loan.dashboard_dpd }}{% else %}Unavailable{% endif %}</td>
 <td><a href="{% counter_url 'workspace_slug_loan_detail' workspace_slug=workspace.slug pk=loan.pk from_page=True %}">Review loan</a></td>
 </tr>{% empty %}<tr><td colspan="4" class="text-muted text-center py-4">No loans match this worklist. Other evidence checks may still need attention.</td></tr>{% endfor %}</tbody></table></div>
 <div class="card-body d-flex flex-wrap gap-3 align-items-center">

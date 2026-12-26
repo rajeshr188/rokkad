@@ -49,6 +49,22 @@ def monitoring_ltv_flag(ltv_ratio, policy):
     return None
 
 
+def monitoring_maturity_flag(days_to_maturity, policy):
+    if days_to_maturity < 0:
+        return "PAST_MATURITY"
+    if days_to_maturity <= policy.maturity_warning_days:
+        return "MATURITY_APPROACHING"
+    return None
+
+
+def monitoring_performance(days_past_due, policy):
+    if days_past_due >= policy.dpd_substandard_threshold:
+        return "SUBSTANDARD", "DPD_SUBSTANDARD"
+    if days_past_due >= policy.dpd_watch_threshold:
+        return "WATCH", "PAYMENT_OVERDUE"
+    return "STANDARD", None
+
+
 def assess_pawn_loan_risk(
     *,
     as_of_date,
@@ -61,24 +77,22 @@ def assess_pawn_loan_risk(
 ):
     flags, explanations = [], []
     days_to_maturity = (maturity_date - as_of_date).days
-    if days_to_maturity < 0:
-        flags.append("PAST_MATURITY")
+    maturity_flag = monitoring_maturity_flag(days_to_maturity, policy)
+    if maturity_flag == "PAST_MATURITY":
+        flags.append(maturity_flag)
         explanations.append(f"Contract maturity passed {-days_to_maturity} day(s) ago.")
-    elif days_to_maturity <= policy.maturity_warning_days:
-        flags.append("MATURITY_APPROACHING")
+    elif maturity_flag:
+        flags.append(maturity_flag)
         explanations.append(f"Contract matures in {days_to_maturity} day(s).")
-    if days_past_due >= policy.dpd_substandard_threshold:
-        performance = "SUBSTANDARD"
-        flags.append("DPD_SUBSTANDARD")
+    performance, dpd_flag = monitoring_performance(days_past_due, policy)
+    if dpd_flag:
+        flags.append(dpd_flag)
+    if performance == "SUBSTANDARD":
         explanations.append(f"DPD {days_past_due} reached the substandard threshold.")
-    elif days_past_due >= policy.dpd_watch_threshold:
-        performance = "WATCH"
-        flags.append("PAYMENT_OVERDUE")
+    elif performance == "WATCH":
         explanations.append(
             f"Oldest unpaid obligation is {days_past_due} day(s) past due."
         )
-    else:
-        performance = "STANDARD"
     if valuation_blockers or ltv_ratio is None:
         flags.append("VALUATION_UNKNOWN")
         explanations.append(

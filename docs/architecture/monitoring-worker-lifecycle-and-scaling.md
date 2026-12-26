@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [monitoring, worker, operations, scalability, reference]
 related: [post-origination-loan-monitoring.md, ../adr/2026-09-11-monitoring-worker-turns.md, ../implementation/jcl-monitoring-coverage-review-20261016.md]
 ---
@@ -12,6 +12,70 @@ Owner and developer reference for the implemented worker, documented at the
 owner's request after the combined Loans release. Current behaviour and possible
 improvements are deliberately identified separately. This review authorizes no
 new scheduler, production policy change or resumption of the shelved capacity test.
+
+## December comparison candidate
+
+[Current installed evidence and rehearsal](../implementation/lean-cloud.md#rollover-rehearsal)
+supersedes the host sizing observations below. The existing worker still
+refreshes V14 daily. The isolated read-only comparison estimates how many
+matched assessments have no known trigger through tomorrow and how many
+consecutive midnights each could skip with no intervening writes. It does not
+change freshness, selection, claims, failure backoff, reminders or delivery.
+
+Only current, positive, unflagged accepted debt with both projections and
+the full V14 calculation in agreement qualifies. Check saved financial and
+coverage support, open alerts, the current policy, all upcoming Workspace
+and licence policy boundaries, the maturity warning, the first scheduled
+quote and inclusive freshness for each item.
+Keep every existing warning, unknown value and delinquency out of the count.
+Changes after the observation invalidate the forecast.
+
+For prices and policies applicable today, the candidate invalidates
+older active rows in the same scope too. See the
+[concurrent publication rules](../adr/2026-12-26-lean-cloud.md#concurrent-monitoring-writes).
+A policy or price effective on a later date can leave today's row
+current. Simply postponing the midnight hint would also conflict with the
+daily currentness check, reconciliation, administration and notice checks.
+A replacement must independently track those future activations and keep
+the per-loan lock, retry and evidence rules. Keep the existing worker active.
+
+The [test-only exception pass](../implementation/lean-cloud.md#exception-pass-after-midnight)
+recalculates live risk in pages of ten after rollover. It leaves quiet
+assessments dated yesterday and due, so the ordinary worker can recover
+them. The original price signal missed yesterday's rows. The corrected
+signal marks them stale while keeping the earliest due time. A later
+activation still needs an independent deadline. The test scans every
+active loan. It provides no durable cursor or bound on the time to
+revisit a changed loan.
+
+The [multi-day experiment](../implementation/lean-cloud.md#multi-day-deadlines)
+uses the existing due index and per-loan claims with synthetic deadlines.
+The [worker pilot](../implementation/lean-cloud.md#quiet-worker-pilot)
+replaces the manual test scheduling step. It is disabled by default.
+Use `--defer-quiet` only with explicit Workspace IDs on an isolated
+candidate. Retain the same role, claims, batch limits, heartbeat,
+retry policy and reconciliation frequency. Do not mix worker modes
+for the same Workspace.
+
+A future policy or quote can shorten a hint to the activation day.
+Reconciliation recognizes only matching `quiet_until_v1` timestamps in
+otherwise valid dated evidence. A changed hint may cause an earlier
+conservative refresh. Ordinary source changes make work due immediately.
+Open alerts retain daily processing. A deferred assessment is still
+out of date to saved readers. Use live positions for supported amounts.
+The administrative pending count can include intentional deferrals.
+Never use them to justify a reminder or waive review. Removing the option
+restores ordinary bounded reconciliation on startup and subsequent turns.
+
+### Saved worker source checks
+
+Each before/after fingerprint still checks the independent record counts
+and largest IDs of seven histories. One PostgreSQL UNION ALL statement
+reads these in a single round trip. Each branch uses both Workspace and
+loan IDs under the existing restricted role. Correction history includes
+only collateral corrections and omits its key when none exist. Preserve
+zero counts and null maxima for the other histories. Reusing the first
+read at commit would defeat the race check. Never cache it between claims.
 
 ## 20 October bounded local efficiency refinement
 

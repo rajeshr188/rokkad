@@ -1,7 +1,7 @@
 ---
 status: active
 owner: operations
-updated: 2026-10-21
+updated: 2026-12-26
 tags: [backups, recovery, r2]
 ---
 
@@ -11,6 +11,12 @@ This is a platform-operator workflow. It contains every Workspace and is never a
 tenant-facing download, app endpoint or storage-billing feature. The
 [decision](../adr/2026-10-10-independent-encrypted-database-backups.md) and
 [ordered plan](../plans/backup-storage-and-evidence-efficiency.md) control activation.
+
+The [accepted backup profile](../adr/2026-11-16-lean-four-hour-backups.md)
+controls cadence and retention. The [installed baseline](../implementation/lean-cloud.md)
+found only two scheduled runs daily and a failed publication. Verify the live
+timer, service, host-specific paths and latest applied receipt before relying
+on any schedule. Treat earlier hourly instructions and counts as history.
 
 ## Owner key custody
 
@@ -53,15 +59,15 @@ is `/etc/rokkad/backup-r2.json`:
 
 These placeholders are deliberately invalid. Install actual values through a
 secure operator channel without logging them. Do not place backup credentials in
-the web process or reuse media credentials. The hourly uploader needs no private
+the web process or reuse media credentials. The uploader needs no private
 decryption key.
 
 Run `python3 scripts/publish_operational_backup.py` under the host operator account
 only after configuration. The initial operator is installed/tested as an inactive
 candidate until acceptance; merely existing in the checkout does not run it.
 
-After the 10 October actual recovery and owner custody acceptance, the existing
-hourly service uses `finish_off_server_backup.py --apply` as its completion hook.
+Following the 10 October recovery and owner custody acceptance, the
+operational service uses `finish_off_server_backup.py --apply` as its completion hook.
 Its root-only acceptance file binds the exact public recipient, recovered image
 and selected policy. The default command without `--apply` validates a dry run;
 it does not upload or delete. Replacing the image/key requires renewed acceptance.
@@ -101,7 +107,7 @@ compatible runtime image survives host loss. Retention remains unchanged.
    verify the package's dump checksum and deployment configuration hashes.
 3. Establish a compatible runtime image/source recovery path independent of the
    failed server. An image ID alone is not an available image. Protect this release
-   artifact separately from expiring hourly/daily objects.
+   artifact separately from expiring database objects.
 4. Restore into a new explicitly named isolated database; refuse any existing
    production or rehearsal target. Provision the required owner/runtime roles and
    grants on a new cluster before restore. Use owner-only schema setup and then run startup,
@@ -138,14 +144,12 @@ independent image also decrypts/loads successfully. See the
 [acceptance record](../implementation/encrypted-backup-recovery-20261010.md).
 This is not an acceptance of new-host role provisioning or managed PostgreSQL.
 
-Actual restore, owner key custody and compatible image recovery pass on 10 October;
-the ordered hourly completion/retention hook is active and its full cycle passes.
-Preserve the latest 24 completed backups plus the last copy from each of 30 UTC
-dates remotely. Locally keep the newest six copies plus every older copy without
-matching retained remote coverage. Initially all 35 local copies remain, including
-32 pre-R2 points. No backfill or deletion of those uncovered points is implied;
-remote coverage builds from activation. The uploader alone still has no expiry
-authority. The completion operator hashes actual remote bytes for local-expiry
+The October full-cycle test used an earlier retention profile. Current policy
+protects the latest three verified remote points and the last verified point
+on each of the last seven UTC dates, counting overlap once. Keep two recent
+local copies and every additional copy lacking verified retained coverage.
+A failed cycle cannot authorize deletion. Never use the uploader alone for
+expiry. The completion operator hashes actual remote bytes for local-expiry
 candidates and rechecks all evidence before deletion. Protect release images,
 deployment/rehearsal checkpoints, other recipients and incomplete/orphan objects.
 
@@ -166,15 +170,29 @@ Run a reviewed repository copy on the backup host as the authorized operator:
 review; it is not installed as a production schedule or alert sender.
 
 Its JSON result and exit status are **0 OK**, **1 WARNING**, **2 CRITICAL**.
+The five-hour threshold allows publication grace for a four-hour target.
 It warns below the existing 8 GiB threshold, and reports critical at/below the
 5 GiB dump cutoff or below the existing publisher's staging reserve. It also
-checks the backup unit's result, 120-minute completion freshness, matching latest
+checks the backup unit's result, five-hour evidence freshness, matching latest
 local/published identities, a backup after the current application restart and
 recorded recovery acceptance for the running image.
 A new local point waiting for publication is warning-only for up to 15 minutes
 while the unit is activating and the previous remote point is still fresh.
 Missing/invalid evidence and incompatible recovery acceptance are critical.
-Concurrent evidence changes require another read rather than a healthy result.
+Concurrent evidence changes require another read.
+
+Read `applied_remote_point.generated_at` and `age_seconds` for the source
+dump identified by the last applied retention receipt. The
+`over_four_hours` flag turns true above 14,400 seconds, including during
+the grace period. It leaves the exit status unchanged. Treat a missing
+point as unknown. Check the overall status independently. A fresh age
+alone cannot clear a failed unit or failed recovery acceptance.
+
+The check timestamp `latest_remote_evidence_at` can be newer than the data.
+A newer local dump cannot reset the remote age. An attended publication
+that skips retention can have a separate, newer verified marker. Confirm
+its generation and readback through the publication evidence before
+counting it. Never invoke expiry to update a receipt.
 
 This reads only small metadata files and file sizes. It neither rehashes database
 dumps nor contacts R2 or decrypts/restores anything; OK means the existing recorded

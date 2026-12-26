@@ -643,6 +643,51 @@ def _entry(loan, tickets, *, start, end, cutoff=None, imported_particulars=None)
     )
 
 
+def _eligible_loans(base, origins, start, end, cutoff):
+    # Legacy payouts and accepted current-state positions admit pledges.
+    from apps.tenant_apps.loans.services.current_state_cancellation import (
+        issuance_cancellations,
+    )
+
+    cancelled_issuance = issuance_cancellations().filter(loan_id=OuterRef("pk"))
+    native = origins.filter(
+        event_kind__in=("DISBURSAL", "RENEWAL_OPENING"),
+        effective_date__range=(start, end),
+    )
+    opening = origins.filter(event_kind="MIGRATION_OPENING", effective_date__lte=cutoff)
+    return base.filter(
+        Exists(native)
+        | (Exists(opening) & Q(loan_date__range=(start, end)))
+        | (
+            Q(
+                current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                loan_date__range=(start, end),
+            )
+            & (
+                Q(state__in=("ACTIVE", "CLOSED"))
+                | (Q(state="CANCELLED") & Exists(cancelled_issuance))
+            )
+        )
+    )
+
+
+def large_form_e_export(*, workspace, actor, selection, cutoff, limit):
+    """Stop after the first entry beyond the synchronous export budget."""
+    if current_workspace_id() != workspace.pk:
+        raise PermissionDenied("Pledge book requires the matching Workspace context.")
+    require_workspace_action(workspace, actor, "data.export")
+    base = PawnLoan.objects.filter(workspace=workspace)
+    start, end = date.min, cutoff
+    if selection is not None:
+        base = base.filter(license=selection["license"])
+        if selection["series"]:
+            base = base.filter(series=selection["series"])
+        start, end, cutoff = (selection[k] for k in ("start", "end", "cutoff"))
+    origins = PawnLoanEvent.objects.filter(workspace=workspace, loan_id=OuterRef("pk"))
+    selected = _eligible_loans(base, origins, start, end, cutoff)
+    return selected.order_by()[limit : limit + 1].exists()
+
+
 def pledge_book_report(
     *,
     workspace,
@@ -688,32 +733,8 @@ def pledge_book_report(
         base = base.filter(series=series)
     if loan_id is not None:
         base = base.filter(pk=loan_id)
-    # Legacy payouts and accepted current-state positions admit pledges.
     origins = PawnLoanEvent.objects.filter(workspace=workspace, loan_id=OuterRef("pk"))
-    from apps.tenant_apps.loans.services.current_state_cancellation import (
-        issuance_cancellations,
-    )
-
-    cancelled_issuance = issuance_cancellations().filter(loan_id=OuterRef("pk"))
-    native = origins.filter(
-        event_kind__in=("DISBURSAL", "RENEWAL_OPENING"),
-        effective_date__range=(start, end),
-    )
-    opening = origins.filter(event_kind="MIGRATION_OPENING", effective_date__lte=cutoff)
-    selected = base.filter(
-        Exists(native)
-        | (Exists(opening) & Q(loan_date__range=(start, end)))
-        | (
-            Q(
-                current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-                loan_date__range=(start, end),
-            )
-            & (
-                Q(state__in=("ACTIVE", "CLOSED"))
-                | (Q(state="CANCELLED") & Exists(cancelled_issuance))
-            )
-        )
-    )
+    selected = _eligible_loans(base, origins, start, end, cutoff)
     eligible_ids = selected.values("pk")
     if pending:
         selected = selected.filter(pledge_book_entry__isnull=True)

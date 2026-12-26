@@ -9,20 +9,30 @@ class LoanRiskAssessmentError(ValueError):
     pass
 
 
-def resolve_monitoring_policy(*, workspace_id, license_id, as_of_date):
-    base = LoanMonitoringPolicy.objects.filter(
+def effective_policies(workspace_id, as_of_date):
+    return LoanMonitoringPolicy.objects.filter(
         workspace_id=workspace_id, effective_from__lte=as_of_date
     ).filter(effective_until__isnull=True) | LoanMonitoringPolicy.objects.filter(
         workspace_id=workspace_id,
         effective_from__lte=as_of_date,
         effective_until__gte=as_of_date,
     )
-    for scope_license in dict.fromkeys((license_id, None)):
-        matches = tuple(
-            base.filter(license_id=scope_license).order_by(
-                "-version", "-effective_from"
-            )[:2]
+
+
+def resolve_monitoring_policy(*, workspace_id, license_id, as_of_date):
+    base = effective_policies(workspace_id, as_of_date)
+
+    def candidates(scope):
+        return tuple(
+            base.filter(license_id=scope).order_by("-version", "-effective_from")[:2]
         )
+
+    return choose_policy(license_id, candidates)
+
+
+def choose_policy(license_id, candidates):
+    for scope_license in dict.fromkeys((license_id, None)):
+        matches = candidates(scope_license)
         if (
             len(matches) > 1
             and matches[0].effective_from == matches[1].effective_from

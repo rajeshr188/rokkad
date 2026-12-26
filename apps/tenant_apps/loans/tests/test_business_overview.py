@@ -160,6 +160,47 @@ class BusinessOverviewTests(TestCase):
             self.loan(self.workspace)
             self.assertIsNone(self.overview()["principal_outstanding"])
 
+    def test_recorded_cards_skip_accepted_history_but_never_sum_disputed_interest(self):
+        from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+        from apps.tenant_apps.loans.selectors import business_overview
+
+        with workspace_context(self.workspace.pk):
+            legacy = self.loan(self.workspace)
+            self.event(legacy, "DISBURSAL", {"principal": 1000})
+            accepted = self.loan(self.workspace)
+            self.event(accepted, "DISBURSAL", {"principal": 1000})
+            today = timezone.localdate()
+            balance = PawnLoanCurrentBalance.objects.create(
+                workspace=self.workspace,
+                loan=accepted,
+                source="CURRENT_STATE",
+                position_date=today,
+                principal_outstanding=200,
+                interest_outstanding=17,
+                fees_outstanding=30,
+                source_fingerprint="a" * 64,
+            )
+            with patch.object(
+                business_overview,
+                "calculate_pawn_loan_balance",
+                wraps=business_overview.calculate_pawn_loan_balance,
+            ) as fold:
+                result = get_business_overview(workspace=self.workspace)
+            self.assertEqual(
+                [call.args[0].pk for call in fold.call_args_list], [legacy.pk]
+            )
+            self.assertEqual(result["principal_outstanding"], 1200)
+            self.assertEqual(result["interest_outstanding"], 17)
+            for day, review in ((today, True), (today + timedelta(days=1), False)):
+                with self.subTest(day=day, review=review):
+                    PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
+                        position_date=day, interest_review_required=review
+                    )
+                    result = get_business_overview(workspace=self.workspace)
+                    self.assertEqual(result["unavailable_balance_count"], 1)
+                    self.assertIsNone(result["principal_outstanding"])
+                    self.assertIsNone(result["interest_outstanding"])
+
     def test_queries_are_batched_instead_of_per_loan(self):
         with workspace_context(self.workspace.pk):
             for size in (1, 10):

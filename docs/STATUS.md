@@ -1,22 +1,217 @@
 ---
 status: active
 owner: project
-updated: 2026-12-25
+updated: 2026-12-26
 tags: [status, release, housekeeping]
 ---
 
 # Status
 
+## Lean cloud review - 26 December 2026
+
+**Release on hold.** Production still serves dc1813f9 with one sync web
+worker. The installed backup timer runs twice daily. The 16:00 UTC
+publication on 25 December timed out. The owner-authorized
+[attended backup](implementation/lean-cloud.md#attended-publication)
+captured at 04:06:48 UTC on 26 December passed encrypted off-site readback
+at 04:09:15 UTC.
+
+The [08:00 scheduled run](implementation/lean-cloud.md#scheduled-backup-on-26-december)
+published and verified the 08:00:32 UTC dump. The unit timed out at
+08:15:02 during the separate readback required before retention. No
+expiry ran. All seven local dumps remain. The applied receipt is still
+from 25 December. No timer or retention change. The verified point
+reaches four hours at 12:00:32 UTC, before the 16:00 timer. Keep the
+incident open. Independent disaster recovery remains unproven.
+In a local simulation at the same size, the candidate completed a
+second full read despite two stalls and stopped on a third consecutive
+stall. The [slow transfer test](implementation/lean-cloud.md#slow-readback-investigation)
+reproduced a transfer outlasting the socket timeout. The Linux candidate
+limits each range body to 30 seconds and reports interrupted offsets.
+All 73 backup tests passed. Keep both verification stages. Production
+root cause and real off-site timing remain open.
+
+The [Chennai rehearsal](implementation/lean-cloud.md#chennai-staging-rehearsal)
+used one temporary encrypted 2 GB / 50 GB Linode and private synthetic
+traffic at 06c950c1. Both ordinary runs met the initial detail, payment,
+dashboard and ranking targets. Initial monitor catch-up with an export
+and encrypted backup missed them. Keep the release on hold. The separate
+[synthetic restore](implementation/lean-cloud.md#independent-synthetic-restore)
+verified 200 accepted positions, both media files and all 2,000 workbook
+rows. The [final rehearsal](implementation/lean-cloud.md#issuance-settlement-renewal-and-vault-rehearsal)
+added 24 issues, 24 settlements, 24 renewals and 96 manual vault
+operations. P95 including detail missed two seconds on all three loan
+saves. The [final restore](implementation/lean-cloud.md#final-local-recovery-and-staging-handoff)
+reconciled both shops and all seven files. The owner confirmed deletion
+of the temporary Linode after the verified restore.
+After deletion all 13 encrypted local files still matched their digests.
+Preserve the captures and the separate test key.
+
+[Loan detail](implementation/lean-cloud.md#selected-loan-detail-tabs)
+now renders only the selected tab. The new-loan overview fell from
+74,931 to 42,880 bytes. Two local HTTPS comparisons improved issue,
+settlement and renewal P95 through the redirected detail page in both
+orders. Both database copies reconciled. All 135 selected tests passed.
+Repeat on representative hardware before clearing the latency hold.
+
+[Precompiling Python](implementation/lean-cloud.md#worker-startup-on-the-linode)
+reduced empty monitor startup from 35-37 to 25-27 seconds on the Linode
+for about 11 MiB more per image. All 23 preview startup, deployment and
+worker tests passed. [Search and repricing](implementation/lean-cloud.md#counter-searches-and-alert-recovery)
+gave 0.710 s search P95 alone and 1.362 / 1.075 s during combined jobs.
+Both missed the combined lookup target. Lower worker priority delayed
+catch-up. Keep current limits. All 224 synthetic payments, 200 critical
+alerts and their cures reconciled. The report-only shop still has 50
+fixture errors. The operator retains the encrypted local test captures.
+
+On staging the idle report worker exceeded the 60-second stop window.
+The [shutdown change](implementation/lean-cloud.md#report-worker-shutdown)
+passed local Docker SIGTERM checks at idle and during export. The active
+job finished with all 2,000 rows. The patched staging worker stopped
+in 3.16 s. Recheck the final packaged image before
+release. No production worker was stopped.
+
+The [report recovery exercise](implementation/lean-cloud.md#report-worker-interruption)
+recovered a killed worker and verified 2,000 PDF entries. A second client
+waited 2.112-2.251 s behind synchronous Excel. The candidate prepares
+over 500 entries on the restricted Form E worker. In the repeat run the
+longest of 13 warm status probes was 0.095 s. The workbook took 8.871 s
+to become ready. All 2,500 entries in a two-licence run reconciled.
+The 500-entry immediate and 501-entry background selections passed.
+The latter waited about 30 seconds on the idle worker. All 96 Form E
+tests passed. Pair web and worker versions and test peak exports on staging.
+
+The [operational record](implementation/lean-cloud.md) is authoritative
+for the baseline, inventories, successive timings and release gates. The
+[seven-day observation](implementation/lean-cloud.md#external-observation)
+started from the local checkout at 01:37 UTC on 26 December. Keep that
+checkout available. The first sample showed 46.02% available RAM and
+34.63% free disk. Through 08:17 UTC the 68 samples included a 4,424-second gap.
+Minimum available RAM was 40.48% and free disk was 32.71%.
+No new OOM kill was recorded.
+The local summary now distinguishes missing queue receipts from zero
+counts and reports receipt ages, connection peaks and working sets.
+
+[Draft PR 87](https://github.com/rajeshr188/rokkad/pull/87) targets main.
+Draft CI skips the checks. Require exact-revision CI before integration.
+The [candidate](adr/2026-12-26-lean-cloud.md) resumes interrupted encrypted
+readbacks while retaining both full verification passes. Local S3 client
+tests now cover interrupted small and large reads.
+
+Idle report polling backs off to 30 seconds. The candidate flags verified
+backup evidence older than five hours. The installed check still uses
+17 hours. Coordinate the timer and health policy. Do not release the threshold alone.
+The read-only [operator report](implementation/lean-cloud.md#age-of-the-applied-remote-point)
+now separates the remote data age from the time of the retention check.
+It flags ages over four hours independently of the grace period. All
+72 offline Linux backup tests and six observer tests passed.
+
+[Live monitoring](architecture/post-origination-loan-monitoring.md) now
+covers eligible accepted positions on detail, dashboards, worklists, loan
+and borrower rankings, collateral bands, Non-performing and owner exposure
+exports. Historical and appraisal positions retain V14. Keep administrative
+evidence, daily refresh, alerts and communication checks active. The earlier
+two-shop rehearsal matched 64 current assessments with two historical
+loans separate. The restricted comparison also checks both projections.
+Repeat on representative authorized data before changing scheduling.
+
+The [administrative Loan health table](implementation/lean-cloud.md#pending-assessments-in-loan-health)
+shows live amounts for supported pending rows. Saved totals, alerts
+and reminder checks remain independent. Readiness fell from 31 to 10
+queries on six licences, with five for the status selector. Both two
+and 50 visible rows used 60 queries. All 53 selected tests passed.
+
+The [integrated candidate rehearsal](implementation/lean-cloud.md#integrated-candidate-rehearsal)
+at a949cd24 passed 24 payments with concurrent HTTPS clients, both workers
+and a short database dump. P95 for payment including detail was 0.656 s.
+The restored database reconciled the eight payments captured during load.
+Live positions updated immediately. Saved risk lagged by 172-198 seconds
+before all 64 accepted positions matched again.
+
+The [interruption test](implementation/lean-cloud.md#worker-interruption-and-recurring-startup)
+recovered all 64 current loans with one critical entry and one open alert
+each after killing a blocked worker. Empty one-shot containers took
+43-45 seconds on the local 0.4 CPU limit. Keep resident monitoring and
+its health receipt active.
+
+The [worker source check](implementation/lean-cloud.md#worker-source-queries)
+now uses seven statements per fingerprint, down from thirteen. The
+restricted comparison preserved the complete fingerprints on historical
+and current fixtures. Keep the independent check after acquiring locks.
+
+The [local exception rehearsal](implementation/lean-cloud.md#exception-pass-after-midnight)
+refreshed only the historical loan in 0.268 s against 2.291 s for all
+33. The ordinary worker recovered all 32 deferred assessments without
+new transitions. A fresh scan after repricing recorded all 32 critical
+events and alerts. Keep the daily worker enabled. The experiment still
+reads every loan.
+
+The [multi-day rehearsal](implementation/lean-cloud.md#multi-day-deadlines)
+deferred 224 reassessments in seven simulated nights. The historical
+loan refreshed each night. All 32 valuations became unknown on expiry.
+A future quote or policy now shortens later hints in scope. The diagnostic
+counts quiet nights. All 62 original checks passed, including concurrent writers.
+
+The [worker pilot](implementation/lean-cloud.md#quiet-worker-pilot)
+publishes deadlines with startup reconciliation enabled. All 26 selected
+tests passed. Quiet turns used 134 statements against the daily 1,600.
+The pilot requires explicit Workspace IDs. Keep production on the daily
+default until operator, communication and representative load checks pass.
+
+[Release checks on d66b50b5](https://github.com/rajeshr188/rokkad/actions/runs/51923886495)
+caught two price signal test failures. Irrelevant quotes now return
+before constructing a query. The scope test checks the day before,
+on and after activation, including the rollover rule. Both scope tests
+and two restricted PostgreSQL regressions passed locally. Require
+passing checks on the corrected revision.
+
+The [concurrency tests](implementation/lean-cloud.md#concurrent-prices-and-policies)
+reproduced missed price and policy changes at rollover and on initial
+assessment, plus a deadlock during a new critical transition. The
+candidate now invalidates older assessments for applicable changes
+and coordinates first publication with the authorized writers.
+All 44 selected tests passed locally. Monitor contention before rollout.
+
+The [overview change](implementation/lean-cloud.md#full-business-overview)
+cut a 9,001-loan first render from 3.450 to 0.875 s and peak test RSS
+from 307.1 to 211.2 MiB. Latest serial P95 was 0.904 s for Business
+overview, 1.036 s for populated Loan health and 0.776 s for ranked loans.
+An earlier concurrent lookup run exceeded one second. The separate
+[detail checks](implementation/lean-cloud.md#loan-detail-verification)
+passed for 2d5ad257. These are isolated checks. Full combined
+load on 2 GB / 50 GB and independent production-scale recovery remain open.
+Use the [deployment and rollback gates](implementation/lean-cloud.md#release-rollback-and-acceptance).
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
-The following changes are prepared for review and have not been deployed.
+[PR 86](https://github.com/rajeshr188/rokkad/pull/86) passed on c5c2044e.
+The identical tree merged as dc1813f9884582b03ae8a7b96d3584554a9b8069.
+[Main CI](https://github.com/rajeshr188/rokkad/actions/runs/51757038710)
+passed. Production now serves its verified linux/amd64 image. Maintenance
+lasted 610.7 seconds. Web, reports and monitoring passed reader checks.
+All nine timers resumed. Public HTTPS and sampled static assets returned 200.
+Existing business inventory, loan sequences, payoff and RLS checks matched.
+
+The isolated PostgreSQL 16 rehearsal verified both startup guards on the
+upgraded schema. The previous application read a synthetic borrower with
+communication history retained. Downgrade correctly refused to drop it.
+Keep previous application and static assets paired during rollback.
+
+Encrypted pre-release, quiesced database and media checkpoints, runtime
+recovery and post-release backup passed remote verification. No full
+production database restore was performed. The standard single-stream
+readback timed out twice. A temporary bounded range reader verified the
+ordered bytes against the full digest for this release. Both independent
+checks and normal retention ran. The temporary mount was removed and
+backup health returned OK. Prioritise a tested permanent readback fix
+and verify the next scheduled completion.
 
 - Loan and borrower sorting distinguishes original principal from the balance
   left. Measure estimated interest sorting performance before wider rollout.
 - [Owner communication](implementation/borrower-communication.md) adds manual
-  handover, contact history and follow-ups. Apply party migration 0009
-  before serving requests. Device handover is separate from delivery.
+  handover, contact history and follow-ups. Party migration 0009 applied
+  before reopening. Device handover is separate from delivery.
 - Closed loan details, directory, borrower history, exports and Form E use
   verified entry evidence. Missing terms stay unknown. Conflicting historical
   dates remain reviewable without creating transactions or changing balances.

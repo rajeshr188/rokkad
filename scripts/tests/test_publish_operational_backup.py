@@ -12,7 +12,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
@@ -267,6 +267,161 @@ class PublishTests(unittest.TestCase):
                 self.store.objects[key] = publisher.encoded({**marker, field: value})
                 with self.assertRaises(ValueError):
                     self.publish()
+
+    def test_partial_timeout_resumes_at_exact_byte_with_pinned_identity(self):
+        data = b"abcdefghijklmn"
+        calls = []
+
+        class Interrupted(io.BytesIO):
+            def read(self, size):
+                if self.tell():
+                    raise TimeoutError
+                return super().read(2)
+
+        def get(**request):
+            first, last = map(int, request["Range"][6:].split("-"))
+            if calls:
+                self.assertEqual(request["IfMatch"], '"original"')
+            calls.append((first, last))
+            return {
+                "ETag": '"original"',
+                "ContentRange": f"bytes {first}-{last}/{len(data)}",
+                "Body": (Interrupted if first == 0 else io.BytesIO)(
+                    data[first : last + 1]
+                ),
+            }
+
+        destination = self.folder / "verified.age"
+        with (
+            patch.object(publisher, "PART_BYTES", 5),
+            patch.object(self.store, "get_object", side_effect=get),
+        ):
+            publisher.download_verified(
+                self.store,
+                publisher.PREFIX + "test.age",
+                destination,
+                hashlib.sha256(data).hexdigest(),
+                len(data),
+            )
+        self.assertEqual(destination.read_bytes(), data)
+        self.assertEqual(calls, [(0, 4), (2, 6), (7, 11), (12, 13)])
+
+    def test_small_partial_read_requires_original_identity_to_resume(self):
+        for identity in ('"original"', None):
+            with self.subTest(identity=identity):
+                interrupted = Mock()
+                interrupted.read.side_effect = [b"ab", TimeoutError]
+                first = {"Body": interrupted, "ETag": identity}
+                tail = {
+                    "Body": io.BytesIO(b"cdef"),
+                    "ETag": '"original"',
+                    "ContentRange": "bytes 2-5/6",
+                }
+                client = Mock()
+                client.get_object.side_effect = [first, tail]
+                args = (
+                    client,
+                    publisher.PREFIX + "small.age",
+                    None,
+                    hashlib.sha256(b"abcdef").hexdigest(),
+                    6,
+                )
+                if identity:
+                    publisher.download_verified(*args)
+                    self.assertEqual(client.get_object.call_count, 2)
+                    retry = client.get_object.call_args.kwargs
+                    self.assertEqual(retry["IfMatch"], identity)
+                    self.assertEqual(retry["Range"], "bytes=2-5")
+                else:
+                    with self.assertRaises(TimeoutError):
+                        publisher.download_verified(*args)
+                    self.assertEqual(client.get_object.call_count, 1)
+                self.assertNotIn("Range", client.get_object.call_args_list[0].kwargs)
+                interrupted.close.assert_called_once()
+
+    @unittest.skipUnless(hasattr(publisher.signal, "setitimer"), "Linux operator")
+    def test_slow_body_cannot_outlive_range_or_interrupt_hashing(self):
+        import time
+        import signal
+
+        class Trickle(io.BytesIO):
+            def read(self, size):
+                if self.tell():
+                    time.sleep(2)
+                return super().read(2)
+
+        stream = Trickle(b"abcdef")
+        received = [
+            dict(Body=stream, ETag="same"),
+            dict(Body=io.BytesIO(b"cdef"), ETag="same", ContentRange="bytes 2-5/6"),
+        ]
+        client = Mock()
+        client.get_object.side_effect = received
+        output = io.StringIO()
+        with (
+            patch.object(publisher, "RANGE_SECONDS", 0.05),
+            patch.object(sys, "stderr", output),
+        ):
+            chunks = publisher._artifact_chunks(client, "private-object", 6)
+            self.assertEqual(next(chunks), b"ab")
+            self.assertEqual(signal.getitimer(signal.ITIMER_REAL), (0, 0))
+            self.assertEqual(b"".join(chunks), b"cdef")
+        self.assertTrue(stream.closed)
+        self.assertEqual(signal.getsignal(signal.SIGALRM), signal.SIG_DFL)
+        self.assertEqual(signal.getitimer(signal.ITIMER_REAL), (0, 0))
+        self.assertEqual(client.get_object.call_args.kwargs["Range"], "bytes=2-5")
+        self.assertEqual(client.get_object.call_args.kwargs["IfMatch"], "same")
+        self.assertEqual(
+            json.loads(output.getvalue()),
+            dict(
+                backup_readback="resume",
+                bytes_read=2,
+                attempt=1,
+                error_type="TimeoutError",
+            ),
+        )
+
+    def test_bad_ranges_changed_object_and_stalls_fail_closed(self):
+        def verify():
+            publisher.download_verified(
+                self.store,
+                publisher.PREFIX + "test.age",
+                None,
+                hashlib.sha256(b"abcdef").hexdigest(),
+                6,
+            )
+
+        def part(body, bounds, etag="original"):
+            return dict(Body=io.BytesIO(body), ContentRange=bounds, ETag=etag)
+
+        with patch.object(publisher, "PART_BYTES", 3):
+            for bad in [
+                part(b"def", "bytes 3-5/7"),
+                part(b"def", "bytes 3-5/6", "replaced"),
+                part(b"de", "bytes 3-5/6"),
+                part(b"defg", "bytes 3-5/6"),
+                part(b"xyz", "bytes 3-5/6"),
+            ]:
+                with (
+                    patch.object(
+                        self.store,
+                        "get_object",
+                        side_effect=[part(b"abc", "bytes 0-2/6"), bad],
+                    ),
+                    self.assertRaises(ValueError),
+                ):
+                    verify()
+                self.assertTrue(bad["Body"].closed)
+
+            def stalled(**kwargs):
+                row = part(b"", "bytes 0-2/6")
+                row["Body"].read = Mock(side_effect=TimeoutError)
+                return row
+
+            with patch.object(self.store, "get_object", side_effect=stalled) as get:
+                with self.assertRaises(TimeoutError):
+                    verify()
+                self.assertEqual(get.call_count, 3)
 
     def test_release_artifacts_require_explicit_fixed_recovery_scope(self):
         key = publisher.RELEASE_PREFIX + "fictional/runtime.age"

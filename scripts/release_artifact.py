@@ -118,7 +118,7 @@ def verify_target_image(details, source, graph):
 def build(source, destination):
     source = revision(source)
     # git archive excludes ignored/untracked files, independent of checkout state.
-    # The committed .dockerignore still governs which files enter the final image.
+    # The Dockerfile selects runtime paths explicitly for streamed tar contexts.
     folder = destination.resolve() / source
     folder.mkdir(parents=True, exist_ok=False)
     tag = "rokkad:release-" + source

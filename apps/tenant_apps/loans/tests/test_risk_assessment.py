@@ -95,6 +95,8 @@ class RiskAssessmentTests(SimpleTestCase):
         )
         get_position.return_value = SimpleNamespace(
             require=lambda loan_id, as_of_date: None,
+            as_of_date=date(2026, 8, 12),
+            workspace_id=7,
             loan=loan,
             financial_inputs=inputs,
             exposure=SimpleNamespace(integrity_findings=()),
@@ -106,6 +108,8 @@ class RiskAssessmentTests(SimpleTestCase):
         )
         resolve_policy.return_value = SimpleNamespace(
             pk=2,
+            workspace_id=7,
+            license_id=3,
             version=1,
             compliance_profile="pilot",
             maturity_warning_days=30,
@@ -116,9 +120,19 @@ class RiskAssessmentTests(SimpleTestCase):
             ltv_critical_ratio=Decimal("0.90"),
         )
         collateral.return_value = SimpleNamespace(
-            ltv=SimpleNamespace(ltv_ratio=Decimal("0.60"), blockers=())
+            loan_id=11,
+            as_of_date=date(2026, 8, 12),
+            ltv=SimpleNamespace(ltv_ratio=Decimal("0.60"), blockers=()),
         )
 
         result = get_pawn_loan_risk_assessment(11, as_of_date=date(2026, 8, 12))
 
         self.assertEqual(result.days_to_maturity, 141)
+        from apps.tenant_apps.loans.selectors.risk import LoanRiskAssessmentError
+
+        for workspace, licence in ((8, 3), (7, 4)):
+            with self.subTest(workspace=workspace, licence=licence):
+                resolve_policy.return_value.workspace_id = workspace
+                resolve_policy.return_value.license_id = licence
+                with self.assertRaises(LoanRiskAssessmentError):
+                    get_pawn_loan_risk_assessment(11, as_of_date=date(2026, 8, 12))

@@ -1,12 +1,156 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-16
+updated: 2026-12-26
 tags: [architecture, monitoring, pawn-loan, risk, evidence]
 related: [../flows/loan-health-monitoring.md, ../domain/pawn-loan-financial-read-models.md]
 ---
 
 # Post-origination loan risk monitoring
+
+## Current contract and comparison
+
+V14 is the saved assessment contract. Follow [accepted balances](../adr/2026-11-21-current-state-lending-architecture.md),
+[valuation reuse](../adr/2026-12-01-reuse-calculated-monitoring-valuation.md)
+and [due work](../adr/2026-10-20-monitoring-due-work-and-retries.md).
+The earlier V13 discussion below records history. Do not restore V13 as current.
+
+The [lean cloud proposal](../adr/2026-12-26-lean-cloud.md) compares V14 against
+`selectors.live_risk.live_risk`. The caller supplies a bounded set of active
+loan IDs under one authorized Workspace. The selector joins accepted balances
+and saved terms, prefetches measured items, checks unresolved verification,
+selects effective policy by licence and reads each metal through Rates at
+one instant. It uses the ordinary accepted position, item evidence, currency
+rounding, LTV and classification rules. It never projects additional interest
+into the accepted balance. The contractual payoff estimate remains a separate
+servicing read. Trial gold and silver prices change only the hypothetical
+item valuation. A trial never restores missing or expired evidence.
+
+Use `monitoring_status --workspace-id ID --compare-live` in an isolated
+rehearsal. For each full live result the command independently checks
+the narrow directory projection and the dashboard positions including
+DPD, flags and the original LTV threshold. A mismatch in either fails the
+combined coverage comparison. The `coverage_matched` and
+`coverage_different` counters include loans without a current V14 row.
+Compare their sum with `matched + different + no_current_snapshot`.
+A match on unknown coverage confirms only that the projection withheld
+amounts and warnings. Review exclusions and missing evidence separately.
+
+The comparison command runs on the restricted role with PostgreSQL repeatable
+read and read-only mode. The caller owns this consistent view. A plain series
+of READ COMMITTED queries cannot guarantee the same view across concurrent
+payments and rate changes. Avoid using the selector for posting or replacing
+a full-portfolio query in a request. Missing IDs and historical positions have
+no live result. Never interpret them as zero. Review-required interest, missing
+terms, unavailable policy and appraisal-dependent loans produce exclusions.
+Unusable collateral yields unknown coverage. V14 retains alerts, retries,
+legacy support, communications and midnight work during comparison.
+
+[Measurements and migration gates](../implementation/lean-cloud.md) apply
+before changing any saved consumers. The existing Live rate impact screen
+supports price trials independently of saved health. It excludes disputed
+dues from comparisons while preserving known excluded principal.
+
+### Active loan detail
+
+On the Overview tab use the full live assessment for a single accepted
+calculated-metal loan. Recalculate on each visit. Payments, Collateral
+and Documents render their own sections without building a hidden risk
+panel. Keep custody alerts, release holds, action checks and navigation
+on every tab. Follow [the counter trials](../implementation/lean-cloud.md#selected-loan-detail-tabs)
+for measurements and remaining acceptance work.
+Compare the page balance revision and amount, date and policy with the
+returned position. Withhold a mismatched or disputed reading. Mark missing
+valuation explicitly and preserve known DPD. Display the last saved time
+separately. Do not turn this GET into a refresh, event or reminder. Keep
+manual refresh and use the saved financial and coverage checks under
+appraisal methods. A physical hold prevents reliance on a saved assessment.
+
+### Owner collateral exposure
+
+Page or cap the selection before reading positions. Label the source as
+live or show the saved assessment time. Derive policy shortfall through
+the same LTV rule and frozen agreement limit. Show monitoring flags using
+the applicable monitoring policy. Missing value alone cannot erase a known
+debt. A disputed debt cannot support valuation, LTV or shortfall in this
+report. Historical and appraisal rows require supported V14 evidence.
+The CSV, Excel and PDF renderers consume the same cells.
+
+### Dashboard health
+
+The dashboard groups historical evidence in PostgreSQL while selecting
+accepted IDs from the same statement. Skip saved amount parsing on those
+IDs, then load the live facts once and return appraisal-dependent IDs to
+the saved aggregate. Exclude paid, undisputed records awaiting closure.
+A known accepted position contributes its recorded debt, no projected
+interest, and its DPD even when coverage is unknown. Disputed positions
+go to assessment review. Shortfalls sum per loan. Group exposure by
+register before displaying the page. Preserve the current, stale, failed
+and unassessed categories for saved results. Show live counts distinctly.
+
+The same projected rows feed worklist membership and days past due.
+Do not infer transaction completeness from a current balance. This matches
+the absence of a transaction coverage claim on accepted V14 positions.
+A dashboard result cannot clear an outstanding alert or certify a worker
+refresh. The administrator portfolio retains these independent saved
+evidence checks. As before, ordinary concurrent page reads use PostgreSQL
+read committed isolation. A payment after selection may require reloading.
+Use the independent repeatable-read command for formal parity checks.
+
+### Pending assessments in Loan health
+
+The administration page selects its saved work queue and paginates
+before calling `live_risk` once for pending rows on the visible page.
+Show supported calculated-metal positions alongside the dated worker
+status. Preserve failure messages and distinguish unavailable coverage
+from a missing or disputed position. If evidence changes during the read,
+request a reload. Preserve saved totals, filters, transaction evidence,
+refresh actions, alert and delivery checks. This page cannot certify
+a refresh or count live readings as saved assessments.
+
+Readiness groups active loans separately from held items to avoid
+counting a loan twice. Resolve the effective monitoring method using
+the shared accepted-balance fallback and licence policy. Keep historic
+registers in scope. Only the page needs licence and price disclosures.
+The status command uses the [same queue counts](../implementation/lean-cloud.md#pending-assessments-in-loan-health)
+without building those disclosures.
+
+### Live loan and borrower LTV
+
+In the Lean cloud branch, the loan cards, both LTV sort directions,
+borrower maximum and their exports share a narrower projection with Live
+rate impact. One ordered SQL statement returns accepted debt, maturity
+inputs, saved precision, every pledged item and unresolved verification
+holds. Apply the selection as a loan ID subquery so a metal filter never
+changes which items contribute to valuation. The Rates facade and immutable
+effective monitoring policies bracket this statement. Retry once on a change
+of quote, day or policy. Repeated churn makes ratios unavailable. Ranking
+queries omit borrower names and round ratios to the saved eight places,
+retaining the existing stable tie order and unknown-last behavior.
+
+An active current loan with missing evidence cannot fall back to an older
+saved number. A historical or appraisal-dependent loan can only use a current,
+eligible V14 assessment with validated coverage and no verification hold.
+A borrower's maximum is incomplete if any active loan lacks usable coverage.
+The Non-performing filter and borrower count use the accepted position's
+calendar maturity and policy thresholds on the same projected rows.
+A known Substandard position still qualifies when valuation is blocked.
+Otherwise compare usable collateral strictly below accepted principal
+plus interest, excluding fees. Keep the V14 predicate for historical and
+appraisal-dependent IDs only. The comparison command also checks days past
+due and performance class. Proactive communications still use V14.
+These reads cannot authorize a payment, release or notification.
+
+The collateral metrics page uses the same projected `LoanCoverage` rows.
+Calculate portfolio LTV from the sum of exposures divided by the sum of
+eligible collateral for the same known population. Keep the ratio unrounded
+for classification. Shortfall takes display precedence over a threshold
+warning, and warning exposure still includes every threshold breach.
+Unavailable loans form a separate band. The oldest saved timestamp refers
+only to included compatibility assessments. A band page hydrates at most
+25 loan references and displays the ratios used to classify them.
+
+## Historical implementation notes
 
 The [16 October hardening candidate](../implementation/loans-architecture-hardening-20261016.md)
 completes policy lifecycle/review, readiness, staff work views and optional cohort

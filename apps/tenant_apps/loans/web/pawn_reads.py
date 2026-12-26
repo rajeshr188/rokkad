@@ -137,11 +137,15 @@ def pawn_loan_list(request):
         if row["kind"] == "ordinary" and row["loan"].state == "ACTIVE"
     ]
     amounts_date = timezone.localdate()
-    from apps.tenant_apps.loans.selectors.assessment_evidence import (
-        snapshot_coverage_usable,
-    )
-    from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+    from apps.tenant_apps.loans.selectors.directory_metrics import directory_ltvs
 
+    page_ratios = {}
+    if active_rows and metric != "ltv":
+        page_ratios = directory_ltvs(
+            PawnLoan.objects.filter(pk__in=[row["loan"].pk for row in active_rows]),
+            workspace_id=request.loans_workspace.pk,
+            today=amounts_date,
+        )
     from apps.tenant_apps.loans.services.physical_verification import (
         unresolved_physical_verification_item_ids,
     )
@@ -157,14 +161,13 @@ def pawn_loan_list(request):
         row["verification_hold"] = any(
             item.pk in blocked for item in row["loan"].collateral_items.all()
         )
-        snapshot = getattr(row["loan"], "risk_snapshot", None)
-        row["directory_ltv"] = (
-            snapshot.ltv_ratio
-            if not row["verification_hold"]
-            and snapshot_is_current(snapshot, amounts_date)
-            and snapshot_coverage_usable(snapshot)
-            else None
-        )
+        row["directory_ltv"] = None
+        if not row["verification_hold"]:
+            row["directory_ltv"] = (
+                row["metric"]
+                if metric == "ltv"
+                else page_ratios.get(row["loan"].pk, (None, None))[1]
+            )
         loan = row["loan"]
         row["accepted_balance"] = PawnLoanCurrentBalance.accepted_for(loan)
         row["display_balance"] = (
