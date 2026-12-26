@@ -4595,6 +4595,136 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertIn(loan.pk, [row.pk for row in disputed["risk_page"]])
         self.assertEqual(disputed["dashboard_health"]["live_count"], 0)
 
+    def test_counter_detail_reads_live_coverage_without_refresh(self):
+        from apps.tenant_apps.rates.models import Rate
+        from apps.tenant_apps.loans.selectors.live_risk import current_detail_monitoring
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        url = reverse(
+            "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+        )
+        first = client.get(url)
+        self.assertContains(first, "Live calculation")
+        self.assertEqual(first.context["risk_value"], 3000)
+        self.assertFalse(LoanRiskSnapshot.objects.filter(loan=loan).exists())
+        original = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        self.assertEqual(
+            original.assessment_fingerprint, first.context["risk"].fingerprint
+        )
+        with self.assertRaises(ValueError):
+            current_detail_monitoring(
+                self.loan, loan.current_balance, today=self.today, blocked_ids=set()
+            )
+        Rate.objects.create(rate_source=self.source, buying_rate=400, selling_rate=450)
+        changed = client.get(url)
+        self.assertContains(changed, "Last assessed")
+        self.assertContains(changed, "CRITICAL")
+        self.assertEqual(changed.context["risk_ratio"], Decimal("1.25"))
+        balance = PawnLoanCurrentBalance.objects.get(loan=loan)
+        balance.revision -= 1
+        outdated = current_detail_monitoring(
+            loan, balance, today=self.today, blocked_ids=set()
+        )
+        self.assertFalse(outdated["risk_is_current"])
+        PawnCollateralItem.objects.filter(loan=loan).update(
+            custody_state="WITH_CUSTOMER"
+        )
+        blocked = client.get(url)
+        self.assertFalse(blocked.context["risk_coverage_usable"])
+        self.assertIn("VALUATION_UNKNOWN", blocked.context["risk"].flags)
+        PawnLoanCurrentBalance.objects.filter(loan=loan).update(
+            interest_review_required=True
+        )
+        disputed = client.get(url)
+        self.assertContains(disputed, "Live risk unavailable")
+        self.assertFalse(disputed.context["risk_financial_usable"])
+        self.assertIsNone(disputed.context["risk_ratio"])
+        original.refresh_from_db()
+        self.assertEqual(original.collateral_value, 3000)
+
+    def test_detail_appraisal_still_requires_complete_current_evidence(self):
+        from .test_monitoring_valuation_basis import MonitoringValuationTests
+        from apps.tenant_apps.loans.services.monitoring_policies import (
+            create_loan_monitoring_policy,
+        )
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        loan = originate_current_state_loan(self.command(), actor=self.actor)
+        create_loan_monitoring_policy(
+            workspace=self.tenant,
+            actor=self.actor,
+            **MonitoringValuationTests.data(self, valuation_basis="LATEST_APPRAISAL"),
+        )
+        detail_url = reverse(
+            "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+        )
+        self.assertContains(client.get(detail_url), "Not yet assessed.")
+        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+
+        snapshot = LoanRiskSnapshot.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            status="CURRENT",
+            as_of_date=self.today,
+            days_past_due=3,
+            collateral_value=1000,
+            exposure=500,
+            ltv_ratio=Decimal("0.5"),
+            assessment_fingerprint="preview-fixture",
+            source_provenance={"calculation_contract": SNAPSHOT_CONTRACT},
+        )
+        outdated = client.get(detail_url)
+        self.assertFalse(outdated.context["risk_is_current"])
+        inputs = outdated.context["monitoring_inputs"]
+        snapshot.source_provenance["valuation"] = {
+            "monitoring_policy_id": inputs.policy.pk,
+            "method": inputs.method.value,
+        }
+        snapshot.source_provenance["financial"] = {
+            "recorded_total_due": "500",
+            "projected_interest": "0",
+            "integrity_findings": [],
+            "calculation_status": "SUPPORTED",
+        }
+        snapshot.source_provenance["coverage"] = {
+            "exposure": "500",
+            "shortfall": "0",
+            "blockers": [],
+            "status": "WITHIN_LIMIT",
+        }
+        snapshot.save(update_fields=["source_provenance"])
+        monitored = client.get(detail_url)
+        self.assertContains(monitored, "Days overdue")
+        self.assertContains(monitored, "50")
+        self.assertTrue(monitored.context["risk_coverage_usable"])
+        from apps.tenant_apps.loans.selectors.live_risk import current_detail_monitoring
+
+        hold = current_detail_monitoring(
+            loan,
+            loan.current_balance,
+            today=self.today,
+            blocked_ids={loan.collateral_items.get().pk},
+        )
+        self.assertFalse(hold["risk_is_current"])
+        snapshot.source_provenance["financial"]["calculation_status"] = None
+        snapshot.save(update_fields=["source_provenance"])
+        unsupported = client.get(detail_url)
+        self.assertTrue(unsupported.context["risk_is_current"])
+        self.assertFalse(unsupported.context["risk_financial_usable"])
+        self.assertFalse(unsupported.context["risk_coverage_usable"])
+        self.assertContains(unsupported, "lacks usable financial evidence")
+        LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(status="STALE")
+        stale = client.get(detail_url)
+        self.assertContains(stale, "No current assessment")
+        self.assertFalse(stale.context["risk_is_current"])
+        self.assertContains(stale, "Days overdue")
+        self.assertContains(stale, "Unavailable")
+
     def test_dashboard_policy_switch_requires_saved_appraisal_evidence(self):
         from .test_monitoring_valuation_basis import MonitoringValuationTests
         from apps.tenant_apps.loans.services.monitoring_policies import (
@@ -4613,11 +4743,21 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             actor=self.actor,
             **MonitoringValuationTests.data(self, valuation_basis="LATEST_APPRAISAL"),
         )
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse(
+            "workspace_loans:current_state_detail", args=[self.tenant.slug, loan.pk]
+        )
+        self.assertContains(client.get(url), "No current assessment")
         pending = get_dashboard_risk_context(workspace=self.tenant, work="assessment")
         self.assertEqual(pending["dashboard_health"]["live_count"], 0)
         self.assertIsNone(pending["dashboard_health"]["economic_exposure"])
         self.assertIn(loan.pk, [row.pk for row in pending["risk_page"]])
         refreshed = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        detail = client.get(url)
+        self.assertNotContains(detail, "Live calculation")
+        self.assertTrue(detail.context["risk_is_current"])
+        self.assertEqual(detail.context["risk"], refreshed)
         context = get_dashboard_risk_context(workspace=self.tenant, work="transactions")
         health = context["dashboard_health"]
         self.assertEqual(health["live_count"], 0)
@@ -8545,7 +8685,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertNotContains(confirmation, "Loan journey guide")
         self.assertContains(confirmation, "Record another loan")
         self.assertContains(confirmation, "Loan monitoring")
-        self.assertContains(confirmation, "Not yet assessed.")
+        self.assertContains(confirmation, "Live calculation")
         self.assertContains(confirmation, "Check payoff")
         self.assertContains(confirmation, "Record payment")
         self.assertNotContains(confirmation, "Close and return collateral")
@@ -8557,60 +8697,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(collateral_page, "Appraisal history")
         self.assertContains(collateral_page, "Add photograph")
         self.assertNotContains(client.get(detail_url), 'id="loan-saved-heading"')
-        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
-
-        snapshot = LoanRiskSnapshot.objects.create(
-            workspace=self.tenant,
-            loan=loan,
-            status="CURRENT",
-            as_of_date=self.today,
-            days_past_due=3,
-            collateral_value=1000,
-            exposure=500,
-            ltv_ratio=Decimal("0.5"),
-            assessment_fingerprint="preview-fixture",
-            source_provenance={"calculation_contract": SNAPSHOT_CONTRACT},
-        )
-        outdated = client.get(detail_url)
-        self.assertFalse(outdated.context["risk_is_current"])
-        inputs = outdated.context["monitoring_inputs"]
-        snapshot.source_provenance["valuation"] = {
-            "monitoring_policy_id": inputs.policy.pk,
-            "method": inputs.method.value,
-        }
-        snapshot.source_provenance["financial"] = {
-            "recorded_total_due": "500",
-            "projected_interest": "0",
-            "integrity_findings": [],
-            "calculation_status": "SUPPORTED",
-        }
-        snapshot.source_provenance["coverage"] = {
-            "exposure": "500",
-            "shortfall": "0",
-            "blockers": [],
-            "status": "WITHIN_LIMIT",
-        }
-        snapshot.save(update_fields=["source_provenance"])
-        monitored = client.get(detail_url)
-        self.assertContains(monitored, "Days overdue")
-        self.assertContains(monitored, "50")
-        self.assertTrue(monitored.context["risk_coverage_usable"])
-        snapshot.source_provenance["financial"]["calculation_status"] = None
-        snapshot.save(update_fields=["source_provenance"])
-        unsupported = client.get(detail_url)
-        self.assertTrue(unsupported.context["risk_is_current"])
-        self.assertFalse(unsupported.context["risk_financial_usable"])
-        self.assertFalse(unsupported.context["risk_coverage_usable"])
-        self.assertContains(unsupported, "lacks usable financial evidence")
-        LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(status="STALE")
-        stale = client.get(detail_url)
-        self.assertContains(stale, "No current assessment")
-        self.assertFalse(stale.context["risk_is_current"])
-        self.assertContains(stale, "Days overdue")
-        self.assertContains(stale, "Unavailable")
+        self.assertTrue(confirmation.context["risk_is_current"])
+        self.assertIsNone(confirmation.context["risk_assessed_at"])
         response = client.post(detail_url, {"action": "refresh-monitoring"})
         self.assertRedirects(response, detail_url)
-        snapshot.refresh_from_db()
+        snapshot = LoanRiskSnapshot.objects.get(loan=loan)
         self.assertEqual(snapshot.status, "CURRENT")
         self.assertEqual(snapshot.exposure, created.total_due)
         self.assertContains(client.get(detail_url), "Last assessed")

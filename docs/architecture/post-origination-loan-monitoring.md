@@ -51,6 +51,16 @@ before changing any saved consumers. The existing Live rate impact screen
 supports price trials independently of saved health. It excludes disputed
 dues from comparisons while preserving known excluded principal.
 
+### Active loan detail
+
+Use the full live assessment for a single accepted calculated-metal loan.
+Compare the page balance revision and amount, date and policy with the
+returned position. Withhold a mismatched or disputed reading. Mark missing
+valuation explicitly and preserve known DPD. Display the last saved time
+separately. Do not turn this GET into a refresh, event or reminder. Keep
+manual refresh and use the saved financial and coverage checks under
+appraisal methods. A physical hold prevents reliance on a saved assessment.
+
 ### Owner collateral exposure
 
 Page or cap the selection before reading positions. Label the source as

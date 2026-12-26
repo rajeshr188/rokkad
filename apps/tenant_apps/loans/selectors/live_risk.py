@@ -1,4 +1,4 @@
-"""Read-only batch comparison with V14. Never writes alerts or loan balances."""
+"""Read-only accepted positions for loan detail and comparison with V14. Never writes alerts or loan balances."""
 
 from collections import defaultdict
 from dataclasses import dataclass
@@ -10,6 +10,7 @@ from django.utils import timezone
 from apps.tenant_apps.loans.domain import ValuationMethod
 from apps.tenant_apps.loans.domain.risk import PawnLoanRiskAssessment
 from apps.tenant_apps.loans.models import (
+    LoanRiskSnapshot,
     PawnCollateralItem,
     PawnLoan,
     PawnLoanCurrentBalance,
@@ -24,7 +25,9 @@ from .collateral_valuation import (
     value_observation,
 )
 from .current_position import CurrentLoanPositionError, position_from_accepted_balance
-from .monitoring_inputs import valuation_inputs
+from .assessment_evidence import snapshot_coverage_usable, snapshot_financial_usable
+from .risk_portfolio import snapshot_is_current
+from .monitoring_inputs import resolve_monitoring_valuation_inputs, valuation_inputs
 from .monitoring_policy import (
     LoanRiskAssessmentError,
     choose_policy,
@@ -35,6 +38,7 @@ from .risk import classify_position
 
 @dataclass(frozen=True)
 class LiveRisk:
+    revision: int
     exposure: Decimal
     days_past_due: int
     collateral: PawnLoanCollateralValuation
@@ -87,6 +91,7 @@ def live_risk(loan_ids, *, trial_rates=None):
             "current_balance__source",
             "current_balance__workspace_id",
             "current_balance__loan_id",
+            "current_balance__revision",
             "current_balance__position_date",
             "current_balance__principal_outstanding",
             "current_balance__interest_outstanding",
@@ -174,6 +179,7 @@ def live_risk(loan_ids, *, trial_rates=None):
         )
         collateral = valuation_from_observation(observed, position.exposure)
         results[loan.pk] = LiveRisk(
+            loan.current_balance.revision,
             position.total_economic_exposure,
             position.days_past_due,
             collateral,
@@ -186,3 +192,73 @@ def live_risk(loan_ids, *, trial_rates=None):
     ):
         raise LoanRiskAssessmentError("Evidence changed during the read. Retry.")
     return results, errors
+
+
+def current_detail_monitoring(loan, balance, *, today, blocked_ids):
+    """Keep saved appraisal evidence separate from a live counter reading."""
+    if loan.state != "ACTIVE":
+        return {}
+    if (
+        balance.loan_id != loan.pk
+        or balance.workspace_id != loan.workspace_id
+        or balance.source != PawnLoanCurrentBalance.Source.CURRENT_STATE
+    ):
+        raise ValueError("Expected the accepted balance of this loan.")
+    inputs = resolve_monitoring_valuation_inputs(loan, as_of_date=today)
+    saved = LoanRiskSnapshot.objects.filter(loan=loan, workspace_id=loan.workspace_id)
+    if inputs.method in (
+        ValuationMethod.LATEST_APPRAISAL,
+        ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL,
+    ):
+        snapshot = saved.first()
+        current = False
+        if inputs.policy and snapshot_is_current(snapshot, today):
+            valuation = snapshot.source_provenance.get("valuation", {})
+            current = (
+                not blocked_ids
+                and not balance.interest_review_required
+                and balance.position_date <= today
+                and valuation.get("monitoring_policy_id") == inputs.policy.pk
+                and valuation.get("method") == inputs.method
+            )
+        return {
+            "monitoring_inputs": inputs,
+            "risk": snapshot,
+            "risk_is_current": current,
+            "risk_financial_usable": current and snapshot_financial_usable(snapshot),
+            "risk_coverage_usable": current and snapshot_coverage_usable(snapshot),
+            "risk_assessed_at": snapshot.assessed_at if snapshot else None,
+            "risk_days_past_due": snapshot.days_past_due if current else None,
+            "risk_value": snapshot.collateral_value if current else None,
+            "risk_ratio": snapshot.ltv_ratio if current else None,
+        }
+
+    # Never present an older saved amount when today's inputs are unavailable.
+    row = None
+    if inputs.policy and inputs.method == ValuationMethod.CALCULATED_METAL_VALUE:
+        try:
+            rows, _ = live_risk([loan.pk])
+            row = rows.get(loan.pk)
+        except LoanRiskAssessmentError:
+            pass  # A price or day boundary was crossed during the read.
+    if row and (
+        row.revision != balance.revision
+        or row.exposure != balance.total_due
+        or row.assessment.as_of_date != today
+        or row.collateral.monitoring_policy_id != inputs.policy.pk
+        or (blocked_ids and row.collateral.ltv.ltv_ratio is not None)
+    ):
+        row = None
+    return {
+        "monitoring_inputs": inputs,
+        "risk_live": True,
+        "risk": row.assessment if row else None,
+        "risk_is_current": row is not None,
+        "risk_financial_usable": row is not None,
+        "risk_coverage_usable": row is not None
+        and row.collateral.ltv.ltv_ratio is not None,
+        "risk_assessed_at": saved.values_list("assessed_at", flat=True).first(),
+        "risk_days_past_due": row.days_past_due if row else None,
+        "risk_value": row.collateral.eligible_collateral_value if row else None,
+        "risk_ratio": row.collateral.ltv.ltv_ratio if row else None,
+    }
