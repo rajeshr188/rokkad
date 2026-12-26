@@ -250,8 +250,8 @@ class WorkerEfficiency(TransactionTestCase):
                 self.assertEqual(repeat["deferred"], 32, repeat)
                 self.assertEqual(repeat["refreshed"], 1)
 
-            # A later quote can miss the signal's assessment-date filter.
-            # The next scan must still catch all 32 and publish real alerts.
+            # A new quote must also invalidate yesterday's assessments.
+            # Keep the earliest due time and publish all 32 real alerts.
             with patch(
                 "django.utils.timezone.now", return_value=midnight + timedelta(hours=1)
             ):
@@ -267,7 +267,7 @@ class WorkerEfficiency(TransactionTestCase):
                         LoanRiskSnapshot.objects.filter(
                             loan_id__in=ids,
                             as_of_date=timezone.localdate() - timedelta(days=1),
-                            status="CURRENT",
+                            status="STALE",
                             refresh_due_at=midnight,
                         ).count(),
                         32,

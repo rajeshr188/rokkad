@@ -805,8 +805,8 @@ rows caught this. The final test explicitly gives the quote the simulated
 effective time. Both script cases passed on rerun. Nine related scheduling,
 concurrency and evidence checks passed in the earlier run.
 
-After a new price took effect, the signal left yesterday's 32 rows
-untouched because it targets assessment dates from today forward. They
+At 8f2a9dee the price signal left yesterday's 32 rows untouched because
+it only targeted assessment dates from today forward. They
 were already due. The fresh pass still detected all 32 critical transitions
 and breach alerts. The ordinary worker then found no outstanding claims.
 Separate checks kept a new equal-price quote, an upcoming intraday quote,
@@ -818,6 +818,42 @@ writes during a page. It only defers one day. A repeated scan must bound
 detection time for changes behind the cursor, and administrative readers,
 reminders and notices still require current evidence. Keep daily processing
 active while those gates remain open.
+
+### Concurrent prices and policies
+
+The rollover rehearsal exposed a race in ordinary daily processing too.
+On the isolated PostgreSQL fixture, pause a restricted worker after its
+final source check and commit an authorized price or policy change on
+another connection. Both changes escaped invalidation when the visible
+row was dated yesterday. Both also escaped when the worker was about to
+publish its first row. Each left an obsolete assessment marked CURRENT
+for today. A separate test reproduced a PostgreSQL deadlock when the
+quote command waited for the worker to publish a critical transition.
+
+The [candidate decision](../adr/2026-12-26-lean-cloud.md#concurrent-monitoring-writes)
+keeps the existing claim and evidence model. The tests use PostgreSQL
+blocking PIDs to check that a late writer actually waited. The worker
+finishes its transition, then the committed source makes the new row
+STALE and due. When a writer holds the Workspace first, a busy first
+assessment can be retried without recording a false financial error.
+The protection for a missing row depends on using the authorized quote
+and policy commands or the Workspace-locked import path. Direct model
+inserts cannot substitute for these commands.
+
+In the first corrected local run, 33 initial assessments used 2,082
+statements versus 2,049 previously. The extra lock is only needed on
+first publication. The full daily refresh still used 1,600 statements
+and took 2.182 s. Both test-only exception passes used 162 statements
+and took 0.268 and 0.251 s. All 32 older rows became STALE at the new
+price while retaining the midnight due time. The next pass produced
+all 32 critical events and alerts. The final 44-test selection passed,
+including competing quotes and confirmations, restricted Workspace
+isolation, first publication under contention, rollback, retries,
+future inputs, bronze valuation and both rollover cases. The two quiet
+passes repeated at 0.308 and 0.258 s against 2.535 s for a full refresh.
+The query counts were unchanged. Ordinary scheduling remains active.
+Recheck first-assessment contention and source write latency during
+concurrent counter operations before release.
 
 ### Worker source queries
 
@@ -1373,11 +1409,12 @@ Form E workbooks. Checked each workbook against its stored hash, all
 2,000 ordered pledge numbers, row digest and totals. Stopped the local
 test containers and preserved the copies.
 
-This completes the rehearsal that needed this particular temporary
-host. It can be retired with owner approval. Further local investigation
-uses the restored copy. A later representative acceptance run still
-needs isolated capacity. This test does not establish production RTO,
-independent production key access, R2 media recovery or sustained RPO.
+The owner confirmed deletion of the temporary Chennai host after this
+rehearsal. The operator still holds all 13 encrypted captures and the
+separate synthetic key. Further investigation uses the restored copy.
+A later representative acceptance run still needs isolated capacity.
+This test does not establish production RTO, independent production
+key access, R2 media recovery or sustained RPO.
 
 ## Release, rollback and acceptance
 

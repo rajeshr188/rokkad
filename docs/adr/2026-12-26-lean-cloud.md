@@ -65,5 +65,24 @@ coverage and distinguishing monitoring thresholds from the contractual
 shortfall. Retain saved assessment times for compatibility rows. Leave
 dated statements, permissions and background exports unchanged.
 
+## Concurrent monitoring writes
+
+Extend the [policy lock decision](2026-10-16-measured-monitoring-invalidation.md)
+to authorized quote writes. Use PostgreSQL `FOR NO KEY UPDATE` for the
+Workspace. This still serializes writers and lifecycle changes while
+allowing the worker's foreign-key checks on new transition evidence.
+For a source applicable today, invalidate active snapshots in scope
+even if the visible assessment is older. Preserve both sides of a quote
+correction, the licence and metal filters, error diagnostics and the
+earliest due time. Keep date filtering for future inputs.
+
+A first assessment has no snapshot row to lock. Before the final source
+check, try the same Workspace lock for both success and failure. If
+busy, leave the loan unassessed and retryable. Never wait in reverse
+order while holding the loan. Keep blocking invalidation of existing
+snapshots. The [observed races](../implementation/lean-cloud.md#concurrent-prices-and-policies)
+justify this extra query on first publication. Release writer and worker
+changes together. A rollback reopens the concurrency risks.
+
 Change scheduling only after the last reader and alert path passes. This proposal
 does not authorize production changes or supersede existing recovery holds.

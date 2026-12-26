@@ -857,24 +857,91 @@ class MonitoringOperationsTests(TransactionTestCase):
             )
 
     def test_stale_scope_lock_fences_rate_and_policy_after_final_fingerprint(self):
-        for source in ("rate", "policy"):
+        self._late_source_change("stale")
+
+    def test_rollover_fences_late_rate_and_policy_writers(self):
+        self._late_source_change("yesterday")
+
+    def test_initial_assessment_fences_late_rate_and_policy_writers(self):
+        self._late_source_change("missing")
+
+    def test_quote_writer_can_wait_for_a_new_transition(self):
+        self._late_source_change("transition")
+
+    def test_busy_first_publication_retries_without_an_alert_or_backoff(self):
+        def attempt():
+            try:
+                with workspace_context(self.tenant.pk):
+                    self.restrict()
+                    with connection.cursor() as cursor:
+                        cursor.execute("SET LOCAL lock_timeout = '2s'")
+                    return risk_snapshots.reassess_pawn_loans_batch(
+                        workspace_id=self.tenant.pk, as_of_date=self.today, batch_size=1
+                    )
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                Company.objects.select_for_update(no_key=True).get(pk=self.tenant.pk)
+                for failure in (False, True):
+                    with self.subTest(failure=failure):
+                        assess = risk_snapshots.get_pawn_loan_risk_assessment
+                        with patch.object(
+                            risk_snapshots,
+                            "get_pawn_loan_risk_assessment",
+                            side_effect=(
+                                ValueError("Synthetic failure") if failure else assess
+                            ),
+                        ):
+                            result = pool.submit(attempt).result(timeout=10)
+                        self.assertEqual(result["current"], 0)
+                        self.assertIn("Workspace busy", result["errors"][0]["error"])
+                        self.assertFalse(
+                            LoanRiskSnapshot.objects.filter(loan=self.loan).exists()
+                        )
+                        self.assertFalse(self.loan.risk_events.exists())
+                        self.assertFalse(self.loan.risk_alerts.exists())
+            self.assertEqual(pool.submit(attempt).result(timeout=10)["current"], 1)
+
+    def _late_source_change(self, previous):
+        from datetime import timedelta
+        from django.utils import timezone
+        from apps.tenant_apps.rates.services import record_quote
+
+        sources = ("rate",) if previous == "transition" else ("rate", "policy")
+        for source in sources:
             with self.subTest(source=source):
                 with workspace_context(self.tenant.pk):
                     self.restrict()
-                    snapshot = risk_snapshots.refresh_loan_risk_snapshot(
-                        self.loan.pk, as_of_date=self.today
-                    )
-                    LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(
-                        status="STALE"
-                    )
+                    loan = self.loan
+                    if previous in ("missing", "transition"):
+                        loan = self.current_monitoring_loan("INITIAL-" + source)
+                    if previous != "missing":
+                        snapshot = risk_snapshots.refresh_loan_risk_snapshot(
+                            loan.pk, as_of_date=self.today
+                        )
+                    if previous == "transition":
+                        Rate.objects.create(
+                            rate_source=self.source, buying_rate=500, selling_rate=550
+                        )
+                    elif previous == "yesterday":
+                        LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(
+                            as_of_date=self.today - timedelta(days=1),
+                            refresh_due_at=timezone.now() - timedelta(minutes=1),
+                        )
+                    elif previous == "stale":
+                        LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(
+                            status="STALE"
+                        )
                 entered, release, writer_ready = Event(), Event(), Event()
                 worker_pid = []
                 real_values = risk_snapshots._snapshot_values
 
                 def paused(**kwargs):
-                    # The snapshot is still STALE and locked; the final source
-                    # fingerprint has already been checked. A CURRENT-only
-                    # invalidation filter without this lock fence is unsafe.
+                    # Pause after the final check but before the new date
+                    # and result become visible to the source writer.
                     with connection.cursor() as cursor:
                         cursor.execute("SELECT pg_backend_pid()")
                         worker_pid.append(cursor.fetchone()[0])
@@ -891,6 +958,7 @@ class MonitoringOperationsTests(TransactionTestCase):
                                 workspace_id=self.tenant.pk,
                                 as_of_date=self.today,
                                 batch_size=1,
+                                loan_ids=(loan.pk,),
                             )
                     finally:
                         connections.close_all()
@@ -902,7 +970,21 @@ class MonitoringOperationsTests(TransactionTestCase):
                             with connection.cursor() as cursor:
                                 cursor.execute("SET LOCAL lock_timeout = '10s'")
                             writer_ready.set()
-                            if source == "rate":
+                            if source == "rate" and previous != "stale":
+                                record_quote(
+                                    workspace=self.tenant,
+                                    actor=self.actor,
+                                    values=dict(
+                                        rate_source=self.source,
+                                        metal="Gold",
+                                        currency="INR",
+                                        purity="24k",
+                                        buying_rate=3400,
+                                        selling_rate=3500,
+                                        effective_at=timezone.now(),
+                                    ),
+                                )
+                            elif source == "rate":
                                 Rate.objects.create(
                                     rate_source=self.source,
                                     buying_rate=3400,
@@ -938,7 +1020,7 @@ class MonitoringOperationsTests(TransactionTestCase):
                         mutation = pool.submit(writer)
                         self.assertTrue(writer_ready.wait(10))
                         deadline, observed = perf_counter() + 5, False
-                        while perf_counter() < deadline:
+                        while perf_counter() < deadline and not mutation.done():
                             with connection.cursor() as cursor:
                                 cursor.execute(
                                     "SELECT EXISTS (SELECT 1 FROM pg_stat_activity "
@@ -949,16 +1031,23 @@ class MonitoringOperationsTests(TransactionTestCase):
                             if observed:
                                 break
                             Event().wait(0.01)
-                        self.assertTrue(observed)
                     finally:
                         release.set()
                     self.assertEqual(refresh.result(timeout=15)["current"], 1)
                     mutation.result(timeout=15)
                 with workspace_context(self.tenant.pk):
                     self.restrict()
-                    self.assertEqual(
-                        LoanRiskSnapshot.objects.get(pk=snapshot.pk).status, "STALE"
-                    )
+                    snapshot = LoanRiskSnapshot.objects.get(loan=loan)
+                    self.assertEqual(snapshot.as_of_date, self.today)
+                    self.assertEqual(snapshot.status, "STALE")
+                    self.assertLessEqual(snapshot.refresh_due_at, timezone.now())
+                    self.assertTrue(observed)
+                    if previous == "transition":
+                        self.assertTrue(
+                            loan.risk_events.filter(
+                                event_type="LTV_CRITICAL_ENTERED"
+                            ).exists()
+                        )
 
     def test_policy_guard_upgrade_is_reversible_and_preserves_populated_evidence(self):
         migration = import_module(
