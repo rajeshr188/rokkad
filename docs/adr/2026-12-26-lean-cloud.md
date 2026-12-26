@@ -85,9 +85,19 @@ scope to local midnight on the activation day. The ordinary refresh then
 schedules intraday evidence at its exact time. Recheck the earlier-time
 condition on the row being updated after lock waits. Never change a
 diagnostic, status, retry count or assessment date to do this. Normal
-daily and retry deadlines already meet the bound. Only the
-[isolated experiment](../implementation/lean-cloud.md#multi-day-deadlines)
-writes longer hints. Do not publish them in the running worker.
+daily and retry deadlines already meet the bound.
+
+For the [explicit pilot](../implementation/lean-cloud.md#quiet-worker-pilot),
+retain default daily behavior and reject automatic Workspace discovery.
+After successful individual commits, try a short separate transaction.
+Take the Workspace writer lock and available snapshot locks without
+waiting. Recheck both live projections and the current dated assessment.
+Only a positive, unflagged, low-risk accepted metal position without an
+open alert can defer. Record the exact deadline in projection metadata,
+bounded to seven quiet nights. Do not change any financial or assessment
+field, freshness predicate, transition or communication decision.
+Reconcile unexpected deadlines as before. Production activation still
+requires representative concurrency, reminder and operator acceptance.
 
 A first assessment has no snapshot row to lock. Before the final source
 check, try the same Workspace lock for both success and failure. If

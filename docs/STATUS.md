@@ -150,9 +150,13 @@ The [multi-day rehearsal](implementation/lean-cloud.md#multi-day-deadlines)
 deferred 224 reassessments in seven simulated nights. The historical
 loan refreshed each night. All 32 valuations became unknown on expiry.
 A future quote or policy now shortens later hints in scope. The diagnostic
-counts quiet nights. Only test fixtures set longer deadlines.
-All 62 selected checks passed, including concurrent writers.
-Keep daily scheduling and reconciliation enabled.
+counts quiet nights. All 62 original checks passed, including concurrent writers.
+
+The [worker pilot](implementation/lean-cloud.md#quiet-worker-pilot)
+publishes deadlines with startup reconciliation enabled. All 26 selected
+tests passed. Quiet turns used 134 statements against the daily 1,600.
+The pilot requires explicit Workspace IDs. Keep production on the daily
+default until operator, communication and representative load checks pass.
 
 The [concurrency tests](implementation/lean-cloud.md#concurrent-prices-and-policies)
 reproduced missed price and policy changes at rollover and on initial

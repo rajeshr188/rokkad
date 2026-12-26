@@ -74,6 +74,117 @@ class RiskSchedulingTests(TransactionTestCase):
             self.assertEqual(self.run_pass()["current"], 1)
             self.assertEqual(self.snapshot().as_of_date, self.today + timedelta(days=1))
 
+    def test_quiet_comparison_skips_busy_workspace_and_rejects_wrong_scope(self):
+        from apps.orgs.models import Company
+        from apps.tenant_apps.loans.selectors.monitoring_comparison import compare_batch
+        from apps.tenant_apps.loans.services.risk_jobs import _schedule_quiet
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+            risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+            with self.assertRaises(ValueError):
+                compare_batch(self.tenant.pk + 1, (loan.pk,), self.today)
+
+        def schedule():
+            try:
+                with workspace_context(self.tenant.pk):
+                    self.restrict()
+                    _schedule_quiet(self.tenant.pk, self.today, [loan.pk])
+            finally:
+                connections.close_all()
+
+        with (
+            ThreadPoolExecutor(max_workers=1) as pool,
+            workspace_context(self.tenant.pk),
+        ):
+            self.restrict()
+            Company.objects.select_for_update(no_key=True).get(pk=self.tenant.pk)
+            pool.submit(schedule).result(timeout=8)
+            row = LoanRiskSnapshot.objects.get(loan=loan)
+            self.assertEqual(row.refresh_due_at, next_midnight(self.today))
+            self.assertNotIn("quiet_until_v1", row.source_provenance)
+
+    def test_quiet_restart_reconciles_changed_hints_notices_and_rollback(self):
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loans = [
+                fixtures.MonitoringOperationsTests.current_monitoring_loan(
+                    self, f"PLAN-{i}"
+                )
+                for i in range(3)
+            ]
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+        self.assertEqual(self.run_pass(defer_quiet=True)["current"], 4)
+        tomorrow = next_midnight(self.today)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            rows = LoanRiskSnapshot.objects.filter(loan__in=loans)
+            self.assertEqual(rows.filter(refresh_due_at__gt=tomorrow).count(), 3)
+            rows.filter(loan=loans[0]).update(
+                refresh_due_at=tomorrow + timedelta(days=10)
+            )
+            LoanRiskAlert.objects.create(
+                workspace=self.tenant,
+                loan=loans[1],
+                source_event=loans[1].risk_events.get(
+                    event_type="ASSESSMENT_INITIALIZED"
+                ),
+                alert_kind=LoanRiskAlert.Kind.MATURITY,
+                severity="HIGH",
+                message="Review",
+                recommended_action="Review",
+            )
+        with patch("django.utils.timezone.now", return_value=tomorrow):
+            self.assertEqual(self.run_pass(defer_quiet=True)["current"], 3)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                self.assertEqual(rows.get(as_of_date=self.today).loan_id, loans[2].pk)
+            self.assertEqual(self.run_pass()["current"], 1)
+            self.assertEqual(self.run_pass()["current"], 0)
+
+    def test_quiet_repricing_produces_immediate_alert_and_keeps_daily_follow_up(self):
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+        self.assertEqual(self.run_pass(defer_quiet=True)["current"], 2)
+        instant = next_midnight(self.today) + timedelta(hours=1)
+        with patch("django.utils.timezone.now", return_value=instant):
+            self.assertEqual(self.run_pass(defer_quiet=True)["current"], 1)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                Rate.objects.create(
+                    rate_source=self.source,
+                    buying_rate=500,
+                    selling_rate=550,
+                    effective_at=instant,
+                )
+            self.assertEqual(
+                self.run_pass(defer_quiet=True, reconcile=False)["current"], 2
+            )
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                row = LoanRiskSnapshot.objects.get(loan=loan)
+                self.assertIn("LTV_CRITICAL", row.flags)
+                self.assertEqual(
+                    row.refresh_due_at, next_midnight(timezone.localdate())
+                )
+                self.assertNotIn("quiet_until_v1", row.source_provenance)
+                self.assertEqual(
+                    loan.risk_alerts.filter(
+                        alert_kind="LTV_BREACH", status="OPEN"
+                    ).count(),
+                    1,
+                )
+
     def test_scheduled_evidence_is_due_before_midnight(self):
         instant = timezone.now()
         future = instant + timedelta(minutes=1)

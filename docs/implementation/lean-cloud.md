@@ -550,7 +550,8 @@ inventory is `templates/loans/statutory/pledge_book_excel.html`. The
 Form E Excel view renders it. Keep it with the report worker change.
 
 233 registered models, 12 models.py files and 38 model package modules.
-75 selector modules including the new comparison, 237 service modules,
+75 selector modules at that count, 76 after extracting the shared live comparison,
+237 service modules,
 81 project commands of 117 total, 249 migration modules. There were 467
 `test_*.py` files and 1,489 tracked docs paths including 258 under archive.
 13 systemd files, with additional installed host units outside the tree.
@@ -997,7 +998,7 @@ quote's local date or a policy start, and after the inclusive policy end.
 Check both the Workspace and licence scopes even if an override could
 make one change irrelevant. Treat that extra work conservatively.
 
-Only the script sets multi-day hints. After comparing every accepted loan
+At 12da2487 only the script set multi-day hints. After comparing every accepted loan
 in the small book with V14 and both live projections, it sets the same
 day-eight expiry for the 32 identical positions. Time the initial check
 and hint update separately. Run the ordinary ten-loan selection and claims
@@ -1038,12 +1039,41 @@ lock and preserved the earlier midnight hint after the worker committed.
 The repeat used 1,600 statements in 2.140 s for the daily run and 120
 in 0.168-0.273 s for each quiet night. Expiry took 2.959 s.
 
-No running worker writes a multi-day hint. The script uses a fixed book
-without concurrent writes during setup. A real publisher would need to
-serialize new deadlines with authorized writers. Otherwise a source could
-commit between comparison and publication. Keep daily refresh, bounded
-reconciliation and alert and communication checks enabled until those
-races, restart, evidence and representative load gates pass.
+### Quiet worker pilot
+
+The current `test_indexed_midnights` uses the worker to publish deadlines
+and enables startup reconciliation at every midnight. For an isolated
+pilot, add `--defer-quiet` to `reassess_pawn_loans` with an explicit
+`--workspace-id` and a batch size of ten. The option rejects automatic
+discovery. No installed command, default schedule or receipt changed.
+
+A fresh per-loan commit remains due by midnight unless a subsequent
+bounded pass can lock the Workspace and available projections, verify
+agreement with both live reads and save a matching deadline. An
+interruption before that commit leaves ordinary daily work intact.
+A new error, price, policy, open alert or inconsistent deadline cannot
+rely on a prior deferral. Checks use the current contract and any
+scheduled evidence instant on the saved date. Original assessment dates
+and flags stay visible. Daily rollback repairs deferred rows in bounded
+turns. No schema change or queue migration.
+
+In a restricted PostgreSQL run with 32 accepted loans and one historical
+loan, initial assessment plus scheduling took 3.825 s and 2,214 statements.
+Each of seven simulated midnight passes refreshed only the historical
+loan in 0.181-0.379 s and 134 statements. All 224 live comparisons agreed
+without relabelling the saved rows. On day eight all 32 missing valuations
+were detected. Expiry took 3.634 s and 2,228 statements. The pilot adds
+work during catch-up and shared expiry. Test these peaks on a larger book.
+
+The 26 selected tests passed, covering opt-in scope, earlier deadlines,
+open alerts, error backoff, changed hints, rollback, repricing and daily
+follow-up for a new critical alert. Three further checks passed with
+the explicit scope guard. A locked Workspace kept the daily deadline,
+a mismatched Workspace was rejected, and the comparison and seven
+midnights passed again (0.163-0.220 s per quiet turn).
+This does not establish reminder or
+admin acceptance on a live portfolio. Keep the pilot disabled in production
+until those checks and representative foreground latency pass.
 
 ### Concurrent prices and policies
 
