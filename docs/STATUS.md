@@ -158,6 +158,13 @@ tests passed. Quiet turns used 134 statements against the daily 1,600.
 The pilot requires explicit Workspace IDs. Keep production on the daily
 default until operator, communication and representative load checks pass.
 
+[Release checks on d66b50b5](https://github.com/rajeshr188/rokkad/actions/runs/51923886495)
+caught two price signal test failures. Irrelevant quotes now return
+before constructing a query. The scope test checks the day before,
+on and after activation, including the rollover rule. Both scope tests
+and two restricted PostgreSQL regressions passed locally. Require
+passing checks on the corrected revision.
+
 The [concurrency tests](implementation/lean-cloud.md#concurrent-prices-and-policies)
 reproduced missed price and policy changes at rollover and on initial
 assessment, plus a deadlock during a new critical transition. The
