@@ -33,7 +33,8 @@ and current eligible metal prices. The borrower list shows the highest LTV
 only when every active loan has a usable value. Historical and appraisal
 loans still need a current saved assessment. Missing evidence, interest
 awaiting review and unresolved physical checks leave LTV unavailable.
-A payment can update LTV before the saved performance filter catches up.
+The Non-performing filter and borrower count also use the accepted
+position on supported loans. Saved alerts can still lag a payment.
 Price trials never affect these lists.
 
 Collateral metrics also uses live eligible metal values. Its loan counts
@@ -47,6 +48,13 @@ A loan is past due from the day after maturity. A position dated in the
 future or awaiting interest review leaves the summary incomplete. The
 longest delay remains unavailable for incomplete summaries. Communication permissions and consent are still checked separately.
 
+On an active current loan, **Live calculation** shows risk from the
+accepted balance. **Last assessed** dates the saved record. Reload after
+a concurrent correction. **Refresh monitoring** remains a separate action.
+The owner collateral exposure report and its downloads mark calculated
+rows **Live**. A missing price can leave a known debt visible without an
+LTV. Review any disputed interest before relying on exposure.
+
 ## Operator comparison on an isolated copy
 
 Use the restricted runtime settings and supply each authorized Workspace ID
@@ -55,7 +63,9 @@ Run outside the web process and outside another transaction. This reads active
 loans in groups of 1,000 and reports aggregate counts only. It performs no refresh.
 Reconcile active against matched, different, excluded, historical and missing
 current snapshot counts. Missing optional counters mean no rows in that group.
-A zero difference count alone cannot clear exclusions. Read the
+Check `coverage_different` as well as `different`. The former compares
+the directory and dashboard with the full calculation, even without a
+current saved record. A zero difference count alone cannot clear exclusions. Read the
 [rollout gates](../implementation/lean-cloud.md) before scheduling changes.
 
 ## Update daily buying prices
@@ -166,8 +176,9 @@ monitoring; their earlier history limits remain.
 
 An advisory can describe measured risk, missing evidence, both or unavailable
 risk. Severity and operational alerts retain their meaning. An unknown result
-does not clear an earlier breach. Dashboard and Loan health totals use the same
-guarded evidence checks and disclose excluded/provisional loans. On Financial
+does not clear an earlier breach. The dashboard can include live positions
+while the administrative Loan health screen reports the last saved results.
+Review the included and excluded loan counts before comparing totals. On Financial
 health, use the four completeness indicators to distinguish assessment refresh,
 financial calculation, valuation evidence and represented-position coverage.
 

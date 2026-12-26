@@ -9,107 +9,45 @@ tags: [status, release, housekeeping]
 
 ## Lean cloud review - 26 December 2026
 
-The [read-only baseline and acceptance record](implementation/lean-cloud.md)
-supersedes the earlier host sizing assumptions. Production runs dc1813f9
-with one sync worker. Its twice-daily backup schedule and failed publication
-do not satisfy the four-hour target. Keep unverified artifacts protected.
-[Local changes](adr/2026-12-26-lean-cloud.md) preserve both verification
-passes. 69 local Linux tests passed, including the real age roundtrip,
-interrupted reads, retention guards and tampering. No production writes, deployment, retention change or WAL adoption.
+**Release on hold.** Production still serves dc1813f9 with one sync web
+worker. The installed backup timer runs twice daily. The 16:00 UTC
+publication on 25 December timed out and still showed failed at 01:31 UTC.
+The four-hour recovery target is missed. Protect all unverified copies.
+An attended recovery point and any production change need separate owner
+approval. No deployment, expiry, retention change or WAL adoption.
 
-The seven-day [capacity observation](implementation/lean-cloud.md#external-observation)
-started locally at 01:37 UTC on 26 December. Keep the task checkout
-available while the read-only collector runs. The first sample showed
-46.02% available RAM and 34.63% free disk, with the backup timeout still
-present. These are spot readings. The candidate image at 2d5ad257 passed
-restricted startup and static collection on an isolated synthetic database.
+The [operational record](implementation/lean-cloud.md) is authoritative
+for the baseline, inventories, successive timings and release gates. The
+[seven-day observation](implementation/lean-cloud.md#external-observation)
+started from the local checkout at 01:37 UTC on 26 December. Keep that
+checkout available. The first sample showed 46.02% available RAM and
+34.63% free disk. Review coverage gaps before drawing conclusions.
 
-Active current-state loan detail reads live severity, overdue days, value
-and LTV under calculated metal policies. Manual refresh and saved times
-remain separate. Appraisal loans still need matching current evidence.
+The [local candidate](adr/2026-12-26-lean-cloud.md) resumes interrupted
+encrypted readbacks while retaining both full verification passes. It backs
+off idle report polling to 30 seconds and flags verified backup evidence
+older than five hours. The installed check still uses 17 hours. Coordinate
+the timer and health policy. Do not release the threshold alone.
 
-Owner collateral exposure now uses live calculated positions on screen
-and in CSV, Excel and PDF. Historical and appraisal coverage still needs
-current saved evidence. The 9,001-row Excel probe used eight queries and
-2.042 s including rendering. All 56 local checks passed.
+[Live monitoring](architecture/post-origination-loan-monitoring.md) now
+covers eligible accepted positions on detail, dashboards, worklists, loan
+and borrower rankings, collateral bands, Non-performing and owner exposure
+exports. Historical and appraisal positions retain V14. Keep administrative
+evidence, daily refresh, alerts and communication checks active. The earlier
+two-shop rehearsal matched 64 current assessments with two historical
+loans separate. The restricted comparison also checks both projections.
+Repeat on representative authorized data before changing scheduling.
 
-The optional read-only monitoring comparison now checks both the directory
-and dashboard projections independently of V14. A restricted PostgreSQL regression
-confirmed unknown coverage, a critical LTV match and detection of a
-missing projection despite a matching saved assessment.
-
-The local report worker backs off to 30 seconds when all queues are empty
-and resumes the configured five-second interval on work. All 18 report tests
-passed on disposable PostgreSQL, including worker interruption, permissions
-and restricted-role isolation. Monitor pickup delay separately from runtime.
-
-The console now flags verified backup evidence older than five hours in the
-candidate. Five system-health tests passed including the exact cutoff.
-The deployed 17-hour check still needs a coordinated timer change.
-
-The local preview image selects application directories and recovery contracts
-explicitly. It measured 426,257,745 bytes versus 466,528,527 in the installed
-revision's local image. Restricted startup, pip check, static collection and
-restored-workspace comparison passed. This preview is not a release artifact.
-
-The [V14 comparison](architecture/post-origination-loan-monitoring.md)
-matched 64 accepted loans across two restored fictional shops. Two historical
-loans stayed separate. Daily refresh and alert handling remain active. Live
-rate impact excludes balances awaiting interest review. The full selector serves one loan or a bounded comparison. Large portfolio response time remains a gate.
-
-The committed 983f6b7c image measured 426,627,384 bytes. On a fresh
-disposable cluster the restricted role was provisioned again, all 469
-relation and sequence checks agreed and both fictional photos verified.
-P95 for 32 concurrent shop payments including the redirected page was
-0.870 s with a short overlapping dump. After catch-up all 64 current
-loans matched again. See [release gates](implementation/lean-cloud.md#release-rollback-and-acceptance).
-Do not sign off on the 2 GB host or independent production recovery yet.
-
-The local candidate now ranks loans and borrowers on live calculated-metal
-LTV and uses the same values in the directory and export. The mixed historical
-reader still uses V14. Five restricted 9,000-loan LTV
-reads took 0.182-0.486 s after fixture statistics were refreshed. See the
-[query-plan caveat](implementation/lean-cloud.md#live-ltv-ranking-follow-up).
-The earlier image and HTTP timings predate this change.
-
-Collateral metrics now uses the same live coverage as rankings, with
-validated V14 evidence for historical and appraisal loans. On the isolated
-9,001-loan probe, direct held-metal filters reduced the gold view selector
-from 14.990 s to 0.327 s. The all-metal read took 0.318 s. The full dashboard follow-up is recorded below. Exception processing
-and communication eligibility remain on V14 pending separate parity evidence.
-
-The [rendered scale check](implementation/lean-cloud.md#rendered-scale-probe)
-passed at a 330 MiB runner limit. Projected maturity counts cut the first
-borrower LTV request from 246 queries to 66 on 9,001 loans. Its 20-render
-P95 was 0.559 s. The single-session test reached the cgroup cap without
-OOM and does not prove host headroom or simultaneous demand.
-
-The Non-performing filter and borrower count now use live DPD and
-coverage on eligible current loans, with V14 retained for historical
-and appraisal-dependent loans. 11 focused and 32 further checks passed
-after correcting an incomplete test fixture. Repricing 9,000 loans
-produced the expected count in six statements and 0.335 s. Ranked
-loan P95 rose above one second on this run. At 00:48 UTC the installed
-backup unit still reported timeout. Production remains unchanged.
-
-Local image e68ab169 passed restricted startup, package and static
-checks. It measured 426,660,146 bytes. See [candidate details](implementation/lean-cloud.md#candidate-image-after-directory-changes)
-for the remaining configuration warnings and limits of this check.
-
-Business overview exception cards and the full Loan health dashboard
-now read current calculated-metal debt, coverage, DPD and register totals
-without waiting for V14. A 114-test selection passed on isolated PostgreSQL.
-It covers mixed cohorts, policy switches, evidence expiry and read-only
-worklists. The full restricted Loan health view reached 0.735 s P95 with
-9,000 unassessed current positions and 0.878 s in a separate populated
-cost probe. See the [dashboard evidence](implementation/lean-cloud.md#loan-health-dashboard-and-measured-worklists).
-Keep monitoring administration and proactive alerts on V14.
-
-Business overview now reads accepted principal and recorded interest
-directly. Only historical loans load event histories. The isolated first
-render fell from 3.450 to 0.875 s and peak test RSS from 307.1 to 211.2
-MiB. The 47-check combined run at 330 MiB passed. [Full overview](implementation/lean-cloud.md#full-business-overview)
-P95 was 0.838 s. The ranked loan page still exceeded one second.
+The [overview change](implementation/lean-cloud.md#full-business-overview)
+cut a 9,001-loan first render from 3.450 to 0.875 s and peak test RSS
+from 307.1 to 211.2 MiB. Latest serial P95 was 0.904 s for Business
+overview, 1.036 s for populated Loan health and 0.776 s for ranked loans.
+An earlier concurrent lookup run exceeded one second. The latest
+[image and detail checks](implementation/lean-cloud.md#loan-detail-verification)
+passed for 2d5ad257. The earlier 32 HTTP payments reached 0.870 s P95
+with a short overlapping dump. These are isolated checks. Full combined
+load on 2 GB / 50 GB and independent production-scale recovery remain open.
+Use the [deployment and rollback gates](implementation/lean-cloud.md#release-rollback-and-acceptance).
 
 ## Directory, borrower communication and historical review - 25 December 2026
 
