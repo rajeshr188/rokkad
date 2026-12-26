@@ -84,6 +84,60 @@ class CapacitySamplingTests(TestCase):
         self.assertEqual(result["unavailable"], 1)
         self.assertEqual(result["backup_states"], {"timeout": 3})
 
+    def test_summary_reports_gaps_and_peaks_without_inventing_zeroes(self):
+        row = dict(
+            at=1000,
+            btime=1,
+            oom_kill=0,
+            pswpin=0,
+            pswpout=0,
+            memory_kib={"MemTotal": 100, "MemAvailable": 35},
+            disk_free=200,
+            disk_total=500,
+            postgres={"wal_reset": 5, "wal_bytes": 100, "connections": 3},
+            db={"bytes": 300, "inactive_file": 125, "swap": 10},
+            health={
+                "reports": ["queue", 900, 4, 2, 1],
+                "monitor": ["pass", 900, 0, 0],
+                "backup": ["ok", 850],
+            },
+        )
+        result = capacity.summarize(
+            [
+                row,
+                dict(row, at=1300),
+                dict(
+                    row,
+                    at=2200,
+                    postgres=None,
+                    health={
+                        "exports": ["queue", 2300, 7, 3, 2],
+                        "backup": ["private"],
+                    },
+                ),
+            ]
+        )
+        self.assertEqual(result["gaps_over_ten_minutes"], 1)
+        self.assertEqual(result["peak_connections"], 3)
+        self.assertEqual(result["postgres_observations"], 2)
+        self.assertEqual(result["db"]["peak_working_set_bytes"], 175)
+        self.assertIsNone(result["web"]["peak_working_set_bytes"])
+        receipts = result["receipts"]
+        self.assertEqual(
+            receipts["reports"],
+            {
+                "observations": 2,
+                "max_age_seconds": 400,
+                "peak_pending": 4,
+                "peak_late": 2,
+                "peak_failed": 1,
+            },
+        )
+        self.assertEqual(receipts["monitor"]["peak_missing"], 0)
+        self.assertIsNone(receipts["exports"]["peak_pending"])
+        self.assertEqual(receipts["backup"]["max_age_seconds"], 450)
+        self.assertEqual(result["backup_states"], {"ok": 2, "unknown": 1})
+
     def test_seven_days_without_catch_up_bursts(self):
         for pause in (0, 900):
             now = 0

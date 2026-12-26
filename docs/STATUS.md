@@ -13,15 +13,18 @@ tags: [status, release, housekeeping]
 worker. The installed backup timer runs twice daily. The 16:00 UTC
 publication on 25 December timed out and still showed failed at 01:31 UTC.
 The four-hour recovery target is missed. Protect all unverified copies.
-An attended recovery point and any production change need separate owner
-approval. No deployment, expiry, retention change or WAL adoption.
+The owner authorized one attended encrypted backup without expiry.
+Destination clearance is pending. Keep the combined retention job out of
+this manual run. No merge, deployment, timer change or retention change.
 
 The [operational record](implementation/lean-cloud.md) is authoritative
 for the baseline, inventories, successive timings and release gates. The
 [seven-day observation](implementation/lean-cloud.md#external-observation)
 started from the local checkout at 01:37 UTC on 26 December. Keep that
 checkout available. The first sample showed 46.02% available RAM and
-34.63% free disk. Review coverage gaps before drawing conclusions.
+34.63% free disk. The first 15 samples included a 4,424-second gap.
+The local summary now distinguishes missing queue receipts from zero
+counts and reports receipt ages, connection peaks and working sets.
 
 The [local candidate](adr/2026-12-26-lean-cloud.md) resumes interrupted
 encrypted readbacks while retaining both full verification passes. It backs

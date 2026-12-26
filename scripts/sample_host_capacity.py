@@ -225,11 +225,17 @@ def summarize(rows):
             "increase": sum(differences) if differences else None,
         }
 
+    gaps = [b["at"] - a["at"] for a, b in zip(samples, samples[1:])]
+    postgres = [s.get("postgres") for s in samples]
     result.update(
         first=samples[0]["at"],
         last=samples[-1]["at"],
-        longest_gap_seconds=max(
-            (b["at"] - a["at"] for a, b in zip(samples, samples[1:])), default=None
+        longest_gap_seconds=max(gaps, default=None),
+        gaps_over_ten_minutes=sum(seconds > 600 for seconds in gaps),
+        postgres_observations=sum(bool(row) for row in postgres),
+        peak_connections=max(
+            (row["connections"] for row in postgres if row and "connections" in row),
+            default=None,
         ),
         min_available_percent=round(
             min(
@@ -241,20 +247,51 @@ def summarize(rows):
         min_disk_free_percent=round(
             min(100 * row["disk_free"] / row["disk_total"] for row in samples), 2
         ),
-        wal_bytes=delta([s.get("postgres") for s in samples], "wal_reset", "wal_bytes"),
+        wal_bytes=delta(postgres, "wal_reset", "wal_bytes"),
         backup_states={},
     )
     for key in ("oom_kill", "pswpin", "pswpout"):
         result[key] = delta(samples, "btime", key)
-    for sample_row in samples:
-        state = (sample_row.get("health") or {}).get("backup", ["unknown"])[0]
+    receipts = [(row["at"], health(row.get("health") or {})) for row in samples]
+    for _, rows_at_time in receipts:
+        state = rows_at_time.get("backup", ["unknown"])[0]
         result["backup_states"][state] = result["backup_states"].get(state, 0) + 1
+
+    # These are sampled gauges. Never sum repeated receipts as separate jobs.
+    result["receipts"] = {}
+    for key, fields in (
+        ("monitor", ("missing", "errors")),
+        ("reports", ("pending", "late", "failed")),
+        ("exports", ("pending", "late", "failed")),
+        ("backup", ()),
+    ):
+        readings = [
+            (at - row[1], row[2:])
+            for at, snapshot in receipts
+            if (row := snapshot.get(key)) and len(row) > 1 and 0 < row[1] <= at
+        ]
+        result["receipts"][key] = {
+            "observations": len(readings),
+            "max_age_seconds": max((age for age, _ in readings), default=None),
+            **{
+                f"peak_{field}": max((v[i] for _, v in readings), default=None)
+                for i, field in enumerate(fields)
+            },
+        }
     for name in SERVICES:
         available = [row[name] for row in samples if row.get(name)]
         result[name] = {
             "observations": len(available),
             "peak_bytes": max((row["bytes"] for row in available), default=None),
             "peak_swap": max((row["swap"] for row in available), default=None),
+            "peak_working_set_bytes": max(
+                (
+                    max(0, row["bytes"] - row["inactive_file"])
+                    for row in available
+                    if "inactive_file" in row
+                ),
+                default=None,
+            ),
             "peak_pss_kib": max(
                 (
                     row["process_kib"]["Pss"]
