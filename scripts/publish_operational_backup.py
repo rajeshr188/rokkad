@@ -264,10 +264,12 @@ def _artifact_chunks(client, key, size):
 
         retryable += (ReadTimeoutError, ResponseStreamingError)
 
-    offset = retries = 0
+    offset = retries = stalls = 0
+    window = PART_BYTES
     etag = None
     while offset < size:
-        end = min(offset + PART_BYTES, size) - 1
+        start = offset
+        end = min(offset + window, size) - 1
         request = {"Bucket": BUCKET, "Key": key}
         if size > PART_BYTES or offset:
             request["Range"] = f"bytes={offset}-{end}"
@@ -293,8 +295,19 @@ def _artifact_chunks(client, key, size):
                 yield chunk
             if offset != end + 1:
                 raise ValueError("Remote artifact size does not match")
+            stalls = 0
         except retryable as error:
-            retry = retries < 2 and offset != end + 1 and (not offset or bool(etag))
+            # A slow range can deliver bytes before the deadline. Bound
+            # both total retries and consecutive failures without progress.
+            stalls = stalls + 1 if offset == start else 0
+            if offset > start and window > 2 * 1024**2:
+                window = max(2 * 1024**2, window // 2)
+            retry = (
+                retries < 6
+                and stalls < 3
+                and offset != end + 1
+                and (not offset or bool(etag))
+            )
             with suppress(OSError):
                 print(
                     json.dumps(
