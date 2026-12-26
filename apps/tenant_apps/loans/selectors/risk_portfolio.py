@@ -116,7 +116,19 @@ def current_snapshot_filter(as_of_date, prefix=""):
 
 
 def filter_non_performing_loans(queryset, *, as_of_date):
-    """Use today's usable assessment and compare collateral with debt excluding fees."""
+    """Read accepted metal positions live and preserve the saved compatibility path."""
+    from .rate_impact import performance_candidates
+
+    live, compatibility = performance_candidates(queryset, today=as_of_date)
+    active = queryset.filter(workspace_id=current_tenant_workspace_id(), state="ACTIVE")
+    matches = Q(pk__in=live)
+    if compatibility:
+        saved = _saved_non_performing(active.filter(pk__in=compatibility), as_of_date)
+        matches |= Q(pk__in=saved.order_by().values("pk"))
+    return active.filter(matches)
+
+
+def _saved_non_performing(queryset, as_of_date):
     amount = DecimalField(max_digits=28, decimal_places=8)
     accepted_fees = Case(
         When(

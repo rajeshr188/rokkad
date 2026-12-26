@@ -28,7 +28,9 @@ def _coverage_matches(reading, result):
         return False
     ratio = result.collateral.ltv.ltv_ratio
     return (
-        reading.ltv == ratio
+        reading.days_past_due == result.days_past_due
+        and reading.performance_class == result.assessment.performance_class
+        and reading.ltv == ratio
         and reading.exposure == (result.exposure if ratio is not None else None)
         and reading.collateral
         == (result.collateral.eligible_collateral_value if ratio is not None else None)

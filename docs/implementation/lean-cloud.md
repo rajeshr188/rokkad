@@ -60,6 +60,14 @@ Root 49 GiB, 17 GiB free, 64% used. Docker images 6.238 GB, volumes
 5.42 GB, container layers 19.31 MB and current JSON logs about 13 MiB.
 Five operational dumps occupied 2.3 GiB. Preserve all five for review.
 
+A second read-only sample at 00:48 UTC on 26 Dec still found a failed
+backup service, last exit 16:15 UTC and next run 08:00 UTC. WAL bytes
+were unchanged and only the database probe was connected. Available RAM
+was 1,111,140 KiB, free swap 134,428 KiB. The web, reports, monitoring and
+database cgroups held about 67, 131, 96 and 14 MiB of swap respectively.
+No new cgroup OOM kill observed. Low resident memory during quiet hours
+can mask pages that need to return when staff resume work.
+
 ## Recovery findings
 
 Installed timer 08:00 and 16:00 UTC persistent, stale threshold 17 h.
@@ -270,7 +278,7 @@ filename-based deletion. Archived historical records remain in docs/archive.
 
 | Group | Current dependencies and cutover condition |
 | --- | --- |
-| Directory and borrower ranking | Live LTV on eligible current loans in directory, directory_metrics and pawn_reads, including exports. Keep verified saved compatibility and performance filters. |
+| Directory and borrower ranking | Live LTV on eligible current loans in directory, directory_metrics and pawn_reads, including exports. Live Non-performing filter and borrower count for the same cohort. Keep verified saved compatibility. |
 | Dashboard and portfolio | Collateral metrics migrated locally. Preserve dashboard_health, assessment_evidence and risk_portfolio until full financial, maturity, status and review parity. |
 | Reports and work lists | reports, owner_reports, operations, evidence_quality, release_inventory, monitoring_readiness. Reconcile background and dated outputs including historical exclusions. |
 | Exception and communication | risk_alerts, risk_jobs, risk_scheduling, risk_signals, risk_refresh, risk_communication_readiness and notice_delivery_readiness. Preserve freshness, locks, transition history, suppression and consent. |
@@ -360,8 +368,8 @@ Stable saved assessments remain required for historical and appraisal
 cohorts. A separate test forces a physical hold and checks its resolution.
 Nine focused cases passed, including the highest LTV on the last of 5,000
 loans before pagination. The test with conflicting snapshot values checks
-the V14 performance filter. Its card now follows the actual recorded debt
-and measured metal rather than the injected ratio.
+the V14 performance filter at this checkpoint. The next change below
+moves that filter to live readings for calculated-metal loans.
 
 ### Collateral metrics follow-up
 
@@ -417,6 +425,27 @@ reported the expected missing collected-static directory warning.
 | Live price trial | 44 | 0.874 | 1.012 |
 | Default dashboard | 53 | 0.081 | 0.086 |
 | Loan health | 62 | 0.419 | 0.563 |
+
+### Non-performing and borrower count
+
+The same disposable 9,001-loan fixture was repriced below recorded
+principal without a V14 refresh. The restricted count included all
+9,000 current loans and excluded the historical one without sufficient
+evidence. Six statements took 0.335 s on one run. The preceding serial
+20-render P95s in seconds were 1.047 for loan LTV, 0.624 for borrower
+LTV, 0.823 for gold, 0.683 for price trial, 0.055 for the default dashboard
+and 0.400 for loan health. Same sparse snapshot caveat. Peak test RSS
+262 MiB. Full comparison reads took 1.942-2.067 s per 9,000 in groups of
+1,000 before rendering. The ranked loan page exceeded one second here.
+These samples do not establish a causal difference between builds.
+
+11 focused tests passed including a one-paisa shortfall, the exact DPD
+threshold, fees, disputed interest, unavailable collateral, conflicting
+saved classification and the existing historical predicate. The broader
+run completed the scale probe but exposed a historical assessment test
+double missing date and scope fields. Updated the fixture and added
+licence and Workspace mismatch checks. All 32 non-scale tests passed
+on rerun, covering current position, portfolio, transitions and assessment.
 
 ## Release, rollback and acceptance
 

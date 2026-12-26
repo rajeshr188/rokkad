@@ -66,7 +66,13 @@ An active current loan with missing evidence cannot fall back to an older
 saved number. A historical or appraisal-dependent loan can only use a current,
 eligible V14 assessment with validated coverage and no verification hold.
 A borrower's maximum is incomplete if any active loan lacks usable coverage.
-Directory performance filters and proactive communications still use V14.
+The Non-performing filter and borrower count use the accepted position's
+calendar maturity and policy thresholds on the same projected rows.
+A known Substandard position still qualifies when valuation is blocked.
+Otherwise compare usable collateral strictly below accepted principal
+plus interest, excluding fees. Keep the V14 predicate for historical and
+appraisal-dependent IDs only. The comparison command also checks days past
+due and performance class. Proactive communications still use V14.
 These reads cannot authorize a payment, release or notification.
 
 The collateral metrics page uses the same projected `LoanCoverage` rows.

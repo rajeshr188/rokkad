@@ -49,6 +49,14 @@ def monitoring_ltv_flag(ltv_ratio, policy):
     return None
 
 
+def monitoring_performance_class(days_past_due, policy):
+    if days_past_due >= policy.dpd_substandard_threshold:
+        return "SUBSTANDARD"
+    if days_past_due >= policy.dpd_watch_threshold:
+        return "WATCH"
+    return "STANDARD"
+
+
 def assess_pawn_loan_risk(
     *,
     as_of_date,
@@ -67,18 +75,15 @@ def assess_pawn_loan_risk(
     elif days_to_maturity <= policy.maturity_warning_days:
         flags.append("MATURITY_APPROACHING")
         explanations.append(f"Contract matures in {days_to_maturity} day(s).")
-    if days_past_due >= policy.dpd_substandard_threshold:
-        performance = "SUBSTANDARD"
+    performance = monitoring_performance_class(days_past_due, policy)
+    if performance == "SUBSTANDARD":
         flags.append("DPD_SUBSTANDARD")
         explanations.append(f"DPD {days_past_due} reached the substandard threshold.")
-    elif days_past_due >= policy.dpd_watch_threshold:
-        performance = "WATCH"
+    elif performance == "WATCH":
         flags.append("PAYMENT_OVERDUE")
         explanations.append(
             f"Oldest unpaid obligation is {days_past_due} day(s) past due."
         )
-    else:
-        performance = "STANDARD"
     if valuation_blockers or ltv_ratio is None:
         flags.append("VALUATION_UNKNOWN")
         explanations.append(

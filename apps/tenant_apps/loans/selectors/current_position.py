@@ -261,6 +261,12 @@ def require_accepted_balance_on(balance, *, as_of_date):
         )
 
 
+def accepted_maturity_and_dpd(loan_date, tenure_months, total, as_of_date):
+    maturity = add_calendar_months(loan_date, tenure_months)
+    days = (as_of_date - maturity).days if total and as_of_date > maturity else 0
+    return maturity, days
+
+
 def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
     """Resolve a dated position using an already loaded accepted balance."""
     require_accepted_balance_on(balance, as_of_date=as_of_date)
@@ -271,10 +277,11 @@ def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
         )
     zero = Decimal("0")
     total = balance.total_due
-    maturity_date = add_calendar_months(loan.loan_date, loan.tenure_months)
+    maturity_date, days_past_due = accepted_maturity_and_dpd(
+        loan.loan_date, loan.tenure_months, total, as_of_date
+    )
     due = total if as_of_date >= maturity_date else zero
-    overdue = total if as_of_date > maturity_date else zero
-    days_past_due = (as_of_date - maturity_date).days if overdue else 0
+    overdue = total if days_past_due else zero
     due_amount = ObligationAmount(
         principal=balance.principal_outstanding if due else zero,
         interest=balance.interest_outstanding if due else zero,
