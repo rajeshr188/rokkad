@@ -913,6 +913,146 @@ before extrapolating these local CPU timings. This experiment compares
 invocation costs and recovery. It does not demonstrate identical demand
 between initial assessment and price-change work.
 
+## Chennai staging rehearsal
+
+On 26 December the owner approved one temporary encrypted shared-CPU
+Linode (1 CPU, 2 GB RAM, 50 GB disk, Ubuntu 24.04). Base billing is
+USD 0.018/hour up to USD 12 per month before tax until deleted. The
+existing cloud firewall accepts all inbound traffic. The separate guest
+firewall denied inbound except SSH with public-key authentication. Verified
+the boot console key during SSH login and checked listeners again after Docker
+installation. No public application ports, live integrations, production
+data or backup keys. Use a separate authorization for teardown.
+
+The local and remote Docker engines reported different image IDs. The
+entire compressed archive, all root filesystem layer digests and the full
+revision label for `06c950c1` matched. Applied 288 migrations to empty
+PostgreSQL 16 with an isolated owner. Production settings with random
+test secrets passed restricted preflight and static collection with the
+same four configuration warnings. A private Caddy proxy terminated TLS
+with its own CA trusted by the clients. One sync Gunicorn worker served
+both shops. Limits in MiB were 470 database (96 MiB shared buffers),
+330 web, 200 monitoring, 245 reports, 78 proxy and 510 test driver.
+No container swap. The host reported 1,967 MiB RAM and 495 MiB swap.
+
+Each shop had 100 accepted loans issued by service commands and one
+historical loan. Per-shop service P95 was 0.168 and 0.166 s inside
+fixture transactions. A third shop held 2,000 fictional Form E rows.
+These minimal register fixtures lack a loan-level frozen policy link.
+Automatic discovery selected 50 of them and correctly recorded errors.
+Preserved the failed run and scoped the staging monitor to the two
+issued-loan shops. Report processing continued across shops. This is
+not an acceptance result for historical monitoring.
+
+### Two concurrent counters
+
+Two authenticated clients on the same host exercised six warmed HTTPS
+routes, a CSRF-protected principal payment and the redirected detail
+in each of 16 rounds per shop. Each column shows nearest-rank P95 seconds
+for 32 requests per operation. The last row includes the POST.
+
+| Route | Initial catch-up + jobs | Ordinary A | Lower caps + jobs | Ordinary B | Original caps + jobs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Loans by LTV | 2.204 | 0.796 | 1.334 | 0.967 | 1.439 |
+| Borrowers by LTV | 1.828 | 0.676 | 1.214 | 1.230 | 1.394 |
+| Full business overview | 1.764 | 0.673 | 1.148 | 0.702 | 1.788 |
+| Full loan health and worklist | 2.077 | 0.691 | 1.442 | 0.654 | 1.263 |
+| Trial price | 1.013 | 0.525 | 0.713 | 0.520 | 0.701 |
+| Loan detail | 1.480 | 0.908 | 0.940 | 0.606 | 0.932 |
+| Payment POST | 1.343 | 0.366 | 0.674 | 0.490 | 0.584 |
+| Payment including detail | 2.288 | 0.881 | 1.256 | 0.812 | 1.437 |
+
+The first two client windows were 87.13 and 55.78 s. Host sampling
+every three seconds including warm-up recorded 35 and 22 samples.
+Minimum available memory was 34.61% and 39.60%, free disk at least
+84.82%. Both runs had zero OOM kills, swap movement and PostgreSQL
+temporary byte growth. WAL grew by 1,083,556 and 278,514 bytes. Peak
+database connections including the observer were four and three.
+Peak sampled working sets during the first run in MiB, rounded down,
+were 94 database, 178 web, 150 monitoring, 153 reports, 26 proxy
+and 264 driver. Peak sampled PSS in the same order was 68, 177, 147,
+156, 49 and 266 MiB. Peaks are independent and sampling can miss spikes.
+
+Each combined run requested a 2,000-entry workbook and captured a
+database and private-media backup during the payment window. The first
+run included monitor startup and the remaining initial backlog. Default
+test limits were 0.35 CPU monitoring and 0.50 reports. The third run
+temporarily used 0.15 and 0.22 CPU with 128 shares each. It took
+72.25 s. With 28 samples the minimum available memory was 34.36%, free
+disk 84.78%, WAL growth 1,090,417 bytes and peak connections four.
+The workbooks in runs one and three took about 17 and 47 s from
+request until the worker logged completion, including idle pickup.
+Check the cost to report readiness before prioritizing foreground work.
+
+Reverted to the original CPU caps and default weight. Ordinary B ran
+56.97 s with 23 samples, 38.69% minimum available RAM and 84.78% free
+disk. The two ordinary runs added 16 new payments per shop apiece
+while the resident monitor slept. The following combined runs both
+started about 20 seconds before its regular wake-up. This gives the
+last run a more comparable backlog to the lower-cap run. Different
+loan IDs, shared CPU availability and queue timing still vary.
+
+The original-cap control lasted 74.54 s. Its 29 samples recorded at
+least 33.20% available RAM and 84.74% free disk, 982,455 bytes of WAL
+growth and at most four database connections. This workbook finished
+about 11 s after request. During all five windows swap and database temporary bytes stayed
+unchanged and no OOM kills occurred. No container restarted. The host
+had 13 pages swapped out since boot, zero swapped in and zero OOM kills.
+All three synthetic database and media pairs passed digest rechecks.
+The three workbooks shared one ordered data digest. After 160 payments,
+both comparisons matched every accepted loan and both monitored shops
+had zero pending assessments and a zero-error receipt. The separate
+report-only shop's 50 errors remained visible.
+
+Keep the original limits for further testing. Both warmed combined
+runs met the sampled latency targets. Lower caps improved payment
+completion but slowed Loan health. The first combined run missed
+multiple targets and included monitor startup. Avoid starting multiple
+heavy jobs during catch-up. Repeat with larger data and longer windows
+before choosing limits or drawing a causal conclusion. Stopped the test
+containers after reconciliation and retained the host and test data.
+The idle report process required a forced stop after the 60 s grace
+period (exit 137, OOM flag false). The monitor exited normally.
+
+### Independent synthetic restore
+
+During the first window, the level 1 custom dump took 1.72 s and the
+capture through local encrypted verification took 3.43 s. The dump
+catalogue had 4,311 lines. Separate age ciphertexts for the database
+and private media were 2,405,619 and 8,399,048 bytes. Only the public
+test recipient went to staging. Retrieved the ciphertexts over pinned
+SSH to the operator machine in a separate failure domain. Verified
+both encrypted and plaintext SHA-256 values and both individual 4 MiB
+fictional files against pre-capture hashes. This used direct transfer
+and generated private files. It did not test R2, independent production
+key access, real private objects or recovery of the production release.
+
+At 05:29:55 UTC started a fresh local PostgreSQL 16 cluster. Confirmed
+zero public tables, restored in one transaction without source grants
+or owners, provisioned the restricted runtime role and checked 170
+forced-RLS relations and 469 public tables and sequences. By 05:31:50
+restricted startup and application reconciliation passed. The first
+harness assertion compared exposure to principal alone. Corrected it
+to include 10 of outstanding interest on paid positions. Verified the
+expected 490 principal, 500 exposure, revision 2, payment, collateral
+value, distinct numbering and cross-shop isolation. The two payments at
+capture reconciled, while the original run completed 32. All 200 live
+positions were available. In the restore 116 had matching current V14,
+84 were awaiting refresh and none differed. The coverage comparison
+matched all 200.
+A later restricted pass drained the 84 pending assessments in 6.54 s
+across both shops using batches of ten. All 200 then matched both
+comparisons. Verified SELECT on public tables, USAGE on sequences
+and enabled RLS on every forced relation.
+On staging all 200 matched by the post-run check.
+
+The queued workbook survived recovery. A single restricted pass on the
+restored database reproduced every pledge number from 00001 to 02000,
+the total and the ordered worksheet data digest. Both artifact hashes
+matched their own stored receipts. Recovery checks completed within
+four minutes including report replay with a prepared local image and
+key. This small exercise cannot establish the production RTO.
+
 ## Release, rollback and acceptance
 
 ### Decisions and prerequisites
@@ -997,11 +1137,11 @@ decision and an isolated validated restore.
 
 ### Remaining acceptance record
 
-Run a representative 2 GB / 50 GB staging host through opening, close,
-midnight, overdue and evidence transitions, representative portfolios and
-simultaneous foreground, export and full backup jobs. Repeat the local worker interruption
-under combined demand. Complete the external observation and supplement the journal and
-health receipts on staging. Every five minutes record
+Extend the Chennai trial through opening, close, midnight, overdue and
+evidence transitions with representative portfolios. Repeat interruption
+under load and use full-size encrypted off-site storage and readback.
+Complete external observation and supplement the journal and health
+receipts on staging. Every five minutes record
 timestamped aggregate cgroup memory, inactive file, OOM, host availability,
 swap deltas, disk free, WAL deltas, DB connections, oldest due work and
 backup age. Sample process PSS less often. Collect per-route timings without
@@ -1010,10 +1150,10 @@ workload, peaks and gaps. No continuous sampler was installed in production.
 
 | Target | Decision |
 | --- | --- |
-| No OOM, ordinary available RAM and free disk at least 20% | Open. Historical kills and current swap activity require a sustained run. Disk met reserve at sampling. |
-| Lookup P95 below 1 s | Mixed. A prior concurrent run reached 1.015 s. The small candidate HTTPS run reached 0.489 s for detail. |
-| Transaction P95 below 2 s | Small HTTP payment probe passed. Full issuance, settlement and renewal load outstanding. |
-| Dashboard and portfolio P95 below 2 s | Full live Loan health passed serial scale and two small concurrent shops. Combined production-scale demand remains unproven. |
+| No OOM, ordinary available RAM and free disk at least 20% | Short staging runs passed. Historical kills and observed production swap activity require a sustained run. |
+| Lookup P95 below 1 s | Both ordinary runs passed for detail. Initial catch-up plus backup and export reached 1.480 s. Validate counter search separately. |
+| Transaction P95 below 2 s | Ordinary payment with redirect passed. Initial combined P95 was 2.288 s. Full issuance, settlement and renewal load outstanding. |
+| Dashboard and portfolio P95 below 2 s | Ordinary trials passed. Initial combined Loan health and loan ranking exceeded 2 s. Production-scale demand remains unproven. |
 | Latest data, complete parity and preserved alerts | Partial. Dashboard financial reads are live for eligible positions. Administrative evidence, exception delivery and daily expiry remain on V14. |
-| Four-hour RPO, RTO below two hours | RPO failed at observation. Production-scale independent data, key, media and runtime recovery remain open. |
+| Four-hour RPO, RTO below two hours | RPO failed at observation. A small independent synthetic restore passed. Production-scale data, key, media and runtime recovery remain open. |
 | No financial, operational or isolation regression | Targeted checks passed. Require complete release gates and the representative run before approval. |
