@@ -277,8 +277,9 @@ was 206.7 and 219.8 MiB respectively. Three samples do not establish P95.
 
 ## Repository inventory and decisions
 
-Counts from tracked paths on 1b580626 with the comparison selector added
-where stated, plus Django 6.1.2 test startup. Resolved recursively through
+Tracked paths recounted at 4dfe28dc. Effective routes and model registration
+use the earlier Django 6.1.2 test startup. No URL, app or schema change
+since that inspection. Resolved recursively through
 URLResolver and URLPattern, including admin and aliases. Compare the deployed
 settings before retiring any URL. 14 urls.py files, 1,191 resolved patterns,
 1,180 distinct paths and 536 callbacks. No identical path/callback pair.
@@ -287,8 +288,8 @@ settings before retiring any URL. 14 urls.py files, 1,191 resolved patterns,
 
 233 registered models, 12 models.py files and 38 model package modules.
 75 selector modules including the new comparison, 237 service modules,
-81 project commands of 117 total, 249 migration modules. There were 466
-test_*.py files and 1,491 tracked docs paths including 258 under archive.
+81 project commands of 117 total, 249 migration modules. There were 467
+`test_*.py` files and 1,489 tracked docs paths including 258 under archive.
 13 systemd files, with additional installed host units outside the tree.
 42 installed apps including Django, allauth, orgs, subscriptions, tenancy,
 configuration, onboarding, platform mail and WhatsApp, Party, Loans, Rates,
@@ -427,7 +428,7 @@ A clean rerun including teardown passed. Eight statements took 0.318 s
 for all metals and 0.327 s for gold. Directory LTV took 0.189-0.358 s and
 price impact 0.265 s. The full assessment still took 1.927-2.133 s at
 1,000 per batch. These are selector observations on the disposable fixture.
-The worklist and dashboard cutover gate remains open.
+Later dashboard results appear in the [worklist review](#loan-health-dashboard-and-measured-worklists).
 
 11 focused checks passed and a subsequent overlapping selection of 31
 tests covered dashboard, directory, exports and collateral. Checks included
@@ -584,6 +585,10 @@ the full difference to the code or project these numbers onto the host.
 Full live reads for 9,000 loans in batches of 1,000 took 2.037-2.107 s
 and 54 queries. Keep that comparison off the foreground request path.
 
+Five console health tests passed including the five-hour cutoff.
+The extended comparison test then detected a missing directory or
+dashboard row even with a matching saved assessment.
+
 ### Loan detail verification
 
 All 24 selected PostgreSQL tests passed after the detail change. The
@@ -602,6 +607,17 @@ test-configuration warnings remain. Neither PostgreSQL nor the test runner
 recorded an OOM kill in this series. The disposable database was removed.
 
 ## Release, rollback and acceptance
+
+### Decisions and prerequisites
+
+| Work | Required before proceeding |
+| --- | --- |
+| Recovery incident | Separate owner authorization for an attended, encrypted, verified backup with expiry disabled. The installed job also applies retention. Do not invoke the combined unit to perform a backup-only action. |
+| Restore and load acceptance | An isolated 2 GB / 50 GB host, disposable private object storage, independent key custody, private media and an approved representative dataset. Keep real customer communications and payment integrations disabled. |
+| Exception schedule | Reconcile both live comparisons, active alerts and communication eligibility on representative data through rollover and evidence expiry. Prove bounded restart and backlog recovery. |
+| Production release | Explicit approval for the precise image, site-specific host scripts and timer changes after the acceptance gates. A successful build does not authorize any of them. |
+
+### Deployment sequence
 
 **Hold production changes.** This is a staged recommendation. Obtain
 owner authorization for production work and keep retention changes and
