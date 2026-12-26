@@ -877,6 +877,42 @@ sessions and a short dump. It does not replace separate private-media
 recovery, full encrypted publication under load, real proxy and large
 export contention or a measured 2 GB / 50 GB staging host.
 
+### Worker interruption and recurring startup
+
+Local Linux containers at `06c950c1` ran on an internal network with two
+fictional trial shops, 32 accepted loans and one historical loan per shop.
+The test used constrained PostgreSQL 16 (470 MiB, 0.6 CPU), production
+settings with test credentials, a restricted login and ten loans per shop
+per turn. Runtime preflight ran before each new process. The measured
+monitor cap was 200 MiB, 0.4 CPU, no swap.
+
+* Four separate one-shot containers processed 10, 10, 10 and 3 loans per
+  shop. They ran for 47.43, 49.19, 53.54 and 47.51 s. Three further empty
+  runs took 43.24, 45.07 and 44.92 s including startup and exit. Even an
+  empty run used 17.24-17.92 CPU seconds. Peak cgroup memory across all
+  seven was 171.6 MiB. No OOM kills or application errors.
+* Both projections matched all 64 eligible positions. A synthetic gold
+  quote decline from 3,000 to 500 invalidated both shops. A separate
+  fixture process held the sixth snapshot lock. After PostgreSQL showed
+  the monitoring child waiting on that lock, the harness killed that
+  child. Four accepted positions had committed critical events and open
+  alerts. The blocked loan remained stale and immediately reclaimable.
+* A clean resident process assessed the remaining 28 and 33 loans,
+  including one historical loan in the second shop, within 67.53 s of
+  container start. All 64 accepted positions matched both projections
+  again. Each had exactly one critical entry event and one open LTV alert.
+  The historical pair stayed separate. Peak memory was 155.7 MiB with
+  zero OOM kills. The next idle turn took 0.506 s across both shops and
+  recorded a healthy receipt.
+
+Retain the resident monitor. At one pass per five minutes the fourth
+batch starts 15 minutes after the first, even before startup and service
+time. A fresh process also resets reconciliation and the one-shot path
+does not publish the resident heartbeat. Recheck startup on native Linux
+before extrapolating these local CPU timings. This experiment compares
+invocation costs and recovery. It does not demonstrate identical demand
+between initial assessment and price-change work.
+
 ## Release, rollback and acceptance
 
 ### Decisions and prerequisites

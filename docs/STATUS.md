@@ -64,6 +64,12 @@ The restored database reconciled the eight payments captured during load.
 Live positions updated immediately. Saved risk lagged by 172-198 seconds
 before all 64 accepted positions matched again.
 
+The [interruption test](implementation/lean-cloud.md#worker-interruption-and-recurring-startup)
+recovered all 64 current loans with one critical entry and one open alert
+each after killing a blocked worker. Empty one-shot containers took
+43-45 seconds on the local 0.4 CPU limit. Keep resident monitoring and
+its health receipt active.
+
 The [worker source check](implementation/lean-cloud.md#worker-source-queries)
 now uses seven statements per fingerprint, down from thirteen. The
 restricted comparison preserved the complete fingerprints on historical
