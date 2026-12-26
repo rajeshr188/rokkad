@@ -315,11 +315,15 @@ have enough collateral. These labels do not introduce a regulatory NPA judgment.
 
 On the Loans page, **Performance** filters active loans. **Overdue** uses
 the unpaid obligations in the collection queue. Loans first due today
-appear there as due today. **Non-performing** shows current assessments
-marked Substandard or with eligible collateral value below outstanding
-principal plus accrued interest. The comparison excludes fees and uses
-recorded interest plus any interest the assessment has calculated through
-its date. Missing or stale assessments can leave a loan out of this view.
+appear there as due today. **Non-performing** shows Substandard loans
+and those with eligible collateral worth less than the balance excluding
+fees. The borrower count applies the same rule. Current calculated-metal
+loans use accepted principal and interest, the latest usable prices and
+today's days past due. Missing prices cannot erase a known Substandard
+classification. Disputed interest cannot support this calculation.
+Historical and appraisal-dependent loans still need a current saved
+assessment, including any interest calculated through its date.
+An omitted loan can have incomplete evidence. Check the review queue.
 
 Each loan labels its coverage exposure as **Maturity payoff** for bullet/flexible
 loans or **Economic exposure** for amortizing loans. The separate economic-exposure amount is not

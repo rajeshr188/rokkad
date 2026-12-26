@@ -1,6 +1,6 @@
 """Read-only LTV comparison for active loans with an accepted current balance."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from collections import defaultdict
@@ -15,6 +15,7 @@ from apps.tenant_apps.loans.domain.ltv import calculate_ltv_ratio
 from apps.tenant_apps.loans.domain.risk import (
     monitoring_custody_eligible,
     monitoring_ltv_flag,
+    monitoring_performance_class,
 )
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
 from apps.tenant_apps.loans.models import (
@@ -32,6 +33,7 @@ from apps.tenant_apps.loans.services.physical_verification import (
 )
 
 from .assessment_evidence import usable_coverage_assessment, with_assessment_amounts
+from .current_position import accepted_maturity_and_dpd
 from .risk_portfolio import current_snapshot_filter
 from .collateral_valuation import calculated_monitoring_metal_value
 from .monitoring_inputs import effective_monitoring_basis
@@ -175,6 +177,7 @@ def _facts(loans, workspace_id, *, include_names):
             "current_balance__position_date",
             "current_balance__interest_review_required",
             "current_balance__principal_outstanding",
+            "current_balance__fees_outstanding",
             "policy_snapshot__valuation_method",
             "policy_snapshot__currency_quantum",
             "collateral_items__workspace_id",
@@ -217,13 +220,36 @@ class LoanCoverage:
     collateral: Decimal | None = None
     warning: bool = False
     saved_at: datetime | None = None
+    days_past_due: int | None = None
+    performance_class: str | None = None
+    fees: Decimal | None = None
+
+    @property
+    def non_performing(self):
+        if self.performance_class == "SUBSTANDARD":
+            return True
+        if self.collateral is None or self.exposure is None or self.fees is None:
+            return None
+        return self.collateral < self.exposure - self.fees
 
 
 def get_loan_coverage(loans, *, workspace_id, today):
     """Use live calculated metal or eligible V14 evidence for other cohorts."""
     if workspace_id is None or workspace_id != current_tenant_workspace_id():
         raise ValueError("LTV requires the active Workspace.")
-    return _read(loans, workspace_id, {}, coverage_day=today)
+    readings, _ = _read(loans, workspace_id, {}, coverage_day=today)
+    return readings
+
+
+def performance_candidates(loans, *, today):
+    """Separate live matches from the IDs requiring the existing saved predicate."""
+    workspace_id = current_tenant_workspace_id()
+    if workspace_id is None:
+        raise ValueError("Performance requires the active Workspace.")
+    readings, compatibility = _read(
+        loans, workspace_id, {}, coverage_day=today, performance_only=True
+    )
+    return [pk for pk, row in readings.items() if row.non_performing], compatibility
 
 
 def _include_saved(readings, compatibility, today, workspace_id):
@@ -272,7 +298,14 @@ def _include_saved(readings, compatibility, today, workspace_id):
 
 
 def _read(
-    loans, workspace_id, trial_rates, decline=None, metal=None, *, coverage_day=None
+    loans,
+    workspace_id,
+    trial_rates,
+    decline=None,
+    metal=None,
+    *,
+    coverage_day=None,
+    performance_only=False,
 ):
     # Quotes and policy versions are immutable. Recheck their identities around
     # the joined read, including scheduled prices becoming effective mid-read.
@@ -293,6 +326,8 @@ def _read(
             metal,
             coverage_day,
         )
+        if coverage_day is not None and not performance_only:
+            _include_saved(*result, coverage_day, workspace_id)
         if policies != _policies(workspace_id, today):
             continue
         finished = timezone.now()
@@ -303,7 +338,10 @@ def _read(
     if coverage_day is not None:
         # Retain the active count. A changing quote must never present a
         # borrower as debt-free or substitute an older snapshot.
-        return {pk: LoanCoverage(row.borrower_id) for pk, row in result.items()}
+        readings, _ = result
+        return {
+            pk: LoanCoverage(row.borrower_id) for pk, row in readings.items()
+        }, set()
     raise LoanRiskAssessmentError(
         "Prices or policy changed during comparison. Please retry."
     )
@@ -399,6 +437,35 @@ def _calculate(
                 excluded_due += loan.total_due
         else:
             unknown_principal_count += 1
+        policy, rates, stale_metals = scope(loan.license_id)
+        saved_method = loan.policy_snapshot__valuation_method or ""
+        basis = effective_monitoring_basis(
+            policy, saved_method=saved_method, has_current_balance=accepted
+        )
+        method = saved_method if basis == "ORIGINAL_AGREEMENT" else basis
+        appraisal = policy and method in (
+            ValuationMethod.LATEST_APPRAISAL,
+            ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL,
+        )
+        if coverage_day is not None and known and not disputed and policy:
+            if appraisal:
+                compatibility.add(loan.pk)
+            elif (
+                method == ValuationMethod.CALCULATED_METAL_VALUE
+                and loan.loan_date
+                and loan.tenure_months
+                and items[0].collateral_items__workspace_id == workspace_id
+            ):
+                # A hold or stale quote cannot erase a known overdue obligation.
+                _, dpd = accepted_maturity_and_dpd(
+                    loan.loan_date, loan.tenure_months, loan.total_due, today
+                )
+                readings[loan.pk] = LoanCoverage(
+                    loan.borrower_id,
+                    days_past_due=dpd,
+                    performance_class=monitoring_performance_class(dpd, policy),
+                    fees=loan.current_balance__fees_outstanding,
+                )
         if any(item.blocked for item in items):
             unavailable_count += 1
             custody_count += 1
@@ -408,18 +475,7 @@ def _calculate(
         if disputed:
             unavailable_count += 1
             continue
-        policy, rates, stale_metals = scope(loan.license_id)
-        saved_method = loan.policy_snapshot__valuation_method or ""
-        basis = effective_monitoring_basis(
-            policy, saved_method=saved_method, has_current_balance=accepted
-        )
-        method = saved_method if basis == "ORIGINAL_AGREEMENT" else basis
-        if policy and method in (
-            ValuationMethod.LATEST_APPRAISAL,
-            ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL,
-        ):
-            if known and coverage_day is not None:
-                compatibility.add(loan.pk)
+        if appraisal:
             appraisal_count += 1
             continue
         if (
@@ -464,12 +520,12 @@ def _calculate(
             unavailable_count += 1
             continue
         if coverage_day is not None:
-            readings[loan.pk] = LoanCoverage(
-                loan.borrower_id,
-                current_ltv,
-                exposure,
-                current_value,
-                monitoring_ltv_flag(current_ltv, policy) is not None,
+            readings[loan.pk] = replace(
+                readings[loan.pk],
+                ltv=current_ltv,
+                exposure=exposure,
+                collateral=current_value,
+                warning=monitoring_ltv_flag(current_ltv, policy) is not None,
             )
             continue
         excluded_principal -= loan.current_balance__principal_outstanding
@@ -490,8 +546,7 @@ def _calculate(
             )
         )
     if coverage_day is not None:
-        _include_saved(readings, compatibility, coverage_day, workspace_id)
-        return readings
+        return readings, compatibility
     rows.sort(key=lambda row: (-row.trial_ltv, row.loan_id))
     return RateImpact(
         quotes,

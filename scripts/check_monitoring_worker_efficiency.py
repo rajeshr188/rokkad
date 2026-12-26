@@ -287,6 +287,34 @@ class WorkerEfficiency(TransactionTestCase):
                     flush=True,
                 )
 
+            # Reprice below the accepted balance without a V14 refresh.
+            from apps.tenant_apps.loans.selectors.risk_portfolio import (
+                filter_non_performing_loans,
+            )
+
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=400, selling_rate=420
+            )
+            started = perf_counter()
+            with CaptureQueriesContext(connection) as queries:
+                matches = filter_non_performing_loans(
+                    PawnLoan.objects.filter(workspace_id=self.tenant.pk),
+                    as_of_date=self.today,
+                ).count()
+            self.assertEqual(matches, len(ids))
+            self.assertLessEqual(len(queries), 6)
+            print(
+                json.dumps(
+                    dict(
+                        non_performing=matches,
+                        queries=len(queries),
+                        seconds=round(perf_counter() - started, 3),
+                        peak_rss_mib=peak_rss_mib(),
+                    )
+                ),
+                flush=True,
+            )
+
     def test_due_work(self):
         with workspace_context(self.tenant.pk):
             self.restrict()

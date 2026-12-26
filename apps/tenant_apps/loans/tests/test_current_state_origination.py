@@ -5428,13 +5428,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(items, "Gross 2.2500 g")
         self.assertContains(items, "Net 2 g")
 
-    def test_non_performing_directory_uses_fresh_assessments_and_excludes_fees(self):
+    def test_non_performing_legacy_directory_requires_current_saved_evidence(self):
         from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
 
         self.start_active_trial()
-        loan = originate_current_state_loan(
-            self.command(), actor=self.actor, initial_interest=15, initial_fees=20
-        )
+        loan = self.loan
         client = self.make_workspace_client()
         client.force_login(self.actor)
         url = reverse("workspace_slug_loan_list", args=[self.tenant.slug])
@@ -5445,6 +5443,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "calculation_contract": SNAPSHOT_CONTRACT,
             "financial": {
                 "recorded_total_due": "535",
+                "fees_and_penalties": "20",
                 "projected_interest": "0",
                 "integrity_findings": [],
             },
@@ -5503,14 +5502,54 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                         borrower_profile,
                         f"{url}?borrower={loan.borrower_id}&amp;performance=non_performing",
                     )
+
+    def test_non_performing_directory_uses_fresh_assessments_and_excludes_fees(self):
+        from django.utils import timezone
+        from apps.tenant_apps.rates.models import Rate
+        from apps.tenant_apps.loans.selectors.risk_portfolio import (
+            filter_non_performing_loans,
+        )
+        from apps.tenant_apps.loans.selectors.live_risk import live_risk
+
+        self.start_active_trial()
+        loan = originate_current_state_loan(
+            self.command(), actor=self.actor, initial_interest=15, initial_fees=20
+        )
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_slug_loan_list", args=[self.tenant.slug])
+        borrower_url = reverse(
+            "workspace_slug_party_detail", args=[self.tenant.slug, loan.borrower_id]
+        )
+        # An obsolete saved classification must never override accepted debt.
+        snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
+        LoanRiskSnapshot.objects.filter(pk=snapshot.pk).update(
+            performance_class="SUBSTANDARD"
+        )
+        for price, expected in (("520", False), ("515", False), ("514.99", True)):
+            with self.subTest(price=price):
+                Rate.objects.create(
+                    rate_source=self.source,
+                    buying_rate=Decimal(price),
+                    selling_rate=600,
+                )
+                response = client.get(
+                    url, {"q": loan.loan_number, "performance": "non_performing"}
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [row["loan"].pk for row in response.context["directory_rows"]],
+                    [loan.pk] if expected else [],
+                )
+                self.assertEqual(
+                    client.get(borrower_url).context["non_performing_loan_count"],
+                    int(expected),
+                )
                 directory = client.get(url, {"q": loan.loan_number, "amounts": "0"})
-                # The performance filter still follows saved V14 evidence.
-                # The card uses the current 535 due and 3,000 of eligible metal.
                 self.assertEqual(
                     directory.context["directory_rows"][0]["directory_ltv"],
-                    Decimal("0.17833333"),
+                    (Decimal("535") / Decimal(price)).quantize(Decimal("0.00000001")),
                 )
-                self.assertContains(directory, "<dd>17.83%</dd>", html=True)
                 self.assertNotContains(directory, "<dt>Register</dt>", html=True)
                 preview = client.post(
                     reverse(
@@ -5521,6 +5560,40 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 )
                 self.assertEqual(preview.status_code, 200)
                 self.assertEqual(preview.context["pages"][0]["balance"], 515)
+
+        loans = PawnLoan.objects.filter(pk=loan.pk)
+        PawnCollateralItem.objects.filter(loan=loan).update(
+            custody_state="WITH_CUSTOMER"
+        )
+        self.assertFalse(
+            filter_non_performing_loans(loans, as_of_date=self.today).exists()
+        )
+        from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
+
+        maturity = add_calendar_months(loan.loan_date, loan.tenure_months)
+        for offset, expected in ((-1, False), (0, True)):
+            day = maturity + timedelta(
+                days=self.policy.dpd_substandard_threshold + offset
+            )
+            with patch(
+                "django.utils.timezone.now",
+                return_value=timezone.now() + (day - self.today),
+            ):
+                live, _ = live_risk([loan.pk])
+                self.assertEqual(
+                    live[loan.pk].assessment.performance_class == "SUBSTANDARD",
+                    expected,
+                )
+                self.assertEqual(
+                    filter_non_performing_loans(loans, as_of_date=day).exists(),
+                    expected,
+                )
+        PawnLoanCurrentBalance.objects.filter(loan=loan).update(
+            interest_review_required=True
+        )
+        self.assertFalse(
+            filter_non_performing_loans(loans, as_of_date=self.today).exists()
+        )
 
     def test_form_e_preserves_unprinted_pawner(self):
         from apps.tenant_apps.loans.selectors.pledge_book import pledge_book_report

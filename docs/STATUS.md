@@ -52,7 +52,7 @@ Do not sign off on the 2 GB host or independent production recovery yet.
 
 The local candidate now ranks loans and borrowers on live calculated-metal
 LTV and uses the same values in the directory and export. The mixed historical
-reader and V14 performance filters remain. Five restricted 9,000-loan LTV
+reader still uses V14. Five restricted 9,000-loan LTV
 reads took 0.182-0.486 s after fixture statistics were refreshed. See the
 [query-plan caveat](implementation/lean-cloud.md#live-ltv-ranking-follow-up).
 The earlier image and HTTP timings predate this change.
@@ -69,6 +69,14 @@ passed at a 330 MiB runner limit. Projected maturity counts cut the first
 borrower LTV request from 246 queries to 66 on 9,001 loans. Its 20-render
 P95 was 0.559 s. The single-session test reached the cgroup cap without
 OOM and does not prove host headroom or simultaneous demand.
+
+The Non-performing filter and borrower count now use live DPD and
+coverage on eligible current loans, with V14 retained for historical
+and appraisal-dependent loans. 11 focused and 32 further checks passed
+after correcting an incomplete test fixture. Repricing 9,000 loans
+produced the expected count in six statements and 0.335 s. Ranked
+loan P95 rose above one second on this run. At 00:48 UTC the installed
+backup unit still reported timeout. Production remains unchanged.
 
 ## Directory, borrower communication and historical review - 25 December 2026
 
