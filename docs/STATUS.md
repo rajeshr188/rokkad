@@ -9,7 +9,16 @@ tags: [status, release, housekeeping]
 
 ## Lean cloud review - 27 December 2026
 
-**Backup incident cleared. Application image prepared, deployment on hold.**
+**PR 87 is live with daily monitoring enabled.** The
+[production release](implementation/lean-cloud.md#production-release-on-27-december)
+reopened at 06:27:36 IST after 12 minutes 51 seconds of maintenance.
+Web, monitoring and reports run f9aa2b90. The post-release backup passed
+both readbacks and applied the existing retention policy. All nine timers
+resumed. Public HTTPS and host preflight passed. Platform mail reported
+the same recent bounce alert before and after the release.
+
+### Earlier backup incident and rehearsal
+
 The owner-approved full service completed at 04:34 IST on 27 December
 in 235 seconds. Publication, independent readback, expiry coverage,
 retention and host preflight passed. The existing twice-daily schedule
@@ -19,9 +28,9 @@ still misses the four-hour recovery point target.
 [Main CI](https://github.com/rajeshr188/rokkad/actions/runs/52025906127)
 passed. The [verified release image](implementation/lean-cloud.md#merged-image-and-recovery-rehearsal)
 passed a 95.6-second local synthetic restore including seven media files
-and a monitoring catch-up across two shops. Production remains on
-dc1813f9 with daily monitoring. Representative peak-load acceptance,
-independent recovery with private media and deployment approval remain open.
+and a monitoring catch-up across two shops. The owner accepted the remaining
+risks for this release. A repeat representative peak-load test and independent
+production restore with private media remain open.
 
 ### Incident history
 

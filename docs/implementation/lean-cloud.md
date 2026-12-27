@@ -7,7 +7,7 @@ tags: [capacity, recovery, monitoring]
 
 # Lean cloud baseline and acceptance
 
-## Installed evidence
+## Installed evidence on 25 December UTC
 
 Read-only SSH with existing host pins, 25 Dec 2026 23:29-23:35 UTC
 (26 Dec IST). Remote main and installed image label match dc1813f9.
@@ -1774,6 +1774,30 @@ no container OOM kills. Temporary containers stopped. The test used
 pre-positioned synthetic files, key and image. It excludes external
 retrieval, production-scale private media and representative peak traffic.
 
+### Production release on 27 December
+
+The owner approved deploying the verified PR 87 image above with daily
+monitoring, temporary maintenance and rollback on failed release checks.
+The owner accepted the outstanding peak-load retest and independent
+production restore risk and authorized one normal post-release backup
+including eligible expiry.
+
+| Check | Observed result on 27 December 2026 UTC |
+| --- | --- |
+| Maintenance | 00:44:45 to 00:57:36, 771.1 seconds including drain and reopening. All nine previously active timers resumed. |
+| Recovery checkpoint | Encrypted media covering 32,694 objects, quiesced database and receipt verified off site. Previous image, static volume and configuration retained. |
+| Application | Replaced dc1813f9 with f9aa2b90 on web, reports and monitoring. Engine ID `sha256:e89555cfa5d6bff8a0f7b0f3deec5193f49bb5f1cc464df8d4d04870cbee31d1`. Static digest matched. Empty migration plan. |
+| Data | Matching inventory across 167 tables, loan sequence positions and RLS settings. Restricted scope and payoff checks passed. |
+| Runtime recovery | Downloaded the encrypted runtime from R2, decrypted and loaded it, and verified the engine ID before reopening. The prior restore evidence remains historical. |
+| Scheduled service run manually once | 00:54:18 to 00:57:34. Local and remote dump evidence matched. Publication and retention readbacks passed. Existing policy applied, protected checkpoints preserved. |
+| Live acceptance | External and local HTTPS 200. Three readers with zero restarts. Monitoring reported zero errors and reports showed no late jobs. Host preflight passed with backup health OK, restricted role and 170 forced RLS tables. |
+
+The mail watchdog reported `recent_bounced` before and after the release.
+Review the existing bounce separately. No mail gate, monitoring mode,
+schedule or retention policy changed. The four-hour recovery point objective
+remains unmet by the twice-daily schedule. Full independent recovery with
+private media and repeat peak-load acceptance remain open.
+
 ## Release, rollback and acceptance
 
 ### Decisions and prerequisites
@@ -1787,9 +1811,8 @@ retrieval, production-scale private media and representative peak traffic.
 
 ### Deployment sequence
 
-**Hold production changes.** This is a staged recommendation. Obtain
-owner authorization for production work and keep retention changes and
-artifact disposal outside this release.
+The application release above is complete. Obtain separate owner authorization
+for additional production changes, retention changes or artifact disposal.
 
 1. If a backup times out, open an incident. Recheck the installed unit
    result, latest verified remote generation time, last applied receipt,
