@@ -15,6 +15,18 @@ Local performance budgets cannot establish whole-machine readiness. See
 the [architecture decision](../adr/2026-12-27-jewellery.md) and
 [combined measurements](../implementation/jewellery-combined-workload.md).
 
+## Chromium counter review
+
+The [audit and backlog](../product-review/phase-1b/README.md) and
+[owner walkthrough](../product-review/phase-1b/journeys.md) cover the
+application at `a706fb49e10bf12eb1b6af297c782004f92dadb1`. The [phone sale repeats](../product-review/phase-1b/retail-repeats.csv)
+cover the follow-up focus fix at `e54491ee`, which passed the focused browser
+regression again. Start with the populated Surat trial or inspect the captured empty start. All 16 workflow
+rows remain for the owner. The 17 report rows cite the new browser sweep
+and the existing reconciliation cases. Their verified revision identifies
+the latest scoped exercise. The original hardware, load and integration
+limits still apply. The earlier image checks below do not certify this UI.
+
 ## Baseline and scope
 
 The isolated worktree on `work/jewellery-phase-1b` includes verified
@@ -22,11 +34,12 @@ origin/main `6e7c4f7c439d96191edfa5790cb453c93b7c84dc`. There was no
 later main change at the last fetch. The [production baseline](../STATUS.md)
 predates this integration base. No live changes were made.
 
-The tested application revision is `c7bcb696d22c0eb7955349436a577db175fe033f`.
+The earlier container verification used `c7bcb696d22c0eb7955349436a577db175fe033f`.
 The local image ID is
 `sha256:1b29c57962197067aaf6971f44cc321db17c367b305141069f92f964135e6cea`.
 Acceptance documentation follows separately. Private media, sign-in
-details, raw logs and browser screenshots stay outside Git.
+details, raw logs and unreviewed captures stay outside Git. The audit
+includes selected synthetic screenshots only.
 
 Use named Party records, ordinary trade and settlement slips and six decimal
 places for entered weights. Use exact 916 and 999 per mille conversion,
