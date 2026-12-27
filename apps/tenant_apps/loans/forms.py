@@ -135,6 +135,10 @@ class PawnDraftForm(forms.Form):
     ):
         super().__init__(*args, **kwargs)
         self.current_entry = current_entry
+        if current_entry:
+            self.fields["borrower"].widget.attrs["data-placeholder"] = _(
+                "Name, phone or party code"
+            )
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
         )
@@ -407,6 +411,16 @@ class PawnCollateralDraftForm(forms.ModelForm):
         }.items():
             self.fields[name].label = label
         self.fields["allocated_principal"].required = True
+        for name in (
+            "gross_weight",
+            "net_weight",
+            "purity_percentage",
+            "allocated_principal",
+            "latest_appraised_value",
+            "interest_rate_override",
+        ):
+            self.fields[name].widget.attrs["inputmode"] = "decimal"
+        self.fields["quantity"].widget.attrs["inputmode"] = "numeric"
         self.fields["photograph"].widget.attrs.update(
             {
                 "class": "form-control js-collateral-photo-input",
