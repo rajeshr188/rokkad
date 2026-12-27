@@ -7,7 +7,25 @@ tags: [status, release, housekeeping]
 
 # Status
 
-## Lean cloud review - 27 December 2026
+## New loan form investigation - 27 December 2026
+
+PR 87 is live at f9aa2b90. The backup incident below cleared before
+deployment and the post-release backup passed. Daily monitoring remains on.
+
+An isolated read-only production measurement found six licence ticket
+history lookups in the direct New loan GET across readiness, automatic
+series selection and previews. In one unprofiled comparison, reusing the
+two licence sets in memory reduced those preparation steps from 3.176 s
+to 0.891 s and 46 statements to 34. Readiness, defaults and previews
+matched. This excludes HTTP, middleware, full template rendering and
+browser time. The second run may have benefited from warm database pages.
+
+Local branch `work/new-loan-load-time` uses a fresh lookup per GET keyed
+by Workspace and licence. Saves and locked number allocation still read
+fresh claims. Selected chronological date validation keeps its own final
+availability check. No schema, production configuration or data changes.
+
+## Earlier Lean cloud review - 27 December 2026
 
 **Backup service critical. Application release remains on hold.** The
 [26 December evening run](implementation/lean-cloud.md#evening-backup-and-owner-verification)

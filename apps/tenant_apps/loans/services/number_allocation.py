@@ -37,6 +37,7 @@ def preview_number(
     series: LoanSeries,
     document_kind: LoanDocumentKind | str,
     skip_occupied_pawn_numbers=False,
+    preview_cache=None,
 ) -> NumberAllocation:
     kind = LoanDocumentKind(document_kind)
     assert_series_can_issue(series, document_kind=kind)
@@ -55,7 +56,9 @@ def preview_number(
             )
         number = register.next_number()
         reference = format_ticket_reference(number, sequence.prefix, sequence.width)
-        if identity(reference) in licence_ticket_references(series):
+        if identity(reference) in licence_ticket_references(
+            series, preview_cache=preview_cache
+        ):
             raise NumberAllocationError(
                 "This ticket is already recorded under this licence."
             )
@@ -65,7 +68,9 @@ def preview_number(
             sequence.pk,
         )
     return _build_allocation(
-        sequence, skip_occupied_pawn_numbers=skip_occupied_pawn_numbers
+        sequence,
+        skip_occupied_pawn_numbers=skip_occupied_pawn_numbers,
+        preview_cache=preview_cache,
     )
 
 
@@ -129,14 +134,17 @@ def _get_sequence(
 
 
 def _build_allocation(
-    sequence: LoanNumberSequence, *, skip_occupied_pawn_numbers=False
+    sequence: LoanNumberSequence,
+    *,
+    skip_occupied_pawn_numbers=False,
+    preview_cache=None,
 ) -> NumberAllocation:
     if not sequence.is_active:
         raise NumberAllocationError("The number sequence is inactive.")
     # The write query locks the joined licence before reading sibling claims.
     # A legacy counter can overlap a numbered row outside its partial unique index.
     claims = (
-        licence_ticket_references(sequence.series)
+        licence_ticket_references(sequence.series, preview_cache=preview_cache)
         if sequence.document_kind == LoanDocumentKind.PAWN_LOAN.value
         else set()
     )
