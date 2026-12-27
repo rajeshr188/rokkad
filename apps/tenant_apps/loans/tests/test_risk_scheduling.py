@@ -8,6 +8,7 @@ from unittest.mock import patch
 from django.db import connection, connections, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.forms.models import model_to_dict
+from django.template.loader import render_to_string
 from django.test import TransactionTestCase
 from django.utils import timezone
 
@@ -141,11 +142,32 @@ class RiskSchedulingTests(TransactionTestCase):
                 recommended_action="Review",
             )
         with patch("django.utils.timezone.now", return_value=tomorrow):
+
+            def readiness():
+                with workspace_context(self.tenant.pk):
+                    self.restrict()
+                    return get_monitoring_readiness(
+                        workspace=self.tenant, include_scopes=False
+                    )
+
+            # A changed deadline and a new alert both cancel a prior deferral.
+            self.assertEqual(readiness()["deferred_quiet"], 1)
             self.assertEqual(self.run_pass(defer_quiet=True)["current"], 3)
+            state = readiness()
+            self.assertEqual(state["deferred_quiet"], 1)
+            self.assertEqual(state["pending_count"], 1)
+            self.assertEqual(state["eligible_now"], 0)
+            self.assertEqual(state["summary"].current_count, 3)
+            rendered = render_to_string(
+                "loans/setup/_monitoring_readiness.html",
+                {"monitoring_readiness": state},
+            )
+            self.assertIn("1 low-risk loan scheduled for later", rendered)
             with workspace_context(self.tenant.pk):
                 self.restrict()
                 self.assertEqual(rows.get(as_of_date=self.today).loan_id, loans[2].pk)
             self.assertEqual(self.run_pass()["current"], 1)
+            self.assertEqual(readiness()["deferred_quiet"], 0)
             self.assertEqual(self.run_pass()["current"], 0)
 
     def test_quiet_repricing_produces_immediate_alert_and_keeps_daily_follow_up(self):

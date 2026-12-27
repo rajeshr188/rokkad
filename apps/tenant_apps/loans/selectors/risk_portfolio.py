@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import timedelta
 from decimal import Decimal
 import re
 
@@ -20,12 +21,14 @@ from django.db.models import (
     prefetch_related_objects,
 )
 from django.db.models.fields.json import KeyTextTransform, KeyTransform
-from django.db.models.functions import Cast, Coalesce
+from django.db.models.functions import Cast, Coalesce, JSONObject
 from django.db.models.lookups import Exact, GreaterThan, IsNull, Regex
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from apps.tenant_apps.loans.models import (
+    LoanRiskAlert,
+    LoanRiskSnapshot,
     PawnLoan,
     PawnLoanCurrentBalance,
     PawnLoanInterestAccrual,
@@ -74,6 +77,28 @@ def snapshot_is_current(snapshot, as_of_date):
         and snapshot.status == "CURRENT"
         and getattr(snapshot, "as_of_date", None) == as_of_date
         and provenance.get("calculation_contract") == SNAPSHOT_CONTRACT
+    )
+
+
+def deferred_quiet_snapshots(workspace_id, as_of_date, now):
+    """Only verified future deadlines can excuse a missing daily refresh."""
+    if workspace_id is None or workspace_id != current_tenant_workspace_id():
+        raise ValueError("Quiet assessments require the active Workspace.")
+    return LoanRiskSnapshot.objects.filter(
+        current_snapshot_filter(F("as_of_date")),
+        workspace_id=workspace_id,
+        refresh_due_at__gt=now,
+        as_of_date__lt=as_of_date,
+        as_of_date__gte=as_of_date - timedelta(days=7),
+        failure_count=0,
+        flags=[],
+        severity="LOW",
+        action_hint="NONE",
+        source_provenance__contains=JSONObject(quiet_until_v1=F("refresh_due_at")),
+    ).exclude(
+        loan_id__in=LoanRiskAlert.objects.filter(
+            workspace_id=workspace_id, status=LoanRiskAlert.Status.OPEN
+        ).values("loan_id")
     )
 
 

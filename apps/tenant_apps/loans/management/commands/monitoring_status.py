@@ -109,6 +109,7 @@ class Command(BaseCommand):
                             pending=result["pending_count"],
                             last_attempt=result["last_attempt"],
                             eligible_now=result["eligible_now"],
+                            deferred_quiet=result["deferred_quiet"],
                             deferred_errors=result["deferred_errors"],
                             next_retry_at=result["next_retry_at"],
                             last_success=result["last_success"],

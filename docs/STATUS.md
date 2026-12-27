@@ -7,6 +7,18 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Selective reassessment - 27 December 2026
+
+The [read-only comparison](implementation/lean-cloud.md#selective-reassessment-review)
+matched all 6,426 active loans. Only 632 qualified to skip the next midnight
+under unchanged inputs. Keep daily monitoring enabled. The local candidate
+reports intentional deferrals separately within pending assessments without
+changing the evidence required for a notice or making an older assessment current.
+
+Retired three merged local task branches after checking their histories
+against main. Preserved the separate UX and loan-unification worktrees,
+five stashes, recovery references and all remote branches.
+
 ## Lean cloud review - 27 December 2026
 
 **PR 87 is live with daily monitoring enabled.** The

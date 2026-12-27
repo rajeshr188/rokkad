@@ -309,6 +309,58 @@ class WorkerEfficiency(TransactionTestCase):
             with connection.cursor() as cursor:
                 cursor.execute("RESET ROLE")
 
+    def test_mixed_midnights(self):
+        """Compare similar daily turns with only three low-risk loans in 33."""
+        from apps.tenant_apps.loans.management.commands.monitoring_status import (
+            compare_live,
+        )
+        from apps.tenant_apps.rates.models import Rate
+
+        self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
+        workspace = self.tenant.pk
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET ROLE {self.role}")
+        try:
+            with workspace_context(workspace):
+                for index in range(32):
+                    loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(
+                        self, f"MIX-{index}"
+                    )
+                    if index >= 3:
+                        item = loan.collateral_items.get()
+                        item.net_weight = item.gross_weight = Decimal("0.10")
+                        item.save(update_fields=("net_weight", "gross_weight"))
+                Rate.objects.create(
+                    rate_source=self.source, buying_rate=3000, selling_rate=3200
+                )
+            self.drain(33)
+            self.assertEqual(compare_live(workspace)["quiet_at_midnight"], 3)
+            turns = {}
+            for age, (name, expected) in enumerate(
+                (("daily", 33), ("pilot_start", 33), ("selective", 30))
+            ):
+                midnight = next_midnight(self.today + timedelta(days=age))
+                with patch("django.utils.timezone.now", return_value=midnight):
+                    turns[name] = self.drain(expected, defer_quiet=age > 0)
+                    audit = compare_live(workspace)
+                    self.assertEqual(audit["coverage_matched"], 32, audit)
+                    self.assertEqual(audit["matched"], expected - 1, audit)
+                    self.assertEqual(audit["no_current_snapshot"], 33 - expected)
+                    with workspace_context(workspace):
+                        open_loans = set(
+                            LoanRiskAlert.objects.filter(
+                                workspace_id=workspace, status="OPEN"
+                            ).values_list("loan_id", flat=True)
+                        )
+                        if age == 0:
+                            self.assertGreaterEqual(len(open_loans), 29)
+                            initial = open_loans
+                        self.assertEqual(open_loans, initial)
+            print(json.dumps(turns), flush=True)
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute("RESET ROLE")
+
     def test_indexed_midnights(self):
         """Run bounded pilot claims with startup reconciliation at every midnight."""
         from apps.tenant_apps.loans.management.commands.monitoring_status import (

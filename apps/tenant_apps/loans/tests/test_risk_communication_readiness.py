@@ -219,6 +219,11 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
 
             result = assess_risk_alert_communication_readiness(alert.pk)
             snapshot.as_of_date -= timedelta(days=1)
+            # A prior scheduling hint cannot authorize a notice after rollover.
+            snapshot.refresh_due_at = timezone.now() + timedelta(days=1)
+            snapshot.source_provenance["quiet_until_v1"] = (
+                snapshot.refresh_due_at.isoformat()
+            )
             stale = assess_risk_alert_communication_readiness(alert.pk)
             self.assertFalse(stale.eligible)
             self.assertIn("RISK_NOT_CURRENT", {row.code for row in stale.blockers})

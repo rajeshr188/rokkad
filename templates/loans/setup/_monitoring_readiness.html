@@ -1,7 +1,7 @@
 {% with readiness=monitoring_readiness %}
 <details class="border rounded p-3 mb-3">
   <summary>Monitoring readiness for existing active loans ({{ readiness.summary.loan_count }})</summary>
-  <p class="small mt-2">Current saved assessments: {{ readiness.summary.current_count }}. Awaiting refresh: {{ readiness.pending_count }}. Failed: {{ readiness.summary.error_count }}. Usable collateral coverage: {{ readiness.summary.coverage_count }}. Provisional transaction coverage: {{ readiness.summary.provisional_count }}.</p>
+  <p class="small mt-2">Current saved assessments: {{ readiness.summary.current_count }}. Awaiting refresh: {{ readiness.pending_count }}.{% if readiness.deferred_quiet %} This includes {{ readiness.deferred_quiet }} low-risk loan{{ readiness.deferred_quiet|pluralize }} scheduled for later. Their saved assessments are from an earlier day.{% endif %} Failed: {{ readiness.summary.error_count }}. Usable collateral coverage: {{ readiness.summary.coverage_count }}. Provisional transaction coverage: {{ readiness.summary.provisional_count }}.</p>
   <p class="small">Configured worker scope: {{ readiness.assignment }}. Last successful assessment: {{ readiness.last_success|default:"Not observed" }}. Configuration visibility does not prove the worker is running; UNVERIFIED means this process has no assignment information.</p>
   {% for scope in readiness.scopes %}<div class="border-top pt-2 mt-2 small">
     <strong>{{ scope.license.license_number }} · {{ scope.loans }} active loan(s)</strong>

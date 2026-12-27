@@ -1,14 +1,16 @@
 ---
 status: active
 owner: project
-updated: 2026-12-26
+updated: 2026-12-27
 tags: [plans, housekeeping, release, simplification]
 ---
 
 # Active work
 
-[Lean cloud](../implementation/lean-cloud.md) uses the isolated
-`work/lean-cloud-architecture` checkout under `.worktrees/lean-cloud`.
+[Selective reassessment](../implementation/lean-cloud.md#selective-reassessment-review)
+uses `work/selective-reassessment` in the existing `.worktrees/lean-cloud`
+checkout. It includes both local documentation commits following PR 87.
+Keep the original Lean Cloud branch until those records are integrated.
 Keep the unfinished root UX changes and loan-unification checkout separate.
 Coordinate shared Loans, Rates, custody, Workspace and release-file changes
 with jewellery work before integration. This task introduces no schema changes.

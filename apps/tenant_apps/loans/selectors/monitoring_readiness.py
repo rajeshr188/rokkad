@@ -15,7 +15,11 @@ from .monitoring_policy import (
     choose_policy,
     effective_policies,
 )
-from .risk_portfolio import current_snapshot_filter, get_risk_portfolio_summary
+from .risk_portfolio import (
+    current_snapshot_filter,
+    deferred_quiet_snapshots,
+    get_risk_portfolio_summary,
+)
 
 
 def configured_worker_assignment(workspace_id, environ=None):
@@ -160,7 +164,9 @@ def get_monitoring_readiness(*, workspace, environ=None, include_scopes=True):
     ).values("loan_id")
     pending = active.exclude(pk__in=current_ids)
     deferred = Q(risk_snapshot__status="ERROR", risk_snapshot__refresh_due_at__gt=now)
+    scheduled = deferred_quiet_snapshots(workspace.pk, today, now).values("loan_id")
     queue = pending.aggregate(
+        deferred_quiet=Count("pk", filter=Q(pk__in=scheduled)),
         pending_count=Count("pk"),
         eligible_now=Count(
             "pk",

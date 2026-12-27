@@ -1113,6 +1113,52 @@ This does not establish reminder or
 admin acceptance on a live portfolio. Keep the pilot disabled in production
 until those checks and representative foreground latency pass.
 
+### Selective reassessment review
+
+On 27 December 2026 at 06:44 IST the restricted read-only comparison
+covered 6,426 active loans across eligible workspaces. All current
+assessments agreed with the live calculation. Both coverage projections
+agreed for all 6,426. No missing, excluded or historical positions were
+reported. Only 632 (9.8%) qualified for the next midnight, leaving 5,794
+outside the pilot. Across the forecast there were 1,194 potential loan
+nights of deferral before known changes. A new quote or transaction can
+shorten that window.
+
+A separate aggregate read found 634 unflagged loans and 5,379 loans with
+open alerts. Flagged loans and open alerts overlap. Do not infer the
+reason for an individual deferral from these counts. The pilot still
+checks for a matching daily deadline and an available lock. A forecast
+is an upper bound on avoided refreshes, not measured CPU or cost savings.
+
+The candidate shares the worker's deferral check with monitoring readiness.
+The admin and status command show deferred loans as a subset of pending
+assessments. A new open alert or changed deadline invalidates that count.
+A saved date remains unchanged until reassessment. Borrower risk notices
+still require current evidence. No production pilot or scheduling change.
+
+The restricted local PostgreSQL selection passed 40 tests. A second
+11-test run covered the mixed fixture, rendered count, rollback and
+borrower notices, including repeated checks. The seven-night fixture
+refreshed one historical loan each night, then all 33 at valuation expiry.
+
+The mixed fixture used three quiet positions, 29 with high exposure and
+one historical position. Open alert membership stayed unchanged, all
+32 live coverage comparisons matched and the three older rows stayed
+visibly out of date. These were successive simulated days on one local
+fixture, without concurrent counter work.
+
+| Turn | Refreshed | SQL statements | Seconds |
+| --- | ---: | ---: | ---: |
+| Daily | 33 | 1,600 | 2.322 |
+| First selective pass | 33 | 1,672 | 2.528 |
+| Next selective pass | 30 | 1,491 | 1.954 |
+
+Compared with repeating the daily statement count twice, the two
+selective passes saved only 37 of 3,200 statements. This illustration
+does not measure production costs. Keep the pilot off pending evidence
+of sustained savings, acceptable foreground latency and reminder parity
+across actual rollover conditions.
+
 ### Concurrent prices and policies
 
 The rollover rehearsal exposed a race in ordinary daily processing too.
