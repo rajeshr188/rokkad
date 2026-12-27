@@ -7,10 +7,15 @@ tags: [status, release, housekeeping]
 
 # Status
 
-## New loan form investigation - 27 December 2026
+## Phase 1A closeout for owner review - 27 December 2026
 
-PR 87 is live at f9aa2b90. The backup incident below cleared before
-deployment and the post-release backup passed. Daily monitoring remains on.
+Production and GitHub main were verified at f9aa2b90 (PR 87). The
+[local release candidate](plans/active.md#phase-1a-release-checkpoint)
+includes the New Loan lookup fix, counter form updates and outstanding
+release receipts. No deployment or production configuration change.
+Daily monitoring remains enabled. No Jewellery implementation.
+
+## New loan form investigation - 27 December 2026
 
 An isolated read-only production measurement found six licence ticket
 history lookups in the direct New loan GET across readiness, automatic
@@ -25,9 +30,34 @@ by Workspace and licence. Saves and locked number allocation still read
 fresh claims. Selected chronological date validation keeps its own final
 availability check. No schema, production configuration or data changes.
 
-## Earlier Lean cloud review - 27 December 2026
+## Lean cloud review - 27 December 2026
 
-**Backup service critical. Application release remains on hold.** The
+**PR 87 is live with daily monitoring enabled.** The
+[production release](implementation/lean-cloud.md#production-release-on-27-december)
+reopened at 06:27:36 IST after 12 minutes 51 seconds of maintenance.
+Web, monitoring and reports run f9aa2b90. The post-release backup passed
+both readbacks and applied the existing retention policy. All nine timers
+resumed. Public HTTPS and host preflight passed. Platform mail reported
+the same recent bounce alert before and after the release.
+
+### Earlier backup incident and rehearsal
+
+The owner-approved full service completed at 04:34 IST on 27 December
+in 235 seconds. Publication, independent readback, expiry coverage,
+retention and host preflight passed. The existing twice-daily schedule
+still misses the four-hour recovery point target.
+
+[PR 87](https://github.com/rajeshr188/rokkad/pull/87) merged as f9aa2b90.
+[Main CI](https://github.com/rajeshr188/rokkad/actions/runs/52025906127)
+passed. The [verified release image](implementation/lean-cloud.md#merged-image-and-recovery-rehearsal)
+passed a 95.6-second local synthetic restore including seven media files
+and a monitoring catch-up across two shops. The owner accepted the remaining
+risks for this release. A repeat representative peak-load test and independent
+production restore with private media remain open.
+
+### Incident history
+
+The
 [26 December evening run](implementation/lean-cloud.md#evening-backup-and-owner-verification)
 uploaded an encrypted archive but failed during publication readback.
 Two subsequent downloads agreed. Local authenticated decryption verified
@@ -37,8 +67,8 @@ retention receipt. No database restore was attempted. The four-hour
 recovery point target is still missed. The approved reader-only update
 from 5def0208 was installed under both locks at 22:43 UTC on 26 December.
 Both operator imports and the rollback digest passed. No job was started.
-Check the next scheduled run at
-08:00 UTC on 27 December, including expiry coverage and applied receipt.
+The [attended run](implementation/lean-cloud.md#attended-service-and-capacity-evidence)
+subsequently verified a fresh generation and applied the existing policy.
 
 ### First reader rollout on 26 December
 
@@ -214,8 +244,9 @@ default until operator, communication and representative load checks pass.
 caught two price signal test failures. Irrelevant quotes now return
 before constructing a query. The scope test checks the day before,
 on and after activation, including the rollover rule. Both scope tests
-and two restricted PostgreSQL regressions passed locally. Require
-passing checks on the corrected revision.
+and two restricted PostgreSQL regressions passed locally.
+[Final PR checks](https://github.com/rajeshr188/rokkad/actions/runs/52023150932)
+passed on 14944a1b.
 
 The [concurrency tests](implementation/lean-cloud.md#concurrent-prices-and-policies)
 reproduced missed price and policy changes at rollover and on initial
