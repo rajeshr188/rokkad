@@ -23,3 +23,6 @@
 .jewels [hidden] {display:none!important}
 @media(max-width:720px){.jewels .jcolumns{display:block}.jewels .jnav{gap:.75rem}.jewels .jnav details>div{position:fixed;left:6vw;top:22vh;width:88vw}.jewels .jgrid{gap:.65rem}}
 @media print {.jewels .no-print,.jewels form,.jewels button {display:none!important}.jewels .table-responsive{overflow:visible}.jewels article{break-inside:avoid}.jewels table{font-size:8pt}}
+
+.jewels .jlabel{display:flex;align-items:center;gap:1mm;width:56mm;min-height:24mm;font:8pt/1.22 sans-serif;overflow-wrap:anywhere;color:#000;background:#fff}
+.jewels .jlabel svg{flex:none;width:24mm;height:24mm}

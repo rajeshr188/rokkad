@@ -213,6 +213,27 @@ class OwnerCopyTests(PortabilityFixture):
 
             issued = issue(self.a, self.actor, buy.pk).issued
             code = Stock.objects.get().code
+            approval = record(
+                self.a,
+                self.actor,
+                uuid4(),
+                dict(
+                    base,
+                    kind="inward",
+                    metal="silver",
+                    description="Bangles",
+                    tracking="lot",
+                    pieces=10,
+                ),
+            )
+            advance = record(
+                self.a,
+                self.actor,
+                uuid4(),
+                dict(
+                    base, kind="pay", tenders=[dict(unit="INR", qty=250, advance=True)]
+                ),
+            )
             data = self.export()
         with self.scoped(self.b):
             self.restore(data)
@@ -220,13 +241,31 @@ class OwnerCopyTests(PortabilityFixture):
             self.assertEqual(
                 Position.objects.get(unit="gold").remaining, Decimal("7.3")
             )
-            self.assertEqual(Position.objects.get(unit="INR").remaining, 15000)
+            self.assertEqual(
+                Position.objects.get(unit="INR", nature="trade").remaining, 15000
+            )
+            self.assertEqual(
+                Position.objects.get(
+                    document__key=advance.key, nature="advance", side="receive"
+                ).remaining,
+                250,
+            )
+            self.assertEqual(
+                Stock.objects.get(
+                    pending__key=approval.key, owner="other", here=True
+                ).pieces,
+                10,
+            )
+            from apps.tenant_apps.jewellery.models import TradeLine, Allocation
+
+            self.assertEqual(TradeLine.objects.get().terms["touch"], "93")
+            self.assertEqual(Allocation.objects.get().converted.remaining, 15000)
             self.assertEqual(
                 loans.PawnLoan.objects.get().agreed_interest_terms,
                 loan.agreed_interest_terms,
             )
             self.assertEqual(Document.objects.get(key=buy.key).issued, issued)
-            self.assertEqual(Document.objects.count(), 2)
+            self.assertEqual(Document.objects.count(), 4)
             with PartyDocument.objects.get().file.open("rb") as file:
                 self.assertEqual(file.read(), b"synthetic file contents")
 

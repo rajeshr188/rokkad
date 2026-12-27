@@ -1,0 +1,12 @@
+{% extends "jewellery/base.html" %}
+{% load jewellery_tags %}
+{% block counter %}
+<div class="jbar no-print"><button type="button" class="btn btn-primary" data-print>Print stock label</button>
+<a href="{% url 'jewellery:register' w.slug 'stock' %}?q={{ stock.code.hex }}">View stock</a></div>
+<div class="jlabel">
+{{ qr }}
+<div><strong>{{ stock.tag|default:stock.code.hex|truncatechars:23 }}</strong><br>
+{{ stock.description|truncatechars:40 }}<br>{{ stock.metal|capfirst }} · {{ stock.net|jvalue }} g<br>
+{{ stock.code.hex|slice:":12" }}</div></div>
+<p class="no-print">Scan into the stock search or type the short code. Quantities reflect the print date. Reprint after a split or correction.</p>
+{% endblock %}

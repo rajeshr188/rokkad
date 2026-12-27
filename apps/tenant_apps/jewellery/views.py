@@ -79,6 +79,7 @@ def register(request, name):
                 [str(doc), doc.day] + [reports.display(v) for v in items],
                 action,
                 urlencode(defaults),
+                defaults.get("stock") if name == "stock" else None,
             )
 
         if params.get("xlsx"):
@@ -166,6 +167,28 @@ def detail(request, pk):
 
 @never_cache
 @require_GET
+def label(request, pk):
+    from django.utils.safestring import mark_safe
+    from reportlab.graphics.barcode import createBarcodeDrawing
+    from reportlab.graphics import renderSVG
+
+    w = request.workspace
+    authorize(w, request.user)
+    stock = get_object_or_404(reports.stock_query(w), pk=pk)
+    # Only the immutable UUID enters the drawing. All text is escaped in the template.
+    drawing = createBarcodeDrawing("QR", value=stock.code.hex, width=100, height=100)
+    svg = renderSVG.drawToString(drawing)
+    return page(
+        request,
+        "label",
+        title="Stock label",
+        stock=stock,
+        qr=mark_safe(svg[svg.index("<svg") :]),
+    )
+
+
+@never_cache
+@require_GET
 def find(request, kind):
     w = request.workspace
     authorize(w, request.user)
@@ -188,7 +211,7 @@ def find(request, kind):
             .filter(
                 Q(description__icontains=q)
                 | Q(tag__icontains=q)
-                | Q(code__istartswith=q)
+                | Q(code__istartswith=reports.code_prefix(q))
             )
             .order_by("-pk")
         )

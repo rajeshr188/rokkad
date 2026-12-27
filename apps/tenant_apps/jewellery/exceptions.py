@@ -153,15 +153,18 @@ def freeze(doc, row):
         not stock.filter(day__gt=doc.day).exists(),
         "A live count cannot precede the latest stock change.",
     )
-    Observation.objects.bulk_create(
-        (
-            Observation(
-                workspace=doc.workspace, document=doc, stock=s, expected=snapshot(s)
-            )
-            for s in stock.iterator()
-        ),
-        batch_size=200,
-    )
+    # bulk_create materializes its input. Bound each batch for large counts.
+    from itertools import batched
+
+    for batch in batched(stock.order_by("pk").iterator(chunk_size=200), 200):
+        Observation.objects.bulk_create(
+            [
+                Observation(
+                    workspace=doc.workspace, document=doc, stock=s, expected=snapshot(s)
+                )
+                for s in batch
+            ]
+        )
     doc.evidence = dict(scope=scope, custody=row.get("custody", "all"))
     doc.save(update_fields=["evidence"])
 
@@ -232,9 +235,12 @@ def count(doc, row):
                 if action == "adjust":
                     pcs = obs.observed["pieces"]
                     net = obs.observed["net"]
-                    if pcs == "0" or net == "0":
+                    missing_pieces = pcs is not None and Decimal(pcs) == 0
+                    missing_weight = net is not None and Decimal(net) == 0
+                    if missing_pieces or missing_weight:
                         check(
-                            pcs in ("0", None) and net in ("0", None),
+                            (pcs is None or missing_pieces)
+                            and (net is None or missing_weight),
                             "Reconcile the count and weight.",
                         )
                         changes.update(here=False, owner="missing", place="")
@@ -375,6 +381,16 @@ def correct(doc, row):
             ),
             "Only unused opening or simple agreed amounts can be corrected here.",
         )
+        if (
+            source.kind == "detail"
+            and source.evidence.get("unit") == p.unit
+            and source.evidence.get("original")
+        ):
+            check(
+                amount(row["qty"], p.unit)
+                <= amount(source.evidence["original"], p.unit),
+                "Outstanding exceeds the original bill.",
+            )
         before = {"amount": str(p.original)}
         p.original = p.remaining = amount(row["qty"], p.unit)
         p.save()

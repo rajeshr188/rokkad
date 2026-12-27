@@ -9,6 +9,7 @@ urlpatterns = [
     path("document/<int:pk>/", workspace_view(views.detail), name="detail"),
     path("entry/<str:kind>/", workspace_view(views.entry), name="entry"),
     path("find/<str:kind>/", workspace_view(views.find), name="find"),
+    path("label/<int:pk>/", workspace_view(views.label), name="label"),
     path("estimate/", workspace_view(views.estimate), name="estimate"),
     path("opening.xlsx", workspace_view(views.template), name="template"),
 ]

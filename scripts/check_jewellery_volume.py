@@ -31,8 +31,11 @@ class CounterVolume(PortabilityFixture):
         )
         client = WorkspaceClient(w)
         client.force_login(self.actor)
-        previous = 0
         for size in (1000, 10000):
+            from django.db import transaction
+
+            savepoint = transaction.savepoint()
+            previous = 0
             with self.scoped():
                 parties = Party.objects.bulk_create(
                     [
@@ -81,11 +84,10 @@ class CounterVolume(PortabilityFixture):
                             for i, purchase in enumerate(purchases)
                         ]
                     )
-                    for docs, qty in (
-                        (purchases, 10),
-                        (batch("sale", "receive"), 2),
-                        (batch("sale", "receive"), 2),
-                    ):
+                    issues = 4 if size == 1000 else 2
+                    for docs, qty in [(purchases, 10)] + [
+                        (batch("sale", "receive"), 4 // issues) for _ in range(issues)
+                    ]:
                         lines = TradeLine.objects.bulk_create(
                             [
                                 TradeLine(
@@ -125,16 +127,20 @@ class CounterVolume(PortabilityFixture):
                                 for doc, p in zip(payments, positions)
                             ]
                         )
-            previous = size
+                self.assertEqual(
+                    TradeLine.objects.count(), 5000 if size == 1000 else 30000
+                )
             for path in ("", "report/stock/", "report/dues/"):
                 times = []
-                for i in range(11):
+                for i in range(21):
                     with CaptureQueriesContext(connection) as queries:
                         start = perf_counter()
                         response = client.workspace_get("/jewellery/" + path)
                         times.append(perf_counter() - start)
                     self.assertEqual(response.status_code, 200)
                 print(
-                    f"Units {size}, {path or 'overview'}, queries {len(queries)}, cold {times[0]:.3f}s, warm median {median(times[1:]):.3f}s, max {max(times[1:]):.3f}s",
+                    f"Units {size}, {path or 'overview'}, queries {len(queries)}, cold {times[0]:.3f}s, warm median {median(times[1:]):.3f}s, p95 {sorted(times[1:])[18]:.3f}s, max {max(times[1:]):.3f}s",
                     flush=True,
                 )
+
+            transaction.savepoint_rollback(savepoint)

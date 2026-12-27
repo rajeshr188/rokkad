@@ -17,8 +17,8 @@
 {% for t in trade %}<p>{{ t.measurement__metal|capfirst }} · ₹{{ t.INR|jvalue }} agreed · {{ t.unfixed|jvalue }} fine g unfixed</p>{% endfor %}
 <p>{{ results.paginator.count }} records through {{ day|date:"j M Y" }}. Actual dates include later entries. — means unknown or inapplicable.</p>
 <div class="table-responsive"><table class="table table-hover"><thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th></th></tr></thead><tbody>
-{% for doc,cells,action,defaults in rows %}<tr>{% for cell in cells %}<td>{% if forloop.first %}<a href="{% url 'jewellery:detail' w.slug doc.pk %}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
-<td class="no-print">{% if action %}<a href="{% url 'jewellery:entry' w.slug action %}?{{ defaults }}">{{ action|capfirst }}</a>{% if action == "sale" %} · <a href="{% url 'jewellery:entry' w.slug 'place' %}?{{ defaults }}">Place</a> · <a href="{% url 'jewellery:entry' w.slug 'split' %}?{{ defaults }}">Split</a>{% endif %}{% endif %}</td></tr>
+{% for doc,cells,action,defaults,label in rows %}<tr>{% for cell in cells %}<td>{% if forloop.first %}<a href="{% url 'jewellery:detail' w.slug doc.pk %}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
+<td class="no-print">{% if label %}<a href="{% url 'jewellery:label' w.slug label %}">Label</a> · {% endif %}{% if action %}<a href="{% url 'jewellery:entry' w.slug action %}?{{ defaults }}">{{ action|capfirst }}</a>{% if action == "sale" %} · <a href="{% url 'jewellery:entry' w.slug 'place' %}?{{ defaults }}">Place</a> · <a href="{% url 'jewellery:entry' w.slug 'split' %}?{{ defaults }}">Split</a>{% endif %}{% endif %}</td></tr>
 {% empty %}<tr><td colspan="8">No matching records</td></tr>{% endfor %}</tbody></table></div>
 <div class="jbar">{% if results.has_previous %}<a href="?{{ query }}&page={{ results.previous_page_number }}">Previous</a>{% endif %}Page {{ results.number }} of {{ results.paginator.num_pages }}{% if results.has_next %}<a href="?{{ query }}&page={{ results.next_page_number }}">Next</a>{% endif %}</div>
 {% endblock %}

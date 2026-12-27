@@ -554,6 +554,229 @@ class Counter(PortabilityFixture):
             with self.assertRaises(ValidationError):
                 self.save("correct", source=bought.pk, correct_day=self.today)
 
+    def test_AT03_rollback_and_retry(self):
+        from unittest.mock import patch
+        from .slips import submit
+        from .balances import add
+
+        with self.scoped():
+            key = uuid4()
+            data = dict(
+                kind="purchase",
+                day=self.today,
+                party=self.p,
+                description="Chain",
+                metal="gold",
+                amount="125.50",
+            )
+            token = submit(self.a, self.actor, key, data)["token"]
+
+            def after_balance(*args, **kwargs):
+                add(*args, **kwargs)
+                raise RuntimeError("Interrupted after balance")
+
+            with patch(
+                "apps.tenant_apps.jewellery.services.add", side_effect=after_balance
+            ):
+                with self.assertRaises(RuntimeError):
+                    submit(self.a, self.actor, key, data, token)
+            for model in (Document, Stock, TradeLine, Position, StockChange):
+                self.assertFalse(model.objects.exists())
+            submit(self.a, self.actor, key, data, token)
+            # The caller lost the response and resubmits the same reviewed form.
+            self.assertEqual(
+                submit(self.a, self.actor, key, data, token), Document.objects.get()
+            )
+            self.assertEqual(self.balance(), D("125.50"))
+            self.assertEqual(StockChange.objects.count(), 1)
+
+    def test_JA20_count_changed_and_missing(self):
+        with self.scoped():
+            first = self.buy(net=5)
+            self.buy(tracking="weight", net=10)
+            count = self.save("count")
+            changed = Observation.objects.get(stock__origin=first)
+            self.save("place", stock=changed.stock_id, place="Shelf 2")
+            self.save(
+                "observe",
+                source=count.pk,
+                observation=changed.pk,
+                pieces=1,
+                net=5,
+                place="Shelf 1",
+            )
+            changed.refresh_from_db()
+            self.assertTrue(changed.observed["changed"])
+            with self.assertRaises(ValidationError):
+                self.save(
+                    "resolve",
+                    source=count.pk,
+                    observation=changed.pk,
+                    resolution="adjust",
+                )
+            missing = Observation.objects.exclude(pk=changed.pk).get()
+            self.save(
+                "observe", source=count.pk, observation=missing.pk, net="0.000000"
+            )
+            self.save(
+                "resolve", source=count.pk, observation=missing.pk, resolution="adjust"
+            )
+            self.assertEqual(Stock.objects.get(owner="missing").pk, missing.stock_id)
+            with self.assertRaises(ValidationError):
+                self.save(
+                    "resolve",
+                    source=count.pk,
+                    observation=missing.pk,
+                    resolution="adjust",
+                )
+            self.assertEqual(self.balance(), 20000)
+
+    def test_JA26_reconcile_by_unit_party_and_date(self):
+        from .reports import report, overview
+
+        with self.scoped():
+            earlier = self.today - timedelta(days=40)
+            self.metal(10, day=earlier, due=earlier)
+            sold = self.buy(
+                net=7, amount=300, day=earlier, physical=self.today, metal="silver"
+            )
+            self.save(
+                "sale",
+                stock=Stock.objects.get(origin=sold).pk,
+                method="touch",
+                touch=100,
+                unfixed=True,
+            )
+            self.save("receive", tenders=[dict(unit="INR", qty=500, advance=True)])
+            self.save(
+                "fix", side="pay", unit="gold", rate=7000, qty=4, basis="fine", per=1
+            )
+            self.save("pay", tenders=[dict(unit="INR", qty=100)])
+            expected = [
+                ("INR", "0", "28200", "-28200"),
+                ("gold", "0", "6", "-6"),
+                ("silver", "7", "0", "7"),
+            ]
+            home = overview(self.a)
+            self.assertEqual(home["totals"], expected)
+            self.assertEqual(home["credits"], 1)
+            for label in ("statement", "dues"):
+                qs, _, _, summary = report(self.a, label, self.today, {"party": self.p})
+                self.assertEqual(summary["totals"], expected)
+                self.assertEqual(summary["credits"][0], ("INR", "0", "500", "-500"))
+            overdue, _, show, _ = report(
+                self.a, "dues", self.today, {"queue": "overdue"}
+            )
+            self.assertEqual(overdue.count(), home["overdue"])
+            self.assertEqual({show(p)[1][-1] for p in overdue}, {"31–60"})
+            qs, _, show, _ = report(self.a, "receive", self.today, {})
+            self.assertEqual(show(qs.get())[1][-1], "Unknown")
+            qs, _, show, _ = report(self.a, "purchases", earlier, {})
+            before = show(qs.get(document=sold))[1]
+            self.assertEqual(before[-3], str(sold.key))
+            self.assertEqual(D(before[-1][0]["balance"]), 300)
+            qs, _, show, _ = report(self.a, "purchases", self.today, {})
+            after = show(qs.get(document=sold))[1]
+            self.assertIsNone(after[-3])
+            self.assertEqual(D(after[-1][0]["balance"]), 200)
+            other = Party.objects.create(display_name="Other")
+            self.buy(party=other.pk)
+            self.assertEqual(
+                report(self.a, "statement", self.today, {"party": self.p})[-1][
+                    "totals"
+                ],
+                expected,
+            )
+
+    def test_JA08_components_and_JA11_override(self):
+        with self.scoped():
+            b = self.buy(
+                tracking="lot",
+                pieces=2,
+                net=8,
+                amount=1000,
+                charges=[
+                    dict(label="making", rate=25, basis="piece"),
+                    dict(label="stone", rate=10, basis="net"),
+                    dict(label="hallmark", rate=1, basis="percent"),
+                ],
+                adjustment=-10,
+            )
+            self.assertEqual(TradeLine.objects.get(document=b).money, 1130)
+            with self.assertRaises(ValidationError):
+                self.metal(1, charges=[dict(label="making", rate=10, basis="net")])
+            a = self.metal(8)
+            b = self.metal(10)
+            first, second = [Position.objects.get(document=x) for x in (a, b)]
+            fix = dict(unit="gold", rate=7500, per=1, basis="fine", side="pay")
+            self.save("fix", **fix, qty=2)
+            self.save("fix", **fix, allocations={str(first.pk): 1, str(second.pk): 4})
+            first.refresh_from_db()
+            second.refresh_from_db()
+            self.assertEqual((first.remaining, second.remaining), (5, 6))
+            with self.assertRaises(ValidationError):
+                self.save("fix", **fix, qty=2, allocations={str(first.pk): 3})
+
+    def test_AT06_opening_and_JA21_residual_evidence(self):
+        from .opening import read, excel, COLUMNS
+        from .slips import submit
+
+        with self.scoped():
+            for bad in (
+                b"not a workbook",
+                b"x" * 2_000_001,
+                excel(
+                    "Opening", ["source", "source", "kind"], [["a", "b", "stock"]]
+                ).content,
+            ):
+                with self.assertRaises(ValidationError):
+                    read(bad)
+            detail = dict(
+                kind="detail",
+                unit="INR",
+                party_code=self.party.party_code,
+                reference="A",
+                source="1",
+                side="pay",
+                original="200000",
+                outstanding="75000",
+            )
+            advance = dict(
+                kind="advance",
+                unit="silver",
+                party_code=self.party.party_code,
+                source="2",
+                side="receive",
+                outstanding="15.1",
+            )
+            rows = read(
+                excel(
+                    "Opening",
+                    COLUMNS,
+                    [[r.get(k) for k in COLUMNS] for r in (detail, advance)],
+                ).content
+            )
+            data = dict(kind="cutover", day=self.today, rows=rows)
+            key = uuid4()
+            preview = submit(self.a, self.actor, key, data)
+            self.assertFalse(Document.objects.exists())
+            doc = submit(self.a, self.actor, key, data, preview["token"])
+            self.assertEqual(
+                doc, submit(self.a, self.actor, key, data, preview["token"])
+            )
+            self.assertEqual(self.balance(), 75000)
+            self.assertEqual(self.balance("silver", "receive", "advance"), D("15.1"))
+            self.assertFalse(Tender.objects.exists())
+            self.assertFalse(StockChange.objects.exists())
+            line = Position.objects.get(unit="INR")
+            with self.assertRaises(ValidationError):
+                self.save(
+                    "correct", source=line.document_id, position=line.pk, qty=200001
+                )
+            self.save("correct", source=line.document_id, position=line.pk, qty=74500)
+            self.buy(amount=500)
+            self.assertEqual(self.balance(), 75000)
+
     def test_AT01(self):
         with self.scoped(self.b):
             other = Party.objects.create(display_name="Different")
@@ -588,6 +811,18 @@ class Counter(PortabilityFixture):
             return reverse("jewellery:" + name, args=[self.a.slug, *args])
 
         self.assertContains(client.get(url("home")), "Jewellery overview")
+        with self.scoped():
+            stock = Stock.objects.get()
+        label = client.get(url("label", stock.pk))
+        self.assertContains(label, "<svg")
+        self.assertContains(label, stock.code.hex[:12])
+        for term in (stock.code.hex, stock.code.hex[:12], str(stock.code)):
+            self.assertEqual(
+                client.get(url("find", "stock"), {"q": term}).json()[0][0], stock.pk
+            )
+            self.assertContains(
+                client.get(url("register", "stock"), {"q": term}), stock.code.hex[:8]
+            )
         for name in reports.REPORTS:
             with self.subTest(report=name):
                 self.assertEqual(client.get(url("register", name)).status_code, 200)
@@ -618,6 +853,7 @@ class Counter(PortabilityFixture):
         self.grant.save()
         self.assertEqual(client.post(action, payload).status_code, 403)
         self.assertEqual(client.get(url("detail", doc.pk)).status_code, 403)
+        self.assertEqual(client.get(url("label", stock.pk)).status_code, 403)
 
 
 from django.test import TransactionTestCase
@@ -671,7 +907,28 @@ class Concurrency(TransactionTestCase):
             basis="fine",
             per=1,
         )
-        for requests in [(sale, sale), (fix, fix)]:
+        with workspace_context(w.pk):
+            bar = record(
+                w,
+                actor,
+                uuid4(),
+                dict(
+                    base,
+                    kind="purchase",
+                    description="Bar",
+                    metal="gold",
+                    tracking="weight",
+                    group="loose",
+                    net=2,
+                    purity=1000,
+                    amount=500,
+                ),
+            )
+            stock_id = Stock.objects.get(origin=bar).pk
+        metal_pay = dict(
+            base, kind="pay", tenders=[dict(unit="gold", stock=stock_id, qty=2)]
+        )
+        for requests in [(sale, sale), (fix, fix), (dict(fix, qty=2), metal_pay)]:
 
             gate = Barrier(2)
 
@@ -689,5 +946,8 @@ class Concurrency(TransactionTestCase):
             with ThreadPoolExecutor(max_workers=2) as pool:
                 self.assertEqual(sum(pool.map(submit, requests)), 1)
         with workspace_context(w.pk):
-            self.assertEqual(Position.objects.get(unit="gold").remaining, 2)
-            self.assertEqual(Document.objects.count(), 3)
+            self.assertEqual(Position.objects.get(unit="gold").remaining, 0)
+            self.assertEqual(Document.objects.count(), 5)
+            self.assertEqual(
+                Stock.objects.get(pk=stock_id).available, not Tender.objects.exists()
+            )

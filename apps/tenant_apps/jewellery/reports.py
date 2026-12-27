@@ -93,6 +93,18 @@ def totals(qs):
     return result
 
 
+def code_prefix(raw):
+    # PostgreSQL renders UUID text with hyphens. Scanners return plain hex.
+    compact = raw.strip().replace("-", "").lower()
+    if not compact or any(c not in "0123456789abcdef" for c in compact):
+        return raw
+    return "-".join(
+        compact[i:j]
+        for i, j in ((0, 8), (8, 12), (12, 16), (16, 20), (20, None))
+        if i < len(compact)
+    )
+
+
 def stock_query(w):
     return Stock.objects.filter(workspace=w).filter(
         Q(here=True) | Q(owner="ours") | Q(pending__isnull=False)
@@ -220,7 +232,9 @@ def report(w, name, day, params):
         docs = docs.filter(party_id=party)
     if q:
         docs = docs.filter(
-            Q(name__icontains=q) | Q(reference__icontains=q) | Q(key__istartswith=q)
+            Q(name__icontains=q)
+            | Q(reference__icontains=q)
+            | Q(key__istartswith=code_prefix(q))
         )
     summary = {}
     check(name in REPORTS, "Select a report.")
@@ -323,7 +337,7 @@ def report(w, name, day, params):
             qs = qs.filter(
                 Q(**{prefix + "description__icontains": q})
                 | Q(**{prefix + "tag__icontains": q})
-                | Q(**{prefix + "code__istartswith": q})
+                | Q(**{prefix + "code__istartswith": code_prefix(q)})
             )
 
         def item(s):
@@ -357,7 +371,7 @@ def report(w, name, day, params):
             return (
                 doc,
                 [
-                    row["tag"] or row["code"][:10],
+                    row["tag"] or row["code"].replace("-", "")[:12],
                     row["description"],
                     row["metal"],
                     row["group"],
@@ -376,6 +390,7 @@ def report(w, name, day, params):
                         else "Held"
                     ),
                     doc.due,
+                    (day - doc.day).days if pending else None,
                 ],
                 action,
                 defaults,
@@ -383,7 +398,7 @@ def report(w, name, day, params):
 
         return (
             qs.order_by("-pk"),
-            "Tag / code|Description|Metal|Group|Form|Pieces|Gross g|Net g|Fine g|Owner|Location|Other party|Status|Expected",
+            "Tag / code|Description|Metal|Group|Form|Pieces|Gross g|Net g|Fine g|Owner|Location|Other party|Status|Expected|Days pending",
             item,
             summary,
         )
@@ -409,9 +424,32 @@ def report(w, name, day, params):
             day__lte=day,
             evidence__original_stock=OuterRef("measurement__code"),
         )
+        outstanding = positions(w, day).filter(line=OuterRef("pk"), balance__gt=0)
         qs = qs.select_related("document__source", "stock__pending").annotate(
-            returned=ArraySubquery(returns.order_by("day").values("evidence__returned"))
+            returned=ArraySubquery(
+                returns.order_by("day").values("evidence__returned")
+            ),
+            open_legs=ArraySubquery(
+                outstanding.order_by("pk")
+                .annotate(
+                    leg=JSONObject(
+                        unit="unit",
+                        side="side",
+                        nature="nature",
+                        balance=Cast("balance", output_field=CharField()),
+                    )
+                )
+                .values("leg")
+            ),
         )
+        historical = day != timezone.localdate()
+        if historical:
+            latest = StockChange.objects.filter(
+                workspace=w, stock=OuterRef("stock_id"), day__lte=day
+            ).order_by("-day", "-pk")
+            qs = qs.annotate(
+                as_of_pending=Subquery(latest.values("after__pending")[:1])
+            )
 
         def line(t):
             m = t.measurement
@@ -428,8 +466,9 @@ def report(w, name, day, params):
                     t.money,
                     t.unfixed,
                     t.returned,
-                    t.stock.pending,
+                    (t.as_of_pending if historical else t.stock.pending),
                     t.document.source,
+                    t.open_legs,
                 ],
                 "return",
                 dict(source=t.document_id, line=t.pk, stock=t.stock_id),
@@ -437,7 +476,7 @@ def report(w, name, day, params):
 
         return (
             qs.order_by("-document__day", "-pk"),
-            "Party|Goods|Pieces|Net g|Metal|Method|Agreed terms|INR|Unfixed g|Goods returned|Still pending|Linked agreement",
+            "Party|Goods|Pieces|Net g|Metal|Method|Agreed terms|INR|Unfixed g|Goods returned|Still pending|Linked agreement|Outstanding and credits",
             line,
             summary,
         )
@@ -475,7 +514,7 @@ def report(w, name, day, params):
                 .filter(
                     Q(expected__description__icontains=q)
                     | Q(expected__tag__icontains=q)
-                    | Q(expected__code__istartswith=q)
+                    | Q(expected__code__istartswith=code_prefix(q))
                 )
                 .select_related("document", "stock", "resolution")
             )
