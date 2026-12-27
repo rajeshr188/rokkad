@@ -50,7 +50,7 @@ class Document(WorkspaceOwnedModel):
         ]
 
     def __str__(self):
-        return f"{self.kind.title()} {self.reference or self.key.hex[:10]}"
+        return f"{self.kind.replace('_', ' ').title()} {self.reference or self.key.hex[:10]}"
 
 
 class Stock(WorkspaceOwnedModel):

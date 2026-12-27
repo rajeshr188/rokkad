@@ -13,7 +13,12 @@ from apps.tenant_apps.party.models import Party
 from scripts.browser_fixtures import bootstrap_assets
 
 
-@override_settings(SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+@override_settings(
+    SESSION_COOKIE_SECURE=False,
+    CSRF_COOKIE_SECURE=False,
+    SIMPLE_BUSINESS_EXCHANGE_ENABLED=True,
+    CURRENT_STATE_LENDING_ENABLED=False,
+)
 class CounterBrowser(StaticLiveServerTestCase):
     def test_counter(self):
         actor = get_user_model().objects.create_user(username="counter-browser")
@@ -150,6 +155,25 @@ class CounterBrowser(StaticLiveServerTestCase):
             )
             preview()
             snap("opening")
+            save()
+            go("entry/sale/")
+            party()
+            page.wait_for_function(
+                "document.querySelector('[name=item1_stock]').options[1]?.text.includes('Ring')"
+            )
+            page.locator("[name=item1_stock]").select_option(index=1)
+            fill("item1_amount", 60000)
+            page.get_by_text("Old gold exchange", exact=True).click()
+            fill("old_gross", "10")
+            fill("old_deduction", "0.5")
+            fill("old_purity", "750")
+            select("old_basis", "fine")
+            fill("old_rate", 7500)
+            preview()
+            snap("exchange")
+            save()
+            go("report/old/")
+            assert "53437.5" in page.locator(".jewels").inner_text()
             go("entry/purchase/")
             party()
             tag = "BR-" + uuid.uuid4().hex[:6]
@@ -188,6 +212,9 @@ class CounterBrowser(StaticLiveServerTestCase):
             save()
             page.get_by_text("Issue and preserve slip").click()
             page.get_by_text("Print saved copy").wait_for()
+            slip = page.locator(".jewels article").inner_text()
+            assert "Hallmark ₹50" in slip and "8.8 g chargeable" in slip
+            assert "additional False" not in slip
             snap("slip")
             go("")
             snap("mobile")
@@ -218,6 +245,7 @@ class CounterBrowser(StaticLiveServerTestCase):
             fill("item1_pieces", 10)
             preview()
             save()
+            approval = page.url
             page.get_by_text("Accept and bill", exact=True).first.click()
             fill("item1_pieces", 6)
             fill("item1_amount", 6000)
@@ -230,10 +258,24 @@ class CounterBrowser(StaticLiveServerTestCase):
             preview()
             save()
             page.get_by_text("Record observations", exact=True).click()
-            page.get_by_text("Observe", exact=True).first.click()
+            page.locator("tr").filter(has_text="Bangles").filter(
+                has_text="pieces 4"
+            ).get_by_text("Observe", exact=True).click()
             fill("pieces", 4)
             preview()
             save()
             go("")
             snap("overview")
+            page.goto(approval, wait_until="domcontentloaded")
+            page.get_by_text("Return approval", exact=True).first.click()
+            fill("item1_pieces", 3)
+            preview()
+            save()
+            page.goto(
+                root + "../data-tools/business-data/", wait_until="domcontentloaded"
+            )
+            page.get_by_text("Prepare encrypted copy", exact=True).wait_for()
+            page.get_by_text("Preview restore", exact=True).wait_for()
+            assert not page.locator("button[value=preview]").count()
+            snap("owner-copy")
             b.close()

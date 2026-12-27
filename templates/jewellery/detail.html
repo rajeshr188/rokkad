@@ -4,7 +4,7 @@
 <article>
 <p>{{ doc.issued.business|default:w.name }} · {% if doc.issued %}Issued copy{% else %}Record{% endif %} · {{ doc.key }}</p>
 <h1>{{ doc }}{% if doc.name %} · {{ doc.name }}{% endif %}</h1>
-<p>Recorded {{ doc.recorded }} by {{ doc.actor }} · Trade record for review</p>
+<p>Recorded {{ doc.recorded }} {% if doc.issued %}{% if doc.issued.recorded_by %}by {{ doc.issued.recorded_by }}{% endif %}{% else %}by {{ doc.actor|default:doc.actor.username }} · For review{% endif %}</p>
 {% for label,value in rows %}<div class="jrow"><strong>{{ label }}</strong><span>{{ value }}</span></div>{% endfor %}
 </article>
 <div class="no-print">

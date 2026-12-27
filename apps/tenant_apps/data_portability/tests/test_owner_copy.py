@@ -253,8 +253,53 @@ class OwnerCopyTests(PortabilityFixture):
             count = post("count")
             data = self.export()
         with self.scoped(self.b):
-            self.restore(data)
+            from unittest.mock import patch
+            from pathlib import Path
+            from apps.tenant_apps.data_portability import owner_copy
             from apps.tenant_apps.jewellery.models import Observation
+
+            def private_files():
+                return {
+                    path
+                    for path in Path(self.temp.name).rglob("*")
+                    if path.is_file() and path.suffix != ".rokkad"
+                }
+
+            before = private_files()
+            read_rows = owner_copy._rows
+
+            def dangling(archive, model, counts):
+                for row in read_rows(archive, model, counts):
+                    if model is Stock:
+                        row["origin_id"] = -1
+                    yield row
+
+            def preview():
+                return self.request_copy(
+                    self.b, "CHECK", upload=SimpleUploadedFile("combined.rokkad", data)
+                )
+
+            with patch.object(owner_copy, "_rows", dangling):
+                self.assertEqual(preview().status, "FAILED")
+            checked = preview()
+            self.assertEqual(checked.status, "READY")
+            with patch.object(
+                BusinessPackageReceipt, "save", side_effect=ValueError("interrupted")
+            ):
+                failed = self.request_copy(self.b, "RESTORE", job_id=checked.public_id)
+                self.assertEqual(failed.status, "FAILED")
+            for table in (
+                Document,
+                Position,
+                Stock,
+                Observation,
+                Party,
+                loans.PawnLoan,
+                BusinessPackageReceipt,
+            ):
+                self.assertFalse(table.objects.exists(), table)
+            self.assertEqual(private_files(), before)
+            self.restore(data)
 
             split = Stock.objects.get(tag="split")
             self.assertEqual(

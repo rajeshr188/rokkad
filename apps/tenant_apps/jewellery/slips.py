@@ -1,9 +1,41 @@
+from decimal import Decimal
 from django.db import transaction
 from django.core import signing
 from .models import Document, TradeLine, StockChange, Position, Allocation, Tender
 from .services import record, authorize, digest
 from .pricing import check
 from .reports import display
+
+
+def trade_terms(terms):
+    """Describe saved terms without recomputing the price or looking up rates."""
+    parts = []
+    if "touch" in terms:
+        origin = " from fineness" if terms.get("touch_from_fineness") else ""
+        parts.append(f"Touch {terms['touch']}%{origin}")
+    if "va" in terms:
+        parts.append(f"VA {terms['va']}%")
+    if "chargeable" in terms:
+        parts.append(f"{terms['chargeable']} g chargeable")
+    quote = terms.get("quote")
+    if quote:
+        basis = "fine" if quote["basis"] == "fine" else f"{quote['grade']} ‰"
+        if quote["basis"] == "convert":
+            basis += " converted to fine"
+        parts.append(f"₹{quote['rate']} per {quote['per']} g {basis}")
+    if terms.get("charges") or Decimal(terms.get("adjustment", 0)):
+        parts.append(f"Base ₹{terms['base']}")
+    for charge in terms.get("charges", []):
+        label = charge["label"].capitalize()
+        if charge.get("additional"):
+            label = "Additional " + label.lower()
+        text = f"{label} ₹{charge['amount']}"
+        if charge["basis"] != "fixed":
+            text += f" ({charge['basis']} · {charge['rate']} × {charge['factor']})"
+        parts.append(text)
+    if Decimal(terms.get("adjustment", 0)):
+        parts.append(f"Adjustment ₹{terms['adjustment']}")
+    return " · ".join(parts) or "Direct price"
 
 
 def receipt(doc):
@@ -33,7 +65,7 @@ def receipt(doc):
 
     for d in docs:
         show(
-            d.kind.title(),
+            d.kind.replace("_", " ").title(),
             d.day,
             d.reference,
             d.name,
@@ -50,7 +82,8 @@ def receipt(doc):
             f'{display(m["pieces"])} pcs',
             f'{display(m["net"])} g net',
             f'{display(m["purity"])} ‰',
-            t.terms,
+            m["metal"],
+            trade_terms(t.terms),
         )
         show(
             "Agreed",
@@ -100,7 +133,8 @@ def receipt(doc):
         p = a.position
         show(
             "Allocated",
-            (f"{a.tender.unit} · {a.tender.method}" if a.tender else ""),
+            a.tender.unit if a.tender else "",
+            a.tender.method if a.tender else "",
             (
                 p.document.kind
                 if p.document_id in {d.pk for d in docs}
@@ -157,6 +191,10 @@ def issue(w, actor, pk):
     authorize(w, actor, True)
     doc = Document.objects.select_for_update().get(workspace=w, pk=pk)
     if doc.issued is None:
-        doc.issued = {"business": w.name, "rows": receipt(doc)}
+        doc.issued = {
+            "business": w.name,
+            "recorded_by": str(doc.actor) or doc.actor.get_username(),
+            "rows": receipt(doc),
+        }
         doc.save(update_fields=["issued"])
     return doc
