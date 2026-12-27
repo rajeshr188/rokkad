@@ -64,13 +64,51 @@ def receipt(doc):
         )
 
     for d in docs:
+        evidence = d.evidence
+        if d.kind == "return" and evidence.get("components"):
+            show("Return", d.day, d.name, d.source)
+            for part in evidence["components"]:
+                show(
+                    part.get("reference") or part["source"][:10],
+                    part["unit"],
+                    "Agreed return",
+                    Decimal(part["agreed_return"]),
+                    "Outstanding reduced",
+                    Decimal(part["reduction"]),
+                    "Credit created",
+                    Decimal(part["credit"]),
+                )
+            continue
+        if d.kind == "credit" and doc.kind == "return":
+            # Its actual direction and remaining amount appear in the positions below.
+            continue
+        if d.kind == "cutover":
+            show("Opening", d.day)
+            for label, value in evidence["totals"].items():
+                show(label, Decimal(value))
+            continue
+        if d.kind == "correct" and "before" in evidence:
+            show("Correction", d.day, d.source, evidence.get("note"))
+            for field, value in evidence["after"].items():
+                old = evidence["before"].get(field)
+                if field == "amount":
+                    old, value = Decimal(old), Decimal(value)
+                if old != value:
+                    show(
+                        field.replace("_", " ").capitalize(),
+                        display(old),
+                        "→",
+                        display(value),
+                        evidence["after"].get("unit"),
+                    )
+            continue
         show(
             d.kind.replace("_", " ").title(),
             d.day,
             d.reference,
             d.name,
             d.side,
-            d.evidence.get("totals", d.evidence),
+            evidence,
         )
         if d.due:
             show("Due", d.due)
@@ -87,7 +125,7 @@ def receipt(doc):
         )
         show(
             "Agreed",
-            f"₹{display(t.money)}",
+            f"₹{display(t.money)}" if t.money else "",
             f"{display(t.unfixed)} fine g {m['metal']}" if t.unfixed else "",
         )
     for change in StockChange.objects.filter(document__in=docs).order_by("pk"):

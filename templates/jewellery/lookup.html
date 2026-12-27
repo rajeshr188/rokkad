@@ -1,2 +1,2 @@
-<label>{{ caption }}<input type="search" placeholder="Search {{ caption|lower }}" data-find="{% url 'jewellery:find' w.slug field %}" autocomplete="off">
-<select name="{{ prefix }}{{ field }}" data-selected="{{ selected|default:'' }}"><option value="">Choose {{ caption|lower }}</option></select></label>
+<div class="jlookup"><span>{{ caption }}</span><input aria-label="Search {{ caption|lower }}" type="search" placeholder="Search {{ caption|lower }}" data-find="{% url 'jewellery:find' w.slug field %}" autocomplete="off">
+<select aria-label="{{ caption }}" name="{{ prefix }}{{ field }}" data-selected="{{ selected|default:'' }}"><option value="">Choose {{ caption|lower }}</option></select></div>

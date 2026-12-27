@@ -4,17 +4,18 @@
 <h1>{{ title }}</h1>
 <form id="jentry" method="post" enctype="multipart/form-data" autocomplete="off" data-kind="{{ kind }}" data-submit-guard="off">
 {% csrf_token %}<input type="hidden" name="key" value="{{ key }}">
-<article class="jgrid">
+<article class="jgrid jparty">
 {% if source %}<input type="hidden" name="source" value="{{ source.pk }}"><p class="wide">{{ source }} · {{ source.name }}</p>{% endif %}
 {% if has_party %}{% include 'jewellery/lookup.html' with field='party' caption='Party' selected=party.pk %}
-<a href="{% url 'workspace_slug_parties' w.slug %}" target="_blank">Find or add a party ↗</a>{% endif %}
+{% if kind == "sale" or kind == "purchase" %}<a class="visually-hidden-focusable" href="#goods">Skip to goods</a>{% endif %}
+<a href="{% url 'workspace_slug_parties' w.slug %}" target="_blank" rel="noopener">Find or add a party ↗</a>{% endif %}
 {% if kind == 'fix' or kind == 'unbilled' %}<label>Direction<select name="side"><option value="pay">{% if kind == 'fix' %}Pay{% else %}Receive goods{% endif %}</option><option value="receive" {% if request.GET.side == 'receive' %}selected{% endif %}>{% if kind == 'fix' %}Receive{% else %}Issue goods{% endif %}</option></select></label>{% endif %}
 <label>{% if kind == "cutover" %}Opening date{% else %}Actual date{% endif %}<input name="day" type="date" max="{{ day|date:'Y-m-d' }}" value="{{ day|date:'Y-m-d' }}" required></label>
-{% if kind != "correct" or not stock and not request.GET.position and not tender %}<label>Reference<input name="reference" maxlength="100"></label>{% endif %}
+{% if kind != "correct" or not stock and not request.GET.position and not tender %}{% if kind != 'cutover' and kind != 'count' and kind != 'observe' and kind != 'resolve' %}<label>Reference<input name="reference" maxlength="100"></label>{% endif %}{% endif %}
 {% if trade or kind == 'inward' or kind == 'outward' %}<label>Due if agreed<input type="date" name="due"></label>{% endif %}
 </article>
 {% if trade or buy or choose_stock or kind == 'handover' or kind == 'send_back' %}
-<article data-item class="jgrid">
+<article data-item class="jgrid" id="goods" tabindex="-1">
 {% if buy %}<div class="jgrid wide" {% if kind == "unbilled" %}data-when="side=pay"{% endif %}>{% include 'jewellery/stock.html' with prefix='item1_' %}</div>{% endif %}
 {% if choose_stock or kind == 'unbilled' %}<div class="jgrid wide" {% if kind == 'unbilled' %}data-when="side=receive"{% endif %}>
 {% if kind == 'split' or kind == 'place' %}{% include 'jewellery/lookup.html' with field='stock' caption='Stock' selected=stock.pk %}{% include 'jewellery/portion.html' %}<label>Destination<input name="place"></label><label>New tag for split<input name="new_tag"></label>
@@ -54,7 +55,7 @@
 {% else %}<label>Description<input name="metal_description" value="Loose metal"></label><label>Net g<input name="metal_net"></label><label>Physical ‰<input name="metal_purity"></label>{% endif %}
 <label>Accepted fine g<input name="metal_qty"></label><label>Reference<input name="metal_payment_method"></label>
 {% if payment %}{% include 'jewellery/target.html' with prefix='metal_' %}{% endif %}
-<details data-optional class="wide"><summary>Agreed conversion against INR</summary><div class="jgrid">{% include 'jewellery/quote.html' with prefix='metal_' %}</div></details>
+<details data-optional data-conversion class="wide"><summary>Agreed conversion against INR</summary><div class="jgrid">{% include 'jewellery/quote.html' with prefix='metal_' %}</div></details>
 </article></details>{% endif %}
 {% if kind == "offset" %}<article class="jgrid">{% include 'jewellery/lookup.html' with field='credit' caption='Credit or opposite balance' selected=request.GET.credit %}{% include 'jewellery/lookup.html' with field='target' caption='Apply to' %}<label>Amount in matching units<input name="qty"></label></article>{% endif %}
 {% if kind == 'return' %}<article class="jgrid"><p class="wide">{{ stock }} · {{ line.terms|jvalue }}</p>
@@ -68,9 +69,10 @@
 {% else %}<p class="wide">Observed · {{ observation.observed|jvalue }}</p><label>Resolution<select name="resolution"><option value="reviewed">Reviewed, retain existing stock</option><option value="place">Move to observed place</option><option value="adjust">Adjust to verified quantity</option></select></label><label>Note<input name="note"></label>{% endif %}
 {% else %}<input name="unexpected" type="hidden" value="yes">{% include 'jewellery/stock.html' %}{% endif %}</article>{% endif %}
 {% if kind == 'correct' %}<article class="jgrid">{% if tender %}<input type="hidden" name="tender" value="{{ tender.pk }}"><label>Method and reference<input name="payment_method" maxlength="80" value="{{ tender.method }}" required></label>{% elif stock %}<input type="hidden" name="stock" value="{{ stock.pk }}"><label>Description<input name="description" value="{{ stock.description }}"></label><label>Tag<input name="tag" value="{{ stock.tag }}"></label>{% if stock.tracking == "lot" %}<label>Correct pieces<input name="pieces"></label>{% endif %}<label>Correct gross g<input name="gross"></label><label>Non-metal deduction g<input name="deduction"></label><label>Correct net g<input name="net"></label><label>Correct fineness ‰<input name="purity"></label>{% elif request.GET.position %}<input type="hidden" name="position" value="{{ request.GET.position }}"><label>Correct agreed amount<input name="qty"></label>{% elif source.kind == "purchase" or source.kind == "sale" %}<label>Or correct actual trade day<input type="date" name="correct_day"></label>{% endif %}<label>Optional note<input name="note"></label></article>{% endif %}
-{% if kind == 'cutover' %}<article><h2>Start from verified balances</h2><p><a href="{% url 'jewellery:template' w.slug %}">Download opening Excel</a> · <a href="{% url 'workspace_slug_parties' w.slug %}">Look up Party codes</a></p>
+{% if kind == 'cutover' %}<article><h2>Start from verified balances</h2><p><a href="{% url 'jewellery:template' w.slug %}">Download opening Excel</a> · {% if kind == "sale" or kind == "purchase" %}<a class="visually-hidden-focusable" href="#goods">Skip to goods</a>{% endif %}
+<a href="{% url 'workspace_slug_parties' w.slug %}">Look up Party codes</a></p>
 <p>Up to 10,000 rows and 2 MB. Use one unique source per row. Choose stock, detail, residual or advance. For bills include the original reference and outstanding only. Enter the confirmed total on residual rows. Use pay or receive with INR, gold or silver. For an advance, enter the direction of the credit owed.</p>
 <p>For verified stock enter yes in verified, ours, other or unknown in owner and here, away, inward, outward or awaiting in custody. Use article, lot or weight and grams with purity in ‰. Keep unknown fields blank.</p><input type="file" name="file" accept=".xlsx" required></article>{% endif %}
-<p id="jerror" role="alert" class="text-danger"></p><div id="review" aria-live="polite"></div>
-<div class="jbar"><button class="btn btn-primary" type="submit" id="review-button">Review</button><button class="btn btn-success" id="save" type="submit" hidden>Confirm and save</button><a href="{% url 'jewellery:home' w.slug %}">Cancel</a></div>
+<p id="jerror" role="alert" tabindex="-1" class="text-danger"></p><div id="review" aria-live="polite"></div>
+<div class="jbar jconfirm"><button class="btn btn-primary" type="submit" id="review-button">Review</button><button class="btn btn-success" id="save" type="submit" hidden>Confirm and save</button><a href="{% url 'jewellery:home' w.slug %}">Cancel</a></div>
 </form>{% endblock %}

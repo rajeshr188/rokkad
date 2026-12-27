@@ -8,7 +8,7 @@
 <a href="{% url 'jewellery:home' w.slug %}"><i class="bi bi-gem"></i> Jewellery</a>
 <a href="{% url 'jewellery:register' w.slug 'purchases' %}">Purchases</a>
 <a href="{% url 'jewellery:register' w.slug 'sales' %}">Sales</a>
-<a href="{% url 'jewellery:register' w.slug 'statement' %}">Parties</a>
+<a href="{% url 'jewellery:register' w.slug 'statement' %}">Party statement</a>
 <a href="{% url 'jewellery:register' w.slug 'stock' %}">Stock</a>
 <details><summary>Reports</summary><div>{% for code,label in registers.items %}<a href="{% url 'jewellery:register' w.slug code %}">{{ label }}</a>{% endfor %}</div></details>
 <a href="{% url 'workspace_portability:simple_business_exchange' w.slug %}">Business Data</a></nav>

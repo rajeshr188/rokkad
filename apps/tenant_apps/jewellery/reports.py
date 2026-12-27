@@ -167,6 +167,7 @@ def overview(w):
     )
     return dict(
         day=today,
+        first_entry=not Document.objects.filter(workspace=w).exists(),
         totals=totals(trade),
         groups=groups,
         pending=pending,
@@ -324,6 +325,8 @@ def report(w, name, day, params):
             qs = qs.filter(unit=params["unit"])
         if params.get("queue") == "overdue":
             qs = qs.filter(due__lt=day, nature="trade")
+        if params.get("queue") == "trade":
+            qs = qs.filter(nature="trade")
         if params.get("queue") == "credits":
             qs = qs.exclude(nature="trade")
         summary["totals"] = totals(qs.filter(nature="trade"))
@@ -374,7 +377,7 @@ def report(w, name, day, params):
                     p.due,
                     p.bucket,
                 ],
-                ("pay" if p.side == "pay" else "receive"),
+                p.side if day == timezone.localdate() else "",
                 dict(party=p.party_id, target=p.pk, unit=p.unit),
             )
 
@@ -492,7 +495,7 @@ def report(w, name, day, params):
                     fine,
                     row["owner"],
                     (row["place"] or "Unplaced") if row["here"] else "Away",
-                    row["holder"],
+                    row["holder"] if history or not s.holder_id else str(s.holder),
                     pending
                     or (
                         "Available"

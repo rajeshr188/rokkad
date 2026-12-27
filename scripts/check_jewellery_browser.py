@@ -156,6 +156,8 @@ class CounterBrowser(StaticLiveServerTestCase):
             preview()
             snap("opening")
             save()
+            go("")
+            assert not page.get_by_text("Opening position", exact=True).count()
             go("entry/sale/")
             party()
             page.wait_for_function(
@@ -232,6 +234,14 @@ class CounterBrowser(StaticLiveServerTestCase):
             save()
             go("entry/pay/")
             party()
+            page.wait_for_function(
+                "document.querySelector('select[name=cash_target]').options.length > 1"
+            )
+            assert "gold" not in page.locator("[name=cash_target]").inner_text()
+            page.locator("#review-button").click()
+            page.locator("#jerror:not(:empty)").wait_for()
+            assert "Enter a money amount" in page.locator("#jerror").inner_text()
+            assert page.locator("#jerror:focus").count()
             fill("cash_qty", 5000)
             page.wait_for_function(
                 "document.querySelector('select[name=cash_target]').options.length > 1"
@@ -253,7 +263,16 @@ class CounterBrowser(StaticLiveServerTestCase):
             save()
             go("report/pending/")
             assert "Bangles" in page.locator(".jewels").inner_text()
+            assert page.locator(".jregister").evaluate(
+                "el => el.querySelector('.jactions a').getBoundingClientRect().right <= el.getBoundingClientRect().right"
+            )
             snap("pending")
+            page.set_viewport_size({"width": 390, "height": 844})
+            assert page.locator(".jregister").evaluate(
+                "el => el.scrollWidth <= el.clientWidth"
+            )
+            assert page.locator(".jactions").first.is_visible()
+            page.set_viewport_size({"width": 1280, "height": 900})
             go("entry/count/")
             preview()
             save()

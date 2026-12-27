@@ -1,3 +1,4 @@
+from datetime import date
 from urllib.parse import urlencode
 from uuid import uuid4
 from django.core.exceptions import ValidationError
@@ -47,6 +48,19 @@ ACTIONS = {
 }
 
 
+PARTY_ACTIONS = (
+    "purchase",
+    "sale",
+    "pay",
+    "receive",
+    "fix",
+    "inward",
+    "outward",
+    "offset",
+    "unbilled",
+)
+
+
 def page(request, view, **kwargs):
     return render(
         request,
@@ -87,18 +101,52 @@ def register(request, name):
             name=name,
             day=day,
             headers=headers,
+            secondary=(
+                "Tag / code",
+                "Group",
+                "Form",
+                "Gross g",
+                "Fine g",
+                "Days pending",
+                "Agreed",
+                "Related",
+                "Details",
+                "Agreed terms",
+                "Goods returned",
+                "Linked agreement",
+                "Conversion",
+                "Allocations",
+                "Frozen scope",
+            ),
             rows=[
                 (
                     doc,
-                    values,
+                    list(zip(headers, values, strict=True)),
                     action,
                     urlencode(defaults),
                     defaults.get("stock") if name == "stock" else None,
+                    defaults.get("unit") in ("gold", "silver")
+                    and day == timezone.localdate(),
                 )
                 for doc, values, action, defaults in map(cells, results)
             ],
             results=results,
             query=query.urlencode(),
+            carried={
+                k: params[k]
+                for k in (
+                    "queue",
+                    "source",
+                    "here",
+                    "owner",
+                    "group",
+                    "unit",
+                    "side",
+                    "party",
+                )
+                if params.get(k)
+                and not (k == "party" and name in (*reports.OPEN, "statement"))
+            },
             **summary,
         )
     except (ValueError, ValidationError, DataError, OverflowError) as exc:
@@ -191,6 +239,7 @@ def find(request, kind):
     q = request.GET.get("q", "").strip()[:100]
     selected = request.GET.get("selected", "")
     first = Q(pk=selected) if selected.isdigit() and len(selected) < 18 else Q(pk=-1)
+    unit = request.GET.get("unit")
     if kind == "party":
         qs = Party.objects.filter(workspace=w, status="ACTIVE").filter(
             Q(display_name__icontains=q) | Q(party_code__icontains=q)
@@ -211,6 +260,8 @@ def find(request, kind):
             )
             .order_by("-pk")
         )
+        if unit in ("gold", "silver"):
+            qs = qs.filter(metal=unit, net__isnull=False)
         rows = [
             (
                 s.pk,
@@ -230,6 +281,25 @@ def find(request, kind):
             .select_related("document")
             .order_by("document__day", "pk")
         )
+        if unit in ("INR", "gold", "silver"):
+            qs = qs.filter(unit=unit)
+        if request.GET.get("side") in ("pay", "receive"):
+            qs = qs.filter(side=request.GET["side"])
+        if request.GET.get("day"):
+            try:
+                qs = qs.filter(
+                    document__day__lte=date.fromisoformat(request.GET["day"])
+                )
+            except ValueError:
+                return JsonResponse([], safe=False)
+        if request.GET.get("against"):
+            against = request.GET["against"]
+            if not against.isdecimal() or len(against) > 18:
+                return JsonResponse([], safe=False)
+            credit = qs.filter(pk=against).first()
+            if not credit:
+                return JsonResponse([], safe=False)
+            qs = qs.filter(unit=credit.unit).exclude(side=credit.side)
         if q:
             qs = qs.filter(
                 Q(document__reference__icontains=q)
@@ -360,8 +430,24 @@ def payload(request, kind):
             if prefix == "cash_":
                 t["unit"] = "INR"
             tenders.append(t)
+    if kind in PARTY_ACTIONS:
+        check(raw.get("party"), "Choose a Party. Search by name or Party code.")
     if tenders:
+        for part in tenders:
+            check(
+                part.get("qty"),
+                (
+                    "Enter the amount in rupees or close the money section."
+                    if part["unit"] == "INR"
+                    else "Enter the accepted fine grams or close the metal section."
+                ),
+            )
         raw["tenders"] = tenders
+    elif kind in ("pay", "receive"):
+        check(
+            False,
+            "Enter a money amount or open actual metal settlement and enter fine grams.",
+        )
     raw["kind"] = kind
     return raw
 
@@ -439,18 +525,7 @@ def entry(request, kind):
         observation=obs,
         tender=tender,
         positions=positions,
-        has_party=kind
-        in (
-            "purchase",
-            "sale",
-            "receive",
-            "pay",
-            "fix",
-            "inward",
-            "outward",
-            "unbilled",
-            "offset",
-        ),
+        has_party=kind in PARTY_ACTIONS,
         choose_stock=kind in ("sale", "outward", "place", "split"),
         buy=kind in ("purchase", "inward", "unbilled"),
         trade=kind in ("purchase", "sale", "bill"),

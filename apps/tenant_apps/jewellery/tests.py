@@ -813,9 +813,31 @@ class Counter(CounterCase):
         def url(name, *args):
             return reverse("jewellery:" + name, args=[self.a.slug, *args])
 
-        self.assertContains(client.get(url("home")), "Jewellery overview")
+        home = client.get(url("home"))
+        self.assertContains(home, "Jewellery overview")
+        self.assertNotContains(home, "Opening position")
+        self.assertContains(home, "unit=gold&amp;queue=trade")
         with self.scoped():
             stock = Stock.objects.get()
+            gold = Position.objects.get(unit="gold")
+            money = Position.objects.get(unit="INR")
+        filters = dict(party=self.p, side="pay", unit="INR")
+
+        def targets(**changes):
+            rows = client.get(url("find", "target"), {**filters, **changes}).json()
+            return [pk for pk, text in rows]
+
+        self.assertEqual(targets(), [money.pk])
+        self.assertEqual(targets(day=str(yesterday)), [])
+        self.assertEqual(targets(side="receive"), [])
+        self.assertEqual(targets(unit="gold"), [gold.pk])
+        self.assertEqual(targets(against=money.pk), [])
+        dues = client.get(url("register", "dues"), {"unit": "gold", "queue": "trade"})
+        self.assertContains(dues, 'name="queue" value="trade"')
+        self.assertContains(dues, url("entry", "fix"))
+        previous = client.get(url("register", "dues"), {"day": yesterday})
+        self.assertNotContains(previous, url("entry", "fix") + "?")
+        self.assertNotContains(previous, url("entry", "pay") + "?")
         label = client.get(url("label", stock.pk))
         self.assertContains(label, "<svg")
         self.assertContains(label, stock.code.hex[:12])

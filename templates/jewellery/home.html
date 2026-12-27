@@ -2,15 +2,18 @@
 {% load jewellery_tags %}
 {% block counter %}
 <header class="app-heading"><div><h1>Jewellery overview</h1><p>{{ w.name }} · {{ day|date:"j M Y" }}</p></div></header>
+{% if first_entry %}<article class="jstart"><h2>Start your stock register</h2>
+<p>Record your first purchase, or bring verified stock and opening balances from Excel before making a trade.</p>
+<a href="{% url 'workspace_slug_parties' w.slug %}">Add a customer or supplier</a> · <a href="{% url 'jewellery:entry' w.slug 'cutover' %}">Opening position</a></article>{% endif %}
 <div class="jbar">{% for code,label in actions.items %}{% if forloop.counter <= 5 %}<a class="btn btn-primary" href="{% url 'jewellery:entry' w.slug code %}">{{ label }}</a>{% endif %}{% endfor %}<a class="btn btn-outline-primary" href="{% url 'jewellery:register' w.slug 'stock' %}">Stock</a></div>
-<div class="jcolumns"><article><h2>Outstanding</h2>{% include "jewellery/totals.html" %}
+<div class="jcolumns"><article><h2>Trade outstanding</h2>{% include "jewellery/totals.html" with drill=True %}
 <a href="{% url 'jewellery:register' w.slug 'dues' %}">Review dues by party</a> · <a href="{% url 'jewellery:register' w.slug 'exposure' %}">Metal exposure</a></article>
 <article><h2>Needs attention</h2>
 <a class="jrow" href="{% url 'jewellery:register' w.slug 'dues' %}?queue=overdue">Overdue <b>{{ overdue }}</b></a>
 <a class="jrow" href="{% url 'jewellery:register' w.slug 'dues' %}?queue=credits">Advances and credits <b>{{ credits }}</b></a>
 <a class="jrow" href="{% url 'jewellery:register' w.slug 'count' %}?queue=differences">Unresolved stock differences <b>{{ differences }}</b></a>
-{% for item in pending %}<a class="jrow" href="{% url 'jewellery:register' w.slug 'pending' %}?queue={{ item.pending__kind }}">{{ item.pending__kind|capfirst }} pending <b>{{ item.n }}</b></a>{% endfor %}</article></div>
+{% for item in pending %}<a class="jrow" href="{% url 'jewellery:register' w.slug 'pending' %}?queue={{ item.pending__kind }}">{% if item.pending__kind == "inward" %}Supplier goods held{% elif item.pending__kind == "outward" %}With customers on approval{% elif item.pending__kind == "purchase" %}Awaiting receipt{% elif item.pending__kind == "sale" %}Awaiting dispatch{% elif item.pending__kind == "unbilled" %}Awaiting bill{% else %}Awaiting handover{% endif %} <b>{{ item.n }}</b></a>{% endfor %}</article></div>
 <article><div class="jrow"><h2>Physical stock</h2><a href="{% url 'jewellery:entry' w.slug 'count' %}">Start verification</a></div>
 {% include "jewellery/physical.html" %}</article>
-<div class="jbar">{% for code,label in actions.items %}{% if forloop.counter > 5 and code != 'bill' and code in 'inward outward unbilled offset cutover' %}<a class="btn btn-outline-primary" href="{% url 'jewellery:entry' w.slug code %}">{{ label }}</a>{% endif %}{% endfor %}<a class="btn btn-outline-primary" href="{% url 'jewellery:register' w.slug 'pending' %}">Pending work</a></div>
+<div class="jbar">{% for code,label in actions.items %}{% if forloop.counter > 5 and code != 'bill' and code in 'inward outward unbilled offset' %}<a class="btn btn-outline-primary" href="{% url 'jewellery:entry' w.slug code %}">{{ label }}</a>{% endif %}{% endfor %}<a class="btn btn-outline-primary" href="{% url 'jewellery:register' w.slug 'pending' %}">Pending work</a></div>
 {% endblock %}
