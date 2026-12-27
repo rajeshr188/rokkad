@@ -116,7 +116,7 @@ def _setup_requirement_steps(
     return steps
 
 
-def get_pawn_setup_requirements(workspace):
+def get_pawn_setup_requirements(workspace, *, preview_cache=None):
     """Blocking new-lending facts only; detailed guidance belongs to setup pages."""
     if current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Loan setup must belong to the active Workspace.")
@@ -140,6 +140,7 @@ def get_pawn_setup_requirements(workspace):
                 series=series,
                 document_kind=LoanDocumentKind.PAWN_LOAN,
                 skip_occupied_pawn_numbers=current,
+                preview_cache=preview_cache,
             )
         except EarlierTicketGapsOnlyError:
             pass

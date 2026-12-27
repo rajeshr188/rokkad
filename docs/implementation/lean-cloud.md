@@ -7,7 +7,7 @@ tags: [capacity, recovery, monitoring]
 
 # Lean cloud baseline and acceptance
 
-## Installed evidence
+## Installed evidence on 25 December UTC
 
 Read-only SSH with existing host pins, 25 Dec 2026 23:29-23:35 UTC
 (26 Dec IST). Remote main and installed image label match dc1813f9.
@@ -1711,24 +1711,110 @@ A later representative acceptance run still needs isolated capacity.
 This test does not establish production RTO, independent production
 key access, R2 media recovery or sustained RPO.
 
+### Attended service and capacity evidence
+
+At 23:00:07 UTC on 26 December (04:30 IST on 27 December) the owner
+approved a single normal service run including policy expiry. It completed
+at 23:04:02 UTC. The 489,051,337-byte dump produced 489,192,232 encrypted
+bytes. Upload took 48.394 s and readback 38.298 s. Retention independently
+verified the latest generation in 11.117 s and three older copies in
+10.689, 11.008 and 10.746 s. Three local and three remote copies expired.
+Six local dumps remained, including five with no retained remote coverage.
+Nine completed remote generations remained. Preserve the unmarked objects.
+
+Rechecked the local dump hash, remote size and completion marker. The
+applied receipt matched the new dump. Service result was success and
+health was OK. Three readers, TLS, restricted DB role, 170 forced-RLS
+tables and disk reserve passed host preflight. The 900 s timeout and
+timer remained unchanged. The service peaked at 1,094,656,000 bytes
+including cache. One successful run closes the incident but does not
+establish the four-hour recovery target or sustainable peak headroom.
+
+Host sysstat provided 1,000 samples over 168 hours ending 26 December
+22:50:59 UTC. Longest gap was 20 minutes. Minimum available RAM was
+31.17% using the current 2,015,196 KiB denominator, also the minimum
+across 825 samples since reboot. Swap reached 495.98 MiB and non-idle
+CPU P95 was 58.68%. Kernel records identified two Gunicorn and one
+PostgreSQL cgroup kills on 21–22 December. Sampled host headroom
+cannot exclude transient cgroup pressure. The external observer missed
+15:27–22:30 UTC on 26 December. The 42 host samples within this gap
+showed at least 44.55% available RAM but contain no request latency.
+
+### Merged image and recovery rehearsal
+
+[PR 87](https://github.com/rajeshr188/rokkad/pull/87) merged as
+f9aa2b90e86bf05c0495d849ce5cd4914c9dc2b8 with the tested source tree.
+[Main CI](https://github.com/rajeshr188/rokkad/actions/runs/52025906127)
+passed all 11 applicable checks. Kept original artifact 17942386459 with
+its attestation and extracted the existing linux/amd64 manifest without
+rebuilding. Verified all 19 layers and local Docker import. Local release
+receipts under the operator's Rokkad releases folder include the original
+archive, platform manifest, local import and synthetic recovery results.
+
+| Identity | SHA-256 |
+| --- | --- |
+| CI image tarball | `ba8d0443d3bcb92dbff0d30b0443039a2aa56fe5fe8146128696f1b85c161c1f` |
+| Single-platform tarball | `6e6063178d87e1c913c7ce32c4463f4f11eb38bf1738de0bf02f71c118471e15` |
+| Image configuration | `bbd5af7dc9b9d115ad22ef1709bb58b852483355f49c9317a295931768dde201` |
+
+On 27 December at 00:05 UTC restored the encrypted synthetic Chennai
+capture to an empty PostgreSQL 16 instance on an internal-only network.
+Database and application limits were 470 and 490 MiB. Restore completed
+at 13.3 s and restricted startup at 33.5 s. All seven media hashes passed.
+Verified five workbooks with 2,000 ordered rows and totals each. Per shop
+reconciled 12 issues, 12 releases, 12 renewals, 124 payments and 84 custody
+movements. Both shops had 100 supported loans and one historical loan.
+
+The first check after midnight found no current snapshots despite full
+live coverage. A fresh rehearsal checked both states. Daily processing
+refreshed 202 loans without errors, then selected zero on a second pass.
+Both projections matched all 200 supported positions after catch-up.
+Rechecked books, balances and custody. Validation ended at 95.6 s with
+no container OOM kills. Temporary containers stopped. The test used
+pre-positioned synthetic files, key and image. It excludes external
+retrieval, production-scale private media and representative peak traffic.
+
+### Production release on 27 December
+
+The owner approved deploying the verified PR 87 image above with daily
+monitoring, temporary maintenance and rollback on failed release checks.
+The owner accepted the outstanding peak-load retest and independent
+production restore risk and authorized one normal post-release backup
+including eligible expiry.
+
+| Check | Observed result on 27 December 2026 UTC |
+| --- | --- |
+| Maintenance | 00:44:45 to 00:57:36, 771.1 seconds including drain and reopening. All nine previously active timers resumed. |
+| Recovery checkpoint | Encrypted media covering 32,694 objects, quiesced database and receipt verified off site. Previous image, static volume and configuration retained. |
+| Application | Replaced dc1813f9 with f9aa2b90 on web, reports and monitoring. Engine ID `sha256:e89555cfa5d6bff8a0f7b0f3deec5193f49bb5f1cc464df8d4d04870cbee31d1`. Static digest matched. Empty migration plan. |
+| Data | Matching inventory across 167 tables, loan sequence positions and RLS settings. Restricted scope and payoff checks passed. |
+| Runtime recovery | Downloaded the encrypted runtime from R2, decrypted and loaded it, and verified the engine ID before reopening. The prior restore evidence remains historical. |
+| Scheduled service run manually once | 00:54:18 to 00:57:34. Local and remote dump evidence matched. Publication and retention readbacks passed. Existing policy applied, protected checkpoints preserved. |
+| Live acceptance | External and local HTTPS 200. Three readers with zero restarts. Monitoring reported zero errors and reports showed no late jobs. Host preflight passed with backup health OK, restricted role and 170 forced RLS tables. |
+
+The mail watchdog reported `recent_bounced` before and after the release.
+Review the existing bounce separately. No mail gate, monitoring mode,
+schedule or retention policy changed. The four-hour recovery point objective
+remains unmet by the twice-daily schedule. Full independent recovery with
+private media and repeat peak-load acceptance remain open.
+
 ## Release, rollback and acceptance
 
 ### Decisions and prerequisites
 
 | Work | Required before proceeding |
 | --- | --- |
-| Recovery incident | One approved manual publication and one automatic publication verified on 26 December. The automatic job timed out during the second check. Any additional manual production run requires separate authorization. The installed job also applies retention. Do not invoke the combined unit to perform a backup-only action. |
+| Recovery incident | Cleared by the attended full run. Confirm subsequent automatic runs and measure recovery point age. Additional manual production runs require separate authorization. The installed job also applies retention. Do not invoke the combined unit to perform a backup-only action. |
 | Restore and load acceptance | An isolated 2 GB / 50 GB host, disposable private object storage, independent key custody, private media and an approved representative dataset. Keep real customer communications and payment integrations disabled. |
 | Exception schedule | Reconcile both live comparisons, active alerts and communication eligibility on representative data through rollover and evidence expiry. Prove bounded restart and backlog recovery. |
 | Production release | Explicit approval for the precise image, site-specific host scripts and timer changes after the acceptance gates. A successful build does not authorize any of them. |
 
 ### Deployment sequence
 
-**Hold production changes.** This is a staged recommendation. Obtain
-owner authorization for production work and keep retention changes and
-artifact disposal outside this release.
+The application release above is complete. Obtain separate owner authorization
+for additional production changes, retention changes or artifact disposal.
 
-1. Treat the timed-out backup as an incident. Recheck the installed unit
+1. If a backup times out, open an incident. Recheck the installed unit
    result, latest verified remote generation time, last applied receipt,
    newly generated dumps, disk space and active locks. Preserve incomplete
    uploads and all unverified copies. Do not assume a local dump is a

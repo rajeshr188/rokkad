@@ -130,10 +130,15 @@ class PawnDraftForm(forms.Form):
         can_override_ltv=False,
         confirm_ltv=False,
         current_entry=False,
+        preview_cache=None,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
         self.current_entry = current_entry
+        if current_entry:
+            self.fields["borrower"].widget.attrs["data-placeholder"] = _(
+                "Name, phone or party code"
+            )
         self.fields["borrower"].widget.data_url = reverse(
             "workspace_party:party_autocomplete", args=[workspace.slug]
         )
@@ -172,7 +177,7 @@ class PawnDraftForm(forms.Form):
             self.fields["series"].disabled = instance.loan_number is not None
             self.fields["product_version"].disabled = instance.loan_number is not None
         elif not self.is_bound:
-            self._select_single_options()
+            self._select_single_options(preview_cache=preview_cache)
         if current_entry:
             del self.fields["product_version"]
             if (
@@ -229,7 +234,7 @@ class PawnDraftForm(forms.Form):
             )
         return values
 
-    def _select_single_options(self):
+    def _select_single_options(self, *, preview_cache):
         from django.core.exceptions import ValidationError
         from django.db.models import Q
         from django.utils import timezone
@@ -266,7 +271,9 @@ class PawnDraftForm(forms.Form):
             ):
                 try:
                     preview_number(
-                        series=series, document_kind=LoanDocumentKind.PAWN_LOAN
+                        series=series,
+                        document_kind=LoanDocumentKind.PAWN_LOAN,
+                        preview_cache=preview_cache,
                     )
                 except EarlierTicketGapsOnlyError:
                     pass
@@ -404,6 +411,16 @@ class PawnCollateralDraftForm(forms.ModelForm):
         }.items():
             self.fields[name].label = label
         self.fields["allocated_principal"].required = True
+        for name in (
+            "gross_weight",
+            "net_weight",
+            "purity_percentage",
+            "allocated_principal",
+            "latest_appraised_value",
+            "interest_rate_override",
+        ):
+            self.fields[name].widget.attrs["inputmode"] = "decimal"
+        self.fields["quantity"].widget.attrs["inputmode"] = "numeric"
         self.fields["photograph"].widget.attrs.update(
             {
                 "class": "form-control js-collateral-photo-input",
