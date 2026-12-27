@@ -57,7 +57,7 @@ def new(doc, row, owner="ours", here=True, pending=None, action="receipt", day=N
         metal=row.get("metal"),
         group=row.get("group", "finished"),
         category=row.get("category", ""),
-        tag=row.get("tag", ""),
+        tag=row.get("tag", "").strip(),
         certificate=row.get("certificate", ""),
         place=row.get("place", "") if here else "",
         assay=row.get("assay", "declared") if row.get("purity") else "",

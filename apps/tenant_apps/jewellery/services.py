@@ -1,10 +1,11 @@
 """A submitted counter action owns its dependent facts and retry identity."""
 
-import hashlib, json
+import hashlib
+import json
 from datetime import date
 from decimal import localcontext
 from uuid import UUID
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import connection, transaction
 from django.utils import timezone
 from apps.orgs.access import resolve_workspace_access
@@ -68,6 +69,11 @@ def trade(doc, row):
         "Unknown trade state.",
     )
     actual = dated(row.get("physical") or doc.day)
+    if actual != doc.day:
+        check(
+            actual > doc.day,
+            "Record earlier custody through Goods before bill, then bill the existing goods.",
+        )
     if status != "complete":
         check(actual == doc.day, "Enter a separate movement only when it occurred.")
     pending = doc if status != "complete" else None
@@ -75,21 +81,44 @@ def trade(doc, row):
         owner = {"approval": "other", "complete": "ours"}.get(
             status, row.get("owner", "unknown")
         )
-        s = new(
-            doc,
-            row,
-            owner,
-            status != "pending",
-            pending,
-            "await receipt" if status == "pending" else "receipt",
-            actual,
-        )
+        if actual > doc.day:
+            s = new(doc, row, row.get("owner", "unknown"), False, doc, "await receipt")
+            change(
+                doc,
+                s,
+                "receipt",
+                actual,
+                owner="ours",
+                here=True,
+                pending=None,
+                holder=None,
+                place=row.get("place", ""),
+            )
+        else:
+            s = new(
+                doc,
+                row,
+                owner,
+                status != "pending",
+                pending,
+                "await receipt" if status == "pending" else "receipt",
+                actual,
+            )
     else:
         s = take(doc, row, min(doc.day, actual))
         owner = {"approval": "ours", "complete": "other"}.get(
             status, row.get("owner", "unknown")
         )
         check(owner in ("ours", "other", "unknown"), "Check title.")
+        if actual > doc.day:
+            change(
+                doc,
+                s,
+                "commit",
+                owner=row.get("owner", "unknown"),
+                pending=doc,
+                holder=doc.party,
+            )
         change(
             doc,
             s,
@@ -109,7 +138,10 @@ def complete(doc, row):
     s = locked(doc, row)
     source = s.pending
     check(
-        source and source.party_id == doc.party_id and source.side == doc.side,
+        source
+        and source.pk == doc.source_id
+        and source.party_id == doc.party_id
+        and source.side == doc.side,
         "Choose the original pending record and party.",
     )
     s = portion(doc, s, row)
@@ -117,7 +149,7 @@ def complete(doc, row):
     approval = source.kind in ("inward", "outward")
     if doc.kind == "handover":
         check(
-            source.kind in ("purchase", "sale"),
+            source.kind in ("purchase", "sale", "awaiting"),
             "Choose goods awaiting receipt or dispatch.",
         )
         here = purchase
@@ -161,6 +193,11 @@ def perform(doc, data):
         "handover",
     ):
         for row in rows:
+            if kind in ("purchase", "sale"):
+                check(
+                    row.get("status", "complete") in ("complete", "pending"),
+                    "Select a confirmed trade or start pending billing separately.",
+                )
             if kind in ("bill", "send_back", "handover"):
                 complete(doc, row)
             else:
@@ -180,7 +217,11 @@ def perform(doc, data):
                     },
                 )
         if data.get("exchange"):
-            check(kind == "sale", "Exchange needs a sale.")
+            check(
+                kind == "sale"
+                and Position.objects.filter(document=doc, unit="INR").exists(),
+                "Exchange needs a fixed sale.",
+            )
             old = Document.objects.create(
                 actor=doc.actor,
                 kind="purchase",
@@ -261,6 +302,7 @@ def record(workspace, actor, key, data):
         try:
             return _record(workspace, actor, UUID(str(key)), data, access)
         except (
+            ObjectDoesNotExist,
             ValueError,
             KeyError,
             TypeError,
@@ -277,6 +319,8 @@ def _record(w, actor, key, data, access):
     kind = data["kind"]
     if kind in ("correct", "resolve", "cutover"):
         access.require("data.edit")
+    if kind == "cutover":
+        access.require("data.import")
     # Serialize repeat submissions. Opening takes an exclusive boundary lock
     # while ordinary counter actions share it and lock individual rows.
     with connection.cursor() as cursor:
@@ -360,5 +404,21 @@ def _record(w, actor, key, data, access):
         reference=ref,
         due=date.fromisoformat(str(data["due"])) if data.get("due") else None,
     )
+    # Lock selected stock in stable order, including the physical tender.
+    selected = [*data.get("lines", [data]), *data.get("tenders", [])]
+    stock_ids = sorted({int(r["stock"]) for r in selected if r.get("stock")})
+    if stock_ids:
+        check(
+            len(
+                list(
+                    Stock.objects.select_for_update()
+                    .filter(workspace=w, pk__in=stock_ids)
+                    .order_by("pk")
+                    .values_list("pk", flat=True)
+                )
+            )
+            == len(stock_ids),
+            "Stock unavailable.",
+        )
     perform(doc, data)
     return doc

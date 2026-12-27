@@ -1,0 +1,4 @@
+{% include 'jewellery/lookup.html' with field='target' caption='Specific balance' selected=request.GET.target %}
+<details class="wide" data-optional><summary>Split between selected bills</summary><div data-alloc="{{ prefix }}target" class="jgrid"></div></details>
+<label><input type="checkbox" name="{{ prefix }}advance"> Save as an advance</label>
+<label><input type="checkbox" name="{{ prefix }}excess"> Keep any excess as credit</label><small>Without a selection the oldest eligible trade is suggested first.</small>

@@ -1,0 +1,5 @@
+<label>Metal<select name="{{ prefix }}unit"><option>gold</option><option {% if request.GET.unit == 'silver' %}selected{% endif %}>silver</option></select></label>
+<label>Fine grams<input name="{{ prefix }}qty" placeholder="Full eligible balance"></label>
+{% include 'jewellery/quote.html' %}{% include 'jewellery/lookup.html' with field='target' caption='Specific bill' selected=request.GET.target %}
+<details class="wide" data-optional><summary>Allocate to several bills</summary><div data-alloc="{{ prefix }}target" class="jgrid"></div></details>
+<p>Leave the bill blank for oldest eligible first.</p>

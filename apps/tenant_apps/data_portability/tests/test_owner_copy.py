@@ -165,6 +165,71 @@ class OwnerCopyTests(PortabilityFixture):
         )
         return loan
 
+    def test_combined_jewellery_and_pawn_copy(self):
+        from uuid import uuid4
+        from apps.subscriptions.models import SubscriptionEntitlement, Subscription
+        from apps.tenant_apps.jewellery.models import Position, Stock, Document
+        from apps.tenant_apps.jewellery.services import record
+
+        with self.scoped():
+            loan = self.originate()
+            SubscriptionEntitlement.objects.create(
+                subscription=Subscription.objects.get(company=self.a),
+                feature_code="jewellery.core",
+                enabled=True,
+            )
+            base = dict(day=self.today, party=Party.objects.get().pk)
+            buy = record(
+                self.a,
+                self.actor,
+                uuid4(),
+                dict(
+                    base,
+                    kind="purchase",
+                    description="Chain",
+                    metal="gold",
+                    net=10,
+                    method="touch",
+                    touch=93,
+                    unfixed=True,
+                ),
+            )
+            record(
+                self.a,
+                self.actor,
+                uuid4(),
+                dict(
+                    base,
+                    kind="fix",
+                    unit="gold",
+                    side="pay",
+                    qty=2,
+                    basis="fine",
+                    per=1,
+                    rate=7500,
+                ),
+            )
+            from apps.tenant_apps.jewellery.slips import issue
+
+            issued = issue(self.a, self.actor, buy.pk).issued
+            code = Stock.objects.get().code
+            data = self.export()
+        with self.scoped(self.b):
+            self.restore(data)
+            self.assertEqual(Stock.objects.get(code=code).origin.key, buy.key)
+            self.assertEqual(
+                Position.objects.get(unit="gold").remaining, Decimal("7.3")
+            )
+            self.assertEqual(Position.objects.get(unit="INR").remaining, 15000)
+            self.assertEqual(
+                loans.PawnLoan.objects.get().agreed_interest_terms,
+                loan.agreed_interest_terms,
+            )
+            self.assertEqual(Document.objects.get(key=buy.key).issued, issued)
+            self.assertEqual(Document.objects.count(), 2)
+            with PartyDocument.objects.get().file.open("rb") as file:
+                self.assertEqual(file.read(), b"synthetic file contents")
+
     def test_restore_setup_agreement_balance_allocation_and_private_file(self):
         with self.scoped():
             loan = self.originate()

@@ -1,0 +1,19 @@
+{% extends "jewellery/base.html" %}
+{% load jewellery_tags %}
+{% block counter %}
+<header class="app-heading"><div><h1>Jewellery overview</h1><p>{{ w.name }} · {{ day|date:"j M Y" }}</p></div></header>
+<div class="jbar">{% for code,label in actions.items %}{% if forloop.counter <= 5 %}<a class="btn btn-primary" href="{% url 'jewellery:entry' w.slug code %}">{{ label }}</a>{% endif %}{% endfor %}<a class="btn btn-outline-primary" href="{% url 'jewellery:register' w.slug 'stock' %}">Stock</a></div>
+<div class="jcolumns"><article><h2>Outstanding</h2>{% include "jewellery/totals.html" %}
+<a href="{% url 'jewellery:register' w.slug 'dues' %}">Review dues by party</a> · <a href="{% url 'jewellery:register' w.slug 'exposure' %}">Metal exposure</a></article>
+<article><h2>Needs attention</h2>
+<a class="jrow" href="{% url 'jewellery:register' w.slug 'dues' %}?queue=overdue">Overdue <b>{{ overdue }}</b></a>
+<a class="jrow" href="{% url 'jewellery:register' w.slug 'dues' %}?queue=credits">Advances and credits <b>{{ credits }}</b></a>
+<a class="jrow" href="{% url 'jewellery:register' w.slug 'count' %}?queue=differences">Unresolved stock differences <b>{{ differences }}</b></a>
+{% for item in pending %}<a class="jrow" href="{% url 'jewellery:register' w.slug 'pending' %}?queue={{ item.pending__kind }}">{{ item.pending__kind|capfirst }} pending <b>{{ item.n }}</b></a>{% endfor %}</article></div>
+<article><div class="jrow"><h2>Physical stock</h2><a href="{% url 'jewellery:entry' w.slug 'count' %}">Start verification</a></div>
+<div class="table-responsive"><table class="table"><thead><tr><th>Stock</th><th>Title</th><th>Custody</th><th>Pieces</th><th>Net g</th><th>Known fine g</th><th>Available g</th><th>Unknown</th><th>Unplaced</th></tr></thead><tbody>
+{% for r in groups %}<tr><td><a href="{% url 'jewellery:register' w.slug 'stock' %}?metal={{ r.metal }}&group={{ r.group }}&owner={{ r.owner }}&here={{ r.here|yesno:'1,0' }}">{{ r.metal|capfirst }} · {{ r.group }}</a></td><td>{{ r.owner }}</td><td>{{ r.here|yesno:"Here,Away" }}</td><td>{{ r.pieces|jvalue }}</td><td>{{ r.grams|jvalue }}</td><td>{{ r.fine|jvalue }}</td><td>{{ r.available|jvalue }}</td><td>{{ r.unknown }}</td><td>{{ r.unplaced }}</td></tr>
+{% empty %}<tr><td colspan="9">No stock yet. Record a purchase or bring in your opening position.</td></tr>{% endfor %}
+</tbody></table></div><small>— means unavailable or unknown. Only measured weights with known purity contribute to fine grams.</small></article>
+<div class="jbar">{% for code,label in actions.items %}{% if forloop.counter > 5 and code != 'bill' and code in 'inward outward unbilled offset cutover' %}<a class="btn btn-outline-primary" href="{% url 'jewellery:entry' w.slug code %}">{{ label }}</a>{% endif %}{% endfor %}<a class="btn btn-outline-primary" href="{% url 'jewellery:register' w.slug 'pending' %}">Pending work</a></div>
+{% endblock %}

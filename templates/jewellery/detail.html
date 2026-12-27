@@ -1,0 +1,30 @@
+{% extends 'jewellery/base.html' %}
+{% load jewellery_tags %}
+{% block counter %}
+<article>
+<p>{{ doc.issued.business|default:w.name }} · {% if doc.issued %}Issued copy{% else %}Record{% endif %} · {{ doc.key }}</p>
+<h1>{{ doc }}{% if doc.name %} · {{ doc.name }}{% endif %}</h1>
+<p>Recorded {{ doc.recorded }} by {{ doc.actor }} · Trade record for review</p>
+{% for label,value in rows %}<div class="jrow"><strong>{{ label }}</strong><span>{{ value }}</span></div>{% endfor %}
+</article>
+<div class="no-print">
+<div class="jbar">{% if doc.issued %}<button type="button" data-print class="btn btn-primary">Print saved copy</button>{% else %}<form method="post">{% csrf_token %}<button class="btn btn-outline-primary">Issue and preserve slip</button></form>
+{% if doc.kind in 'sale purchase bill detail inward outward receive pay fix' %}<a href="{% url 'jewellery:entry' w.slug 'correct' %}?source={{ doc.pk }}">Correct reference or day</a>{% endif %}{% endif %}
+{% if doc.source_id %}<a href="{% url 'jewellery:detail' w.slug doc.source_id %}">Source · {{ doc.source }}</a>{% endif %}
+{% if doc.party_id %}<a href="{% url 'jewellery:register' w.slug 'statement' %}?party={{ doc.party_id }}">Party statement</a>{% endif %}
+{% if doc.kind == 'count' %}<a href="{% url 'jewellery:register' w.slug 'count' %}?source={{ doc.pk }}">Record observations</a><a href="{% url 'jewellery:entry' w.slug 'observe' %}?source={{ doc.pk }}">Unexpected item</a>{% endif %}</div>
+{% for s in pending_items %}<div class="jbar">{{ s }} · {{ s.pieces|jvalue }} pcs · {{ s.net|jvalue }} g
+{% if doc.kind == 'inward' or doc.kind == 'outward' or doc.kind == 'unbilled' %}<a href="{% url 'jewellery:entry' w.slug 'bill' %}?source={{ doc.pk }}&stock={{ s.pk }}">Accept and bill</a>
+{% if doc.kind != 'unbilled' %}<a href="{% url 'jewellery:entry' w.slug 'send_back' %}?source={{ doc.pk }}&stock={{ s.pk }}">Return approval</a>{% endif %}
+{% else %}<a href="{% url 'jewellery:entry' w.slug 'handover' %}?source={{ doc.pk }}&stock={{ s.pk }}">Record handover</a>{% endif %}</div>{% endfor %}
+{% if doc.kind == 'stock' %}{% for s in opening_stock %}<a href="{% url 'jewellery:entry' w.slug 'correct' %}?source={{ doc.pk }}&stock={{ s.pk }}">Correct {{ s }}</a>{% endfor %}{% endif %}
+{% for t in lines %}<div class="jbar">{{ t.stock }} <a href="{% url 'jewellery:entry' w.slug 'return' %}?source={{ doc.pk }}&line={{ t.pk }}&stock={{ t.stock_id }}">Return</a>
+{% if not doc.issued and doc.side == "pay" %}<a href="{% url 'jewellery:entry' w.slug 'correct' %}?source={{ doc.pk }}&stock={{ t.stock_id }}">Correct stock</a>{% endif %}</div>{% endfor %}
+{% for p in positions %}<div class="jbar">{{ p.nature|capfirst }} · {{ p.side }} · {{ p.remaining|jvalue }} of {{ p.original|jvalue }} {{ p.unit }}
+{% if p.remaining %}<a href="{% url 'jewellery:entry' w.slug p.side %}?party={{ p.party_id }}&target={{ p.pk }}&unit={{ p.unit }}">{{ p.side|capfirst }}</a>
+{% if p.unit != 'INR' %}<a href="{% url 'jewellery:entry' w.slug 'fix' %}?party={{ p.party_id }}&target={{ p.pk }}&unit={{ p.unit }}&side={{ p.side }}">Fix rate</a>{% endif %}
+<a href="{% url 'jewellery:entry' w.slug 'offset' %}?party={{ p.party_id }}&credit={{ p.pk }}">Apply credit</a>
+{% if not doc.issued %}<a href="{% url 'jewellery:entry' w.slug 'correct' %}?source={{ doc.pk }}&position={{ p.pk }}">Correct amount</a>{% endif %}{% endif %}</div>{% endfor %}
+{% for a in uses %}<p><a href="{% url 'jewellery:detail' w.slug a.document_id %}">{{ a.document }}</a> · {{ a.document.day }} · {{ a.amount|jvalue }} {{ a.position.unit }}</p>{% endfor %}
+{% for d in children %}<p><a href="{% url 'jewellery:detail' w.slug d.pk %}">{{ d }}</a> · {{ d.day }} · {{ d.name }}</p>{% endfor %}</div>
+{% endblock %}

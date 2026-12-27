@@ -8,7 +8,6 @@ from .access_policy import workspace_activity
 from types import SimpleNamespace
 from .models import Subscription, SubscriptionEntitlement
 
-
 EntitlementKind = Literal["boolean", "limit"]
 
 
@@ -21,15 +20,25 @@ class EntitlementDefinition:
 REGISTRY = {
     "jewellery.core": EntitlementDefinition("jewellery.core", "boolean"),
     "reporting.advanced": EntitlementDefinition("reporting.advanced", "boolean"),
-    "inventory.multi_warehouse": EntitlementDefinition("inventory.multi_warehouse", "boolean"),
+    "inventory.multi_warehouse": EntitlementDefinition(
+        "inventory.multi_warehouse", "boolean"
+    ),
     "workflow.approvals": EntitlementDefinition("workflow.approvals", "boolean"),
     "api.access": EntitlementDefinition("api.access", "boolean"),
-    "workspace.custom_fields": EntitlementDefinition("workspace.custom_fields", "boolean"),
+    "workspace.custom_fields": EntitlementDefinition(
+        "workspace.custom_fields", "boolean"
+    ),
     "workspace.max_members": EntitlementDefinition("workspace.max_members", "limit"),
     "inventory.max_products": EntitlementDefinition("inventory.max_products", "limit"),
-    "inventory.max_warehouses": EntitlementDefinition("inventory.max_warehouses", "limit"),
-    "workspace.max_transactions_per_month": EntitlementDefinition("workspace.max_transactions_per_month", "limit"),
-    "workspace.max_invoices_per_month": EntitlementDefinition("workspace.max_invoices_per_month", "limit"),
+    "inventory.max_warehouses": EntitlementDefinition(
+        "inventory.max_warehouses", "limit"
+    ),
+    "workspace.max_transactions_per_month": EntitlementDefinition(
+        "workspace.max_transactions_per_month", "limit"
+    ),
+    "workspace.max_invoices_per_month": EntitlementDefinition(
+        "workspace.max_invoices_per_month", "limit"
+    ),
 }
 
 ALIASES = {
@@ -65,8 +74,16 @@ def _row(workspace, code):
     if subscription is None:
         snapshot = activity.grant.entitlement_snapshot if activity.grant else []
         value = next((item for item in snapshot if item["feature_code"] == code), None)
-        return definition, SimpleNamespace(enabled=value.get("enabled", False), value=value.get("value", "")) if value else None
-    row = SubscriptionEntitlement.objects.filter(subscription=subscription, feature_code=code).first()
+        return definition, (
+            SimpleNamespace(
+                enabled=value.get("enabled", False), value=value.get("value", "")
+            )
+            if value
+            else None
+        )
+    row = SubscriptionEntitlement.objects.filter(
+        subscription=subscription, feature_code=code
+    ).first()
     if row and row.expires_at and row.expires_at <= timezone.now():
         row = None
     return definition, row
@@ -88,6 +105,6 @@ def limit(workspace, code):
         return None
     try:
         value = int(row.value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return value if value >= 0 else None

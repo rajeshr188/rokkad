@@ -45,7 +45,10 @@ def _tables():
         for app, names in (
             ("party", PARTY),
             ("rates", "RateSource Rate"),
-            ("jewellery", "Document Stock StockChange TradeLine Position Tender Allocation Observation"),
+            (
+                "jewellery",
+                "Document Stock StockChange TradeLine Position Tender Allocation Observation",
+            ),
             ("data_portability", IDENTITIES),
         )
         for name in names.split()
@@ -211,7 +214,14 @@ def _fresh(workspace, actor):
         raise CopyError(
             "Use an empty workspace with only its owner and no existing logo."
         )
-    for app in ("party", "loans", "rates", "notify_v2", "data_portability", "jewellery"):
+    for app in (
+        "party",
+        "loans",
+        "rates",
+        "notify_v2",
+        "data_portability",
+        "jewellery",
+    ):
         for model in apps.get_app_config(app).get_models():
             if (
                 model is not SimpleBusinessWorkbookJob

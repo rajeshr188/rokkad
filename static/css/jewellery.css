@@ -1,0 +1,25 @@
+.jewels {max-width:78rem;margin:0 auto;padding:clamp(.35rem,2vw,1.6rem);font-variant-numeric:tabular-nums}
+.jewels h1 {font-size:clamp(1.55rem,3vw,2.1rem);letter-spacing:-.035em;margin:.8rem 0}
+.jewels h2 {font-size:1.14rem;margin:0 0 .8rem;font-weight:650}
+.jewels article,.jewels #review:not(:empty) {background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:.9rem;padding:clamp(.85rem,2vw,1.45rem);margin:1rem 0;min-width:0}
+.jewels .jbar,.jewels .jnav,.jewels .jrow {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;padding:.65rem 0}
+.jewels .jnav {border-bottom:1px solid var(--bs-border-color);margin-bottom:1.4rem;gap:1.2rem}
+.jewels a{text-decoration:none}
+.jewels a:hover{text-decoration:underline}
+.jewels .jnav>a:first-child {font-size:1.2rem;font-weight:700;color:var(--bs-emphasis-color)}
+.jewels summary {cursor:pointer;color:var(--bs-link-color);font-weight:550}
+.jewels .jnav details {position:relative}
+.jewels .jnav details>div {position:absolute;right:0;display:grid;gap:.55rem;z-index:15;background:var(--bs-body-bg);border:1px solid var(--bs-border-color);padding:1rem;width:17rem;max-height:55vh;overflow:auto;border-radius:.8rem;box-shadow:var(--bs-box-shadow)}
+.jewels .jrow {justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--bs-border-color);overflow-wrap:anywhere}
+.jewels .jrow>span {flex:1 1 14rem;text-align:right}
+.jewels .jcolumns {display:grid;grid-template-columns:1.4fr 1fr;gap:1rem}
+.jewels .jgrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:1rem;align-items:end;margin:.7rem 0}
+.jewels label {font-weight:550;min-width:0;font-size:.9rem}
+.jewels input:not([type=checkbox]),.jewels select {font-size:1rem;display:block;width:100%;min-height:2.75rem;border-radius:.55rem;padding:.5rem;color:var(--bs-body-color);background:var(--bs-body-bg);border:1px solid var(--bs-border-color);margin-top:.28rem}
+.jewels .wide {grid-column:1/-1}
+.jewels #jentry>details {padding:1rem 0;border-bottom:1px solid var(--bs-border-color)}
+.jewels .table td {min-width:6rem;max-width:25rem;overflow-wrap:anywhere}
+.jewels .table th {white-space:nowrap}
+.jewels [hidden] {display:none!important}
+@media(max-width:720px){.jewels .jcolumns{display:block}.jewels .jnav{gap:.75rem}.jewels .jnav details>div{position:fixed;left:6vw;top:22vh;width:88vw}.jewels .jgrid{gap:.65rem}}
+@media print {.jewels .no-print,.jewels form,.jewels button {display:none!important}.jewels .table-responsive{overflow:visible}.jewels article{break-inside:avoid}.jewels table{font-size:8pt}}

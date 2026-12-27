@@ -9,7 +9,7 @@ tags: [status, release, housekeeping]
 
 ## Jewellery Phase 1B on its own branch
 
-[Design and reuse review](adr/2026-12-27-jewellery.md) and [acceptance register](plans/jewellery.csv) start from 6e7c4f7c. Isolated development only. No merge, deployment or production enablement.
+[Design and reuse review](adr/2026-12-27-jewellery.md) and [acceptance register](plans/jewellery.csv) start from 6e7c4f7c. The trade and settlement services, exception workflows, opening workbook, owner copy extension and counter reports are available for local review. The focused PostgreSQL and browser journeys passed locally. Combined recovery, integration and owner gates remain open. No production changes.
 
 ## Phase 1A closeout for owner review - 27 December 2026
 

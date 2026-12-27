@@ -1,0 +1,209 @@
+"""Authenticated desktop and mobile counter journeys on a disposable Django test DB."""
+
+from django.contrib.auth import get_user_model
+from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.test import override_settings
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import uuid
+from apps.orgs.models import Company, Membership, Role
+from apps.tenancy.context import workspace_context
+from apps.tenant_apps.jewellery.tests import enable
+from apps.tenant_apps.party.models import Party
+from scripts.browser_fixtures import bootstrap_assets
+
+
+@override_settings(SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+class CounterBrowser(StaticLiveServerTestCase):
+    def test_counter(self):
+        actor = get_user_model().objects.create_user(username="counter-browser")
+        w = Company.objects.create(
+            name="Sample Jewellers", owner=actor, creator=actor, schema_name="jcounter"
+        )
+        Membership.objects.create(
+            user=actor, company=w, role=Role.objects.get_or_create(name="Owner")[0]
+        )
+        enable(w)
+        with workspace_context(w.pk):
+            Party.objects.create(display_name="Sample Traders")
+        base = self.live_server_url
+        root = base + "/w/" + w.slug + "/jewellery/"
+        client = self.client
+        client.force_login(actor)
+        Path("outputs/jewellery").mkdir(parents=True, exist_ok=True)
+        assets = bootstrap_assets()
+        with sync_playwright() as pw:
+            b = pw.chromium.launch()
+            page = b.new_page(viewport={"width": 1440, "height": 960})
+            page.set_default_timeout(12000)
+            page.context.add_cookies(
+                [
+                    dict(
+                        name="sessionid",
+                        value=client.cookies["sessionid"].value,
+                        url=base,
+                    )
+                ]
+            )
+            page.on("pageerror", lambda exc: print(str(exc)[:140]))
+            page.on(
+                "response",
+                lambda r: (
+                    print(r.status, r.url[:110])
+                    if r.status >= 400 and r.url.startswith(base)
+                    else None
+                ),
+            )
+            page.route(
+                "**/*",
+                lambda route: (
+                    route.continue_()
+                    if route.request.url.startswith(base + "/")
+                    else (
+                        route.fulfill(
+                            path=assets[route.request.url.split("/")[-1]],
+                            headers={"Access-Control-Allow-Origin": "*"},
+                        )
+                        if route.request.url.split("/")[-1] in assets
+                        else route.abort()
+                    )
+                ),
+            )
+
+            def go(url):
+                page.goto(root + url, wait_until="domcontentloaded")
+                print(page.url[:120], page.title()[:80], flush=True)
+                page.locator(".jewels").wait_for()
+
+            def snap(name):
+                page.evaluate(
+                    "Promise.all(Array.from(document.images, i => i.decode().catch(() => {})))"
+                )
+                page.screenshot(
+                    path="outputs/jewellery/" + name + ".png", full_page=True
+                )
+
+            def fill(name, value):
+                page.locator('[name="' + name + '"]:visible').fill(str(value))
+
+            def select(name, value):
+                page.locator('select[name="' + name + '"]:visible').select_option(
+                    value=str(value)
+                )
+
+            def party():
+                page.wait_for_selector(
+                    "select[name=party] option:nth-child(2)", state="attached"
+                )
+                page.locator("select[name=party]").select_option(index=1)
+
+            def preview():
+                page.locator("#review-button").click()
+                page.wait_for_function(
+                    "!document.getElementById('save').hidden || document.getElementById('jerror').textContent"
+                )
+                error = page.locator("#jerror").inner_text()
+                if error:
+                    print(
+                        page.locator("#jentry").evaluate(
+                            "el=>Array.from(new FormData(el).keys())"
+                        )
+                    )
+                assert not error, error
+                print(page.locator("#review").inner_text()[:380], flush=True)
+
+            def save():
+                with page.expect_response(
+                    lambda r: r.request.method == "POST" and "/entry/" in r.url
+                ) as res:
+                    page.locator("#save").click()
+                if res.value.status != 200:
+                    print(res.value.text()[:200])
+                    preview()
+                    raise AssertionError("Save failed")
+                page.wait_for_url("**/document/*/")
+
+            go("")
+            snap("overview")
+            go("entry/purchase/")
+            party()
+            tag = "BR-" + uuid.uuid4().hex[:6]
+            fill("item1_description", "916 Coin")
+            fill("item1_tag", tag)
+            fill("item1_net", "8")
+            fill("item1_purity", "916")
+            select("item1_method", "touch")
+            fill("item1_touch", "93")
+            preview()
+            snap("purchase")
+            save()
+            page.set_viewport_size({"width": 390, "height": 844})
+            go("entry/sale/")
+            party()
+            page.locator('[data-find$="/stock/"]').fill(tag)
+            page.wait_for_function(
+                "t=>document.querySelector('[name=item1_stock]').options[1]?.text.includes(t)",
+                arg=tag,
+            )
+            page.locator("[name=item1_stock]").select_option(index=1)
+            select("item1_method", "grade")
+            fill("item1_grade", "916")
+            fill("item1_rate", "6500")
+            fill("item1_va", "10")
+            page.get_by_text("Charges and adjustment", exact=True).click()
+            fill("item1_hallmark", 50)
+            preview()
+            assert "57250" in page.locator("#review").inner_text()
+            snap("mobile-sale")
+            save()
+            page.get_by_text("Issue and preserve slip").click()
+            page.get_by_text("Print saved copy").wait_for()
+            snap("slip")
+            go("")
+            snap("mobile")
+            page.set_viewport_size({"width": 1280, "height": 900})
+            go("entry/fix/")
+            party()
+            select("basis", "fine")
+            fill("rate", "7500")
+            fill("qty", "2")
+            page.wait_for_function(
+                "document.querySelector('select[name=target]').options.length > 1"
+            )
+            preview()
+            assert "15000" in page.locator("#review").inner_text()
+            save()
+            go("entry/pay/")
+            party()
+            fill("cash_qty", 5000)
+            page.wait_for_function(
+                "document.querySelector('select[name=cash_target]').options.length > 1"
+            )
+            preview()
+            save()
+            go("entry/inward/")
+            party()
+            fill("item1_description", "Bangles")
+            select("item1_tracking", "lot")
+            fill("item1_pieces", 10)
+            preview()
+            save()
+            page.get_by_text("Accept and bill", exact=True).first.click()
+            fill("item1_pieces", 6)
+            fill("item1_amount", 6000)
+            preview()
+            save()
+            go("report/pending/")
+            assert "Bangles" in page.locator(".jewels").inner_text()
+            snap("pending")
+            go("entry/count/")
+            preview()
+            save()
+            page.get_by_text("Record observations", exact=True).click()
+            page.get_by_text("Observe", exact=True).first.click()
+            fill("pieces", 4)
+            preview()
+            save()
+            go("")
+            snap("overview")
+            b.close()

@@ -1,0 +1,18 @@
+{% extends "base_tenant.html" %}
+{% load static %}
+{% block title %}{{ title|default:"Jewellery" }} · {{ w.name }}{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/jewellery.css' %}">{% endblock %}
+{% block workspace_content %}
+<section class="jewels" hx-history="false">
+<nav aria-label="Jewellery" class="jnav no-print">
+<a href="{% url 'jewellery:home' w.slug %}"><i class="bi bi-gem"></i> Jewellery</a>
+<a href="{% url 'jewellery:register' w.slug 'purchases' %}">Purchases</a>
+<a href="{% url 'jewellery:register' w.slug 'sales' %}">Sales</a>
+<a href="{% url 'jewellery:register' w.slug 'statement' %}">Parties</a>
+<a href="{% url 'jewellery:register' w.slug 'stock' %}">Stock</a>
+<details><summary>Reports</summary><div>{% for code,label in registers.items %}<a href="{% url 'jewellery:register' w.slug code %}">{{ label }}</a>{% endfor %}</div></details>
+<a href="{% url 'workspace_portability:simple_business_exchange' w.slug %}">Business Data</a></nav>
+{% block counter %}{% endblock %}
+</section>
+<script defer src="{% static 'js/jewellery.js' %}"></script>
+{% endblock %}

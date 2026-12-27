@@ -1,0 +1,24 @@
+{% extends "jewellery/base.html" %}
+{% load jewellery_tags %}
+{% block counter %}
+<h1>{{ title }}</h1>
+<form class="jgrid no-print" method="get">
+<label>Party, bill or stock<input name="q" value="{{ request.GET.q }}" type="search"></label>
+<label>Through<input type="date" name="day" value="{{ day|date:'Y-m-d' }}"></label>
+{% if name in 'statement sales purchases movements fix settlements changes old' %}<label>From<input name="start" type="date" value="{{ request.GET.start }}"></label>{% endif %}
+{% if name in 'stock pending custody movements purchases sales' %}<label>Metal<select name="metal"><option value="">Both</option><option {% if request.GET.metal == 'gold' %}selected{% endif %}>gold</option><option {% if request.GET.metal == 'silver' %}selected{% endif %}>silver</option></select></label>{% endif %}
+{% if name in 'stock pending custody' %}<label>Location<input name="place" value="{{ request.GET.place }}"></label><label>Form<select name="tracking"><option value="">All</option><option>article</option><option>lot</option><option>weight</option></select></label>{% endif %}
+{% if name in 'statement dues pay receive exposure' %}{% include 'jewellery/lookup.html' with field='party' caption='Party' selected=request.GET.party %}{% endif %}
+<button class="btn btn-primary">Filter</button></form>
+<div class="jbar no-print"><a href="?xlsx=1&{{ query }}">Download Excel</a><button type="button" data-print class="btn btn-link">Print page</button><a href="{{ request.path }}">Clear filters</a>
+{% if name == 'stock' %}<a href="{% url 'jewellery:entry' w.slug 'count' %}">Start verification</a>{% elif name == 'opening' %}<a href="{% url 'jewellery:template' w.slug %}?saved=1">Original opening Excel</a>{% endif %}</div>
+{% if brought %}<h2>Opening outstanding</h2>{% include "jewellery/totals.html" with totals=brought %}<h2>Opening credits</h2>{% include "jewellery/totals.html" with totals=prior_credit %}{% endif %}
+{% if totals %}<h2>Outstanding</h2>{% include "jewellery/totals.html" %}{% if name != "exposure" %}<h2>Advances and credits</h2>{% include "jewellery/totals.html" with totals=credits %}{% endif %}{% endif %}
+{% for t in trade %}<p>{{ t.measurement__metal|capfirst }} · ₹{{ t.INR|jvalue }} agreed · {{ t.unfixed|jvalue }} fine g unfixed</p>{% endfor %}
+<p>{{ results.paginator.count }} records through {{ day|date:"j M Y" }}. Actual dates include later entries. — means unknown or inapplicable.</p>
+<div class="table-responsive"><table class="table table-hover"><thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th></th></tr></thead><tbody>
+{% for doc,cells,action,defaults in rows %}<tr>{% for cell in cells %}<td>{% if forloop.first %}<a href="{% url 'jewellery:detail' w.slug doc.pk %}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}
+<td class="no-print">{% if action %}<a href="{% url 'jewellery:entry' w.slug action %}?{{ defaults }}">{{ action|capfirst }}</a>{% if action == "sale" %} · <a href="{% url 'jewellery:entry' w.slug 'place' %}?{{ defaults }}">Place</a> · <a href="{% url 'jewellery:entry' w.slug 'split' %}?{{ defaults }}">Split</a>{% endif %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8">No matching records</td></tr>{% endfor %}</tbody></table></div>
+<div class="jbar">{% if results.has_previous %}<a href="?{{ query }}&page={{ results.previous_page_number }}">Previous</a>{% endif %}Page {{ results.number }} of {{ results.paginator.num_pages }}{% if results.has_next %}<a href="?{{ query }}&page={{ results.next_page_number }}">Next</a>{% endif %}</div>
+{% endblock %}

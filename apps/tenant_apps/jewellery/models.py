@@ -101,7 +101,8 @@ class Stock(WorkspaceOwnedModel):
                 name="j_tracking",
             ),
             m.CheckConstraint(
-                condition=Q(here=True) | Q(holder__isnull=False), name="j_holder"
+                condition=Q(here=True) | Q(holder__isnull=False) | Q(owner="missing"),
+                name="j_holder",
             ),
         ]
         indexes = [
@@ -118,7 +119,7 @@ class Stock(WorkspaceOwnedModel):
         return self.net * self.purity / 1000 if self.net and self.purity else None
 
     def __str__(self):
-        return f"{self.tag or self.code.hex[:10]} ? {self.description}"
+        return f"{self.tag or self.code.hex[:10]} · {self.description}"
 
 
 class StockChange(WorkspaceOwnedModel):

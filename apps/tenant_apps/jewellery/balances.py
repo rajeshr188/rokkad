@@ -56,10 +56,10 @@ def eligible(doc, unit, row):
             document__day__lte=doc.day,
         )
     )
+    if row.get("bill_id"):
+        qs = qs.filter(document_id=row["bill_id"])
     if row.get("target"):
         qs = qs.filter(pk=row["target"])
-    elif row.get("bill_id"):
-        qs = qs.filter(document_id=row["bill_id"])
     elif row.get("allocations"):
         qs = qs.filter(pk__in=row["allocations"])
     else:
@@ -118,6 +118,7 @@ def fix_rate(doc, row):
     check(unit in ("gold", "silver"), "Fix one named metal.")
     raw = (
         row.get("qty")
+        or sum(amount(v, unit) for v in row.get("allocations", {}).values())
         or eligible(doc, unit, row).aggregate(total=Sum("remaining"))["total"]
     )
     qty = amount(raw, unit)
@@ -130,6 +131,10 @@ def fix_rate(doc, row):
 def settle(doc, rows):
     check(0 < len(rows) <= 30, "Enter actual payment or receipt components.")
     for row in rows:
+        check(
+            not (row.get("advance") and (row.get("target") or row.get("allocations"))),
+            "Choose either a balance or an advance.",
+        )
         unit = row["unit"]
         accepted = amount(row["qty"], unit)
         target = unit

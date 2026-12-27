@@ -15,7 +15,11 @@ def number(
     if optional and raw in (None, ""):
         return None
     try:
-        if isinstance(raw, (float, bool)) or len(str(raw)) > 60:
+        if (
+            isinstance(raw, (float, bool))
+            or len(str(raw)) > 60
+            or ("e" in str(raw).lower() and not isinstance(raw, D))
+        ):
             raise ValueError
         value = D(str(raw))
         if (
@@ -136,7 +140,7 @@ def price(s, row):
                 va = number(row.get("va", 0), "VA %", zero=True)
                 terms["va"] = str(va)
                 chargeable = s.net * (1 + va / 100)
-            terms["chargeable"] = str(chargeable)
+            terms["chargeable"] = format(chargeable.normalize(), "f")
             if row.get("unfixed"):
                 check(
                     method == "touch" and not row.get("rate"),
@@ -199,6 +203,7 @@ def price(s, row):
                     basis=basis,
                     rate=str(rate),
                     factor=str(factor),
+                    additional=bool(charge.get("additional")),
                     amount=str(extra),
                 )
             )
