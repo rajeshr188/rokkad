@@ -100,6 +100,33 @@ extrapolate a retention period from two runs. RSS shares pages, and peaks
 need not coincide. No sampled waiting lock, failed counter response, deadlock,
 swap use, OOM kill or lost transaction was observed.
 
+## Committed image follow-up
+
+Image c7bcb696 ran the same 384/448 MiB profile against the retained
+synthetic data, starting with 10,040 stock records and 60,120 documents.
+Other isolated integration checks were active. The app code came from
+the image, with local measurement and test support mounted. The cold
+overview took 2.17 s. Across 20 warm cycles, p95 in ms was 169 overview,
+155 stock, 577 dues, 164 loan detail, 140 purchase, 178 sale, 156 receipt
+and 119 slip. Stock now used 50 queries. Other normal counts were unchanged.
+The checks reconciled all 60 new documents. The register worker took
+18.12 s with 26.05 s from enqueue through readiness for 20,060 sales.
+The 1,217,899-byte workbook downloaded in 74 ms. Temporary sheet data
+reached 17,483,356 bytes. Dues p95 was 581 ms across 23 export read cycles
+and 565 ms across four backup read cycles.
+
+Web and worker peak RSS were 188,004 and 180,964 KiB. App cgroup peak
+was 313,720,832 bytes. PostgreSQL reached 399,572,992 bytes sampled,
+about 381 MiB of 384 MiB. The database cgroup reported cumulative memory
+limit pressure events. There was no swap, OOM kill, sampled waiting lock
+or deadlock. Database size grew from 83,344,407 to 84,179,991 bytes with
+14,177,240 additional PostgreSQL temp bytes. The 7,834,534-byte dump took
+2.91 s. Two new template0 restores including independent media copies
+took 13.34 and 13.53 s. Both matched all 165,483 rows in 247 tables and
+101 private files. Neither had unvalidated constraints. Sixty samples
+of locks for the destination databases found no waiting locks. Treat
+these numbers as development measurements, with little database margin.
+
 ## Recovery and rollback
 
 Restore the second dump twice into independent template0 databases using
