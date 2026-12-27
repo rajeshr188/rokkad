@@ -125,6 +125,31 @@ class CounterBrowser(StaticLiveServerTestCase):
 
             go("")
             snap("overview")
+            from apps.tenant_apps.jewellery.opening import excel
+
+            go("entry/cutover/")
+            workbook = excel(
+                "Opening",
+                [
+                    "kind",
+                    "source",
+                    "owner",
+                    "custody",
+                    "metal",
+                    "description",
+                    "verified",
+                ],
+                [["stock", "S1", "ours", "here", "gold", "Ring", "yes"]],
+            )
+            page.locator("input[type=file]").set_input_files(
+                dict(
+                    name="opening.xlsx",
+                    mimeType=workbook["Content-Type"],
+                    buffer=workbook.content,
+                )
+            )
+            preview()
+            snap("opening")
             go("entry/purchase/")
             party()
             tag = "BR-" + uuid.uuid4().hex[:6]
@@ -136,6 +161,11 @@ class CounterBrowser(StaticLiveServerTestCase):
             fill("item1_touch", "93")
             preview()
             snap("purchase")
+            save()
+            page.get_by_text("Correct stock", exact=True).first.click()
+            fill("description", "916 Coin 8 g")
+            preview()
+            snap("correction")
             save()
             page.set_viewport_size({"width": 390, "height": 844})
             go("entry/sale/")

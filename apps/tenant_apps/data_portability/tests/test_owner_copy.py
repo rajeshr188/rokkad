@@ -167,17 +167,13 @@ class OwnerCopyTests(PortabilityFixture):
 
     def test_combined_jewellery_and_pawn_copy(self):
         from uuid import uuid4
-        from apps.subscriptions.models import SubscriptionEntitlement, Subscription
+        from apps.tenant_apps.jewellery.tests import enable
         from apps.tenant_apps.jewellery.models import Position, Stock, Document
         from apps.tenant_apps.jewellery.services import record
 
         with self.scoped():
             loan = self.originate()
-            SubscriptionEntitlement.objects.create(
-                subscription=Subscription.objects.get(company=self.a),
-                feature_code="jewellery.core",
-                enabled=True,
-            )
+            enable(self.a)
             base = dict(day=self.today, party=Party.objects.get().pk)
             buy = record(
                 self.a,
@@ -234,15 +230,54 @@ class OwnerCopyTests(PortabilityFixture):
                     base, kind="pay", tenders=[dict(unit="INR", qty=250, advance=True)]
                 ),
             )
+
+            def post(kind, **fields):
+                return record(
+                    self.a, self.actor, uuid4(), dict(base, kind=kind, **fields)
+                )
+
+            lot = post(
+                "purchase",
+                metal="silver",
+                tracking="lot",
+                pieces=4,
+                net=45,
+                description="Bands",
+                amount=5000,
+            )
+            parent = Stock.objects.get(origin=lot)
+            corrected = post(
+                "correct", stock=parent.pk, source=lot.pk, description="Silver bands"
+            )
+            post("split", stock=parent.pk, net=12, pieces=1, new_tag="split")
+            count = post("count")
             data = self.export()
         with self.scoped(self.b):
             self.restore(data)
+            from apps.tenant_apps.jewellery.models import Observation
+
+            split = Stock.objects.get(tag="split")
+            self.assertEqual(
+                (split.parent.code, split.net, split.parent.net), (parent.code, 12, 33)
+            )
+            self.assertEqual(
+                Observation.objects.get(document__key=count.key, stock=split).expected[
+                    "description"
+                ],
+                "Silver bands",
+            )
+            self.assertEqual(
+                Document.objects.get(key=corrected.key).source.key, lot.key
+            )
             self.assertEqual(Stock.objects.get(code=code).origin.key, buy.key)
             self.assertEqual(
                 Position.objects.get(unit="gold").remaining, Decimal("7.3")
             )
             self.assertEqual(
-                Position.objects.get(unit="INR", nature="trade").remaining, 15000
+                Position.objects.get(
+                    unit="INR", nature="trade", document__kind="fix"
+                ).remaining,
+                15000,
             )
             self.assertEqual(
                 Position.objects.get(
@@ -258,14 +293,16 @@ class OwnerCopyTests(PortabilityFixture):
             )
             from apps.tenant_apps.jewellery.models import TradeLine, Allocation
 
-            self.assertEqual(TradeLine.objects.get().terms["touch"], "93")
+            self.assertEqual(
+                TradeLine.objects.get(document__key=buy.key).terms["touch"], "93"
+            )
             self.assertEqual(Allocation.objects.get().converted.remaining, 15000)
             self.assertEqual(
                 loans.PawnLoan.objects.get().agreed_interest_terms,
                 loan.agreed_interest_terms,
             )
             self.assertEqual(Document.objects.get(key=buy.key).issued, issued)
-            self.assertEqual(Document.objects.count(), 4)
+            self.assertEqual(Document.objects.count(), 8)
             with PartyDocument.objects.get().file.open("rb") as file:
                 self.assertEqual(file.read(), b"synthetic file contents")
 

@@ -8,6 +8,7 @@ from .models import (
     Observation,
     Allocation,
     StockChange,
+    Tender,
 )
 from .balances import use, add, opposite, amount
 from .pricing import check, measure, number
@@ -66,6 +67,7 @@ def returned(doc, row):
         row.get("consideration"),
         "Allocate the agreed return to its original components.",
     )
+    consideration = []
     for key, raw in row["consideration"].items():
         p = (
             Position.objects.select_for_update()
@@ -107,6 +109,18 @@ def returned(doc, row):
             "Review subsequent allocations before backdating a return.",
         )
         applied = min(qty, p.remaining)
+        consideration.append(
+            dict(
+                source=str(p.document.key),
+                reference=p.document.reference,
+                unit=p.unit,
+                original=str(p.original),
+                open_before=str(p.remaining),
+                agreed_return=str(qty),
+                reduction=str(applied),
+                credit=str(qty - applied),
+            )
+        )
         if applied:
             use(doc, p, applied)
         if qty > applied:
@@ -134,6 +148,7 @@ def returned(doc, row):
         "returned": {k: v for k, v in snapshot(s).items() if k != "code"},
         "source": str(source.key),
         "original_stock": str(line.stock.code),
+        "components": consideration,
     }
     doc.save(update_fields=["evidence"])
 
@@ -175,6 +190,7 @@ def count(doc, row):
         new_values = {
             k: str(v) if v is not None else None for k, v in measure(row).items()
         }
+        new_values["observed_day"] = str(doc.day)
         for k in ("metal", "description", "place", "tag", "group"):
             new_values[k] = row.get(k, "")
         doc.evidence = {"unexpected": new_values}
@@ -194,7 +210,7 @@ def count(doc, row):
     )
     if doc.kind == "observe":
         check(not obs.observed, "Observation already recorded.")
-        observed = {}
+        observed = {"observed_day": str(doc.day)}
         for k in ("pieces", "net"):
             n = number(
                 row.get(k),
@@ -220,6 +236,10 @@ def count(doc, row):
             obs.resolution = doc
     else:
         check(obs.observed, "Record the actual count first.")
+        check(
+            obs.observed.get("observed_day", str(doc.source.day)) <= str(doc.day),
+            "Resolve after observation.",
+        )
         action = row["resolution"]
         check(action in ("reviewed", "adjust", "place"), "Choose a resolution.")
         if action != "reviewed":
@@ -287,7 +307,29 @@ def correct(doc, row):
         not source.issued and (not source.source_id or not source.source.issued),
         "Issued evidence is protected. Review the issued slip and later transactions.",
     )
+    if row.get("tender"):
+        check(source.kind in ("pay", "receive"), "Select the original settlement.")
+        tender = Tender.objects.select_for_update().get(
+            document=source, pk=row["tender"]
+        )
+        method = row.get("payment_method", "").strip()
+        check(
+            method and method != tender.method,
+            "Enter the corrected method or reference.",
+        )
+        doc.evidence = dict(
+            before={"method": tender.method},
+            after={"method": method},
+            unit=tender.unit,
+            accepted=str(tender.accepted),
+            note=row.get("note", ""),
+        )
+        tender.method = method
+        tender.save(update_fields=["method"])
+        doc.save(update_fields=["evidence"])
+        return
     positions = Position.objects.select_for_update().filter(document=source)
+    list(positions.order_by("pk").values_list("pk", flat=True))
     check(
         not Allocation.objects.filter(document=source).exists()
         and not Allocation.objects.filter(position__in=positions).exists()
@@ -350,7 +392,7 @@ def correct(doc, row):
         before = snapshot(s)
         values = {
             k: row[k]
-            for k in ("description", "tag", "certificate", "category")
+            for k in ("description", "tag", "certificate", "category", "assay")
             if row.get(k)
         }
         if any(row.get(k) for k in ("pieces", "net", "purity", "gross", "deduction")):
@@ -360,7 +402,14 @@ def correct(doc, row):
                 and s.group != "old",
                 "Weight affects saved pricing. Review commercial terms first.",
             )
-            values.update(measure({**before, **row, "tracking": s.tracking}))
+            measurements = {**before, **row, "tracking": s.tracking}
+            if (
+                (row.get("gross") or row.get("deduction"))
+                and not row.get("net")
+                and measurements.get("deduction") is not None
+            ):
+                measurements.pop("net", None)
+            values.update(measure(measurements))
         change(doc, s, "correct", **values)
         after = snapshot(s)
         if line:
@@ -381,20 +430,18 @@ def correct(doc, row):
             ),
             "Only unused opening or simple agreed amounts can be corrected here.",
         )
-        if (
-            source.kind == "detail"
-            and source.evidence.get("unit") == p.unit
-            and source.evidence.get("original")
-        ):
+        original = source.evidence.get("originals", {}).get(p.unit)
+        if not original and source.evidence.get("unit") == p.unit:
+            original = source.evidence.get("original")
+        if source.kind == "detail" and original:
             check(
-                amount(row["qty"], p.unit)
-                <= amount(source.evidence["original"], p.unit),
+                amount(row["qty"], p.unit) <= amount(original, p.unit),
                 "Outstanding exceeds the original bill.",
             )
-        before = {"amount": str(p.original)}
+        before = {"amount": str(p.original), "unit": p.unit, "direction": p.side}
         p.original = p.remaining = amount(row["qty"], p.unit)
         p.save()
-        after = {"amount": str(p.original)}
+        after = {"amount": str(p.original), "unit": p.unit, "direction": p.side}
         if p.line_id:
             line = p.line
             line.money = p.original
@@ -404,6 +451,12 @@ def correct(doc, row):
     else:
         check(row.get("reference"), "Enter the corrected reference.")
         before = {"reference": source.reference}
+        if source.kind in ("purchase", "sale", "detail", "bill"):
+            from .services import unique_reference
+
+            unique_reference(
+                doc.workspace, source.party, source.side, row["reference"], source.pk
+            )
         source.reference = row["reference"]
         source.save(update_fields=["reference"])
         after = {"reference": source.reference}

@@ -6,7 +6,7 @@ from .pricing import check
 from .reports import display
 
 
-def receipt(doc, preview=False):
+def receipt(doc):
     """Keep the saved copy independent of later Party, stock and balance changes."""
     docs = [doc]
     if doc.kind in ("purchase", "sale", "return", "receive", "pay", "bill"):
@@ -94,17 +94,19 @@ def receipt(doc, preview=False):
         )
     for a in (
         Allocation.objects.filter(document__in=docs)
-        .select_related("position__document")
+        .select_related("position__document", "tender")
         .order_by("pk")
     ):
         p = a.position
         show(
             "Allocated",
+            (f"{a.tender.unit} · {a.tender.method}" if a.tender else ""),
             (
                 p.document.kind
                 if p.document_id in {d.pk for d in docs}
                 else str(p.document)
             ),
+            p.document.day,
             p.side,
             p.unit,
             a.amount,
@@ -113,6 +115,8 @@ def receipt(doc, preview=False):
         )
     for p in Position.objects.filter(document__in=docs).order_by("pk"):
         show(p.nature.title(), p.side, p.unit, p.original, "Left", p.remaining)
+    if doc.kind == "cutover":
+        show("Opening rows", len(doc.evidence.get("rows", [])))
     if doc.kind == "count":
         from .models import Observation
 
@@ -134,7 +138,7 @@ def submit(w, actor, key, data, review=None):
     if existing and review:
         return existing
     doc = record(w, actor, key, data)
-    rows = receipt(doc, True)
+    rows = receipt(doc)
     token = digest([w.pk, actor.pk, str(key), data, rows])
     signer = signing.TimestampSigner(salt="jewellery-review")
     if not review:

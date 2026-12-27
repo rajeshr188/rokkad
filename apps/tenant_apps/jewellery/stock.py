@@ -47,7 +47,7 @@ def change(doc, s, action, day=None, **updates):
     return s
 
 
-def new(doc, row, owner="ours", here=True, pending=None, action="receipt", day=None):
+def prepare_stock(doc, row, owner, here, pending):
     check(owner in ("ours", "other", "unknown"), "Choose known title or unknown.")
     check(here or doc.party_id, "Identify the off-site custodian.")
     s = Stock(
@@ -74,7 +74,11 @@ def new(doc, row, owner="ours", here=True, pending=None, action="receipt", day=N
         "Enter description, metal and stock group.",
     )
     check(s.group != "old" or s.metal == "gold", "Old gold requires gold.")
-    return change(doc, s, action, day)
+    return s
+
+
+def new(doc, row, owner="ours", here=True, pending=None, action="receipt", day=None):
+    return change(doc, prepare_stock(doc, row, owner, here, pending), action, day)
 
 
 def locked(doc, row):

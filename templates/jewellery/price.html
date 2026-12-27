@@ -1,7 +1,7 @@
 <output class="wide fw-semibold" data-estimate="{% url 'jewellery:estimate' w.slug %}"></output><h2 class="wide">Agreed terms</h2>
 <label>Pricing<select name="item1_method"><option value="direct">Agreed amount</option><option value="touch">Commercial touch</option><option value="grade">Grade rate + VA</option></select></label>
 <label data-when="item1_method=direct">Amount ₹<input name="item1_amount" inputmode="decimal"></label>
-<label data-when="item1_method=touch">Touch %<input name="item1_touch" inputmode="decimal" placeholder="93 or 102"></label>
+<label data-when="item1_method=touch">Touch %<input name="item1_touch" inputmode="decimal" placeholder="Blank uses physical fineness"></label>
 <label data-when="item1_method=touch">Rate<select name="item1_unfixed"><option value="yes">Unfixed</option><option value="">Fixed</option></select></label>
 <div class="jgrid wide" data-when="item1_method=touch"><div class="jgrid wide" data-when="item1_unfixed=">{% include 'jewellery/quote.html' with prefix='item1_' %}</div></div>
 <div class="jgrid wide" data-when="item1_method=grade"><label>VA % on net<input name="item1_va" inputmode="decimal" value="0"></label>{% include 'jewellery/quote.html' with prefix='item1_' allow_grade=True %}</div>

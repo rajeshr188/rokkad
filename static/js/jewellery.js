@@ -38,12 +38,22 @@
       if (select.name === 'party') balances();
       const split = form?.querySelector('[data-alloc="'+select.name+'"]');
       if (split) {
-        split.replaceChildren();
+        // Keep entered splits when filtering a long list within this Party.
+        const keep = new Map();
+        const party = input.form.elements.party?.value || '';
+        if (split.dataset.party === party) {
+          for (const field of split.querySelectorAll('input')) {
+            if (field.value) keep.set(field.name,field.closest('label'));
+          }
+        }
+        split.dataset.party = party;
+        split.replaceChildren(...keep.values());
         for (const [key,text] of rows) {
           const label=document.createElement('label');
           label.textContent=text;
           const amount=document.createElement('input');
           amount.name=select.name.replace(/target$/, 'allocate_'+key);
+          if (keep.has(amount.name)) continue;
           amount.inputMode='decimal';
           label.append(amount);
           split.append(label);
@@ -114,6 +124,7 @@
       form.querySelectorAll('select[name$="target"],select[name="credit"]').forEach(el => {
         el.dataset.selected = ''; el.value = '';
       });
+      form.querySelectorAll('[data-alloc]').forEach(el => el.replaceChildren());
       balances();
     }
     clear();

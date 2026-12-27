@@ -288,6 +288,25 @@ def perform(doc, data):
         exceptional(doc, data)
 
 
+def unique_reference(w, party, side, ref, exclude=None):
+    if not ref:
+        return
+    # The unique index protects exact duplicates. Also serialize case variants.
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_advisory_xact_lock(4213,hashtext(lower(%s)))", [ref])
+    used = Document.objects.filter(
+        workspace=w,
+        party=party,
+        side=side,
+        reference__iexact=ref,
+        kind__in=["purchase", "sale", "bill", "detail"],
+    )
+    check(
+        not used.exclude(pk=exclude).exists(),
+        "Bill already recorded, including opening. Review the source.",
+    )
+
+
 def digest(data):
     return hashlib.sha256(
         json.dumps(data, sort_keys=True, default=str).encode()
@@ -379,17 +398,8 @@ def _record(w, actor, key, data, access):
             "Choose an active party and direction.",
         )
     ref = data.get("reference", "").strip()
-    if ref and kind in ("purchase", "sale", "bill"):
-        check(
-            not Document.objects.filter(
-                workspace=w,
-                party=party,
-                side=side,
-                reference=ref,
-                kind__in=["purchase", "sale", "bill", "detail"],
-            ).exists(),
-            "Bill already recorded, including opening. Review the source.",
-        )
+    if kind in ("purchase", "sale", "bill"):
+        unique_reference(w, party, side, ref)
     doc = Document.objects.create(
         workspace=w,
         actor=actor,

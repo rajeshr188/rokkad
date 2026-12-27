@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.tenancy.testing import start_workspace_trial
 from apps.tenant_apps.data_portability.tests.fixtures import PortabilityFixture
 from apps.tenant_apps.party.models import Party
-from apps.subscriptions.models import SubscriptionEntitlement
+from apps.subscriptions.models import Subscription, SubscriptionEntitlement
 from apps.tenant_apps.jewellery.services import record
 from apps.tenant_apps.jewellery.models import (
     Document,
@@ -25,13 +25,14 @@ from apps.tenant_apps.jewellery.pricing import price
 
 def enable(w):
     return SubscriptionEntitlement.objects.create(
-        subscription=start_workspace_trial(w),
+        subscription=Subscription.objects.filter(company=w).first()
+        or start_workspace_trial(w),
         feature_code="jewellery.core",
         enabled=True,
     )
 
 
-class Counter(PortabilityFixture):
+class CounterCase(PortabilityFixture):
     def setUp(self):
         super().setUp()
         self.grant = enable(self.a)
@@ -64,6 +65,8 @@ class Counter(PortabilityFixture):
             or 0
         )
 
+
+class Counter(CounterCase):
     def test_JA01_02_03(self):
         with self.scoped(self.b):
             foreign = Party.objects.create(display_name="Outside")
@@ -859,14 +862,17 @@ class Counter(PortabilityFixture):
 from django.test import TransactionTestCase
 
 
-class Concurrency(TransactionTestCase):
-    def test_AT02(self):
-        from concurrent.futures import ThreadPoolExecutor
-        from threading import Barrier
-        from django.db import connections
-        from apps.tenancy.context import workspace_context
-        from django.contrib.auth import get_user_model
-        from apps.orgs.models import Company, Membership, Role
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from django.db import connections
+from apps.tenancy.context import workspace_context
+from django.contrib.auth import get_user_model
+from apps.orgs.models import Company, Membership, Role
+
+
+class RaceCase(TransactionTestCase):
+    def setUp(self):
+        super().setUp()
 
         actor = get_user_model().objects.create_user(
             username="counter-race-" + uuid4().hex
@@ -881,6 +887,32 @@ class Concurrency(TransactionTestCase):
         with workspace_context(w.pk):
             p = Party.objects.create(display_name="Seller")
             base = dict(day=timezone.localdate(), party=p.pk)
+
+        self.workspace, self.actor, self.base = w, actor, base
+
+    def assert_one_wins(self, *requests):
+        w, actor = self.workspace, self.actor
+        gate = Barrier(2)
+
+        def submit(data):
+            try:
+                with workspace_context(w.pk):
+                    gate.wait(timeout=12)
+                    record(w, actor, uuid4(), data)
+                return 1
+            except ValidationError:
+                return 0
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(sum(pool.map(submit, requests)), 1)
+
+
+class Concurrency(RaceCase):
+    def test_AT02(self):
+        w, actor, base = self.workspace, self.actor, self.base
+        with workspace_context(w.pk):
             record(
                 w,
                 actor,
@@ -930,21 +962,7 @@ class Concurrency(TransactionTestCase):
         )
         for requests in [(sale, sale), (fix, fix), (dict(fix, qty=2), metal_pay)]:
 
-            gate = Barrier(2)
-
-            def submit(data):
-                try:
-                    with workspace_context(w.pk):
-                        gate.wait(timeout=12)
-                        record(w, actor, uuid4(), data)
-                    return 1
-                except ValidationError:
-                    return 0
-                finally:
-                    connections.close_all()
-
-            with ThreadPoolExecutor(max_workers=2) as pool:
-                self.assertEqual(sum(pool.map(submit, requests)), 1)
+            self.assert_one_wins(*requests)
         with workspace_context(w.pk):
             self.assertEqual(Position.objects.get(unit="gold").remaining, 0)
             self.assertEqual(Document.objects.count(), 5)

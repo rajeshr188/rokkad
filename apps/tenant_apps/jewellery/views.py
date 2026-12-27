@@ -11,8 +11,16 @@ from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.cache import never_cache
 from apps.tenant_apps.party.models import Party
 from . import reports, opening, slips
-from .models import Stock, Position, Document, TradeLine, Observation, Allocation
-from .services import authorize, dated
+from .models import (
+    Stock,
+    Position,
+    Document,
+    TradeLine,
+    Observation,
+    Allocation,
+    Tender,
+)
+from .services import authorize
 from .pricing import check
 
 ACTIONS = {
@@ -64,33 +72,11 @@ def register(request, name):
     if name not in reports.REPORTS:
         raise Http404
     try:
-        day = dated(params.get("day") or timezone.localdate())
-        if params.get("start"):
-            check(dated(params["start"]) <= day, "Check the period.")
-        cutoff = Document.objects.filter(workspace=w, kind="cutover").first()
-        check(not cutoff or cutoff.day <= day, "No position is known before opening.")
-        qs, labels, row, summary = reports.report(w, name, day, params)
-        headers = ["Source", "Date"] + labels.split("|")
-
-        def cells(obj):
-            doc, items, action, defaults = row(obj)
-            return (
-                doc,
-                [str(doc), doc.day] + [reports.display(v) for v in items],
-                action,
-                urlencode(defaults),
-                defaults.get("stock") if name == "stock" else None,
-            )
-
+        prepared = reports.prepare(w, name, params)
+        day, qs, headers, cells, summary = prepared
         if params.get("xlsx"):
             access.require("data.export")
-            check(
-                qs.count() <= 2000,
-                "Filter to 2,000 rows or fewer for a counter download.",
-            )
-            return opening.excel(
-                name, headers, (cells(o)[1] for o in qs.iterator(chunk_size=100))
-            )
+            return reports.workbook(name, prepared)
         results = Paginator(qs, 50).get_page(params.get("page"))
         query = params.copy()
         query.pop("page", None)
@@ -101,12 +87,21 @@ def register(request, name):
             name=name,
             day=day,
             headers=headers,
-            rows=[cells(o) for o in results],
+            rows=[
+                (
+                    doc,
+                    values,
+                    action,
+                    urlencode(defaults),
+                    defaults.get("stock") if name == "stock" else None,
+                )
+                for doc, values, action, defaults in map(cells, results)
+            ],
             results=results,
             query=query.urlencode(),
             **summary,
         )
-    except (ValueError, ValidationError, DataError) as exc:
+    except (ValueError, ValidationError, DataError, OverflowError) as exc:
         return HttpResponseBadRequest(
             (
                 " ".join(exc.messages)
@@ -161,6 +156,7 @@ def detail(request, pk):
         opening_stock=(
             Stock.objects.filter(workspace=w, origin=doc) if doc.kind == "stock" else []
         ),
+        tenders=Tender.objects.filter(workspace=w, document=doc),
         pending_items=Stock.objects.filter(workspace=w, pending=doc)[:100],
     )
 
@@ -235,11 +231,14 @@ def find(request, kind):
             .order_by("document__day", "pk")
         )
         if q:
-            qs = qs.filter(document__reference__icontains=q)
+            qs = qs.filter(
+                Q(document__reference__icontains=q)
+                | Q(document__key__istartswith=reports.code_prefix(q))
+            )
         rows = [
             (
                 p.pk,
-                f"{p.document} · {p.nature} · {p.side} {reports.display(p.remaining)} {p.unit}",
+                f"{p.document} · {p.document.day} · {p.nature} · {p.side} {reports.display(p.remaining)} {p.unit}",
             )
             for p in qs.order_by(
                 models.Case(models.When(first, then=0), default=1),
@@ -355,10 +354,10 @@ def payload(request, kind):
     if fix:
         raw["fix"] = fix
     tenders = []
-    for prefix in ("cash_", "metal_", "second_"):
+    for prefix in ("cash_", "metal_"):
         t = section(prefix)
         if t:
-            if prefix != "metal_":
+            if prefix == "cash_":
                 t["unit"] = "INR"
             tenders.append(t)
     if tenders:
@@ -418,6 +417,7 @@ def entry(request, kind):
     party = selected(Party, "party")
     line = selected(TradeLine, "line")
     obs = selected(Observation, "observation")
+    tender = selected(Tender, "tender")
     positions = (
         Position.objects.filter(workspace=w, line=line, nature="trade").select_related(
             "document"
@@ -437,6 +437,7 @@ def entry(request, kind):
         party=party,
         line=line,
         observation=obs,
+        tender=tender,
         positions=positions,
         has_party=kind
         in (

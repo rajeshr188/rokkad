@@ -10,6 +10,7 @@ from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
+from apps.subscriptions import entitlements
 from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
@@ -33,7 +34,13 @@ JOB_LIFETIME = timedelta(hours=24)
 
 
 def require_workbook_access(
-    workspace_id, actor, operation, *, auction_evidence=False, form_e_review=False
+    workspace_id,
+    actor,
+    operation,
+    *,
+    auction_evidence=False,
+    form_e_review=False,
+    jewellery_report=None,
 ):
     if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED or not actor.is_active:
         raise PermissionDenied("Workbook exchange is unavailable.")
@@ -49,6 +56,20 @@ def require_workbook_access(
             "workspace.settings.manage",
         ):
             access.require(code)
+    if jewellery_report is not None:
+        from apps.tenant_apps.jewellery.reports import REPORTS
+
+        if (
+            operation != Op.EXPORT
+            or not isinstance(jewellery_report, str)
+            or jewellery_report not in REPORTS
+            or form_e_review
+        ):
+            raise PermissionDenied("Choose one Jewellery report.")
+        entitlements.require(workspace, "jewellery.core")
+        access = resolve_workspace_access(actor=actor, workspace=workspace)
+        access.require("data.view")
+        access.require("data.export")
     if auction_evidence:
         resolve_workspace_access(actor=actor, workspace=workspace).require(
             "workspace.settings.manage"
@@ -57,7 +78,14 @@ def require_workbook_access(
         access = resolve_workspace_access(actor=actor, workspace=workspace)
         access.require("data.view")
         access.require("data.export")
-    if not exporting and not workspace_uses_current_lending(workspace):
+    if (
+        not exporting
+        and not workspace_uses_current_lending(workspace)
+        and not (
+            operation in COPY_OPERATIONS
+            and entitlements.enabled(workspace, "jewellery.core")
+        )
+    ):
         raise PermissionDenied(
             "Current-state lending is unavailable for this Workspace."
         )
@@ -65,10 +93,22 @@ def require_workbook_access(
 
 
 def queue_workbook(
-    *, workspace_id, actor, operation, config=None, content=b"", form_e_review=False
+    *,
+    workspace_id,
+    actor,
+    operation,
+    config=None,
+    content=b"",
+    form_e_review=False,
+    jewellery_report=None,
+    filters=None,
 ):
     workspace = require_workbook_access(
-        workspace_id, actor, operation, form_e_review=form_e_review
+        workspace_id,
+        actor,
+        operation,
+        form_e_review=form_e_review,
+        jewellery_report=jewellery_report,
     )
     if operation not in (Op.EXPORT, Op.PREVIEW):
         raise ValueError("Select a supported workbook operation.")
@@ -78,6 +118,31 @@ def queue_workbook(
         if not content or len(content) > MAX_FILE_BYTES:
             raise ValueError("Choose a workbook within the upload size limit.")
         parameters = asdict(config)
+    elif jewellery_report is not None:
+        parameters = {
+            "jewellery_report": jewellery_report,
+            "filters": {
+                k: str(v)
+                for k, v in (filters or {}).items()
+                if k
+                in (
+                    "start",
+                    "day",
+                    "party",
+                    "unit",
+                    "metal",
+                    "owner",
+                    "group",
+                    "place",
+                    "tracking",
+                    "here",
+                    "source",
+                    "queue",
+                    "side",
+                    "q",
+                )
+            },
+        }
     else:
         access = resolve_workspace_access(actor=actor, workspace=workspace)
         parameters = {"auction_evidence": access.can("workspace.settings.manage")}
@@ -176,11 +241,31 @@ def _execute(job, saved):
         job.operation,
         auction_evidence=auction_evidence,
         form_e_review=form_e_review,
+        jewellery_report=job.parameters.get("jewellery_report"),
     )
     if job.operation in COPY_OPERATIONS:
         counts = run_copy(job, workspace, saved)
         return (job.workbook if job.operation == Op.CHECK else b"", counts)
     if job.operation == job.Operation.EXPORT:
+        if "jewellery_report" in job.parameters:
+            from django.core.exceptions import ValidationError
+            from apps.tenant_apps.jewellery import reports
+
+            name = job.parameters["jewellery_report"]
+            filters = job.parameters.get("filters")
+            if (
+                not isinstance(filters, dict)
+                or not name
+                or not all(isinstance(v, str) for v in filters.values())
+            ):
+                raise SimpleBusinessExportError("Check the report and its filters.")
+            try:
+                prepared = reports.prepare(workspace, name, filters)
+                return reports.workbook(name, prepared, queued=True).content, {}
+            except (ValidationError, ValueError, OverflowError) as exc:
+                raise SimpleBusinessExportError(
+                    "Check the report filters or narrow the date range to 50,000 rows."
+                ) from exc
         review = (workspace, job.requested_by) if form_e_review else None
         return (
             export_simple_business_data(

@@ -717,6 +717,16 @@ def _restore(archive, workspace, actor, checksum, saved):
     tables = _tables()
     if set(counts) - ({"files"} | {table.__name__ for table in tables}):
         raise CopyError("This copy requires a different Cloud version.")
+    from apps.tenant_apps.loans.current_state_rollout import (
+        workspace_uses_current_lending,
+    )
+
+    if not workspace_uses_current_lending(workspace) and any(
+        counts.get(t.__name__) for t in tables if t._meta.app_label == "loans"
+    ):
+        raise CopyError(
+            "Choose a lending-enabled destination for a copy containing pawn records."
+        )
     ids = _allocate(archive, tables, counts)
     public = _insert(archive, manifest, workspace, ids, saved)
     for session in loans.PawnPhysicalVerificationSession.objects.filter(

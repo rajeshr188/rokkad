@@ -133,7 +133,15 @@ def price(s, row):
                 "Weight pricing needs known net grams and a method.",
             )
             if method == "touch":
-                touch = number(row.get("touch"), "Touch %")
+                touch = number(
+                    (
+                        row.get("touch")
+                        if row.get("touch") not in (None, "")
+                        else s.purity / 10 if s.purity else None
+                    ),
+                    "Touch %",
+                )
+                terms["touch_from_fineness"] = row.get("touch") in (None, "")
                 terms["touch"] = str(touch)
                 chargeable = s.net * touch / 100
             else:
