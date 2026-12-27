@@ -13,6 +13,29 @@ from apps.tenant_apps.loans.web.pawn_draft_actions import _pawn_number_preview_c
 
 
 class SelectedNumberPreviewTests(SimpleTestCase):
+    def test_preview_claims_are_scoped_to_workspace_and_licence(self):
+        from apps.tenant_apps.loans.services import recorded_numbers
+
+        cache = {}
+        with patch.object(
+            recorded_numbers,
+            "retained_ticket_references",
+            side_effect=[{"a"}, {"b"}, {"c"}, {"fresh"}],
+        ) as read:
+
+            def claims(workspace, licence, preview_cache=cache):
+                series = SimpleNamespace(workspace_id=workspace, license_id=licence)
+                return recorded_numbers.licence_ticket_references(
+                    series, preview_cache=preview_cache
+                )
+
+            self.assertEqual(claims(1, 1), {"a"})
+            self.assertEqual(claims(1, 1), {"a"})
+            self.assertEqual(claims(1, 2), {"b"})
+            self.assertEqual(claims(2, 1), {"c"})
+            self.assertEqual(claims(1, 1, None), {"fresh"})
+            self.assertEqual(read.call_count, 4)
+
     def form(self, data=None, initial=None):
         form = forms.Form(data=data, initial=initial)
         field = forms.ChoiceField(choices=[("1", "A"), ("2", "B")])
@@ -20,7 +43,7 @@ class SelectedNumberPreviewTests(SimpleTestCase):
         form.fields["series"] = field
         return form
 
-    def preview(self, series, kind, *, current_state=False):
+    def preview(self, series, kind, *, current_state=False, preview_cache=None):
         return {"value": "A-00001"} if series.pk == 1 else {"error": "Series exhausted"}
 
     @patch("apps.tenant_apps.loans.web.pawn_draft_actions._safe_preview")

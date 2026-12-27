@@ -3678,6 +3678,36 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_ENABLED=True,
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
     )
+    def test_new_loan_reuses_claims_only_within_one_get(self):
+        from apps.tenant_apps.loans.services import recorded_numbers
+
+        self.start_active_trial()
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        url = reverse("workspace_loans:current_state_create", args=[self.tenant.slug])
+        with patch.object(
+            recorded_numbers,
+            "retained_ticket_references",
+            wraps=recorded_numbers.retained_ticket_references,
+        ) as read:
+            first = client.get(url)
+            self.assertContains(first, "Automatic ticket number")
+            self.assertEqual(read.call_count, 1)
+            initial = first.context["selected_number_preview"]["value"]
+            issued = originate_current_state_loan(self.command(), actor=self.actor)
+            self.assertEqual(issued.loan_number, initial)
+            read.reset_mock()
+            second = client.get(url)
+            self.assertContains(second, "Automatic ticket number")
+            self.assertEqual(read.call_count, 1)
+            self.assertNotEqual(
+                second.context["selected_number_preview"]["value"], initial
+            )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True,
+        CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["current-state-origination"],
+    )
     def test_pilot_new_loan_has_only_live_numbering(self):
         self.start_active_trial()
         client = self.make_workspace_client()
