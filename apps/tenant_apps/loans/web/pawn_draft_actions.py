@@ -303,7 +303,10 @@ def pawn_loan_create(request):
         else:
             if saved is not None:
                 return _draft_submission_redirect(request, saved, created=False)
-    readiness = get_pawn_draft_readiness(request.loans_workspace)
+    preview_cache = {} if request.method == "GET" else None
+    readiness = get_pawn_draft_readiness(
+        request.loans_workspace, preview_cache=preview_cache
+    )
     if not readiness["ready"]:
         return render(
             request,
@@ -326,6 +329,7 @@ def pawn_loan_create(request):
         initial=initial,
         confirm_ltv=current_state,
         current_entry=current_state,
+        preview_cache=preview_cache,
         can_override_ltv=request.loans_workspace_access.can("loan.ltv.override"),
     )
     if presentation["entry_changing"] and not form.data.get("tenure_months"):
@@ -496,6 +500,7 @@ def pawn_loan_create(request):
                 form,
                 current_state=current_state,
                 entry_changing=presentation["entry_changing"],
+                preview_cache=preview_cache,
             ),
             **routine_entry_context(request, form, purpose="direct"),
             **layout_context,
@@ -875,13 +880,14 @@ def pawn_loan_cancel(request, pk):
     return _reason_transition(request, pk, "cancel")
 
 
-def _safe_preview(series, kind, *, current_state=False):
+def _safe_preview(series, kind, *, current_state=False, preview_cache=None):
     try:
         preview = {
             "value": preview_number(
                 series=series,
                 document_kind=kind,
                 skip_occupied_pawn_numbers=current_state,
+                preview_cache=preview_cache,
             ).value
         }
         return preview
@@ -891,12 +897,12 @@ def _safe_preview(series, kind, *, current_state=False):
         return {"error": str(exc)}
 
 
-def get_pawn_draft_readiness(workspace):
+def get_pawn_draft_readiness(workspace, *, preview_cache=None):
     from apps.tenant_apps.party.models import Party
 
     from apps.tenant_apps.loans.selectors.setup import get_pawn_setup_requirements
 
-    for step in get_pawn_setup_requirements(workspace):
+    for step in get_pawn_setup_requirements(workspace, preview_cache=preview_cache):
         if not step["complete"] and step.get("blocking", True):
             return {
                 "ready": False,
@@ -948,7 +954,9 @@ def _add_pawn_draft_error(form, formset, exc):
     form.add_error(None, str(exc))
 
 
-def _pawn_number_preview_context(form, *, current_state=False, entry_changing=False):
+def _pawn_number_preview_context(
+    form, *, current_state=False, entry_changing=False, preview_cache=None
+):
     """Preview selectable series without reserving or consuming a number."""
     series_rows = list(form.fields["series"].queryset)
     selected = str(form["series"].value() or "")
@@ -1011,7 +1019,10 @@ def _pawn_number_preview_context(form, *, current_state=False, entry_changing=Fa
     if chronological_preview is None:
         previews = {
             str(series.pk): _safe_preview(
-                series, LoanDocumentKind.PAWN_LOAN, current_state=current_state
+                series,
+                LoanDocumentKind.PAWN_LOAN,
+                current_state=current_state,
+                preview_cache=preview_cache,
             )
             for series in series_rows
         }

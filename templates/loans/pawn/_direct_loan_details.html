@@ -1,5 +1,5 @@
 {% load loans_display %}
-<div class="row g-3">
+<div class="row g-3{% if current_state_entry %} counter-fields{% endif %}">
   <div class="col-md-6{% if editing_current_loan %} col-lg-5{% endif %}">{% if editing_current_loan %}{% include "components/forms/accessible.html#field" with field=form.borrower %}{% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.customer %}{% endif %}{% if can_add_customer %}<a class="small" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}" target="_blank" rel="noopener">+ Add customer</a>{% endif %}</div>
   {% if editing_current_loan %}
     <div class="col-md-6 col-lg-4">
@@ -18,6 +18,7 @@
       {% include "components/forms/accessible.html#field" with field=form.loan_date %}
     {% else %}
       {% include "components/forms/accessible.html#field" with field=entry_fields.loan_date %}
+      {% if current_state_entry %}<p class="form-text mb-0">Use the actual pledge and payout date.</p>{% endif %}
     {% endif %}
   </div>
 </div>
