@@ -19,6 +19,7 @@ class EntitlementDefinition:
 
 
 REGISTRY = {
+    "jewellery.core": EntitlementDefinition("jewellery.core", "boolean"),
     "reporting.advanced": EntitlementDefinition("reporting.advanced", "boolean"),
     "inventory.multi_warehouse": EntitlementDefinition("inventory.multi_warehouse", "boolean"),
     "workflow.approvals": EntitlementDefinition("workflow.approvals", "boolean"),
@@ -58,7 +59,7 @@ def _row(workspace, code):
     if not activity.can_read:
         return definition, None
     # Only a read feature survives read-only mode; never restore write capacities.
-    if not activity.can_write and code != "reporting.advanced":
+    if not activity.can_write and code not in {"reporting.advanced", "jewellery.core"}:
         return definition, None
     subscription = activity.subscription
     if subscription is None:

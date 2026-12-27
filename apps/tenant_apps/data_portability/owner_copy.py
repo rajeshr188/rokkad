@@ -45,6 +45,7 @@ def _tables():
         for app, names in (
             ("party", PARTY),
             ("rates", "RateSource Rate"),
+            ("jewellery", "Document Stock StockChange TradeLine Position Tender Allocation Observation"),
             ("data_portability", IDENTITIES),
         )
         for name in names.split()
@@ -210,7 +211,7 @@ def _fresh(workspace, actor):
         raise CopyError(
             "Use an empty workspace with only its owner and no existing logo."
         )
-    for app in ("party", "loans", "rates", "notify_v2", "data_portability"):
+    for app in ("party", "loans", "rates", "notify_v2", "data_portability", "jewellery"):
         for model in apps.get_app_config(app).get_models():
             if (
                 model is not SimpleBusinessWorkbookJob
@@ -620,7 +621,7 @@ def _reconcile(archive, workspace, counts, ids):
         records = table._base_manager.filter(workspace_id=workspace.pk)
         if records.count() != counts.get(table.__name__, 0):
             raise CopyError("Destination counts did not reconcile.")
-        if table not in (
+        if table._meta.app_label != "jewellery" and table not in (
             loans.PawnLoan,
             loans.PawnLoanCurrentBalance,
             loans.PawnLoanPayment,
@@ -647,7 +648,8 @@ def _reconcile(archive, workspace, counts, ids):
             if not f.generated
             and not isinstance(f, models.FileField)
             and (
-                not isinstance(f, models.JSONField)
+                table._meta.app_label == "jewellery"
+                or not isinstance(f, models.JSONField)
                 or f.name in ("agreed_interest_terms", "skipped_earlier_numbers")
             )
             and f.name

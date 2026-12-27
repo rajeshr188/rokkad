@@ -7,6 +7,10 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Jewellery Phase 1B on its own branch
+
+[Design and reuse review](adr/2026-12-27-jewellery.md) and [acceptance register](plans/jewellery.csv) start from 6e7c4f7c. Isolated development only. No merge, deployment or production enablement.
+
 ## Phase 1A closeout for owner review - 27 December 2026
 
 Production and GitHub main were verified at f9aa2b90 (PR 87). The
