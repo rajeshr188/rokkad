@@ -244,15 +244,15 @@
       }
       save.hidden = false;
       review.tabIndex = -1;
-      review.focus();
-      review.scrollIntoView({block:'start'});
+      review.focus({preventScroll:true});
+      review.scrollIntoView({behavior:'instant',block:'start'});
     } catch (error) {
       clear();
       document.getElementById('jerror').textContent = error instanceof SyntaxError ?
         'Could not verify the result. Check your register before retrying.' : error.message;
       const message = document.getElementById('jerror');
-      message.focus();
-      message.scrollIntoView({block:'center'});
+      message.focus({preventScroll:true});
+      message.scrollIntoView({behavior:'instant',block:'center'});
     } finally {
       delete form.dataset.busy;
       if (button) button.disabled = false;
