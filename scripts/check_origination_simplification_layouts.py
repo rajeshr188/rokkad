@@ -239,6 +239,16 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
 
         def check_page(page, screen):
             if screen == "current-borrower-list":
+                toolbar = page.locator("#party-search-form")
+                self.assertLessEqual(toolbar.bounding_box()["height"], 48)
+                for selector in (
+                    "#party-search",
+                    "#party-sort",
+                    "summary",
+                    ".party-reset",
+                ):
+                    box = toolbar.locator(selector).bounding_box()
+                    self.assertGreaterEqual(min(box["width"], box["height"]), 44)
                 summary = page.get_by_text("More filters", exact=True)
                 control = page.get_by_role("combobox", name="Role", exact=True)
             elif screen == "current-borrower-detail":

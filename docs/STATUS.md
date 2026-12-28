@@ -1,11 +1,21 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Compact Party directory toolbar on the Jewellery branch
+
+Customers & parties and Borrowers share one 44 px row for search, sort,
+filters and reset. The funnel opens the existing permission-aware controls.
+Chromium checked widths of 320, 390, 768 and 1366 px. At 390 px the
+closed form fell from 545 to 44 px and the first record moved from y=947
+to y=417. The 63 Party and borrower checks passed, followed by a passing
+[layout regression](../scripts/check_origination_simplification_layouts.py)
+with touch-target checks. No query, permission or data changes.
 
 ## Jewellery Phase 1B on its own branch
 
