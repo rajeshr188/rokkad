@@ -15,6 +15,12 @@ The reconciled checkout passed 51 Django tests, all 73 JavaScript tests
 and the two offline Chromium entry and mobile layout checks. The directory
 tests cover both initial and changed sort captions. No production change.
 
+After integrating PR 91 head 174bae09, broader testing found the compact
+toolbar lacked a Hindi translation. Reused the translated Filter action
+across directories. Of 215 checks, 214 passed and one keyboard test still
+looked for the old label. Both Chromium checks and the Hindi full-page and
+fragment test passed together after updating the keyboard locator.
+
 ## Vault and physical verification - 25 December 2026
 
 Local counter review separates storage placement and grouping from count
@@ -112,6 +118,12 @@ It compared all original loan and schedule fields, checked provenance,
 confirmed both earlier tables were gone and verified forced RLS. Across
 the local runs 740 distinct tests passed, including focused reruns after
 fixes. This is cumulative evidence across changes, not a single CI run.
+
+PR 90 checks exposed three stale tests. Updated the completed payout
+fixture and the operational grace assertion to use saved terms. The risk
+schedule test now reverses and reapplies only migration 0099 inside a
+rolled-back PostgreSQL transaction, preserving the restricted-role check
+without reversing 0144. All three passed together locally.
 
 No deployment or live data changes. Review the scoped branch against updated
 main before integration. Rehearse both migrations on a protected copy with

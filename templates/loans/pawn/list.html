@@ -31,7 +31,7 @@
       </div>
     <p id="loan-search-help" class="visually-hidden">Loan number, customer name, code or phone.</p>
     {{ loan_filter.form.borrower_q }}
-    <details id="loan-filters" class="directory-filters" {% if loan_filter.form.errors or filters_open or loan_filter.form.cleaned_data.performance %}open{% endif %}><summary><i class="bi bi-funnel" aria-hidden="true"></i>{% translate "Filters" %}</summary>
+    <details id="loan-filters" class="directory-filters" {% if loan_filter.form.errors or filters_open or loan_filter.form.cleaned_data.performance %}open{% endif %}><summary><i class="bi bi-funnel" aria-hidden="true"></i>{% translate "Filter" %}</summary>
       <div class="row g-3 mt-1">
         {% for field in loan_filter.form %}{% if field.name != 'q' and field.name != 'borrower_q' and field.name != 'sort' %}<div class="col-sm-6 col-xl-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}
         <div class="d-flex gap-2"><button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button><a class="btn btn-outline-secondary" href="{{ request.path }}">Clear all</a></div>
