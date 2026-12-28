@@ -10,8 +10,8 @@ tags: [status, release, housekeeping]
 ## Phase 1A.1 monitoring - 28 December 2026
 
 [Roadmap, measurements and release gates](plans/phase-1a1-monitoring.md).
-Local candidate based on GitHub main 6e7c4f7c. The separate 27 December
-release receipt a83d512b reports PR 88 deployed with daily monitoring.
+Checkpoint 7a2d1781 includes the monitoring candidate. PR 89 records the
+PR 88 deployment with daily monitoring.
 No production access, scheduler change, migration or activation in this work.
 On 1,000 fictional loans across two midnights, material scheduling refreshed
 401 versus 1,600 quiet-only and 2,000 daily, with equal event counts by type.
@@ -20,13 +20,39 @@ rose from 10,892 to 11,490. The 9,000-loan stopped-worker read rehearsal and
 a local 1,000-loan overlap and restore passed. Retain daily monitoring pending
 representative alert, host, long-outage and owner acceptance.
 
-## Phase 1A closeout for owner review - 27 December 2026
+## Phase 1A production release - 27 December 2026
 
-Production and GitHub main were verified at f9aa2b90 (PR 87). The
-[local release candidate](plans/active.md#phase-1a-release-checkpoint)
-includes the New Loan lookup fix, counter form updates and outstanding
-release receipts. No deployment or production configuration change.
-Daily monitoring remains enabled. No Jewellery implementation.
+PR 88 is live at `6e7c4f7c439d96191edfa5790cb453c93b7c84dc`.
+The [release checkpoint](plans/active.md#phase-1a-release-checkpoint)
+covers New Loan lookup reuse and counter form changes. Daily monitoring
+remains enabled. No schema changes or Jewellery work shipped in PR 88.
+See [Phase 1A future work](plans/future-work.md#phase-1a-follow-up)
+for deferred risks and recommendations as of 28 December.
+
+- [Main CI](https://github.com/rajeshr188/rokkad/actions/runs/52084385463)
+  and [publication](https://github.com/rajeshr188/rokkad/actions/runs/52087256901)
+  passed. The verified host linux/amd64 image was
+  `sha256:07d80bf2f154ee1d6d340b29b6348f8e277308db354ad376d778ba04ab2a7e69`.
+- Maintenance ran from 12:51:13 to 13:25:55 UTC (2,081 seconds measured).
+  The encrypted checkpoint covered 32,699 media objects and a quiesced
+  database. Off-site verification and exact runtime recovery passed.
+  Inventory across 167 tables, sequence positions, RLS, restricted payoff
+  checks and static assets matched.
+- Web, monitoring and reports ran the accepted revision with zero restarts.
+  Nine timers resumed. Public and host HTTPS returned 200. Restricted
+  preflight passed with 170 forced RLS tables. Mail still flagged
+  `recent_bounced`.
+- The 08:00 UTC job timed out during publication readback. The 10:46 retry
+  verified publication but timed out during retention readback. With an
+  approved temporary 45-minute limit, the 12:05:41 and 13:00:34 service
+  runs completed at 12:20:13 and 13:25:51 UTC under normal retention.
+  Backup health was OK after reopening. The original 15-minute timeout
+  was restored and verified. The second run took 25 minutes 17 seconds.
+- Read-only form preparation took 2.326 s on PR 87 and 1.293 s on the
+  staged image. Early live PR 88 samples were 3.709 s and 2.316 s.
+  A same-process comparison on PR 88 measured 2.885 s without reuse and
+  1.412 s with reuse, with identical previews and 46 versus 34 queries.
+  These individual samples exclude end-to-end browser latency.
 
 ## New loan form investigation - 27 December 2026
 
@@ -38,17 +64,17 @@ to 0.891 s and 46 statements to 34. Readiness, defaults and previews
 matched. This excludes HTTP, middleware, full template rendering and
 browser time. The second run may have benefited from warm database pages.
 
-Local branch `work/new-loan-load-time` uses a fresh lookup per GET keyed
+PR 88 uses a fresh lookup per GET keyed
 by Workspace and licence. Saves and locked number allocation still read
 fresh claims. Selected chronological date validation keeps its own final
 availability check. No schema, production configuration or data changes.
 
 ## Lean cloud review - 27 December 2026
 
-**PR 87 is live with daily monitoring enabled.** The
+PR 87 preceded the PR 88 deployment above. The
 [production release](implementation/lean-cloud.md#production-release-on-27-december)
 reopened at 06:27:36 IST after 12 minutes 51 seconds of maintenance.
-Web, monitoring and reports run f9aa2b90. The post-release backup passed
+Web, monitoring and reports then ran f9aa2b90. The post-release backup passed
 both readbacks and applied the existing retention policy. All nine timers
 resumed. Public HTTPS and host preflight passed. Platform mail reported
 the same recent bounce alert before and after the release.

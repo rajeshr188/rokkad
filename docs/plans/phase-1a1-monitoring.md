@@ -18,11 +18,15 @@ covers the candidate. This page tracks remaining acceptance.
 
 PR 87 already moved most current financial reads to live calculations.
 [Earlier measurements](../implementation/lean-cloud.md) cover the existing
-host and synthetic tests. The separate local receipt 807f2bc6 records
+host and synthetic tests. The preserved work/selective-reassessment checkpoint 807f2bc6 records
 6,426 matching active positions, 632 eligible for quiet deferral and 5,379
 loans with at least one open alert. These are overlapping loan populations.
 They reveal neither alert counts by category nor severity, age or validity.
-The previous two selective passes saved 37 of 3,200 SQL statements on 33
+The current candidate includes the earlier quiet deadline checks and
+separate counts for planned deferrals. The scheduling and readiness queries
+share deferred_snapshots, with distinct eligibility for material changes.
+Keep the earlier benchmark and release records for comparison. The previous
+two selective passes saved 37 of 3,200 SQL statements on 33
 fictional loans. Neither that percentage nor the new synthetic mix estimates
 production savings.
 
