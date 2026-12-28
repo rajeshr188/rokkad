@@ -67,7 +67,7 @@ from .verification import (
 )
 from .operational_notices import LoanOperationalNotice
 from .statutory import StatutoryAuctionNotice, StatutoryNoticeEvidence
-from .products import LoanProduct, LoanProductVersion
+from .legacy_repayment import LegacyRepaymentTerms
 from .obligations import (
     ObligationAllocation,
     RepaymentObligation,
@@ -137,8 +137,7 @@ __all__ = [
     "PawnPhysicalVerificationResolution",
     "PawnPhysicalVerificationSession",
     "LoanOperationalNotice",
-    "LoanProduct",
-    "LoanProductVersion",
+    "LegacyRepaymentTerms",
     "LoanRiskAlert",
     "ObligationAllocation",
     "RepaymentObligation",

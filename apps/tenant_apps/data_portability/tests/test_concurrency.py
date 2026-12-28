@@ -885,8 +885,7 @@ class PortabilityConcurrencyTests(PortabilityConcurrencyFixture):
         from apps.tenant_apps.loans.services.license_series import create_license
         from apps.tenant_apps.loans.models import (
             LoanSeries,
-            LoanProduct,
-            LoanProductVersion,
+            LegacyRepaymentTerms,
             PawnLoan,
             HistoricalLoanImport,
         )
@@ -911,11 +910,10 @@ class PortabilityConcurrencyTests(PortabilityConcurrencyFixture):
             series = LoanSeries.objects.create(
                 license=license, name="Historical", code="H"
             )
-            product = LoanProduct.objects.create(
-                workspace=self.workspace, code="H", name="Historical"
-            )
-            version = LoanProductVersion.objects.create(
-                product=product,
+            version = LegacyRepaymentTerms.objects.create(
+                workspace=self.workspace,
+                code="H",
+                name="Historical",
                 version=1,
                 status="RETIRED",
                 repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",

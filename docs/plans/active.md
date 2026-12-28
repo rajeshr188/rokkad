@@ -1,11 +1,68 @@
 ---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-28
 tags: [plans, housekeeping, release, simplification]
 ---
 
 # Active work
+
+## Lending consolidation
+
+Review work/lending-consolidation in .worktrees/lending-consolidation,
+including the PR 89 release receipt. The [decision and release checks](../adr/2026-12-28-legacy-repayment-terms.md)
+cover both schema changes. Keep this separate from the release and landing work.
+
+## Phase 1A release checkpoint
+
+PR 88 merged and deployed at 6e7c4f7c on 27 December 2026. The
+[production receipt](../STATUS.md#phase-1a-production-release---27-december-2026)
+records the checks, backup exception and read-only measurements.
+Actual end-to-end browser latency remains unmeasured.
+
+### Included
+
+- Keep the tested GET-only ticket lookup from 539b46b5. Saving reads fresh
+  references under the existing allocation rules.
+- Compact the direct New Loan header and item layout. Provide explicit
+  mobile keypad hints, jump links and an estimated payout copied from
+  the server's review. Clear it on changed amounts. The final button
+  identifies that saving also records the payout.
+- Consolidate the 214cfd83 and 4950c8cd incident and deployment records.
+  Keep their original refs. No migration or worker, schedule, backup
+  policy or capacity changes.
+
+### Checks for owner review
+
+All 127 focused PostgreSQL and Chromium tests passed, including
+ticket allocation under contention, ordinary and chronological issue and
+release, payout review and form validation. The combined run passed 126.
+The mocked photo cleanup test passed separately after restoring logging
+for its log assertion. The offline browser case
+(`scripts.check_new_loan_counter.NewLoanCounter.test_counter`) uses
+fictional Django fixtures and replayed responses. At 1365, 1024 and 390 px
+the Save button moved up 282, 166 and 115 px respectively in the same
+fixture. Error links focused the relevant field, editing principal
+removed the stale payout review, and unsaved-change protection remained
+active. These checks do not measure live page speed or replace CI.
+
+Deferred production risks, findings and recommendations are tracked in
+[Phase 1A future work](future-work.md#phase-1a-follow-up).
+
+### Git handoff
+
+PR 88 passed CI on the exact PR and main revisions. Carry the sanitized
+production receipt into the next documentation review. Keep the PR 87
+rollback image and paired static assets through the recovery window.
+
+Preserve the root UX edits, the separate loan-unification checkout and
+the local selective monitoring experiment at 807f2bc6. No activation of
+the quiet-loan pilot. Three already merged local task refs were retired
+during the previous review. The remaining merged refs include historical
+anchors and branches ahead of their tracking refs. No further deletion
+is needed for this checkpoint.
+
+## Working set
 
 [Phase 1A](completed.md#phase-1a-pawnlending) is closed at current capacity.
 See [Status](../STATUS.md) for the distinction between merged source and
@@ -13,7 +70,9 @@ the deployed application. Keep [deferred operations](future-work.md#phase-1a-fol
 separate from development housekeeping. Jewellery, cashbook and accounting
 remain outside this work.
 
-Use the repository root for development. Start a task branch from verified
+For a clean working set use the repository root for development. Keep the
+isolated Lean cloud checkout while unrelated UX edits occupy the root.
+Start a task branch from verified
 main and follow [the working-set rules](../../AGENTS.md). The former Form E,
 loan validation and pilot checkouts have been retired. Their local files
 and the original root drafts were reconstructed against their base commits

@@ -31,9 +31,6 @@ from .pawn_drafts import (
     update_pawn_draft,
     update_pawn_draft_with_photos,
 )
-from .product_catalog import (
-    seed_default_loan_products,
-)
 from .monitoring_policies import create_loan_monitoring_policy
 from .repayment_schedules import (
     RepaymentScheduleError,
@@ -200,7 +197,6 @@ __all__ = (
     "UpdatePawnDraftCommand",
     "create_pawn_draft",
     "create_pawn_draft_with_photos",
-    "seed_default_loan_products",
     "RepaymentScheduleError",
     "generate_repayment_schedule",
     "generate_shortened_installment_schedule",
@@ -310,10 +306,4 @@ from .risk_snapshots import (
     RiskSnapshotRefreshError,
     reassess_pawn_loans_batch,
     refresh_loan_risk_snapshot,
-)
-from .product_catalog import (
-    activate_product_version,
-    create_product_version_draft,
-    retire_product_version,
-    seed_default_loan_products,
 )

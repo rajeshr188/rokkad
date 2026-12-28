@@ -116,7 +116,20 @@ def current_snapshot_filter(as_of_date, prefix=""):
 
 
 def filter_non_performing_loans(queryset, *, as_of_date):
-    """Use today's usable assessment and compare collateral with debt excluding fees."""
+    """Read accepted metal positions live and preserve the saved compatibility path."""
+    from .rate_impact import projected_positions
+
+    readings, compatibility = projected_positions(queryset, today=as_of_date)
+    live = [pk for pk, row in readings.items() if row.non_performing]
+    active = queryset.filter(workspace_id=current_tenant_workspace_id(), state="ACTIVE")
+    matches = Q(pk__in=live)
+    if compatibility:
+        saved = _saved_non_performing(active.filter(pk__in=compatibility), as_of_date)
+        matches |= Q(pk__in=saved.order_by().values("pk"))
+    return active.filter(matches)
+
+
+def _saved_non_performing(queryset, as_of_date):
     amount = DecimalField(max_digits=28, decimal_places=8)
     accepted_fees = Case(
         When(
@@ -211,6 +224,45 @@ class RiskPortfolioSummary:
     transaction_unknown_count: int = 0
 
 
+def _attention_queryset(queryset, attention):
+    if attention == "assessment":
+        queryset = queryset.exclude(assessment_status="CURRENT")
+    elif attention == "evidence":
+        queryset = (
+            with_assessment_amounts(queryset)
+            .filter(assessment_status="CURRENT")
+            .filter(~usable_coverage_assessment())
+        )
+    elif attention == "transactions":
+        queryset = queryset.filter(assessment_status="CURRENT").filter(
+            Q(risk_snapshot__source_provenance__transactions__complete=False)
+            | Q(risk_snapshot__source_provenance__transactions__complete__isnull=True)
+            | Q(risk_snapshot__source_provenance__transactions__complete=None)
+        )
+    elif attention == "measured":
+        flags = Q()
+        for flag in (
+            "DPD_SUBSTANDARD",
+            "PAYMENT_OVERDUE",
+            "PAST_MATURITY",
+            "MATURITY_APPROACHING",
+            "LTV_WARNING",
+            "LTV_BREACH",
+            "LTV_CRITICAL",
+        ):
+            flags |= Q(risk_snapshot__flags__contains=[flag])
+        queryset = queryset.filter(flags, assessment_status="CURRENT")
+    elif attention == "shortfall":
+        queryset = with_assessment_amounts(queryset).filter(
+            usable_coverage_assessment(), shortfall__gt=0
+        )
+    elif attention == "financial":
+        queryset = with_assessment_amounts(queryset).filter(
+            usable_financial_assessment()
+        )
+    return queryset
+
+
 def get_risk_portfolio(
     *,
     page=1,
@@ -254,41 +306,7 @@ def get_risk_portfolio(
         filters["risk_snapshot__ltv_ratio__lte"] = max_ltv
     if borrower_id:
         filters["borrower_id"] = borrower_id
-    if attention == "assessment":
-        queryset = queryset.exclude(assessment_status="CURRENT")
-    elif attention == "evidence":
-        queryset = (
-            with_assessment_amounts(queryset)
-            .filter(assessment_status="CURRENT")
-            .filter(~usable_coverage_assessment())
-        )
-    elif attention == "transactions":
-        queryset = queryset.filter(assessment_status="CURRENT").filter(
-            Q(risk_snapshot__source_provenance__transactions__complete=False)
-            | Q(risk_snapshot__source_provenance__transactions__complete__isnull=True)
-            | Q(risk_snapshot__source_provenance__transactions__complete=None)
-        )
-    elif attention == "measured":
-        flags = Q()
-        for flag in (
-            "DPD_SUBSTANDARD",
-            "PAYMENT_OVERDUE",
-            "PAST_MATURITY",
-            "MATURITY_APPROACHING",
-            "LTV_WARNING",
-            "LTV_BREACH",
-            "LTV_CRITICAL",
-        ):
-            flags |= Q(risk_snapshot__flags__contains=[flag])
-        queryset = queryset.filter(flags, assessment_status="CURRENT")
-    elif attention == "shortfall":
-        queryset = with_assessment_amounts(queryset).filter(
-            usable_coverage_assessment(), shortfall__gt=0
-        )
-    elif attention == "financial":
-        queryset = with_assessment_amounts(queryset).filter(
-            usable_financial_assessment()
-        )
+    queryset = _attention_queryset(queryset, attention)
     # Metric filters describe current assessments only; old values aren't current facts.
     if any(
         value is not None and value != ""

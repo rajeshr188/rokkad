@@ -201,7 +201,7 @@ their validation. Highlight the effective date's significance for older paper
 records rather than silently backdating policies.
 
 Sources: [lending step](../../templates/company/workspace_setup.html),
-[product page](../../templates/loans/setup/products/list.html),
+[former product page](https://github.com/rajeshr188/rokkad/blob/6e7c4f7c439d96191edfa5790cb453c93b7c84dc/templates/loans/setup/products/list.html),
 [economic form](../../templates/loans/setup/economics.html),
 [ordinary entry](../../templates/loans/pawn/routine_entry.html).
 

@@ -624,7 +624,7 @@ def _make_contract(
             raise ValueError(
                 "Selected source licence evidence must cover the actual payout date."
             )
-    product = m.LoanProductVersion.objects.select_related("product").get(
+    product = m.LegacyRepaymentTerms.objects.get(
         pk=data["product_version_id"], workspace=workspace
     )
     if (

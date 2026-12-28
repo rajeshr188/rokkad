@@ -63,6 +63,8 @@ class CollateralCorrectionTests(AdmissionFixture):
         return log, review, token
 
     def test_all_four_origins_preserve_money_custody_and_original_evidence(self):
+        from apps.tenant_apps.loans.services.risk_snapshots import _history_markers
+
         with self.scoped(), on(self.day):
             for loan in self.loans:
                 item = loan.collateral_items.get()
@@ -80,6 +82,12 @@ class CollateralCorrectionTests(AdmissionFixture):
                     loan, description="Actual ring", net_weight="0.9000", quantity=2
                 )
                 log, review, _ = self.correct(loan, facts)
+                self.assertEqual(
+                    _history_markers(loan.pk, loan.workspace_id)[
+                        "collateral_corrections"
+                    ],
+                    {"count": 1, "max_pk": log.pk},
+                )
                 item.refresh_from_db()
                 self.assertEqual(
                     (item.description, item.net_weight, item.quantity),
@@ -821,11 +829,10 @@ class CollateralCorrectionTests(AdmissionFixture):
                 series = m.LoanSeries.objects.create(
                     license=license, name="Original", code="AA"
                 )
-                product = m.LoanProduct.objects.create(
-                    workspace=target, name="Supported agreement", code="AA"
-                )
-                version = m.LoanProductVersion.objects.create(
-                    product=product,
+                version = m.LegacyRepaymentTerms.objects.create(
+                    workspace=target,
+                    name="Supported agreement",
+                    code="AA",
                     version=1,
                     status="RETIRED",
                     maximum_tenor_months=1200,

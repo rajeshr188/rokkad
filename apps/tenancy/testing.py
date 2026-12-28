@@ -64,10 +64,18 @@ def historical_migration_database(test_case, before, sources):
                     return mapped[key]
                 mapped[key] = pk
                 fields = list(model._meta.concrete_fields)
+                # Older migration fixtures use the two published schedule tables.
+                # Reconstruct their rows using actual stored inputs, including
+                # the original dates and the shared identity across revisions.
+                legacy = model._meta.label_lower in {
+                    "loans.loanproduct",
+                    "loans.loanproductversion",
+                }
+                table = "loans_legacyrepaymentterms" if legacy else model._meta.db_table
                 with connection.cursor() as cursor:
                     cursor.execute(
                         "SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=%s",
-                        [model._meta.db_table],
+                        [table],
                     )
                     available = {row[0] for row in cursor.fetchall()}
                 present = [field for field in fields if field.column in available]
@@ -81,7 +89,7 @@ def historical_migration_database(test_case, before, sources):
                 ]
                 query = sql.SQL("SELECT {} FROM {} WHERE {}=%s").format(
                     sql.SQL(",").join(columns),
-                    sql.Identifier(model._meta.db_table),
+                    sql.Identifier(table),
                     sql.Identifier(model._meta.pk.column),
                 )
                 with connection.cursor() as cursor:
@@ -99,6 +107,23 @@ def historical_migration_database(test_case, before, sources):
                     )
                     for field, value in zip(present, values, strict=True)
                 }
+                if legacy:
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            """
+                            SELECT min(other.id), coalesce(v.source_created_at, v.created_at),
+                                   coalesce(v.source_updated_at, v.created_at)
+                            FROM loans_legacyrepaymentterms v JOIN loans_legacyrepaymentterms other
+                              ON other.workspace_id=v.workspace_id AND other.code=v.code
+                            WHERE v.id=%s GROUP BY v.id
+                            """,
+                            [pk],
+                        )
+                        header_id, created, updated = cursor.fetchone()
+                    if model._meta.model_name == "loanproductversion":
+                        retained["product_id"] = header_id
+                    else:
+                        retained.update(created_at=created, updated_at=updated)
                 values = [
                     (
                         retained[field.column]
@@ -126,7 +151,12 @@ def historical_migration_database(test_case, before, sources):
             for source in sources:
                 collect(
                     historical_apps.get_model(
-                        source._meta.app_label, source._meta.model_name
+                        source._meta.app_label,
+                        (
+                            "loanproductversion"
+                            if source._meta.label_lower == "loans.legacyrepaymentterms"
+                            else source._meta.model_name
+                        ),
                     ),
                     source.pk,
                 )

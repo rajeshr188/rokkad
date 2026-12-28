@@ -1,4 +1,4 @@
-"""Bounded temporary PDFs; no physical-book allocation or financial writes."""
+"""Bounded temporary Form E exports; no physical-book allocation or financial writes."""
 
 from datetime import date, timedelta
 import hashlib
@@ -16,16 +16,18 @@ from apps.tenant_apps.loans.documents.pledge_book_compact import (
     COMPACT_LAYOUTS,
     render_compact_pledge_book,
 )
-from apps.tenant_apps.loans.models import PledgeBookReportJob
+from apps.tenant_apps.loans.models import PledgeBookReportJob, LoanLicense, LoanSeries
 from apps.tenant_apps.loans.selectors.pledge_book import (
     pledge_book_report,
     check_working_report_unchanged,
 )
 from .action_access import require_workspace_action
+from .pledge_book_snapshot import form_e_workbook
 
 logger = logging.getLogger(__name__)
 LOCK_NAMESPACE = 721504019
 IMMEDIATE_REPORT_LIMIT = 1000
+IMMEDIATE_EXCEL_LIMIT = 500
 
 
 def _require_report_access(workspace, actor):
@@ -66,6 +68,65 @@ def report_options(parameters):
     )
 
 
+def _excel_selection(workspace, parameters):
+    """Only an explicit all-licences request can omit the register scope."""
+    if not isinstance(parameters.get("cutoff"), str):
+        raise ValueError("Select a supported Excel cutoff.")
+    cutoff = date.fromisoformat(parameters["cutoff"])
+    if cutoff > timezone.localdate():
+        raise ValueError("Future activity dates are unavailable.")
+    if (
+        set(parameters) == {"format", "all_licences", "cutoff"}
+        and parameters["all_licences"] is True
+    ):
+        return cutoff, None
+    if set(parameters) != {
+        "format",
+        "license_id",
+        "series_id",
+        "start",
+        "end",
+        "cutoff",
+    }:
+        raise ValueError("Select a supported Excel scope.")
+    if not all(isinstance(parameters[key], str) for key in ("start", "end")):
+        raise ValueError("Select a supported Excel date range.")
+    start = date.fromisoformat(parameters["start"])
+    end = date.fromisoformat(parameters["end"])
+    if not start <= end <= cutoff:
+        raise ValueError("Check the loan dates and activity cutoff.")
+    licence = LoanLicense.objects.get(workspace=workspace, pk=parameters["license_id"])
+    series = None
+    if parameters["series_id"] is not None:
+        series = LoanSeries.objects.get(
+            workspace=workspace, license=licence, pk=parameters["series_id"]
+        )
+    return cutoff, dict(
+        license=licence, series=series, start=start, end=end, cutoff=cutoff
+    )
+
+
+def _render_report(job, workspace, actor):
+    if job.parameters.get("format") == "xlsx":
+        cutoff, selection = _excel_selection(workspace, job.parameters)
+        started = timezone.localtime()
+        reports = []
+        document = form_e_workbook(
+            workspace,
+            actor,
+            cutoff,
+            f"{workspace.name} | Generated {started:%d %b %Y, %H:%M %Z}",
+            selection,
+            reports=reports,
+        )
+        return document, started, reports
+    report = pledge_book_report(
+        workspace=workspace, actor=actor, **report_options(job.parameters)
+    )
+    document = render_compact_pledge_book(report, job.parameters["layout"])
+    return document, report.generated_at, [report]
+
+
 def request_report(*, workspace, actor, parameters, request_key):
     if current_workspace_id() != workspace.pk:
         raise PermissionDenied("Select the matching Workspace.")
@@ -73,7 +134,7 @@ def request_report(*, workspace, actor, parameters, request_key):
     try:
         request_key = UUID(str(request_key))
     except ValueError:
-        raise ValueError("Reload the form and select Download PDF again.") from None
+        raise ValueError("Reload the form and select the export again.") from None
     prior = PledgeBookReportJob.objects.filter(
         workspace=workspace, requested_by=actor, request_key=request_key
     ).first()
@@ -83,10 +144,15 @@ def request_report(*, workspace, actor, parameters, request_key):
                 "This request already belongs to a different report. Reload the form."
             )
         return prior
-    # Validate licence, series, dates, permission and capacity before queueing.
-    pledge_book_report(
-        workspace=workspace, actor=actor, preview=True, **report_options(parameters)
-    )
+    # Re-resolve the scope at preparation. The workbook applies the same
+    # per-licence capacity check as a direct download, outside the web worker.
+    excel = parameters.get("format") == "xlsx"
+    if excel:
+        _excel_selection(workspace, parameters)
+    else:
+        pledge_book_report(
+            workspace=workspace, actor=actor, preview=True, **report_options(parameters)
+        )
     public_id = uuid4()
     try:
         with transaction.atomic():
@@ -96,7 +162,7 @@ def request_report(*, workspace, actor, parameters, request_key):
                 request_key=request_key,
                 parameters=parameters,
                 public_id=public_id,
-                storage_key=f"loans/reports/workspace-{workspace.pk}/form-e-{public_id}.pdf",
+                storage_key=_key(workspace.pk, public_id, excel),
                 expires_at=timezone.now() + timedelta(days=1),
             )
     except IntegrityError:
@@ -106,12 +172,21 @@ def request_report(*, workspace, actor, parameters, request_key):
         if prior and prior.parameters == parameters:
             return prior
         raise ValueError(
-            "Another pledge-book PDF is being prepared for this Workspace. Try again when it finishes."
+            "Another pledge-book report is being prepared for this Workspace. Try again when it finishes."
         ) from None
 
 
+def _key(workspace_id, public_id, excel):
+    extension = "xlsx" if excel else "pdf"
+    return f"loans/reports/workspace-{workspace_id}/form-e-{public_id}.{extension}"
+
+
 def report_storage_key(job):
-    expected = f"loans/reports/workspace-{job.workspace_id}/form-e-{job.public_id}.pdf"
+    if not isinstance(job.parameters, dict):
+        raise ValueError("Temporary report storage scope needs review.")
+    expected = _key(
+        job.workspace_id, job.public_id, job.parameters.get("format") == "xlsx"
+    )
     if job.storage_key != expected:
         raise ValueError("Temporary report storage scope needs review.")
     return expected
@@ -123,7 +198,7 @@ def _clean(job):
     except ValueError:
         # Never delete a corrupted pointer into other application media.
         logger.error("Refused unscoped temporary report cleanup; job=%s", job.pk)
-        job.message = "Report storage scope needs review. Request a new PDF."
+        job.message = "Report storage scope needs review. Request a new report."
     else:
         job.artifact.storage.delete(expected)
     job.artifact = ""
@@ -177,7 +252,7 @@ def process_report_pass(*, workspace_id):
                     return True
                 if job.status in {"RUNNING", "FAILED"}:
                     job.status = "FAILED"
-                    job.message = "Preparation was interrupted. Request a new PDF."
+                    job.message = "Preparation was interrupted. Request a new report."
                     job.save(update_fields=("status", "message"))
                     _clean(job)
                     return True
@@ -194,15 +269,12 @@ def process_report_pass(*, workspace_id):
                     workspace, actor = _require_report_access(
                         job.workspace, job.requested_by
                     )
-                    report = pledge_book_report(
-                        workspace=workspace,
-                        actor=actor,
-                        **report_options(job.parameters),
+                    document, generated_at, reports = _render_report(
+                        job, workspace, actor
                     )
-                    with render_compact_pledge_book(
-                        report, job.parameters["layout"]
-                    ) as document:
-                        check_working_report_unchanged(report, workspace=workspace)
+                    with document:
+                        for report in reports:
+                            check_working_report_unchanged(report, workspace=workspace)
                         _require_report_access(workspace, actor)
                         # Lock through storage/finalization so a recovery pass cannot
                         # clean an artifact while this worker publishes it.
@@ -219,10 +291,11 @@ def process_report_pass(*, workspace_id):
                             raise ValueError(
                                 "Temporary report storage key was changed."
                             )
-                        check_working_report_unchanged(report, workspace=workspace)
+                        for report in reports:
+                            check_working_report_unchanged(report, workspace=workspace)
                         _require_report_access(workspace, actor)
                         job.artifact = stored
-                        job.generated_at = report.generated_at
+                        job.generated_at = generated_at
                         job.status = "READY"
                         job.save(
                             update_fields=(
@@ -235,14 +308,14 @@ def process_report_pass(*, workspace_id):
                 return True
             except Exception:
                 logger.exception(
-                    "Pledge-book PDF preparation failed; workspace=%s job=%s",
+                    "Pledge-book report preparation failed; workspace=%s job=%s",
                     workspace_id,
                     pk,
                 )
                 with workspace_context(workspace_id):
                     job = PledgeBookReportJob.objects.select_for_update().get(pk=pk)
                     job.status = "FAILED"
-                    job.message = "The PDF could not be prepared. Check the selected scope and request a new PDF."
+                    job.message = "The report could not be prepared. Check the selected scope and request a new report."
                     job.save(update_fields=("status", "message"))
                     _clean(job)
                 return True

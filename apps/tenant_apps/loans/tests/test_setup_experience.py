@@ -1,4 +1,4 @@
-"""Reviewed defaults, product focus and date/scope guidance keep existing contracts."""
+"""Reviewed defaults, legacy schedules and date/scope guidance keep existing contracts."""
 
 from datetime import date
 from decimal import Decimal
@@ -15,7 +15,6 @@ from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_metal_interest_rate_policy,
     PawnEconomicPolicyError,
 )
-from apps.tenant_apps.loans.services.product_catalog import seed_default_loan_products
 from apps.tenant_apps.loans.web.lending_setup_forms import BusinessLendingTermsForm
 from . import test_lending_setup as fixtures
 
@@ -62,50 +61,110 @@ class SetupExperienceTests(WorkspaceTestCase):
             default_tenure_months=3,
         )
 
-    def test_primary_seed_is_one_flexible_draft_and_retry_preserves_terms(self):
-        (version,) = seed_default_loan_products(actor=self.owner, primary_only=True)
-        self.assertEqual(version.product.code, "GOLD-FLEXIBLE")
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=False)
+    def test_legacy_review_retry_preserves_original_draft(self):
+        url = self.url("pawn_economics_setup")
+        data = {"action": "legacy_repayment"}
+        self.client.post(url, data)
+        version = m.LegacyRepaymentTerms.objects.get()
+        self.assertEqual(version.code, "GOLD-FLEXIBLE")
         self.assertEqual(version.repayment_structure, "FLEXIBLE_PARTIAL_PAYMENT")
         self.assertEqual(version.status, "DRAFT")
-        before = list(m.LoanProductVersion.objects.values())
-        m.LoanProduct.objects.filter(pk=version.product_id).update(
-            name="Our flexible loan"
-        )
-        (repeated,) = seed_default_loan_products(actor=self.owner, primary_only=True)
-        self.assertEqual(repeated.pk, version.pk)
-        self.assertEqual(list(m.LoanProductVersion.objects.values()), before)
-        self.assertEqual(repeated.product.name, "Our flexible loan")
-        self.assertEqual(m.LoanProductVersion.objects.count(), 1)
-        self.assertFalse(m.LoanProductVersion.objects.filter(status="ACTIVE").exists())
+        before = list(m.LegacyRepaymentTerms.objects.values())
 
-    def test_product_get_retains_unused_catalogue_and_separates_it_from_primary(self):
-        versions = seed_default_loan_products(actor=self.owner)
-        before = list(m.LoanProductVersion.objects.order_by("pk").values())
-        response = self.client.get(self.url("loan_product_list"))
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            [p.code for p in response.context["products"]], ["GOLD-FLEXIBLE"]
+        self.client.post(url, data)
+        self.assertEqual(list(m.LegacyRepaymentTerms.objects.values()), before)
+
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=False)
+    def test_out_of_date_legacy_draft_cannot_be_enabled(self):
+        url = self.url("pawn_economics_setup")
+        data = {"action": "legacy_repayment"}
+        self.client.post(url, data)
+        version = m.LegacyRepaymentTerms.objects.get()
+        m.LegacyRepaymentTerms.objects.filter(pk=version.pk).update(
+            available_until=date(2000, 1, 1)
         )
-        self.assertEqual(len(response.context["other_products"]), 3)
+        self.client.post(url, dict(data, reviewed_id=version.pk))
+        version.refresh_from_db()
+        self.assertEqual(version.status, "DRAFT")
+
+    @override_settings(CURRENT_STATE_LENDING_ENABLED=False)
+    def test_legacy_repayment_requires_review_in_lending_rules(self):
+        url = self.url("pawn_economics_setup")
+        data = {"action": "legacy_repayment"}
+        self.assertContains(self.client.get(url), "Prepare flexible terms for review")
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        version = m.LegacyRepaymentTerms.objects.get()
+        self.assertEqual(version.status, "DRAFT")
+        self.assertContains(self.client.get(url), "Enable for legacy entry")
+        self.client.post(url, dict(data, reviewed_id=version.pk + 1))
+        version.refresh_from_db()
+        self.assertEqual(version.status, "DRAFT")
         self.assertEqual(
-            before, list(m.LoanProductVersion.objects.order_by("pk").values())
+            self.client.post(url, dict(data, reviewed_id=version.pk)).status_code, 302
         )
-        for product in (
-            response.context["products"] + response.context["other_products"]
+        version.refresh_from_db()
+        self.assertEqual(version.status, "ACTIVE")
+        self.assertNotContains(self.client.get(url), "Enable for legacy entry")
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_current_lending_never_reads_or_administers_catalogue(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.configure()
+        url = self.url("pawn_economics_setup")
+        for section in ("defaults", "lending", "fees", "monitoring"):
+            with (
+                self.subTest(section=section),
+                CaptureQueriesContext(connection) as queries,
+            ):
+                response = self.client.get(url, {"section": section})
+                self.assertNotContains(response, "Loan products")
+                self.assertNotContains(response, "Enabled repayment types")
+                self.assertNotContains(response, "legacy_repayment")
+                self.assertFalse(
+                    any(
+                        (
+                            "loans_loanproduct" in row["sql"]
+                            or "loans_legacyrepaymentterms" in row["sql"]
+                        )
+                        for row in queries
+                    )
+                )
+        self.assertEqual(
+            self.client.post(url, {"action": "legacy_repayment"}).status_code, 404
+        )
+        self.assertFalse(m.LegacyRepaymentTerms.objects.exists())
+
+    def test_retired_catalogue_models_and_tables_stay_removed(self):
+        from django.apps import apps
+        from django.db import connection
+
+        tables = set(connection.introspection.table_names())
+        for model in ("LoanProduct", "LoanProductVersion"):
+            with self.assertRaises(LookupError):
+                apps.get_model("loans", model)
+            self.assertNotIn("loans_" + model.lower(), tables)
+
+    def test_retired_catalogue_endpoints_have_no_routes(self):
+        from django.urls import NoReverseMatch
+
+        base = self.url("pawn_economics_setup").removesuffix("economics/")
+        for suffix in (
+            "",
+            "seed-defaults/",
+            "1/versions/create/",
+            "versions/1/activate/",
+            "versions/1/retire/",
         ):
-            self.assertEqual(product.versions.all()[0].loan_count, 0)
-        self.assertEqual(
-            len(versions), 4, "explicit old catalogue seeding remains supported"
-        )
-
-    def test_other_active_product_stays_in_the_ordinary_catalogue(self):
-        versions = seed_default_loan_products(actor=self.owner)
-        m.LoanProductVersion.objects.filter(pk=versions[0].pk).update(status="ACTIVE")
-        response = self.client.get(self.url("loan_product_list"))
-        self.assertEqual(
-            {p.code for p in response.context["products"]},
-            {"GOLD-FLEXIBLE", "GOLD-BULLET"},
-        )
+            path = base + "products/" + suffix
+            self.assertEqual(self.client.get(path).status_code, 404)
+            self.assertEqual(self.client.post(path).status_code, 404)
+        with self.assertRaises(NoReverseMatch):
+            self.url("loan_product_list")
 
     def test_missing_rules_identify_actual_date_and_register_without_inventing_policy(
         self,

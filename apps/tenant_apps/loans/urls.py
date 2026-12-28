@@ -25,7 +25,6 @@ from apps.tenant_apps.loans.web import (
     pawn_renewal_actions,
     pawn_setup_actions,
     print_profile_setup,
-    product_setup,
     reports,
     risk_actions,
     risk_refresh,
@@ -701,27 +700,6 @@ urlpatterns = [
         name="pawn_loan_transfer_setup",
     ),
     path("setup/", license_setup.license_list, name="license_list"),
-    path("setup/products/", product_setup.loan_product_list, name="loan_product_list"),
-    path(
-        "setup/products/seed-defaults/",
-        product_setup.loan_product_seed_defaults,
-        name="loan_product_seed_defaults",
-    ),
-    path(
-        "setup/products/<int:product_pk>/versions/create/",
-        product_setup.loan_product_version_create,
-        name="loan_product_version_create",
-    ),
-    path(
-        "setup/products/versions/<int:version_pk>/activate/",
-        product_setup.loan_product_version_activate,
-        name="loan_product_version_activate",
-    ),
-    path(
-        "setup/products/versions/<int:version_pk>/retire/",
-        product_setup.loan_product_version_retire,
-        name="loan_product_version_retire",
-    ),
     path(
         "setup/economics/",
         economic_setup.pawn_economics_setup,

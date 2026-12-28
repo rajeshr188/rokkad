@@ -173,10 +173,10 @@ class PaperRenewalForm(forms.Form):
                 str(loan.policy_snapshot.currency_quantum.normalize()),
             )
         if loan and loan.loan_events.filter(event_kind="MIGRATION_OPENING").exists():
-            from apps.tenant_apps.loans.models import LoanProductVersion
+            from apps.tenant_apps.loans.models import LegacyRepaymentTerms
 
             self.fields["product_version_id"] = forms.ModelChoiceField(
-                queryset=LoanProductVersion.objects.filter(
+                queryset=LegacyRepaymentTerms.objects.filter(
                     workspace=loan.workspace,
                     status="ACTIVE",
                     repayment_structure__in=(

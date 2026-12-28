@@ -121,7 +121,7 @@ def get_pawn_loan_exposure(
     recorded_total = balance.total_due
     total_economic = recorded_total + projected_interest
     maturity_payoff = scheduled_remaining.total + balance.fees_outstanding
-    is_bullet = loan.product_version.repayment_structure in {
+    is_bullet = loan.agreed_repayment_terms["repayment_structure"] in {
         LoanRepaymentStructure.SINGLE_PAYMENT_BULLET.value,
         LoanRepaymentStructure.PERIODIC_INTEREST_BULLET.value,
         LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value,
@@ -153,7 +153,7 @@ def get_pawn_loan_exposure(
     provenance = (
         "recorded:event-fold-v1",
         f"projection:{plan.projection_rule}",
-        f"contract:{loan.product_version.calculation_contract_version}",
+        f"contract:{loan.agreed_repayment_terms['calculation_contract_version']}",
         "due:active-obligation-fold-v1",
         f"schedule:{obligation_state.schedule_fingerprint or 'none'}",
     )

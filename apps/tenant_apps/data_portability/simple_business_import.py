@@ -44,7 +44,7 @@ from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanLicense,
     LoanNumberSequence,
-    LoanProductVersion,
+    LegacyRepaymentTerms,
     LoanSeries,
     PawnCollateralItem,
     PawnLoan,
@@ -1086,16 +1086,16 @@ def _configured_objects(config, rows=()):
         )
         product = None
         if any(not row.get("current_pawn_terms") for row in rows):
-            product = LoanProductVersion.objects.select_related("product").get(
-                pk=config.product_version_id, product__workspace_id=config.workspace_id
+            product = LegacyRepaymentTerms.objects.get(
+                pk=config.product_version_id, workspace_id=config.workspace_id
             )
     except (
         LoanLicense.DoesNotExist,
         LoanSeries.DoesNotExist,
-        LoanProductVersion.DoesNotExist,
+        LegacyRepaymentTerms.DoesNotExist,
     ) as exc:
         raise SimpleBusinessImportError(
-            "Import license, series and product version must belong to the target workspace."
+            "Import license, series and repayment schedule must belong to the target workspace."
         ) from exc
     return license_, series, product
 
@@ -1127,17 +1127,16 @@ def _restore_destinations(rows, config):
                 )
                 product = None
                 if not closed and not current:
-                    product = LoanProductVersion.objects.get(
+                    product = LegacyRepaymentTerms.objects.get(
                         workspace_id=config.workspace_id,
-                        product__workspace_id=config.workspace_id,
-                        product__code=product_code,
+                        code=product_code,
                         version=_integer(version, "Product version"),
                     )
             except LoanSeries.DoesNotExist as exc:
                 raise SimpleBusinessImportError(
                     f"Loan {row['loan_id']}: match the licence number and register code in the destination Workspace."
                 ) from exc
-            except LoanProductVersion.DoesNotExist as exc:
+            except LegacyRepaymentTerms.DoesNotExist as exc:
                 raise SimpleBusinessImportError(
                     f"Loan {row['loan_id']}: older agreement. Check product_code and product_version against the destination."
                 ) from exc

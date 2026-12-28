@@ -2191,7 +2191,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                                     "link", name="Account Settings"
                                 )
                             ).to_be_visible()
-                        for suffix in ("setup/", "setup/economics/", "setup/products/"):
+                        for suffix in ("setup/", "setup/economics/"):
                             path = reverse(
                                 "workspace_slug_loans_dispatch",
                                 kwargs={

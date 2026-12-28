@@ -109,7 +109,7 @@ def load_pawn_accrual_evidence(loans):
     if workspace_id is None or any(loan.workspace_id != workspace_id for loan in loans):
         raise ValueError("Accrual evidence requires the loans' matching Workspace.")
     ids = [loan.pk for loan in loans]
-    prefetch_related_objects(loans, "policy_snapshot", "product_version")
+    prefetch_related_objects(loans, "policy_snapshot")
     prefetch_related_objects(
         loans,
         Prefetch(

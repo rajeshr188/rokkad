@@ -6,6 +6,16 @@ function initPawnDraftAmounts() {
   const content = form.querySelector('[data-amounts-content]');
   const button = form.querySelector('[data-recalculate]');
   const rows = form.querySelector('#collateral-formset');
+  const strip = form.closest('.loan-counter')?.querySelector('[data-payout-strip]');
+  function showPayout(result) {
+    if (!strip) return;
+    // Mirror only the server's current, signed estimate. Never sum browser fields.
+    const amount = result?.dataset.state === 'calculated' && result.querySelector('[name=payout_review]')
+      ? result.querySelector('[data-net-payout]')?.textContent.trim() : null;
+    const labels = {calculating: 'Updating', attention: 'Check'};
+    strip.querySelector('[data-payout-amount]').textContent = amount || labels[result?.dataset.state] || '\u2014';
+    strip.hidden = false;
+  }
   const isCurrent = form.dataset.payoutReview === 'true';
   const fields = ['metal', 'gross_weight', 'net_weight', 'purity_percentage',
     'latest_appraised_value', 'allocated_principal', 'quantity',
@@ -47,6 +57,7 @@ function initPawnDraftAmounts() {
     result.className = state === 'attention' ? 'text-danger mb-0' : 'text-body-secondary mb-0';
     result.textContent = message;
     content.replaceChildren(result); // Never leave an outdated amount visible.
+    showPayout(result);
     content.setAttribute('aria-busy', String(state === 'calculating'));
   }
 
@@ -74,6 +85,7 @@ function initPawnDraftAmounts() {
       }
       if (current()) {
         content.replaceChildren(result);
+        showPayout(result);
         content.setAttribute('aria-busy', 'false');
       }
     } catch (error) {
@@ -113,8 +125,10 @@ function initPawnDraftAmounts() {
   form.addEventListener('loan-valuation:checked', () => { previous = null; refresh(); });
   new MutationObserver(() => refresh()).observe(rows, {childList: true});
   if (window.jQuery) window.jQuery(form).on('change', 'select', () => refresh());
-  if (isCurrent && value('payout_review')) previous = snapshot().data.toString();
-  else refresh();
+  if (isCurrent && value('payout_review')) {
+    previous = snapshot().data.toString();
+    showPayout(content.querySelector('[data-amounts-result]'));
+  } else refresh();
 }
 document.addEventListener('DOMContentLoaded', initPawnDraftAmounts);
 document.addEventListener('loan-entry:ready', initPawnDraftAmounts);

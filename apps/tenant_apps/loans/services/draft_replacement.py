@@ -16,7 +16,7 @@ from .pawn_draft_split import _create_split_draft, PawnDraftSplitRow
 from .license_series import assert_series_can_issue
 from .pawn_drafts import (
     CollateralDraftInput,
-    _active_product_version,
+    _legacy_terms_for_entry,
     _require_interest_override_access,
     _draft_snapshot,
 )
@@ -59,7 +59,7 @@ def _facts(values):
     }
     if not isinstance(values, dict) or set(values) != expected:
         raise ValueError(
-            "Choose the replacement series/product, date, tenure and reason."
+            "Choose the replacement series and repayment terms, date, tenure and reason."
         )
     if (
         any(
@@ -72,7 +72,7 @@ def _facts(values):
     reason = str(values["reason"]).strip()
     if not reason or len(reason) > 500:
         raise ValueError(
-            "Explain why this draft needs a different register or product."
+            "Explain why this draft needs a different register or repayment terms."
         )
     return dict(
         values, reason=reason, request_key=str(UUID(str(values["request_key"])))
@@ -107,7 +107,7 @@ def _proposal(loan, actor, facts):
         and facts["product_version_id"] == loan.product_version_id
     ):
         raise ValueError(
-            "The register and product are unchanged. Correct this draft normally."
+            "The register and repayment terms are unchanged. Correct this draft normally."
         )
     try:
         series = m.LoanSeries.objects.select_related("license").get(
@@ -116,7 +116,7 @@ def _proposal(loan, actor, facts):
     except m.LoanSeries.DoesNotExist:
         raise ValueError("Choose a replacement series in this Workspace.") from None
     assert_series_can_issue(series)
-    product = _active_product_version(
+    product = _legacy_terms_for_entry(
         loan.workspace_id,
         facts["product_version_id"],
         facts["loan_date"],
@@ -153,7 +153,7 @@ def _proposal(loan, actor, facts):
             photos=[list(item.photos.order_by("pk").values()) for item in items],
             target_series=list(m.LoanSeries.objects.filter(pk=series.pk).values()),
             target_product=list(
-                m.LoanProductVersion.objects.filter(pk=product.pk).values()
+                m.LegacyRepaymentTerms.objects.filter(pk=product.pk).values()
             ),
             target_license=list(
                 m.LoanLicense.objects.filter(pk=series.license_id).values()

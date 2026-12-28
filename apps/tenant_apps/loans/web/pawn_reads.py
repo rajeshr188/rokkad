@@ -70,7 +70,9 @@ def pawn_loan_list(request):
         # Explicit empty state keeps All statuses selected across links/exports.
         request.GET = request.GET.copy()
         request.GET["state"] = (
-            "" if request.GET.get("records") in {"historical", "review"} else "ACTIVE"
+            ""
+            if request.GET.get("records") in {"historical", "review", "combined"}
+            else "ACTIVE"
         )
     export_format = request.GET.get("export")
     if export_format is not None:
@@ -137,11 +139,15 @@ def pawn_loan_list(request):
         if row["kind"] == "ordinary" and row["loan"].state == "ACTIVE"
     ]
     amounts_date = timezone.localdate()
-    from apps.tenant_apps.loans.selectors.assessment_evidence import (
-        snapshot_coverage_usable,
-    )
-    from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+    from apps.tenant_apps.loans.selectors.directory_metrics import directory_ltvs
 
+    page_ratios = {}
+    if active_rows and metric != "ltv":
+        page_ratios = directory_ltvs(
+            PawnLoan.objects.filter(pk__in=[row["loan"].pk for row in active_rows]),
+            workspace_id=request.loans_workspace.pk,
+            today=amounts_date,
+        )
     from apps.tenant_apps.loans.services.physical_verification import (
         unresolved_physical_verification_item_ids,
     )
@@ -157,14 +163,13 @@ def pawn_loan_list(request):
         row["verification_hold"] = any(
             item.pk in blocked for item in row["loan"].collateral_items.all()
         )
-        snapshot = getattr(row["loan"], "risk_snapshot", None)
-        row["directory_ltv"] = (
-            snapshot.ltv_ratio
-            if not row["verification_hold"]
-            and snapshot_is_current(snapshot, amounts_date)
-            and snapshot_coverage_usable(snapshot)
-            else None
-        )
+        row["directory_ltv"] = None
+        if not row["verification_hold"]:
+            row["directory_ltv"] = (
+                row["metric"]
+                if metric == "ltv"
+                else page_ratios.get(row["loan"].pk, (None, None))[1]
+            )
         loan = row["loan"]
         row["accepted_balance"] = PawnLoanCurrentBalance.accepted_for(loan)
         row["display_balance"] = (
@@ -301,7 +306,9 @@ def pawn_loan_list(request):
         row["selectable"] = row["select_close"] or row["select_labels"]
     state = loan_filter.form.cleaned_data.get("state") if valid else None
     context["unfiltered_active_view"] = state == "ACTIVE" and not any(
-        value for key, value in loan_filter.form.cleaned_data.items() if key != "state"
+        value
+        for key, value in loan_filter.form.cleaned_data.items()
+        if key != "state" and (key, value) != ("records", "ordinary")
     )
     available_states = dict(loan_filter.form.fields["state"].choices)
     context["review_mode"] = (
@@ -336,8 +343,11 @@ def pawn_loan_list(request):
             "loan_date_from",
             "loan_date_to",
         ):
-            if key == "records" and context["review_mode"]:
-                continue  # Already marked as the active quick view.
+            if key == "records" and loan_filter.form.cleaned_data.get(key) in {
+                "review",
+                "ordinary",
+            }:
+                continue  # Active quick view or default loan scope.
             value = loan_filter.form.cleaned_data.get(key)
             if (
                 key == "state"
@@ -422,6 +432,9 @@ def pawn_loan_detail(request, pk):
                 request,
             )
         )
+    from apps.tenant_apps.loans.selectors.archive import loan_source_snapshots
+
+    can_view_source = request.loans_workspace_access.can("data.view")
     if loan.is_imported_closed_position:
         from datetime import date
         from apps.tenant_apps.loans.services.closed_principal_corrections import (
@@ -434,9 +447,10 @@ def pawn_loan_detail(request, pk):
         evidence = loan.historical_import.archive_evidence
         return render(
             request,
-            "loans/pawn/closed_position_detail.html",
+            "loans/current_state/detail.html",
             dict(
                 loan=loan,
+                series_navigation=get_pawn_loan_series_navigation(loan),
                 position=position,
                 original_principal=accepted_original_principal(loan),
                 retained_pawner_name=(position["retained_evidence"] or {})
@@ -455,14 +469,18 @@ def pawn_loan_detail(request, pk):
                     else None
                 ),
                 evidence=evidence,
-                can_view_source=request.loans_workspace_access.can("data.view"),
+                can_view_source=can_view_source,
+                source_snapshots=(
+                    loan_source_snapshots(loan) if evidence and can_view_source else ()
+                ),
                 attachments=(
                     evidence.attachments.filter(workspace_id=loan.workspace_id)
-                    if evidence
+                    if evidence and can_view_source
                     else ()
                 ),
                 can_export=(
-                    request.loans_workspace_access.can("workspace.settings.manage")
+                    can_view_source
+                    and request.loans_workspace_access.can("workspace.settings.manage")
                     and request.loans_workspace_access.can("data.export")
                 ),
             ),
@@ -479,6 +497,7 @@ def pawn_loan_detail(request, pk):
     context = {
         "loan": loan,
         "borrower_identity": party_identification(loan.borrower),
+        "source_snapshots": loan_source_snapshots(loan) if can_view_source else (),
         "previous_loan": series_navigation.previous,
         "next_loan": series_navigation.next,
         "today": timezone.localdate(),
@@ -939,6 +958,7 @@ def pawn_loan_detail(request, pk):
             if hasattr(loan, "historical_import")
             else None
         )
+        context["can_view_source"] = can_view_source
         context["archive_admission"] = (
             loan.historical_import
             if hasattr(loan, "historical_import")
