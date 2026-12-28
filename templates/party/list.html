@@ -27,7 +27,7 @@
       </div>
       <p id="party-search-help" class="visually-hidden">{% translate "Search by name, code, phone, email, PAN or GSTIN." %}</p>
       <details class="directory-filters" {% if role_key or status or request.GET.communication or request.GET.overdue %}open{% endif %}>
-        <summary><i class="bi bi-funnel" aria-hidden="true"></i>{% translate "Filters" %}</summary>
+        <summary><i class="bi bi-funnel" aria-hidden="true"></i>{% translate "Filter" %}</summary>
     <div class="row g-3 align-items-end{% if single_loan_entry %} mt-1{% endif %}">
       {% if can_contact %}<div class="col-sm-4"><label class="form-label" for="party-communication">Communication</label>
         <select id="party-communication" class="form-select" name="communication">

@@ -1,4 +1,4 @@
-{% load django_tables2 loans_display %}
+{% load django_tables2 loans_display i18n %}
 {% uses_single_loan_entry request.workspace as single_loan_entry %}
 <div id="browse-content">
 <form method="get" action="{{ request.path }}" class="directory-form"
@@ -11,7 +11,7 @@
       {{ filter.form.q }}
     </div>
     <details class="directory-filters" {% if filter.form.errors %}open{% endif %}>
-      <summary><i class="bi bi-funnel" aria-hidden="true"></i>Filters</summary>
+      <summary><i class="bi bi-funnel" aria-hidden="true"></i>{% translate "Filter" %}</summary>
       <div class="row g-3 mt-1">
         {% for field in filter.form %}{% if field.name != 'q' %}
         <div class="col-sm-6 col-xl-4">

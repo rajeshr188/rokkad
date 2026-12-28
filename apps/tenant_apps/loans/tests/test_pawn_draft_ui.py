@@ -871,7 +871,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
             self.assertContains(response, "कोई मेल खाता ऋण नहीं मिला")
             if not headers:
                 self.assertContains(response, "ऋण खोजें")
-                self.assertContains(response, "अधिक फ़िल्टर")
+                self.assertContains(
+                    response,
+                    '<summary><i class="bi bi-funnel" aria-hidden="true"></i>फ़िल्टर</summary>',
+                    html=True,
+                )
 
     def test_detail_navigates_to_adjacent_loans_in_the_same_series(self):
         license, series = self._configured_setup()
