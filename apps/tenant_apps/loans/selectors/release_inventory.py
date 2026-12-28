@@ -2,6 +2,7 @@
 
 from collections import Counter
 from datetime import date
+from itertools import batched
 
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -173,4 +174,60 @@ def loan_release_inventory(*, as_of_date, summary_only=False):
         action_authorization=False,
         staff_acceptance=False,
         scope="Ordinary active/closed loan calculation and factual prerequisites; draft/approval states and retained archive identities are counted separately. Commands retain authorization, chronology, allocation, valuation, custody and legal checks.",
+    )
+
+
+def loan_identity_inventory():
+    """Aggregate exact source keys and verified positions without promoting claims."""
+    from .archive import closed_position_summaries, historical_loan_summary
+
+    workspace_id = current_tenant_workspace_id()
+    if workspace_id is None:
+        raise ValueError("Loan inventory requires an active Workspace.")
+    loans = PawnLoan.objects.filter(workspace_id=workspace_id)
+    sources = HistoricalLoanEvidence.objects.filter(workspace_id=workspace_id)
+    keys = sources.order_by().values("source_namespace", "source_system", "source_id")
+    groups = keys.annotate(versions=Count("pk"))
+    pending = unadmitted_historical_records(workspace_id)
+    identities = groups.count()
+    unresolved = pending.count()
+    conflicts = sum(
+        historical_loan_summary(document)["date_conflict"]
+        for document in pending.values_list("document", flat=True).iterator(
+            chunk_size=100
+        )
+    )
+    positions = loans.filter(is_imported_closed_position=True).order_by("pk")
+    unknown = missing = invalid = 0
+
+    for batch in batched(positions.iterator(chunk_size=100), 100):
+        for row in closed_position_summaries(list(batch)).values():
+            if row["review_source"]:
+                invalid += 1
+                continue
+            unknown += row["principal_at_entry"] is None
+            missing += not row["pledged_articles"]
+    repeated_numbers = (
+        loans.exclude(loan_number__isnull=True)
+        .exclude(loan_number="")
+        .order_by()
+        .values("series_id", "loan_number")
+        .annotate(matches=Count("pk"))
+        .filter(matches__gt=1)
+    )
+    return dict(
+        workspace_id=workspace_id,
+        repeated_numbers_in_series=repeated_numbers.count(),
+        ordinary_loans=loans.count(),
+        closed_positions=positions.count(),
+        invalid_positions=invalid,
+        unknown_entry_principal=unknown,
+        positions_without_pledge_summary=missing,
+        snapshots=sources.count(),
+        source_identities=identities,
+        identities_with_multiple_snapshots=groups.filter(versions__gt=1).count(),
+        identities_matching_origins=identities - unresolved,
+        unadmitted_identities=unresolved,
+        unadmitted_date_conflicts=conflicts,
+        scope="Exact source keys only. Multiple versions do not establish duplicate loans. Unadmitted claims require independent admission checks.",
     )

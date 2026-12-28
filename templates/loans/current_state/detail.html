@@ -10,15 +10,16 @@
       <div class="record-identity-title">
         <div class="d-flex align-items-center gap-1">
           <h1 class="mb-0 text-break">{{ loan.loan_number }}</h1>
-          {% if loan.loan_number %}
+          {% if loan.loan_number and not loan.is_imported_closed_position %}
             {% if issuance_cancellation %}{% translate "View original issued ticket" as print_label %}{% else %}{% translate "Print loan ticket" as print_label %}{% endif %}
             <a class="btn loan-ticket-print" href="{% url 'workspace_loans:pawn_loan_ticket_pdf' request.workspace.slug loan.pk %}" target="_blank" rel="noopener" hx-boost="false" aria-label="{{ print_label }}" title="{{ print_label }}"><i class="bi bi-printer" aria-hidden="true"></i></a>
           {% endif %}
         </div>
         <span class="badge text-bg-secondary">{{ loan.get_state_display }}</span>
       </div>
-      <p class="text-body-secondary mt-1 mb-0"><time datetime="{{ loan.loan_date|date:'Y-m-d' }}">{{ loan.loan_date|date:"d/m/Y" }}</time> &middot; {{ loan.series.pawn_display_name }}</p>
+      <p class="text-body-secondary mt-1 mb-0"><time datetime="{{ loan.loan_date|date:'Y-m-d' }}">{{ loan.loan_date|date:"d/m/Y"|default:"Unknown" }}</time> &middot; {{ loan.series.pawn_display_name }}</p>
     </div>
+    {% if not loan.is_imported_closed_position %}
     <div class="d-flex flex-wrap align-items-center gap-2 mw-100">
       {% partialdef servicing_actions %}
         {% if loan.state == 'ACTIVE' and can_record_payment %}<a class="{% if in_menu %}dropdown-item text-wrap{% else %}btn btn-primary{% endif %}" href="{% counter_link '?tab=payments&action=payment#payment-action' %}">Record payment</a>{% endif %}
@@ -47,7 +48,13 @@
         </div>
       </div>
     </div>
+    {% endif %}
   </header>
+  {% include "loans/pawn/_borrower_history_link.html" %}
+  {% if loan.is_imported_closed_position %}
+    {% include "loans/pawn/closed_position_detail.html" %}
+  {% else %}
+  {% include "loans/pawn/_source_snapshots.html" %}
   <details class="small mb-2">
     <summary>Correct a mistake</summary>
     <ul class="mt-2">
@@ -576,14 +583,17 @@
     {% include "loans/pawn/_camera_capture.html" %}
   {% endif %}
   {% endif %}
+  {% endif %}
 </div>
 {% endblock %}
 {% block extra_js %}
   {{ block.super }}
+  {% if not loan.is_imported_closed_position %}
   <script src="{% static 'js/current-loan-detail.js' %}" defer></script>
   <script src="{% static 'js/form-errors.js' %}" defer></script>
   {% if borrower_detail_forms.photo and active_tab == 'overview' %}
     <script src="{% static 'js/camera-selection.js' %}" defer></script>
     <script src="{% static 'js/customer-photo.js' %}" defer></script>
+  {% endif %}
   {% endif %}
 {% endblock %}

@@ -20,12 +20,32 @@ rose from 10,892 to 11,490. The 9,000-loan stopped-worker read rehearsal and
 a local 1,000-loan overlap and restore passed. Retain daily monitoring pending
 representative alert, host, long-outage and owner acceptance.
 
-The separate monitoring branch now includes PR 90 candidate 6b6e4b12.
+The monitoring branch includes [PR 90](https://github.com/rajeshr188/rokkad/pull/90)
+and [PR 91](https://github.com/rajeshr188/rokkad/pull/91) through main b11604c4.
+Both passed PR checks. Neither merge deployed a new production version.
 It retains the additional migration 0099 index and forced-RLS assertions.
 The lending migrations belong to PR 90. The monitoring changes add none.
 The combined candidate passed 124 isolated Django tests including the
 monitoring browser, populated migration and concurrency checks. All 19
 CI selection tests passed. Keep daily scheduling pending acceptance.
+
+## Loan unification review - 28 December 2026
+
+Reconciled the 25 December candidate with the PR 90 lending changes.
+All and Closed default to admitted loans
+across the list and export. Needs review retains unresolved claims. The
+explicit combined filter supports reconciliation. Imported closed positions
+use the current detail page with a read-only body. Each detail links to the
+same borrower history and authorized source versions linked at admission.
+
+The combined detail template needed a separate closing condition for the
+read-only body. After correction, 104 local Django tests and five directory
+JavaScript tests passed.
+
+The [identity audit](implementation/loan-identity-audit.md) requires a
+current schema. The older local rehearsal cannot establish live counts.
+No data conversion, financial changes or deployment. Reconcile separately
+after a current read-only inventory and independent evidence review.
 
 ## Lending consolidation on 28 December 2026
 
