@@ -1,5 +1,6 @@
 """The overview, registers and Excel share filters and effective quantities."""
 
+import re
 from datetime import date, timedelta
 from django.contrib.postgres.expressions import ArraySubquery
 from django.db.models.functions import JSONObject
@@ -53,19 +54,33 @@ REPORTS = {
 OPEN = ("pay", "receive", "dues", "exposure")
 
 
-def display(x):
+# Report JSON and saved evidence carry exact decimals as text. Keep identifiers
+# and free text (including numeric-looking tags and references) verbatim.
+_DECIMAL_FIELDS = frozenset(
+    "amount accepted agreed fixed_INR remaining balance left quantity original "
+    "open_before agreed_return reduction credit INR gold silver base adjustment "
+    "net gross deduction purity touch va chargeable rate per grade factor".split()
+)
+
+
+def display(x, field=None):
     if x is None or x == "":
         return "—"
+    if (
+        field in _DECIMAL_FIELDS
+        and isinstance(x, str)
+        and re.fullmatch(r"-?\d+(?:\.\d+)?(?:[Ee][+-]?\d{1,2})?", x)
+    ):
+        x = Decimal(x)
     if isinstance(x, Decimal):
-        return (
-            format(x, "f").rstrip("0").rstrip(".")
-            if x.as_tuple().exponent < 0
-            else str(x)
-        )
+        if not x:
+            return "0"
+        text = format(x, "f")
+        return text.rstrip("0").rstrip(".") if "." in text else text
     if isinstance(x, dict):
         return (
             " · ".join(
-                f"{k.replace('_',' ')} {display(v)}"
+                f"{k.replace('_',' ')} {display(v, k)}"
                 for k, v in x.items()
                 if v not in (None, "", [])
             )

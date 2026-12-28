@@ -7,6 +7,15 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Jewellery decimal display
+
+The shared formatter removes redundant fractional zeros from numeric
+fields in report and evidence text. References and tags retain their
+original spelling. Stored values, calculations and issued copies are
+unchanged. Chromium checked the 17 registers and 48 linked records.
+The sample credit now reads 20000 in the Party statement and its Excel
+download. All 23 targeted local Jewellery tests passed.
+
 ## Live Jewellery stock search
 
 The stock register reuses HTMX and the existing authorised report query.

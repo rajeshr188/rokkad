@@ -793,6 +793,22 @@ class Counter(CounterCase):
             self.assertFalse(Stock.objects.exists())
             self.assertFalse(Document.objects.exists())
 
+    def test_exact_decimal_text_in_reports(self):
+        from apps.tenant_apps.jewellery.reports import display
+
+        self.assertEqual(
+            display(
+                [
+                    dict(amount="20000.000000000000000", reference="002.000"),
+                    dict(accepted="53437.500000000000000", remaining="0E-15"),
+                    dict(quantity="93.500000000000000", tag="123.000"),
+                    dict(net="0.000001", balance="0.000000000000001"),
+                ]
+            ),
+            "amount 20000 · reference 002.000 / accepted 53437.5 · remaining 0 / "
+            "quantity 93.5 · tag 123.000 / net 0.000001 · balance 0.000000000000001",
+        )
+
     def test_JA25_26_27(self):
         from apps.tenant_apps.jewellery import reports
         from apps.tenancy.testing import WorkspaceClient
@@ -863,6 +879,9 @@ class Counter(CounterCase):
             full = client.get(stock_url, headers=headers | override)
             self.assertNotIn("X-Rokkad-Fragment", full)
             self.assertContains(full, 'id="register-query"')
+        statement = client.get(url("register", "statement"))
+        self.assertContains(statement, "amount 200 ·")
+        self.assertNotContains(statement, ".000000000000000")
         for name in reports.REPORTS:
             with self.subTest(report=name):
                 self.assertEqual(client.get(url("register", name)).status_code, 200)
