@@ -41,7 +41,6 @@ from apps.tenant_apps.loans.tests import test_collateral_reappraisal as fixtures
 from apps.tenant_apps.loans.services.risk_jobs import reassess_pawn_loans_pass
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans import services as svc
-from apps.tenant_apps.loans.services.product_catalog import activate_product_version
 from apps.tenant_apps.loans.services.pawn_release import (
     preview_pawn_loan_full_release,
     release_pawn_loan_in_full,
@@ -172,10 +171,9 @@ class MixedMonitoringBenchmark(TransactionTestCase):
 
     def make_profile(self, code, age, metals, history=False, closed=False):
         loan_date = self.today - timedelta(days=age)
-        product = m.LoanProductVersion.objects.get(
-            workspace=self.tenant, product__code=code
-        )
-        activate_product_version(product.pk, actor=self.actor)
+        product = m.LegacyRepaymentTerms.objects.get(workspace=self.tenant, code=code)
+        product.status = "ACTIVE"
+        product.save(update_fields=["status"])
         collateral = tuple(
             svc.CollateralDraftInput(
                 description=f"{metal} item",

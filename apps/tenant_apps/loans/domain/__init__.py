@@ -31,11 +31,11 @@ from .policies import (
     WorkspacePolicyDefaults,
     resolve_policy,
 )
-from .products import (
+from .repayment_terms import (
     LoanAmortisationMethod,
     LoanExtraPaymentRule,
     LoanPaymentFrequency,
-    LoanProductVersionStatus,
+    LegacyScheduleStatus,
     LoanRepaymentStructure,
 )
 from .schedules import (
@@ -71,7 +71,7 @@ __all__ = [
     "LoanAmortisationMethod",
     "LoanExtraPaymentRule",
     "LoanPaymentFrequency",
-    "LoanProductVersionStatus",
+    "LegacyScheduleStatus",
     "LoanRepaymentStructure",
     "ObligationComponent",
     "RepaymentSchedule",

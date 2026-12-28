@@ -326,7 +326,7 @@ class DraftReplacementTests(fixtures.OriginationReviewFixture):
             replace_draft(
                 loan.pk, actor=self.owner, values=values, token=expired, confirmed=True
             )
-        m.LoanProductVersion.objects.filter(pk=self.product_version.pk).update(
+        m.LegacyRepaymentTerms.objects.filter(pk=self.product_version.pk).update(
             operational_grace_days=9
         )
         with self.assertRaisesMessage(ValueError, "changed"):

@@ -1,11 +1,17 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [plans, housekeeping, release, simplification]
 ---
 
 # Active work
+
+## Lending consolidation
+
+Review work/lending-consolidation in .worktrees/lending-consolidation,
+based on cached main 6e7c4f7c. The [decision and release checks](../adr/2026-12-28-legacy-repayment-terms.md)
+cover both schema changes. Keep this separate from the release and landing work.
 
 ## Phase 1A release checkpoint
 

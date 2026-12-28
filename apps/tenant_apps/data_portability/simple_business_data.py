@@ -553,7 +553,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
             "policy_snapshot",
             "disbursal_snapshot__loan_event__reversed_by_event",
         )
-        .prefetch_related("product_version__product")
+        .prefetch_related("product_version")
         .annotate(
             workbook_payout=Subquery(payout_evidence.values("metadata__payout")[:1]),
             workbook_release=Subquery(release_rows.values("workbook_release")[:1]),
@@ -634,7 +634,7 @@ def _loan_rows(workspace_id, as_of_date, balances):
             loan.is_imported_closed_position,
             loan.license.license_number,
             loan.series.code,
-            loan.product_version.product.code if loan.product_version_id else None,
+            loan.product_version.code if loan.product_version_id else None,
             loan.product_version.version if loan.product_version_id else None,
             release.get("is_full_release"),
             *(

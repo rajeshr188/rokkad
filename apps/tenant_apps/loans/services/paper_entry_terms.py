@@ -14,7 +14,7 @@ from .economic_policies import (
     resolve_pawn_metal_interest_rate_policy,
     resolve_pawn_loan_fee_policies,
 )
-from .product_catalog import active_product_versions
+from .legacy_repayment import available_legacy_terms
 
 _UNRESOLVED = object()
 
@@ -182,7 +182,7 @@ def paper_source_license_revision(*, workspace, series, day):
 
 
 def preferred_paper_product(*, workspace, day):
-    candidates = active_product_versions(workspace.pk, on=day).filter(
+    candidates = available_legacy_terms(workspace.pk, on=day).filter(
         repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",
         amortisation_method="NONE",
     )

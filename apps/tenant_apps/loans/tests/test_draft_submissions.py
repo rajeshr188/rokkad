@@ -84,9 +84,7 @@ class DraftSubmissionTests(WorkspaceTestCase):
 
     def setUp(self):
         from apps.tenant_apps.party.models import Party
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 
         super().setUp()
         self.owner = self.tenant.owner
@@ -94,7 +92,7 @@ class DraftSubmissionTests(WorkspaceTestCase):
         self.client = self.make_workspace_client()
         self.client.force_login(self.owner)
         self.party = Party.objects.create(display_name="Draft Borrower")
-        self.product_version = _seed_default_loan_products()[0]
+        self.product_version = historical_schedules()[0]
         type(self.product_version).objects.filter(pk=self.product_version.pk).update(
             status="ACTIVE"
         )
@@ -407,9 +405,7 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
     _configured_setup = fixtures.PawnDraftUiTests._configured_setup
 
     def _numbering_fixture(self):
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
         from apps.tenant_apps.party.models import Party
 
         self.owner = get_user_model().objects.create_user(username="numbering-race")
@@ -426,7 +422,7 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
         )
         with workspace_context(self.tenant.pk):
             self.party = Party.objects.create(display_name="Borrower")
-            self.product_version = _seed_default_loan_products()[0]
+            self.product_version = historical_schedules()[0]
             type(self.product_version).objects.filter(
                 pk=self.product_version.pk
             ).update(status="ACTIVE")
@@ -562,9 +558,7 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
     def test_populated_migration_keeps_existing_loans_and_sequences_unchanged(self):
         from django.db.migrations.executor import MigrationExecutor
         from apps.tenant_apps.party.models import Party
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
         from apps.tenant_apps.loans.services.pawn_drafts import create_pawn_draft
 
         self.owner = get_user_model().objects.create_user(
@@ -583,7 +577,7 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
         )
         with workspace_context(self.tenant.pk):
             self.party = Party.objects.create(display_name="Existing borrower")
-            self.product_version = _seed_default_loan_products()[0]
+            self.product_version = historical_schedules()[0]
             type(self.product_version).objects.filter(
                 pk=self.product_version.pk
             ).update(status="ACTIVE")
@@ -641,9 +635,7 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
 
     def test_simultaneous_submissions_create_one_loan_and_photo(self):
         from apps.tenant_apps.party.models import Party
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 
         self.owner = get_user_model().objects.create_user(username="simultaneous-draft")
         self.tenant = Company.objects.create(
@@ -660,7 +652,7 @@ class DraftSubmissionConcurrencyTests(TransactionTestCase):
         with TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
             with workspace_context(self.tenant.pk):
                 self.party = Party.objects.create(display_name="Borrower")
-                self.product_version = _seed_default_loan_products()[0]
+                self.product_version = historical_schedules()[0]
                 type(self.product_version).objects.filter(
                     pk=self.product_version.pk
                 ).update(status="ACTIVE")
