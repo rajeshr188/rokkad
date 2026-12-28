@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [status, release, housekeeping]
 ---
 
@@ -13,6 +13,8 @@ PR 88 is live at `6e7c4f7c439d96191edfa5790cb453c93b7c84dc`.
 The [release checkpoint](plans/active.md#phase-1a-release-checkpoint)
 covers New Loan lookup reuse and counter form changes. Daily monitoring
 remains enabled. No schema changes or Jewellery work shipped in PR 88.
+See [Phase 1A future work](plans/future-work.md#phase-1a-follow-up)
+for deferred risks and recommendations as of 28 December.
 
 - [Main CI](https://github.com/rajeshr188/rokkad/actions/runs/52084385463)
   and [publication](https://github.com/rajeshr188/rokkad/actions/runs/52087256901)
@@ -22,7 +24,7 @@ remains enabled. No schema changes or Jewellery work shipped in PR 88.
   The encrypted checkpoint covered 32,699 media objects and a quiesced
   database. Off-site verification and exact runtime recovery passed.
   Inventory across 167 tables, sequence positions, RLS, restricted payoff
-  checks and static assets matched. Retain PR 87 and its recovery assets.
+  checks and static assets matched.
 - Web, monitoring and reports ran the accepted revision with zero restarts.
   Nine timers resumed. Public and host HTTPS returned 200. Restricted
   preflight passed with 170 forced RLS tables. Mail still flagged
@@ -32,8 +34,7 @@ remains enabled. No schema changes or Jewellery work shipped in PR 88.
   approved temporary 45-minute limit, the 12:05:41 and 13:00:34 service
   runs completed at 12:20:13 and 13:25:51 UTC under normal retention.
   Backup health was OK after reopening. The original 15-minute timeout
-  was restored and verified. The second run took 25 minutes 17 seconds,
-  leaving the next scheduled backup at risk of timeout.
+  was restored and verified. The second run took 25 minutes 17 seconds.
 - Read-only form preparation took 2.326 s on PR 87 and 1.293 s on the
   staged image. Early live PR 88 samples were 3.709 s and 2.316 s.
   A same-process comparison on PR 88 measured 2.885 s without reuse and
@@ -60,7 +61,7 @@ availability check. No schema, production configuration or data changes.
 PR 87 preceded the PR 88 deployment above. The
 [production release](implementation/lean-cloud.md#production-release-on-27-december)
 reopened at 06:27:36 IST after 12 minutes 51 seconds of maintenance.
-Web, monitoring and reports run f9aa2b90. The post-release backup passed
+Web, monitoring and reports then ran f9aa2b90. The post-release backup passed
 both readbacks and applied the existing retention policy. All nine timers
 resumed. Public HTTPS and host preflight passed. Platform mail reported
 the same recent bounce alert before and after the release.

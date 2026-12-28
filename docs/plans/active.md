@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -40,17 +40,8 @@ fixture. Error links focused the relevant field, editing principal
 removed the stale payout review, and unsaved-change protection remained
 active. These checks do not measure live page speed or replace CI.
 
-### Production risks outside this release
-
-- Verify the next scheduled publication and retention receipt. The
-  restored 15-minute timeout is shorter than the PR 88 post-release run.
-  Review the service deadline separately from backup frequency. The
-  existing schedule cannot guarantee a four-hour recovery point.
-- Mail health continued to report the pre-existing recent bounce.
-  Review delivery evidence separately without clearing the warning.
-- Representative peak-load acceptance and full independent restoration
-  with production-scale private media remain open. Retain rollback
-  images, encrypted checkpoints and other recovery anchors.
+Deferred production risks, findings and recommendations are tracked in
+[Phase 1A future work](future-work.md#phase-1a-follow-up).
 
 ### Git handoff
 
