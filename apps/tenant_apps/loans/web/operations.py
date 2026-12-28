@@ -3,6 +3,7 @@
 from django.core.paginator import Paginator
 from django.db.models import Case, When, Value, IntegerField
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from apps.tenant_apps.loans.access import loans_setup_required
@@ -17,8 +18,8 @@ from apps.tenant_apps.loans.selectors import (
     build_pawn_loan_notice_rows,
     get_pawn_loan_operations_snapshot,
     get_risk_portfolio,
-    get_risk_portfolio_summary,
 )
+from apps.tenant_apps.loans.selectors.live_risk import show_pending_positions
 from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 from apps.tenant_apps.loans.services.risk_communication_readiness import (
     assess_risk_alert_communication_readiness,
@@ -84,12 +85,15 @@ def pawn_risk_portfolio(request):
     attention = request.GET.get("attention", "")
     if attention not in {"measured", "evidence", "transactions", "assessment"}:
         attention = ""
+    today = timezone.localdate()
     page_obj = get_risk_portfolio(
+        as_of_date=today,
         page=request.GET.get("page", 1),
         status=status,
         severity=severity or None,
         attention=attention or None,
     )
+    show_pending_positions(page_obj.object_list, day=today)
     alerts_query = (
         LoanRiskAlert.objects.filter(
             workspace=request.loans_workspace,

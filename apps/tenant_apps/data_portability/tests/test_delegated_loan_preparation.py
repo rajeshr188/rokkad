@@ -146,7 +146,7 @@ class DelegatedRegisterTests(openings.OpeningImportFixture):
             staff = importer(self)
             counts = tuple(
                 model.objects.count()
-                for model in (Party, m.LoanProductVersion, m.PawnLoan)
+                for model in (Party, m.LegacyRepaymentTerms, m.PawnLoan)
             )
             batch = guided_openings.stage(
                 workspace_id=self.a.pk,
@@ -175,7 +175,7 @@ class DelegatedRegisterTests(openings.OpeningImportFixture):
             self.assertEqual(
                 tuple(
                     model.objects.count()
-                    for model in (Party, m.LoanProductVersion, m.PawnLoan)
+                    for model in (Party, m.LegacyRepaymentTerms, m.PawnLoan)
                 ),
                 counts,
             )

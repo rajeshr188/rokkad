@@ -281,9 +281,9 @@ def preview_pawn_loan_renewal_plan(
     """Validate and price a complete renewal plan without allocating a number."""
     source_preview = preview_pawn_loan_renewal_source(source_loan_id)
     source = source_preview.source_loan
-    from .pawn_drafts import _active_product_version
+    from .pawn_drafts import _legacy_terms_for_entry
 
-    successor_product = _active_product_version(
+    successor_product = _legacy_terms_for_entry(
         source.workspace_id,
         successor_product_version_id or source.product_version_id,
         timezone.localdate(),

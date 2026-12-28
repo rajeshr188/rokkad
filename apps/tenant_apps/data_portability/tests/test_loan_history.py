@@ -8,8 +8,7 @@ from django.db import DatabaseError, transaction
 
 from apps.tenant_apps.loans.models import (
     LoanSeries,
-    LoanProduct,
-    LoanProductVersion,
+    LegacyRepaymentTerms,
     PawnLoan,
     HistoricalLoanImport,
 )
@@ -206,11 +205,10 @@ class LoanHistoryFixture(PortabilityFixture):
             series = LoanSeries.objects.create(
                 license=license, name="Historical", code="H"
             )
-            product = LoanProduct.objects.create(
-                workspace=self.a, code="H", name="Historical"
-            )
-            version = LoanProductVersion.objects.create(
-                product=product,
+            version = LegacyRepaymentTerms.objects.create(
+                workspace=self.a,
+                code="H",
+                name="Historical",
                 version=1,
                 status="RETIRED",
                 repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",
@@ -352,9 +350,7 @@ class LoanHistoryTests(LoanHistoryFixture):
             approve_pawn_loan,
         )
         from apps.tenant_apps.loans.services.pawn_disbursal import disburse_pawn_loan
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
         from apps.tenant_apps.loans.services.history_export import export_history
         from apps.tenant_apps.party.models import Party
         from apps.tenant_apps.rates.models import Rate, RateSource
@@ -379,10 +375,10 @@ class LoanHistoryTests(LoanHistoryFixture):
                 width=5,
                 maximum_number=10000,
             )
-            product = LoanProductVersion.objects.get(
+            product = LegacyRepaymentTerms.objects.get(
                 pk=self.mapping["product_version_id"]
             )
-            LoanProductVersion.objects.filter(pk=product.pk).update(status="ACTIVE")
+            LegacyRepaymentTerms.objects.filter(pk=product.pk).update(status="ACTIVE")
             Rate.objects.create(
                 rate_source=RateSource.objects.create(name="Local", location="Local"),
                 buying_rate=10000,
@@ -765,11 +761,10 @@ class LoanHistoryTests(LoanHistoryFixture):
             series = LoanSeries.objects.create(
                 license=license, name="Historical", code="H"
             )
-            product = LoanProduct.objects.create(
-                workspace=self.b, code="H", name="Historical"
-            )
-            version = LoanProductVersion.objects.create(
-                product=product,
+            version = LegacyRepaymentTerms.objects.create(
+                workspace=self.b,
+                code="H",
+                name="Historical",
                 version=1,
                 status="RETIRED",
                 repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",

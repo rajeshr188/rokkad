@@ -33,17 +33,11 @@ The combined draft payout review resolves the quote once and uses its policy,
 rates and fees for both the displayed agreement and the signed review.
 Confirmation resolves the inputs again under the existing transaction and
 rejects changed evidence.
-Setup, current entry and renewal share one lookup for the applicable
-flexible product version in the Workspace. The primary product takes
-precedence. Another flexible product qualifies when it is the only eligible
-fallback. The renewal service selects the version for review. Confirmation
-checks the signed version before calculating the successor quote, and an
-exact completed retry returns the saved successor. Existing agreements keep
-their saved product version and calculation inputs.
-Paper-entry suggestions use the same active-product filter for their date
-and still require a unique compatible choice. Draft split and replacement
-use the same filter for new destinations. A completed split retry can use
-the exact saved product version after retirement.
+The original product selection rules were superseded by
+[saved agreements](2026-12-21-current-pawn-saved-terms.md) and
+[historical repayment schedules](2026-12-28-legacy-repayment-terms.md).
+Only legacy entry needs an eligible schedule. Issued agreements and exact
+retries retain their saved evidence after retirement.
 
 The current-state entry and renewal paths consume the same current defaults as
 their prospective quotes. For today's entry, the resolver checks the retained
