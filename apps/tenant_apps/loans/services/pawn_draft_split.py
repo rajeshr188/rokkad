@@ -12,7 +12,7 @@ from apps.tenant_apps.loans.domain import (
 )
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
-    LoanProductVersion,
+    LegacyRepaymentTerms,
     LoanSeries,
     PawnLoan,
     current_tenant_workspace_id,
@@ -26,7 +26,7 @@ from apps.tenant_apps.loans.services.pawn_drafts import (
     update_pawn_draft,
 )
 from apps.tenant_apps.loans.services.pawn_economics import resolve_pawn_draft_economics
-from apps.tenant_apps.loans.services.product_catalog import active_product_versions
+from apps.tenant_apps.loans.services.legacy_repayment import available_legacy_terms
 
 
 class PawnDraftSplitError(ValueError):
@@ -108,14 +108,12 @@ def preview_pawn_draft_split(
             "Clear the LTV exception and resave within the normal limit before splitting. Each resulting loan needs its own review."
         )
     try:
-        product_version = (
-            active_product_versions(workspace_id)
-            .select_related("product")
-            .get(pk=product_version.pk)
+        product_version = available_legacy_terms(workspace_id).get(
+            pk=product_version.pk
         )
-    except LoanProductVersion.DoesNotExist as exc:
+    except LegacyRepaymentTerms.DoesNotExist as exc:
         raise PawnDraftSplitError(
-            "The destination product version must be active in this workspace."
+            "The destination repayment schedule must be active in this workspace."
         ) from exc
     all_items = tuple(source.collateral_items.prefetch_related("photos").order_by("pk"))
     selected_ids = frozenset(int(value) for value in collateral_item_ids)

@@ -89,8 +89,7 @@ MODEL_NAMES = (
     "LoanOperationalNotice",
     "StatutoryAuctionNotice",
     "StatutoryNoticeEvidence",
-    "LoanProduct",
-    "LoanProductVersion",
+    "LegacyRepaymentTerms",
     "RepaymentScheduleVersion",
     "RepaymentObligation",
     "RepaymentScheduleChange",
@@ -579,6 +578,26 @@ def restore_archive(*, workspace, actor, content, expected_sha256, commit=False)
                             values,
                         )
                 connection.check_constraints()
+                # Exact restore bypasses admission triggers. Compare each saved
+                # contract with its original version before accepting any row.
+                cursor.execute(
+                    """
+                    SELECT EXISTS (
+                        SELECT FROM loans_pawnloan l
+                        LEFT JOIN loans_legacyrepaymentterms v
+                          ON v.id = l.product_version_id AND v.workspace_id = l.workspace_id
+                        WHERE l.workspace_id = %s AND (
+                            (l.product_version_id IS NULL) <> (l.agreed_repayment_terms IS NULL)
+                            OR l.agreed_repayment_terms IS DISTINCT FROM loans_repayment_terms(v)
+                        )
+                    )
+                    """,
+                    [workspace.pk],
+                )
+                if cursor.fetchone()[0]:
+                    raise ValueError(
+                        "Recovery repayment terms differ from the saved agreement."
+                    )
                 # Validate all typed references while rows are visible under RLS.
                 for model in _models():
                     for obj in model.objects.filter(workspace=workspace).iterator():

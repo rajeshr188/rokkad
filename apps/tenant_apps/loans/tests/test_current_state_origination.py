@@ -985,9 +985,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.services.chronological_issuance import (
             enable_chronological_tickets,
         )
-        from apps.tenant_apps.loans.services.product_catalog import (
-            retire_product_version,
-        )
 
         self.start_active_trial()
         source = originate_current_state_loan(
@@ -1024,7 +1021,6 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         data = {
             "top_up": "100.00",
             "series": series.pk,
-            "product": source.product_version_id,
             "tenure_months": 6,
         }
         with override_settings(CURRENT_STATE_LENDING_ENABLED=False):
@@ -1068,7 +1064,12 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         source.refresh_from_db()
         self.assertEqual(source.state, "ACTIVE")
         self.assertEqual(source.current_balance.total_due, 515)
-        retire_product_version(source.product_version_id, actor=self.actor)
+        self.assertIsNone(source.product_version_id)
+        from apps.tenant_apps.loans.models import LegacyRepaymentTerms
+
+        LegacyRepaymentTerms.objects.filter(pk=self.loan.product_version_id).update(
+            status="RETIRED"
+        )
         response = client.post(url, data | confirmation)
         self.assertEqual(response.status_code, 302)
         renewal = PawnLoanRenewal.objects.get(source_loan=source)
@@ -1491,7 +1492,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             borrower_id=borrower.pk,
             license_id=self.loan.license_id,
             series_id=self.loan.series_id,
-            product_version_id=self.loan.product_version_id,
+            product_version_id=None,
             principal_amount=Decimal("500"),
             monthly_interest_rate=Decimal("2"),
             loan_date=self.today,
@@ -1592,16 +1593,17 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         from dataclasses import replace
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
-        from apps.tenant_apps.loans.models import LoanProductVersion
+        from apps.tenant_apps.loans.models import LegacyRepaymentTerms
 
         command = replace(self.command(), product_version_id=None)
         with CaptureQueriesContext(connection) as queries:
             loan = originate_current_state_loan(command, actor=self.actor)
         self.assertFalse(
-            any(LoanProductVersion._meta.db_table in q["sql"] for q in queries)
+            any(LegacyRepaymentTerms._meta.db_table in q["sql"] for q in queries)
         )
         loan.refresh_from_db()
         self.assertIsNone(loan.product_version_id)
+        self.assertIsNone(loan.agreed_repayment_terms)
         self.assertEqual(loan.tenure_months, command.tenure_months)
         self.assertTrue(loan.agreed_interest_terms)
         self.assertEqual(
@@ -1702,7 +1704,15 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 self.assertEqual(reader(loan.pk, as_of_date=self.today), expected)
                 with self.assertRaisesMessage(ValueError, "before their position date"):
                     reader(loan.pk, as_of_date=self.today - timedelta(days=1))
-        self.assertFalse(any("loans_loanproduct" in q["sql"] for q in queries))
+        self.assertFalse(
+            any(
+                (
+                    "loans_loanproduct" in q["sql"]
+                    or "loans_legacyrepaymentterms" in q["sql"]
+                )
+                for q in queries
+            )
+        )
 
     def test_current_issue_cannot_lose_saved_rules_or_acquire_a_version(self):
         from dataclasses import replace
@@ -1726,23 +1736,29 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         with self.assertRaisesMessage(ValidationError, "immutable"):
             loan.save()
 
-    def test_current_issue_rejects_an_explicit_nonflexible_version(self):
+    def test_current_issue_rejects_any_explicit_version_without_catalogue_reads(self):
         from dataclasses import replace
-
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
         from apps.tenant_apps.loans.services.pawn_drafts import PawnDraftError
-        from apps.tenant_apps.loans.services.product_catalog import (
-            activate_product_version,
-            seed_default_loan_products,
-        )
 
-        bullet = seed_default_loan_products(actor=self.actor)[0]
-        activate_product_version(bullet.pk, actor=self.actor)
-        command = replace(self.command(), product_version_id=bullet.pk)
-        with self.assertRaisesMessage(PawnDraftError, "flexible pawn loans"):
-            originate_current_state_loan(command, actor=self.actor)
-        self.assertFalse(
-            PawnLoan.objects.filter(borrower_id=command.borrower_id).exists()
-        )
+        for version_id in (self.loan.product_version_id, 99999999):
+            command = replace(self.command(), product_version_id=version_id)
+            with CaptureQueriesContext(connection) as queries:
+                with self.assertRaisesMessage(PawnDraftError, "Use saved terms"):
+                    originate_current_state_loan(command, actor=self.actor)
+            self.assertFalse(
+                any(
+                    (
+                        "loans_loanproduct" in q["sql"]
+                        or "loans_legacyrepaymentterms" in q["sql"]
+                    )
+                    for q in queries
+                )
+            )
+            self.assertFalse(
+                PawnLoan.objects.filter(borrower_id=command.borrower_id).exists()
+            )
 
     def test_numbering_preflight_counts_existing_tickets_and_reports_reversed_dates(
         self,
@@ -6398,7 +6414,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 )
                 self.assertContains(client.get(detail_url), remittance_url)
                 self.assertContains(
-                    client.get(remittance_url), "₹475.00" if shortfall else "₹625.00"
+                    client.get(remittance_url),
+                    "₹475.00" if shortfall else "₹625.00",
                 )
                 self.assertContains(
                     client.post(
@@ -6659,8 +6676,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                     workspace_context,
                 )
                 from apps.tenancy.testing import start_workspace_trial
-                from apps.tenant_apps.loans.services.product_catalog import (
-                    _seed_default_loan_products,
+                from apps.tenant_apps.loans.tests.legacy_schedules import (
+                    historical_schedules,
                 )
 
                 content = export_simple_business_data(
@@ -6740,7 +6757,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                             width=5,
                             maximum_number=10000,
                         )
-                        _seed_default_loan_products()
+                        historical_schedules()
                         config = SimpleBusinessImportConfig(workspace_id=target.pk)
                         with self.assertRaisesMessage(
                             SimpleBusinessImportError, "remittance does not match"
