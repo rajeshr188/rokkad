@@ -289,10 +289,9 @@ removed actors cannot use public commands. A delegated role with workspace_setti
 can administer setup without an additional data.view grant, matching current HTTP
 access. Owner/Admin defaults and existing domain validation remain unchanged.
 
-The product seed management command invokes explicit internal
-_seed_default_loan_products; web-triggered seeding uses the authorized public wrapper.
-Trusted test/bootstrap composition can use the internal function. This is not a
-public actor=None bypass. Read-only resolvers and document persistence primitives
+The legacy repayment action in Lending rules requires setup administration.
+Current lending rejects it. The standalone seed command has been retired.
+Read-only resolvers and document persistence primitives
 retain their existing internal contracts.
 
 Regression coverage includes denied setup writes, license/series mutations,

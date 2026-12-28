@@ -7,7 +7,7 @@ from django.utils import timezone
 from apps.tenant_apps.loans.domain import LoanDocumentKind, ValuationMethod
 from apps.tenant_apps.loans.services.number_allocation import EarlierTicketGapsOnlyError
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
-from apps.tenant_apps.loans.services.product_catalog import active_product_versions
+from apps.tenant_apps.loans.services.legacy_repayment import available_legacy_terms
 from apps.tenant_apps.loans.services.economic_policies import (
     resolve_pawn_loan_fee_policies,
 )
@@ -105,18 +105,18 @@ def _setup_requirement_steps(
         {
             "key": "product",
             "title": _("Repayment type"),
-            "complete": active_product_versions(workspace.pk, on=today).exists(),
+            "complete": available_legacy_terms(workspace.pk, on=today).exists(),
             "description": _(
                 "Review the repayment type, allowed tenure and availability dates for legacy loans."
             ),
             "action_label": _("Review repayment type"),
-            "action_url": url("loan_product_list"),
+            "action_url": url("pawn_economics_setup") + "#legacy-repayment",
         }
     )
     return steps
 
 
-def get_pawn_setup_requirements(workspace):
+def get_pawn_setup_requirements(workspace, *, preview_cache=None):
     """Blocking new-lending facts only; detailed guidance belongs to setup pages."""
     if current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Loan setup must belong to the active Workspace.")
@@ -140,6 +140,7 @@ def get_pawn_setup_requirements(workspace):
                 series=series,
                 document_kind=LoanDocumentKind.PAWN_LOAN,
                 skip_occupied_pawn_numbers=current,
+                preview_cache=preview_cache,
             )
         except EarlierTicketGapsOnlyError:
             pass

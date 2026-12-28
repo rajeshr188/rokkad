@@ -1,4 +1,4 @@
-from apps.tenant_apps.loans.models import LoanProduct, LoanProductVersion
+from apps.tenant_apps.loans.models import LegacyRepaymentTerms
 
 
 def prepare_test_auction_service(auction, actor, prepared_on):
@@ -89,13 +89,10 @@ def prepare_test_auction_service(auction, actor, prepared_on):
 
 def ensure_test_product_version(workspace):
     """Return a deterministic contract fixture for tests that create loans directly."""
-    product, _ = LoanProduct.objects.get_or_create(
+    version, _ = LegacyRepaymentTerms.objects.get_or_create(
         workspace=workspace,
         code="TEST-CONTRACT",
-        defaults={"name": "Test loan contract"},
-    )
-    version, _ = LoanProductVersion.objects.get_or_create(
-        product=product,
+        name="Test loan contract",
         version=1,
         defaults={
             "status": "ACTIVE",

@@ -13,7 +13,7 @@ CHECKS = {
     "exports": ("Business exports", 240, "queue"),
     "mail": ("Email delivery", 900, "ok"),
     "whatsapp": ("WhatsApp receipts", 300, "ok"),
-    "backup": ("Production backup", 17 * 3600, "ok"),
+    "backup": ("Production backup", 5 * 3600, "ok"),
     "inventory": ("Storage inventory", 27 * 3600, "ok"),
     "disk": ("Disk capacity", 240, "capacity"),
 }

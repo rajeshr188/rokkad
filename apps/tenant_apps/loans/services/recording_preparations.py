@@ -180,7 +180,7 @@ def _save(
     series = m.LoanSeries.objects.select_related("license").get(
         pk=data["series_id"], workspace=workspace
     )
-    product = m.LoanProductVersion.objects.get(
+    product = m.LegacyRepaymentTerms.objects.get(
         pk=data["product_version_id"], workspace=workspace
     )
     if (
@@ -194,7 +194,7 @@ def _save(
         )
     ):
         raise ValueError(
-            "Choose the supported product and tenure matching the actual agreement."
+            "Choose the repayment schedule and tenure matching the actual agreement."
         )
     borrower = Party.objects.get(
         pk=data["borrower_id"], workspace=workspace, status="ACTIVE"

@@ -18,15 +18,18 @@ from apps.tenant_apps.loans.models import (
     PledgeBookReportJob,
 )
 from apps.tenant_apps.loans.services.pledge_book_snapshot import (
+    EXCEL_CONTENT_TYPE,
     snapshot_export,
 )
 from apps.tenant_apps.loans.services.pledge_book_reports import (
+    IMMEDIATE_EXCEL_LIMIT,
     IMMEDIATE_REPORT_LIMIT,
     request_report,
     report_storage_key,
 )
 from apps.tenant_apps.loans.selectors.pledge_book import (
     MAX_ENTRIES,
+    large_form_e_export,
     pledge_book_report,
     check_working_report_unchanged,
 )
@@ -322,9 +325,51 @@ def snapshot_download(request):
     return _snapshot_response(request, export_format)
 
 
+def _prepare_excel(request, selection, cutoff):
+    if request.method == "POST":
+        parameters = {"format": "xlsx", "cutoff": cutoff.isoformat()}
+        if selection is None:
+            parameters["all_licences"] = True
+        else:
+            parameters.update(
+                license_id=selection["license"].pk,
+                series_id=selection["series"].pk if selection["series"] else None,
+                start=selection["start"].isoformat(),
+                end=selection["end"].isoformat(),
+            )
+        job = request_report(
+            workspace=request.loans_workspace,
+            actor=request.user,
+            request_key=request.POST.get("request_key", ""),
+            parameters=parameters,
+        )
+        return redirect(
+            "workspace_loans:pledge_book_report_status",
+            request.workspace.slug,
+            job.public_id,
+        )
+    return _private(
+        render(
+            request,
+            "loans/statutory/pledge_book_excel.html",
+            {"selection": selection, "cutoff": cutoff, "request_key": uuid4()},
+        )
+    )
+
+
 def _snapshot_response(request, export_format, *, selection=None):
     request.loans_workspace_access.require("data.export")
     generated_at = timezone.localtime()
+    if export_format == "xlsx":
+        cutoff = selection["cutoff"] if selection else generated_at.date()
+        if large_form_e_export(
+            workspace=request.loans_workspace,
+            actor=request.user,
+            selection=selection,
+            cutoff=cutoff,
+            limit=IMMEDIATE_EXCEL_LIMIT,
+        ):
+            return _prepare_excel(request, selection, cutoff)
     try:
         content, content_type = snapshot_export(
             request.loans_workspace,
@@ -350,6 +395,25 @@ def _snapshot_response(request, export_format, *, selection=None):
 @loans_workspace_required
 @require_POST
 def prepare(request):
+    if request.POST.get("format") == "xlsx_all":
+        request.loans_workspace_access.require("data.export")
+        today = timezone.localdate()
+        allowed = {"format", "request_key", "csrfmiddlewaretoken", "cutoff"}
+        if (
+            set(request.POST) - allowed
+            or request.POST.get("cutoff") != today.isoformat()
+        ):
+            return _private(
+                HttpResponse(
+                    "Reload the all-licences export and try again.", status=400
+                )
+            )
+        try:
+            return _prepare_excel(request, None, today)
+        except ValueError as exc:
+            return _private(
+                HttpResponse(str(exc), status=409, content_type="text/plain")
+            )
     return _preview(request)
 
 
@@ -386,7 +450,9 @@ def report_download(request, public_id):
     job = _report_job(request, public_id)
     if job.status != "READY" or job.expires_at <= timezone.now():
         return _private(
-            HttpResponse("This PDF is unavailable. Request a new report.", status=409)
+            HttpResponse(
+                "This report is unavailable. Request a new report.", status=409
+            )
         )
     try:
         if job.artifact.name != report_storage_key(job):
@@ -394,7 +460,9 @@ def report_download(request, public_id):
         document = job.artifact.open("rb")
     except Exception:
         return _private(
-            HttpResponse("This PDF is unavailable. Request a new report.", status=409)
+            HttpResponse(
+                "This report is unavailable. Request a new report.", status=409
+            )
         )
     try:
         digest = hashlib.sha256()
@@ -404,15 +472,22 @@ def report_download(request, public_id):
             document.close()
             return _private(
                 HttpResponse(
-                    "This PDF could not be verified. Request a new report.", status=409
+                    "This report could not be verified. Request a new report.",
+                    status=409,
                 )
             )
         document.seek(0)
+        excel = job.parameters.get("format") == "xlsx"
+        filename = (
+            f"form-e-{job.generated_at.date()}.xlsx"
+            if excel
+            else f"form-e-{job.parameters['layout']}-{job.generated_at.date()}.pdf"
+        )
         response = FileResponse(
             document,
             as_attachment=True,
-            filename=f"form-e-{job.parameters['layout']}-{job.generated_at.date()}.pdf",
-            content_type="application/pdf",
+            filename=filename,
+            content_type=EXCEL_CONTENT_TYPE if excel else "application/pdf",
         )
         response["X-Content-Type-Options"] = "nosniff"
         return _private(response)

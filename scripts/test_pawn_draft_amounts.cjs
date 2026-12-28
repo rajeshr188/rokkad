@@ -11,6 +11,10 @@ function harness({payoutReview = false} = {}) {
     setAttribute(name, value) { this.attrs[name] = value; },
     replaceChildren(child) { this.child = child; }});
   const form = node(), content = node(), button = node(), container = node();
+  const payout = node();
+  const strip = {hidden: true, querySelector: selector => selector === '[data-payout-amount]' ? payout : null};
+  const counter = {querySelector: selector => selector === '[data-payout-strip]' ? strip : null};
+  form.closest = selector => payoutReview && selector === '.loan-counter' ? counter : null;
   form.dataset = {liveAmounts: '/w/demo/loans/internal/draft-amounts/', draftId: '42'};
   if (payoutReview) form.dataset.payoutReview = 'true';
   form.isConnected = true;
@@ -46,7 +50,12 @@ function harness({payoutReview = false} = {}) {
     fetch(url, options) { return new Promise((resolve, reject) => pending.push({url, options, resolve, reject})); },
     DOMParser: class {parseFromString(text) {
       const data = JSON.parse(text);
-      return {querySelector: () => data.valid === false ? null : {dataset: data, textContent: data.label}};
+      const result = {dataset: data, textContent: data.label, querySelector(selector) {
+        if (selector === '[name=payout_review]' && payoutReview) return {value: 'review'};
+        if (selector === '[data-net-payout]') return {textContent: data.label};
+        return null;
+      }};
+      return {querySelector: () => data.valid === false ? null : result};
     }},
   };
   vm.runInNewContext(source, context);
@@ -60,7 +69,7 @@ function harness({payoutReview = false} = {}) {
     })});
     await flush();
   };
-  return {form, content, button, fields, inputs, pending, tick, complete, context,
+  return {form, content, button, fields, inputs, pending, tick, complete, context, strip, payout,
     state: () => content.child?.dataset.state,
     change: () => form.events.input(),
     retry: () => button.events.click({preventDefault() {}})};
@@ -95,10 +104,13 @@ test('current-state quote carries the form reference and replaces stale figures 
   assert.equal(call.options.body.has('borrower'), false);
   await h.complete(call, 'calculated', 'previous payout');
   assert.equal(h.state(), 'calculated');
+  assert.equal(h.strip.hidden, false);
+  assert.equal(h.payout.textContent, 'previous payout');
   h.fields.allocated_principal.value = '9500';
   h.change();
   assert.equal(h.state(), 'calculating');
   assert.doesNotMatch(h.content.child.textContent, /previous payout/);
+  assert.equal(h.payout.textContent, 'Updating');
 });
 
 test('old response cannot restore figures after a required value is cleared', async () => {

@@ -3,7 +3,7 @@ import json
 from datetime import date
 from dataclasses import dataclass, replace
 
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Count, F, Max, Q
 from django.utils import timezone
 
@@ -52,6 +52,22 @@ def require_current_assessment_date(as_of_date: date):
             f"Live risk assessments can only be refreshed for today ({today.isoformat()}). "
             "Use read-only calculations to inspect another date."
         )
+
+
+def _lock_for_publication(loan):
+    snapshot = LoanRiskSnapshot.objects.select_for_update().filter(loan=loan).first()
+    # No snapshot yet for the quote or policy writer to invalidate. Serialize
+    # the first publication with their Workspace lock before checking inputs.
+    # Never wait in reverse lock order while we hold the loan.
+    if snapshot is None and not (
+        Company.objects.select_for_update(no_key=True, skip_locked=True)
+        .filter(pk=loan.workspace_id, lifecycle_state=Company.LifecycleState.ACTIVE)
+        .exists()
+    ):
+        raise RiskSnapshotRefreshError(
+            "Workspace busy or unavailable. Retry the first assessment."
+        )
+    return snapshot
 
 
 def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
@@ -138,9 +154,7 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
             raise RiskSnapshotRefreshError(
                 "Loan is no longer active; assessment discarded."
             )
-        snapshot = (
-            LoanRiskSnapshot.objects.select_for_update().filter(loan=loan).first()
-        )
+        snapshot = _lock_for_publication(loan)
         old_projection = _projection(snapshot)
         after = _source_fingerprint(loan_id, workspace_id, as_of_date)
         if before != after:
@@ -371,9 +385,7 @@ def _record_error(
         require_current_assessment_date(as_of_date)
         if loan.state != PawnLoanState.ACTIVE.value:
             return  # A concurrent closure ends monitoring, including error attempts.
-        existing = (
-            LoanRiskSnapshot.objects.select_for_update().filter(loan=loan).first()
-        )
+        existing = _lock_for_publication(loan)
         old_projection = _projection(existing)
         from .risk_scheduling import failed_due_at
 
@@ -507,6 +519,38 @@ def _fingerprint(payload):
     ).hexdigest()
 
 
+def _history_markers(loan_id, workspace_id):
+    """Count each evidence history independently in one read under forced RLS."""
+    if workspace_id is None or workspace_id != current_tenant_workspace_id():
+        raise ValueError("Monitoring history requires the active Workspace.")
+    # A join would multiply evidence rows. Only fixed model metadata supplies
+    # identifiers. Every branch binds the same Workspace and loan explicitly.
+    parts, params = [], []
+    for name, relation in (
+        ("collateral_corrections", PawnLoan.change_log),
+        ("transaction_reviews", PawnLoan.transaction_reviews),
+        ("events", PawnLoan.loan_events),
+        ("schedules", PawnLoan.repayment_schedules),
+        ("obligations", PawnLoan.repayment_obligations),
+        ("allocations", PawnLoan.obligation_allocations),
+        ("schedule_changes", PawnLoan.repayment_schedule_changes),
+    ):
+        table = connection.ops.quote_name(relation.rel.related_model._meta.db_table)
+        query = f"SELECT %s::text, COUNT(*), MAX(id) FROM {table} WHERE workspace_id = %s AND loan_id = %s"
+        params.extend((name, workspace_id, loan_id))
+        if name == "collateral_corrections":
+            query += " AND event_kind = %s"
+            params.append("COLLATERAL_CORRECTED")
+        parts.append(query)
+    markers = {}
+    with connection.cursor() as cursor:
+        cursor.execute(" UNION ALL ".join(parts), params)
+        for name, count, max_pk in cursor.fetchall():
+            if name != "collateral_corrections" or count:
+                markers[name] = {"count": count, "max_pk": max_pk}
+    return markers
+
+
 def _source_fingerprint(loan_id, workspace_id, as_of_date):
     loan = (
         PawnLoan.objects.filter(pk=loan_id, workspace_id=workspace_id)
@@ -539,29 +583,8 @@ def _source_fingerprint(loan_id, workspace_id, as_of_date):
     )
     if balance is not None:
         payload["accepted_balance"] = balance
-    corrections = PawnLoan.change_log.rel.related_model.objects.filter(
-        workspace_id=workspace_id, loan_id=loan_id, event_kind="COLLATERAL_CORRECTED"
-    ).aggregate(count=Count("pk"), max_pk=Max("pk"))
-    if corrections["count"]:
-        payload["collateral_corrections"] = corrections
-    from apps.tenant_apps.loans.models import LoanTransactionReview
-
-    payload["transaction_reviews"] = LoanTransactionReview.objects.filter(
-        loan_id=loan_id
-    ).aggregate(count=Count("pk"), max_pk=Max("pk"))
-    model = PawnLoan
-    for name, relation in (
-        ("events", model.loan_events.rel.related_model),
-        ("schedules", model.repayment_schedules.rel.related_model),
-        ("obligations", model.repayment_obligations.rel.related_model),
-        ("allocations", model.obligation_allocations.rel.related_model),
-        ("schedule_changes", model.repayment_schedule_changes.rel.related_model),
-    ):
-        values = relation.objects.filter(loan_id=loan_id).aggregate(
-            count=Count("pk"), max_pk=Max("pk")
-        )
-        payload[name] = values
-    item_model = model.collateral_items.rel.related_model
+    payload.update(_history_markers(loan_id, workspace_id))
+    item_model = PawnLoan.collateral_items.rel.related_model
     item_queryset = item_model.objects.filter(loan_id=loan_id)
     payload["items"] = list(
         item_queryset.order_by("pk").values_list(

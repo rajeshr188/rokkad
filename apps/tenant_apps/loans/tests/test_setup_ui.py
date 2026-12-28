@@ -37,8 +37,6 @@ from apps.tenant_apps.loans.models import (
     LoanDocumentPrintProfile,
     LoanDocumentPrintProfileRevision,
     LoanNumberSequence,
-    LoanProduct,
-    LoanProductVersion,
     LoanSeries,
     PawnLoan,
     PawnCollateralItem,
@@ -279,43 +277,6 @@ class LoansSetupUiTests(WorkspaceTestCase):
         self.assertContains(response, "लाइसेंस विवरण")
         self.assertNotContains(response, "id_supporting_document")
         self.assertContains(response, 'aria-invalid="true"')
-
-    def test_owner_can_seed_review_activate_and_retire_loan_products(self):
-        response = self.tenant_post(reverse("loans:loan_product_seed_defaults"))
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(LoanProduct.objects.filter(workspace=self.tenant).count(), 1)
-        version = LoanProductVersion.objects.get(
-            product__workspace=self.tenant, product__code="GOLD-FLEXIBLE"
-        )
-        page = self.tenant_get(reverse("loans:loan_product_list"))
-        self.assertContains(page, "Flexible bullet")
-        self.assertContains(page, "this does not move the payment due date")
-        self.assertContains(page, "Your repayment type")
-        self.assertContains(page, "Enable for new loans", count=1)
-        self.assertNotContains(page, "Seed four standard products")
-        self.assertNotContains(page, "Catalog active")
-        self.assertNotContains(
-            page,
-            'action="'
-            + reverse(
-                "workspace_loans:loan_product_seed_defaults", args=[self.tenant.slug]
-            )
-            + '"',
-        )
-
-        response = self.tenant_post(
-            reverse("loans:loan_product_version_activate", args=[version.pk])
-        )
-        self.assertEqual(response.status_code, 302)
-        version.refresh_from_db()
-        self.assertEqual(version.status, "ACTIVE")
-
-        response = self.tenant_post(
-            reverse("loans:loan_product_version_retire", args=[version.pk])
-        )
-        self.assertEqual(response.status_code, 302)
-        version.refresh_from_db()
-        self.assertEqual(version.status, "RETIRED")
 
     @patch("apps.tenant_apps.loans.web.risk_refresh.refresh_loan_risk_snapshot")
     def test_owner_can_refresh_one_risk_snapshot_with_htmx_redirect(self, refresh):
@@ -1927,13 +1888,15 @@ class LoansSetupUiTests(WorkspaceTestCase):
                 "apps.tenant_apps.loans.web.operations.get_risk_portfolio"
             ) as portfolio,
             patch(
-                "apps.tenant_apps.loans.web.operations.get_risk_portfolio_summary"
+                "apps.tenant_apps.loans.selectors.monitoring_readiness.get_risk_portfolio_summary"
             ) as summary,
+            patch("apps.tenant_apps.loans.selectors.live_risk.live_risk") as live,
         ):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 200)
             portfolio.assert_not_called()
             summary.assert_not_called()
+            live.assert_not_called()
         self.assertTemplateUsed(response, "loans/setup/risk_guide.html")
         for text in (
             "Loan monitoring guide",

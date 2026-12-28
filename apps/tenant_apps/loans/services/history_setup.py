@@ -21,7 +21,7 @@ from apps.tenancy.context import current_workspace_id
 from apps.tenant_apps.loans.models import (
     LoanLicenseRevision,
     LoanSeries,
-    LoanProductVersion,
+    LegacyRepaymentTerms,
     LoanNumberSequence,
     PawnLoan,
     PawnLoanRelease,
@@ -69,11 +69,11 @@ def validate_preparation_mapping(
         )
     if (
         product_version_id is not None
-        and not LoanProductVersion.objects.filter(
+        and not LegacyRepaymentTerms.objects.filter(
             workspace_id=workspace_id, pk=product_version_id
         ).exists()
     ):
-        raise HistorySetupError("Choose an existing product version in this Workspace.")
+        raise HistorySetupError("Choose existing repayment terms in this Workspace.")
     if borrower_id is not None:
         from apps.tenant_apps.party.models import Party
 
@@ -287,18 +287,18 @@ def preview_history_setup(
         series = LoanSeries.objects.get(
             workspace_id=workspace_id, pk=series_id, license_id=revision.license_id
         )
-        product = LoanProductVersion.objects.select_related("product").get(
+        product = LegacyRepaymentTerms.objects.get(
             workspace_id=workspace_id, pk=product_version_id
         )
     except (
         LoanLicenseRevision.DoesNotExist,
         LoanSeries.DoesNotExist,
-        LoanProductVersion.DoesNotExist,
+        LegacyRepaymentTerms.DoesNotExist,
         ValueError,
         ValidationError,
     ) as exc:
         raise HistorySetupError(
-            "Select a licence revision, matching series and product version from this Workspace.",
+            "Select a licence revision, matching series and repayment terms from this Workspace.",
             category=OPERATIONAL_READINESS,
             code="DESTINATION_SETUP",
         ) from exc
@@ -336,7 +336,7 @@ def preview_history_setup(
         expected = tuple(source_product.get(key) for key in PRODUCT_FIELDS)
         if expected not in SUPPORTED_PRODUCTS:
             raise HistorySetupError(
-                "This source product is outside the supported history profile."
+                "This repayment structure is outside the supported history profile."
             )
     actual = (
         product.repayment_structure,
@@ -346,7 +346,7 @@ def preview_history_setup(
     )
     if actual != expected or product.status not in {"ACTIVE", "RETIRED"}:
         raise HistorySetupError(
-            "Select an active or retired product version matching the source repayment contract.",
+            "Select an active or retired schedule matching the source repayment contract.",
             category=OPERATIONAL_READINESS,
             code="PRODUCT_SUPPORT",
         )
@@ -356,7 +356,7 @@ def preview_history_setup(
         <= product.maximum_tenor_months
     ):
         raise HistorySetupError(
-            "The original tenure is outside the selected product version's bounds.",
+            "The original tenure is outside the selected repayment schedule's bounds.",
             category=OPERATIONAL_READINESS,
             code="PRODUCT_TENURE",
         )
@@ -365,7 +365,7 @@ def preview_history_setup(
         or product.operational_grace_days != operational_grace_days
     ):
         raise HistorySetupError(
-            "Source calculation contract and grace days must match the selected frozen product version.",
+            "Source calculation contract and grace days must match the original repayment schedule.",
             category=OPERATIONAL_READINESS,
             code="PRODUCT_CONTRACT",
         )
@@ -374,7 +374,7 @@ def preview_history_setup(
         or (product.available_until and disbursed_on > product.available_until)
     ):
         raise HistorySetupError(
-            "The product version was unavailable on the original disbursal date.",
+            "The repayment schedule was unavailable on the original disbursal date.",
             category=OPERATIONAL_READINESS,
             code="PRODUCT_DATE",
         )

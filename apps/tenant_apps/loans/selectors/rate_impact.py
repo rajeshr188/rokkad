@@ -1,11 +1,13 @@
 """Read-only LTV comparison for active loans with an accepted current balance."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
+from collections import defaultdict
 from functools import cache
+from itertools import groupby
 
-from django.db.models import Prefetch
+from django.db.models import Exists, F, OuterRef, Value
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import ValuationMethod
@@ -13,10 +15,11 @@ from apps.tenant_apps.loans.domain.ltv import calculate_ltv_ratio
 from apps.tenant_apps.loans.domain.risk import (
     monitoring_custody_eligible,
     monitoring_ltv_flag,
+    monitoring_maturity_flag,
+    monitoring_performance,
 )
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
 from apps.tenant_apps.loans.models import (
-    PawnCollateralItem,
     PawnLoan,
     PawnLoanCurrentBalance,
     current_tenant_workspace_id,
@@ -30,9 +33,16 @@ from apps.tenant_apps.loans.services.physical_verification import (
     unresolved_verifications,
 )
 
+from .assessment_evidence import usable_coverage_assessment, with_assessment_amounts
+from .current_position import accepted_maturity_and_dpd
+from .risk_portfolio import current_snapshot_filter
 from .collateral_valuation import calculated_monitoring_metal_value
 from .monitoring_inputs import effective_monitoring_basis
-from .monitoring_policy import LoanRiskAssessmentError, resolve_monitoring_policy
+from .monitoring_policy import (
+    LoanRiskAssessmentError,
+    choose_policy,
+    effective_policies,
+)
 
 BANDS = (None, "LTV_WARNING", "LTV_BREACH", "LTV_CRITICAL")
 BAND_LABELS = ("Below warning", "Warning", "Breach", "Critical")
@@ -88,6 +98,7 @@ class RateImpact:
     custody_count: int
     custody_due: Decimal
     trial_rates: dict
+    interest_review_count: int
 
     def comparison(self, *, trial):
         collateral = sum(
@@ -132,13 +143,259 @@ class RateImpact:
         )
 
 
+def _facts(loans, workspace_id, *, include_names):
+    # A single PostgreSQL statement covers the balance, item set and holds.
+    # Filter loan IDs separately so a search on one metal cannot omit another.
+    held = unresolved_verifications().filter(
+        workspace_id=workspace_id, collateral_item_id=OuterRef("collateral_items__pk")
+    )
+    fields = ["loan_number", "borrower__display_name"] if include_names else []
+    rows = (
+        PawnLoan.objects.filter(
+            workspace_id=workspace_id,
+            state="ACTIVE",
+            pk__in=loans.order_by().values("pk"),
+        )
+        .order_by("pk")
+        .annotate(
+            total_due=F("current_balance__principal_outstanding")
+            + F("current_balance__interest_outstanding")
+            + F("current_balance__fees_outstanding"),
+            metal=F("collateral_items__metal"),
+            net_weight=F("collateral_items__net_weight"),
+            purity_percentage=F("collateral_items__purity_percentage"),
+            custody_state=F("collateral_items__custody_state"),
+            blocked=Exists(held),
+        )
+        .values_list(
+            "pk",
+            "borrower_id",
+            "license_id",
+            "series_id",
+            "loan_date",
+            "tenure_months",
+            "current_balance__workspace_id",
+            "current_balance__source",
+            "current_balance__position_date",
+            "current_balance__interest_review_required",
+            "current_balance__principal_outstanding",
+            "current_balance__fees_outstanding",
+            "policy_snapshot__valuation_method",
+            "policy_snapshot__currency_quantum",
+            "policy_snapshot__maximum_ltv_ratio",
+            "collateral_items__workspace_id",
+            *fields,
+            "total_due",
+            "metal",
+            "net_weight",
+            "purity_percentage",
+            "custody_state",
+            "blocked",
+            named=True,
+        )
+    )
+    for _, group in groupby(rows.iterator(chunk_size=1000), key=lambda row: row.pk):
+        items = tuple(group)
+        yield items[0], items
+
+
+def _policies(workspace_id, today):
+    return list(
+        effective_policies(workspace_id, today).order_by(
+            "license_id", "-version", "-effective_from"
+        )
+    )
+
+
 def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
         raise ValueError("Live rate impact requires a Workspace context.")
-    now = timezone.now()
-    today = timezone.localdate(now)
-    quotes = get_current_workspace_quotes(as_of=now)
+    loans = PawnLoan.objects.filter(workspace_id=workspace_id, state="ACTIVE")
+    return _read(loans, workspace_id, trial_rates, decline, metal)
+
+
+@dataclass(frozen=True, slots=True)
+class LoanCoverage:
+    borrower_id: int
+    ltv: Decimal | None = None
+    exposure: Decimal | None = None
+    collateral: Decimal | None = None
+    ltv_flag: str | None = None
+    saved_at: datetime | None = None
+    days_past_due: int | None = None
+    performance_class: str | None = None
+    fees: Decimal | None = None
+    series_id: int | None = None
+    recorded_due: Decimal | None = None
+    maturity_flag: str | None = None
+    open_debt: bool = False
+    dpd_flag: str | None = None
+    reference_ltv: Decimal | None = None
+
+    @property
+    def warning(self):
+        return self.ltv_flag is not None
+
+    @property
+    def measured(self):
+        return bool(self.maturity_flag or self.dpd_flag or self.warning)
+
+    @property
+    def flags(self):
+        if self.days_past_due is None:
+            return ()
+        coverage = self.ltv_flag if self.ltv is not None else "VALUATION_UNKNOWN"
+        return tuple(
+            flag for flag in (self.maturity_flag, self.dpd_flag, coverage) if flag
+        )
+
+    @property
+    def non_performing(self):
+        if self.performance_class == "SUBSTANDARD":
+            return True
+        if self.collateral is None or self.exposure is None or self.fees is None:
+            return None
+        return self.collateral < self.exposure - self.fees
+
+
+def get_loan_coverage(loans, *, workspace_id, today):
+    """Use live calculated metal or eligible V14 evidence for other cohorts."""
+    if workspace_id is None or workspace_id != current_tenant_workspace_id():
+        raise ValueError("LTV requires the active Workspace.")
+    readings, _ = _read(loans, workspace_id, {}, coverage_day=today)
+    return readings
+
+
+def projected_positions(loans, *, today):
+    """Return scoped live positions separately from the IDs requiring V14."""
+    workspace_id = current_tenant_workspace_id()
+    if workspace_id is None:
+        raise ValueError("Performance requires the active Workspace.")
+    readings, compatibility = _read(
+        loans, workspace_id, {}, coverage_day=today, with_performance=True
+    )
+    for pk in compatibility:
+        del readings[pk]
+    return readings, compatibility
+
+
+def _include_saved(readings, compatibility, today, workspace_id):
+    if compatibility:
+        held = (
+            unresolved_verifications()
+            .filter(workspace_id=workspace_id, collateral_item__loan_id__isnull=False)
+            .values("collateral_item__loan_id")
+        )
+        saved = PawnLoan.objects.filter(
+            workspace_id=workspace_id,
+            pk__in=compatibility,
+            state="ACTIVE",
+            risk_snapshot__workspace_id=workspace_id,
+        ).alias(assessment_status=Value("CURRENT"))
+        valid = (
+            with_assessment_amounts(saved)
+            .filter(
+                current_snapshot_filter(today, "risk_snapshot__"),
+                usable_coverage_assessment(),
+            )
+            .exclude(pk__in=held)
+        )
+        for row in (
+            valid.filter(risk_snapshot__collateral_value__gt=0)
+            .values_list(
+                "pk",
+                "borrower_id",
+                "risk_snapshot__ltv_ratio",
+                "coverage_exposure",
+                "risk_snapshot__collateral_value",
+                "risk_snapshot__flags",
+                "risk_snapshot__assessed_at",
+                named=True,
+            )
+            .iterator(chunk_size=1000)
+        ):
+            readings[row.pk] = LoanCoverage(
+                row.borrower_id,
+                row.risk_snapshot__ltv_ratio,
+                row.coverage_exposure,
+                row.risk_snapshot__collateral_value,
+                next(
+                    (flag for flag in row.risk_snapshot__flags if flag in BANDS[1:]),
+                    None,
+                ),
+                row.risk_snapshot__assessed_at,
+            )
+
+
+def _read(
+    loans,
+    workspace_id,
+    trial_rates,
+    decline=None,
+    metal=None,
+    *,
+    coverage_day=None,
+    with_performance=False,
+):
+    # Quotes and policy versions are immutable. Recheck their identities around
+    # the joined read, including scheduled prices becoming effective mid-read.
+    for _ in range(2):
+        now = timezone.now()
+        today = timezone.localdate(now)
+        quotes = get_current_workspace_quotes(as_of=now)
+        policies = _policies(workspace_id, today)
+        result = _calculate(
+            loans,
+            workspace_id,
+            now,
+            today,
+            quotes,
+            policies,
+            trial_rates,
+            decline,
+            metal,
+            coverage_day,
+            with_performance,
+        )
+        if coverage_day is not None and not with_performance:
+            _include_saved(*result, coverage_day, workspace_id)
+        if policies != _policies(workspace_id, today):
+            continue
+        finished = timezone.now()
+        if today == timezone.localdate(
+            finished
+        ) and quotes == get_current_workspace_quotes(as_of=finished):
+            return result
+    if coverage_day is not None:
+        # Retain the active count. A changing quote must never present a
+        # borrower as debt-free or substitute an older snapshot.
+        readings, _ = result
+        return {
+            pk: LoanCoverage(row.borrower_id) for pk, row in readings.items()
+        }, set()
+    raise LoanRiskAssessmentError(
+        "Prices or policy changed during comparison. Please retry."
+    )
+
+
+def _calculate(
+    loans,
+    workspace_id,
+    now,
+    today,
+    quotes,
+    policies,
+    trial_rates,
+    decline,
+    metal,
+    coverage_day,
+    with_performance,
+):
+    by_scope = defaultdict(list)
+    for policy in policies:
+        by_scope[policy.license_id].append(policy)
+    readings, compatibility = {}, set()
     if decline:
         trial_rates = {
             code: max(
@@ -153,41 +410,11 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
             and quotes[name]
             and (not metal or metal == code)
         }
-    items = PawnCollateralItem.objects.filter(workspace_id=workspace_id).only(
-        "loan_id",
-        "metal",
-        "net_weight",
-        "purity_percentage",
-        "custody_state",
-    )
-    loans = (
-        PawnLoan.objects.filter(workspace_id=workspace_id, state="ACTIVE")
-        .select_related("current_balance", "policy_snapshot", "borrower")
-        .only(
-            "borrower__display_name",
-            "loan_number",
-            "license_id",
-            "loan_date",
-            "current_balance__source",
-            "current_balance__position_date",
-            "current_balance__principal_outstanding",
-            "current_balance__interest_outstanding",
-            "current_balance__fees_outstanding",
-            "policy_snapshot__valuation_method",
-            "policy_snapshot__currency_quantum",
-        )
-        .prefetch_related(
-            Prefetch("collateral_items", queryset=items, to_attr="impact_items")
-        )
-        .order_by("pk")
-    )
 
     @cache
     def scope(license_id):
         try:
-            policy = resolve_monitoring_policy(
-                workspace_id=workspace_id, license_id=license_id, as_of_date=today
-            )
+            policy = choose_policy(license_id, by_scope.__getitem__)
         except LoanRiskAssessmentError:
             return None, {}, set()
         usable_rates = {}
@@ -198,7 +425,7 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
                 continue
             status, _ = evidence_freshness(
                 value=quote.buying_rate,
-                effective_date=timezone.localdate(quote.effective_at),
+                effective_date=timezone.localtime(quote.effective_at).date(),
                 as_of_date=today,
                 maximum_age_days=policy.rate_freshness_days,
             )
@@ -214,40 +441,90 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
     ) = 0
     excluded_principal = Decimal("0")
     excluded_due = custody_due = Decimal("0")
-    custody_count = 0
-    blocked = set(
-        unresolved_verifications()
-        .filter(session__workspace_id=workspace_id)
-        .values_list("collateral_item_id", flat=True)
-    )
-    for loan in loans.iterator(chunk_size=500):
-        balance = PawnLoanCurrentBalance.accepted_for(loan)
-        known = balance is not None and balance.position_date <= today
-        if known and balance.total_due == 0:
+    custody_count = interest_review_count = 0
+    for loan, items in _facts(loans, workspace_id, include_names=coverage_day is None):
+        accepted = (
+            loan.current_balance__source == PawnLoanCurrentBalance.Source.CURRENT_STATE
+        )
+        known = (
+            accepted
+            and loan.current_balance__workspace_id == workspace_id
+            and loan.current_balance__position_date <= today
+        )
+        disputed = known and loan.current_balance__interest_review_required
+        if coverage_day is not None:
+            readings[loan.pk] = (
+                LoanCoverage(
+                    loan.borrower_id,
+                    series_id=loan.series_id,
+                    recorded_due=loan.total_due if known and not disputed else None,
+                    open_debt=known and loan.total_due > 0,
+                )
+                if with_performance
+                else LoanCoverage(loan.borrower_id)
+            )
+            if coverage_day != today:
+                continue
+            if not accepted:
+                compatibility.add(loan.pk)
+                continue
+        if disputed:
+            interest_review_count += 1
+        if coverage_day is None and known and not disputed and loan.total_due == 0:
             settled_count += 1
             continue
         if known:
-            excluded_principal += balance.principal_outstanding
-            excluded_due += balance.total_due
+            excluded_principal += loan.current_balance__principal_outstanding
+            if not disputed:
+                excluded_due += loan.total_due
         else:
             unknown_principal_count += 1
-        if any(item.pk in blocked for item in loan.impact_items):
-            unavailable_count += 1
-            custody_count += 1
-            if known:
-                custody_due += balance.total_due
-            continue
         policy, rates, stale_metals = scope(loan.license_id)
-        saved = loan.policy_snapshot
-        saved_method = saved.valuation_method if saved else ""
+        saved_method = loan.policy_snapshot__valuation_method or ""
         basis = effective_monitoring_basis(
-            policy, saved_method=saved_method, has_current_balance=balance is not None
+            policy, saved_method=saved_method, has_current_balance=accepted
         )
         method = saved_method if basis == "ORIGINAL_AGREEMENT" else basis
-        if policy and method in (
+        appraisal = policy and method in (
             ValuationMethod.LATEST_APPRAISAL,
             ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL,
-        ):
+        )
+        if coverage_day is not None and known and not disputed and policy:
+            if appraisal:
+                compatibility.add(loan.pk)
+            elif (
+                with_performance
+                and method == ValuationMethod.CALCULATED_METAL_VALUE
+                and loan.loan_date
+                and loan.tenure_months
+                and items[0].collateral_items__workspace_id == workspace_id
+            ):
+                # A hold or stale quote cannot erase a known overdue obligation.
+                maturity, dpd = accepted_maturity_and_dpd(
+                    loan.loan_date, loan.tenure_months, loan.total_due, today
+                )
+                performance, dpd_flag = monitoring_performance(dpd, policy)
+                readings[loan.pk] = replace(
+                    readings[loan.pk],
+                    dpd_flag=dpd_flag,
+                    reference_ltv=loan.policy_snapshot__maximum_ltv_ratio,
+                    maturity_flag=monitoring_maturity_flag(
+                        (maturity - today).days, policy
+                    ),
+                    days_past_due=dpd,
+                    performance_class=performance,
+                    fees=loan.current_balance__fees_outstanding,
+                )
+        if any(item.blocked for item in items):
+            unavailable_count += 1
+            custody_count += 1
+            if known and not disputed:
+                custody_due += loan.total_due
+            continue
+        if disputed:
+            unavailable_count += 1
+            continue
+        if appraisal:
             appraisal_count += 1
             continue
         if (
@@ -255,22 +532,27 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
             or not loan.loan_date
             or not policy
             or method != ValuationMethod.CALCULATED_METAL_VALUE
-            or not loan.impact_items
+            or not loan.tenure_months
             or any(
-                not monitoring_custody_eligible(item.custody_state, policy)
+                item.collateral_items__workspace_id != workspace_id
+                or not monitoring_custody_eligible(item.custody_state, policy)
                 or item.net_weight is None
                 or item.purity_percentage is None
                 or item.metal not in rates
-                for item in loan.impact_items
+                for item in items
             )
         ):
-            if any(item.metal in stale_metals for item in loan.impact_items):
+            if any(item.metal in stale_metals for item in items):
                 stale_count += 1
             unavailable_count += 1
             continue
-        quantum = saved.currency_quantum.normalize() if saved else Decimal("0.01")
+        quantum = (
+            loan.policy_snapshot__currency_quantum.normalize()
+            if loan.policy_snapshot__currency_quantum is not None
+            else Decimal("0.01")
+        )
         current_value = trial_value = Decimal(0)
-        for item in loan.impact_items:
+        for item in items:
             rate = rates[item.metal]
             current = calculated_monitoring_metal_value(item, rate, quantum)
             trial_rate = trial_rates.get(item.metal, rate)
@@ -280,13 +562,28 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
                 if trial_rate == rate
                 else calculated_monitoring_metal_value(item, trial_rate, quantum)
             )
-        exposure = balance.total_due
+        exposure = loan.total_due
         current_ltv = calculate_ltv_ratio(exposure, current_value)
         trial_ltv = calculate_ltv_ratio(exposure, trial_value)
         if current_ltv is None or trial_ltv is None:
             unavailable_count += 1
             continue
-        excluded_principal -= balance.principal_outstanding
+        if coverage_day is not None:
+            ltv_flag = monitoring_ltv_flag(current_ltv, policy)
+            if with_performance:
+                readings[loan.pk] = replace(
+                    readings[loan.pk],
+                    ltv=current_ltv,
+                    exposure=exposure,
+                    collateral=current_value,
+                    ltv_flag=ltv_flag,
+                )
+            else:
+                readings[loan.pk] = LoanCoverage(
+                    loan.borrower_id, current_ltv, exposure, current_value, ltv_flag
+                )
+            continue
+        excluded_principal -= loan.current_balance__principal_outstanding
         excluded_due -= exposure
         rows.append(
             RateImpactRow(
@@ -299,10 +596,12 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
                 trial_ltv,
                 BANDS.index(monitoring_ltv_flag(current_ltv, policy)),
                 BANDS.index(monitoring_ltv_flag(trial_ltv, policy)),
-                balance.principal_outstanding,
-                loan.borrower.display_name,
+                loan.current_balance__principal_outstanding,
+                loan.borrower__display_name,
             )
         )
+    if coverage_day is not None:
+        return readings, compatibility
     rows.sort(key=lambda row: (-row.trial_ltv, row.loan_id))
     return RateImpact(
         quotes,
@@ -318,4 +617,5 @@ def get_live_rate_impact(*, trial_rates, decline=None, metal=None):
         custody_count,
         custody_due,
         trial_rates,
+        interest_review_count,
     )

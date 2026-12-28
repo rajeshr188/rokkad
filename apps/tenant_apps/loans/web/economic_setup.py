@@ -68,6 +68,12 @@ from .lending_setup_forms import (
     LendingTermsPreviewForm,
 )
 from apps.tenant_apps.loans.selectors.lending_terms import effective_lending_terms
+from apps.tenant_apps.loans.services.legacy_repayment import (
+    available_legacy_terms,
+    enable_legacy_repayment,
+    legacy_repayment_draft,
+    LegacyTermsError,
+)
 
 
 def _effective_rule_summary(workspace, scope_form, defaults=None):
@@ -195,6 +201,25 @@ def pawn_economics_setup(request):
     ):
         return _monitoring_setup(request, action)
     current_defaults = current_state_lending_enabled(request.loans_workspace)
+    if action == "legacy_repayment":
+        if current_defaults:
+            raise Http404
+        try:
+            enabled = enable_legacy_repayment(
+                workspace=request.loans_workspace,
+                actor=request.user,
+                request=request,
+                reviewed_id=request.POST.get("reviewed_id"),
+            )
+        except LegacyTermsError as exc:
+            messages.error(request, str(exc))
+        else:
+            if enabled:
+                messages.success(request, _("Legacy repayment terms enabled."))
+                guided = setup_saved_redirect(request, step="lending")
+                if guided:
+                    return guided
+        return redirect(request.get_full_path() + "#legacy-repayment")
     if current_defaults and (
         action == "current_defaults"
         or (
@@ -446,7 +471,19 @@ def pawn_economics_setup(request):
                 token=token,
             )
         )
+    needs_repayment = (
+        not current_defaults
+        and not available_legacy_terms(
+            request.loans_workspace.pk, on=timezone.localdate()
+        ).exists()
+    )
     context = {
+        "needs_repayment": needs_repayment,
+        "repayment_draft": (
+            legacy_repayment_draft(request.loans_workspace.pk)
+            if needs_repayment
+            else None
+        ),
         "show_terms_first": bool(effective_terms and effective_terms.get("policy"))
         or action in {"series_rates", "rates", "terms", "entry"}
         or any(name in request.GET for name in ("license", "series", "effective_from")),

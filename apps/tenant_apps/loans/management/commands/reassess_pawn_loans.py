@@ -41,6 +41,11 @@ class Command(BaseCommand):
         )
         parser.add_argument("--batch-size", type=int, default=100)
         parser.add_argument(
+            "--defer-quiet",
+            action="store_true",
+            help="Pilot only on explicit Workspaces. Schedule matched quiet positions at the next known change.",
+        )
+        parser.add_argument(
             "--repeat-seconds",
             type=int,
             default=0,
@@ -62,6 +67,8 @@ class Command(BaseCommand):
                 "Repeat interval must be 60–86400 seconds and cannot use --as-of."
             )
         automatic = options["eligible_workspaces"]
+        if options["defer_quiet"] and automatic:
+            raise CommandError("Quiet scheduling requires explicit Workspace IDs.")
         supplied_ids = options["workspace_id"]
         if automatic == (supplied_ids is not None):
             raise CommandError("Choose either --eligible-workspaces or --workspace-id.")
@@ -151,6 +158,7 @@ class Command(BaseCommand):
                 as_of_date=assessment_date,
                 batch_size=options["batch_size"],
                 reconcile=reconcile,
+                defer_quiet=options.get("defer_quiet", False),
             )
         except (RiskSnapshotRefreshError, DatabaseError, PermissionDenied) as exc:
             raise CommandError(str(exc)) from exc

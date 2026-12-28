@@ -3,8 +3,8 @@
 {% block workspace_content %}
 <div class="container" style="max-width:950px"><a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug loan.pk %}">Back to {{ loan.display_reference }}</a>
 <h1 class="h3 mt-3">Replace mistaken preparation draft</h1>
-<p>Use when an unpaid, unposted draft was saved under the wrong register or product. Retain and cancel the original draft and number. Its preparation history remains; the existing collateral and photographs continue on the linked replacement, without changing their identity or capture history. The replacement stays unnumbered until approval and needs ordinary review and approval.</p>
-<p>Customer: <strong>{{ loan.borrower.display_name }} &middot; {{ loan.borrower.party_code }}</strong>. Original register: {{ loan.series }}; product: {{ loan.product_version }}.</p>
+<p>Use when an unpaid, unposted draft was saved under the wrong register or with the wrong repayment terms. Retain and cancel the original draft and number. Its preparation history remains; the existing collateral and photographs continue on the linked replacement, without changing their identity or capture history. The replacement stays unnumbered until approval and needs ordinary review and approval.</p>
+<p>Customer: <strong>{{ loan.borrower.display_name }} &middot; {{ loan.borrower.party_code }}</strong>. Original register: {{ loan.series }}; repayment terms: {{ loan.product_version }}.</p>
 <form method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}{% if field.is_hidden %}{{ field }}{% elif field.name != 'confirmed' %}<div class="mb-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
 <button type="submit" class="btn btn-outline-primary" name="action" value="preview">Review replacement</button>
 {% if preview %}<section class="card card-body mt-4"><h2 class="h5">Review the replacement</h2>

@@ -21,7 +21,7 @@ def shared_monthly_bullet(loan):
         and policy.policy_version == 2
         and policy.interest_method == "SIMPLE"
         and policy.partial_month_method == "FULL_MONTH"
-        and loan.product_version.repayment_structure
+        and loan.agreed_repayment_terms["repayment_structure"]
         in ("SINGLE_PAYMENT_BULLET", "FLEXIBLE_PARTIAL_PAYMENT")
     )
 
