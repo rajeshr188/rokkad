@@ -33,6 +33,7 @@ from apps.tenant_apps.loans.selectors.loan_cash import (
 from apps.tenant_apps.loans.services.physical_verification import (
     unresolved_physical_verification_item_ids,
 )
+from apps.tenant_apps.loans.selectors.archive import loan_source_snapshots
 from apps.tenant_apps.loans.selectors.navigation import get_pawn_loan_series_navigation
 from apps.tenant_apps.loans.selectors.retained_agreement import (
     original_payout_deductions,
@@ -781,6 +782,9 @@ def detail(request, pk):
             "fees_deducted_at_payout": fees_deducted,
             "original_cash_paid": cash_paid,
             "series_navigation": get_pawn_loan_series_navigation(loan),
+            "source_snapshots": (
+                loan_source_snapshots(loan) if access.can("data.view") else ()
+            ),
             "tabs": tabs,
             "active_tab": active_tab,
             "can_edit_borrower": can_edit_borrower,

@@ -89,11 +89,12 @@ class PawnLoanFilter(django_filters.FilterSet):
         method="filter_records",
         label=_("Records"),
         choices=[
-            ("ordinary", _("Loans")),
+            ("ordinary", _("Loans only")),
+            ("combined", _("Loans and retained source records")),
             ("review", _("Needs review")),
             ("historical", _("Unlinked source records")),
         ],
-        empty_label=_("Loans and retained source records"),
+        empty_label=None,
         widget=forms.Select(attrs={"class": "form-select"}),
     )
     borrower = django_filters.ModelChoiceFilter(
