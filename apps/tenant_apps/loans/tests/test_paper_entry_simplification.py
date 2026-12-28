@@ -171,12 +171,10 @@ class PaperEntrySimplificationTests(WorkspaceTestCase):
             series=None,
             defaults={"purpose": "PAPER", "updated_by": self.actor},
         )
-        product = m.LoanProduct.objects.create(
-            workspace=self.tenant, code="PAPER-FLEX", name="Flexible partial payment"
-        )
-        self.flex = m.LoanProductVersion.objects.create(
+        self.flex = m.LegacyRepaymentTerms.objects.create(
             workspace=self.tenant,
-            product=product,
+            code="PAPER-FLEX",
+            name="Flexible partial payment",
             version=1,
             status="ACTIVE",
             repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",
@@ -516,12 +514,10 @@ class PaperEntrySimplificationTests(WorkspaceTestCase):
         self.assertEqual(loan.disbursal_snapshot.net_disbursed, 11750)
 
     def test_multiple_flexible_products_require_explicit_choice(self):
-        product = m.LoanProduct.objects.create(
-            workspace=self.tenant, code="OTHER-FLEX", name="Other flexible"
-        )
-        other = m.LoanProductVersion.objects.create(
+        other = m.LegacyRepaymentTerms.objects.create(
             workspace=self.tenant,
-            product=product,
+            code="OTHER-FLEX",
+            name="Other flexible",
             version=1,
             status="ACTIVE",
             repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",

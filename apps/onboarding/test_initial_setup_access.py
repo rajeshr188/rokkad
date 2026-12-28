@@ -122,7 +122,6 @@ class InitialBusinessSetupAccessTests(TestCase):
                     self.assertNotContains(response, "Create your first loan")
         for route in (
             "workspace_loans:license_create",
-            "workspace_loans:loan_product_list",
             "workspace_loans:pawn_economics_setup",
             "workspace_loans:origination_settings",
             "workspace_loans:loan_workflow_settings",

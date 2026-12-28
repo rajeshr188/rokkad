@@ -54,7 +54,6 @@ def _export_history(*, workspace_id, actor, loan_id):
     loan = (
         m.PawnLoan.objects.select_for_update(of=("self",))
         .select_related(
-            "product_version",
             "license_revision",
             "policy_snapshot",
             "disbursal_snapshot__approval_snapshot",
@@ -100,10 +99,10 @@ def _export_history(*, workspace_id, actor, loan_id):
         return export_recorded_history(
             workspace_id=workspace_id, actor=actor, loan=loan
         )
-    product = loan.product_version
-    if tuple(getattr(product, key) for key in PRODUCT_FIELDS) not in SUPPORTED_PRODUCTS:
+    terms = loan.agreed_repayment_terms
+    if tuple(terms[key] for key in PRODUCT_FIELDS) not in SUPPORTED_PRODUCTS:
         raise HistoryError(
-            "This product structure is outside the supported loan-history profiles."
+            "This repayment structure is outside the supported loan-history profiles."
         )
     # Lock existing mutable collateral and the aggregate before taking its materialized snapshot.
     items = list(loan.collateral_items.select_for_update().order_by("pk"))
@@ -247,8 +246,8 @@ def _export_history(*, workspace_id, actor, loan_id):
             licence_number=loan.license_revision.license_number,
             disbursed_on=loan.loan_date.isoformat(),
             tenure_months=loan.tenure_months,
-            calculation_contract=product.calculation_contract_version,
-            grace_days=product.operational_grace_days,
+            calculation_contract=terms["calculation_contract_version"],
+            grace_days=terms["operational_grace_days"],
             approval=approval.payload.get("historical_approval")
             or dict(
                 at=approval.approved_at.isoformat(),
@@ -292,7 +291,7 @@ def _export_history(*, workspace_id, actor, loan_id):
             events=[],
             cutover={},
         )
-        source["product"] = {key: getattr(product, key) for key in PRODUCT_FIELDS}
+        source["product"] = {key: terms[key] for key in PRODUCT_FIELDS}
         document = dict(
             manifest=dict(
                 profile="loan-history/2",
@@ -333,7 +332,7 @@ def _export_history(*, workspace_id, actor, loan_id):
     v2 = document["manifest"]["profile"] in ("loan-history/2", "loan-history/3")
     if not v2 and any(a.loan_event_id is None for a in accruals):
         document["manifest"]["profile"] = "loan-history/2"
-        source["product"] = {key: getattr(product, key) for key in PRODUCT_FIELDS}
+        source["product"] = {key: terms[key] for key in PRODUCT_FIELDS}
         source["policy"].setdefault("minimum_first_month", False)
         v2 = True
     accrual_map = {a.loan_event_id: a for a in accruals}

@@ -294,14 +294,9 @@ procedure.
 See [current status](../STATUS.md) for later evidence superseding the older planning
 checkpoint below.
 
-Customer Workspace creation also prepares the four standard loan-product drafts
-automatically. For existing/import-created active Workspaces, run
-`python manage.py seed_default_loan_products --workspace-id ID` with the restricted
-runtime settings once per intended Workspace. This idempotent preparation preserves
-existing terms/statuses and never enables products. The owner/setup administrator
-must review and enable the products offered for new lending. Do not infer new-lending
-approval from imported product references. See the
-[product preparation decision](../adr/2026-09-24-automatic-draft-loan-products.md).
+Use Lending rules for new agreements. Historical mappings preserve the
+original repayment terms and do not authorize new lending. See the
+[operator guide](loans-operator-commands.md#lending-setup).
 
 Include subscription migrations `0010_workspaceaccessdecision` and
 `0011_access_decision_evidence_guard` through the owner-only migration settings.

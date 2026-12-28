@@ -20,6 +20,53 @@ rose from 10,892 to 11,490. The 9,000-loan stopped-worker read rehearsal and
 a local 1,000-loan overlap and restore passed. Retain daily monitoring pending
 representative alert, host, long-outage and owner acceptance.
 
+The separate monitoring branch now includes PR 90 candidate 6b6e4b12.
+It retains the additional migration 0099 index and forced-RLS assertions.
+The lending migrations belong to PR 90. The monitoring changes add none.
+The combined candidate passed 124 isolated Django tests including the
+monitoring browser, populated migration and concurrency checks. All 19
+CI selection tests passed. Keep daily scheduling pending acceptance.
+
+## Lending consolidation on 28 December 2026
+
+Checkpoint 95af0d0e on work/lending-consolidation includes the changes below.
+The integration branch also includes the PR 89 release receipt.
+[Lending rules](adr/2026-12-28-legacy-repayment-terms.md) own current setup.
+Removed five catalogue routes, product administration, the seed command
+and Workspace creation seeds. Legacy entry can review flexible repayment
+in Lending rules. Current issue and renewal do not require a schedule.
+
+- Migration 0143 freezes six repayment inputs on each bound loan. Servicing,
+  obligations and risk use the saved agreement. Unbound positions keep SQL
+  NULL. A populated rehearsal caught the JSON null default and stopped
+  before retirement. The corrected migration requests SQL NULL explicitly.
+- Migration 0144 retains identities and source metadata in one forced-RLS
+  schedule table. It refuses missing or unversioned sources and mismatched
+  agreements. Both old table names and both catalogue models are retired.
+  The Workspace registry now protects 169 models.
+- Local regression coverage includes setup, current issue, restricted
+  access, servicing, documents, historical imports, native recovery,
+  earlier signed Cloud copies and current owner copies. Published historical
+  field names and source identifiers remain for compatibility.
+
+The isolated populated 0142 to 0144 rehearsal passed on PostgreSQL with
+four schedule structures, active and retired terms, and an unbound position.
+It compared all original loan and schedule fields, checked provenance,
+confirmed both earlier tables were gone and verified forced RLS. Across
+the local runs 740 distinct tests passed, including focused reruns after
+fixes. This is cumulative evidence across changes, not a single CI run.
+
+PR 90 checks exposed three stale tests. Updated the completed payout
+fixture and the operational grace assertion to use saved terms. The risk
+schedule test now reverses and reapplies only migration 0099 inside a
+rolled-back PostgreSQL transaction, preserving the restricted-role check
+without reversing 0144. All three passed together locally.
+
+No deployment or live data changes. Review the scoped branch against updated
+main before integration. Rehearse both migrations on a protected copy with
+matching media before release. Keep the matching earlier image for native
+recovery and pause all writers during the forward-only conversion.
+
 ## Phase 1A production release - 27 December 2026
 
 PR 88 is live at `6e7c4f7c439d96191edfa5790cb453c93b7c84dc`.

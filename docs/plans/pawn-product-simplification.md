@@ -1,11 +1,18 @@
 ---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-28
 tags: [plans, loans, usability, simplification]
 ---
 
 # Pawn product simplification
+
+## Lending configuration update on 28 December
+
+[Saved repayment terms](../adr/2026-12-28-legacy-repayment-terms.md) supersede
+the catalogue and seeding assumptions below. Lending rules govern current
+entry. Historical schedules retain source identities for legacy entry and
+exchange. Existing agreements retain their own servicing inputs.
 
 ## Phase 1 business ownership
 

@@ -498,9 +498,7 @@ class NumberAllocationConcurrencyTests(TransactionTestCase):
             PawnLoanEconomicPolicy,
             PawnMetalInterestRatePolicy,
         )
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
         from apps.tenant_apps.loans.services.pawn_drafts import (
             create_pawn_draft,
             CreatePawnDraftCommand,
@@ -514,7 +512,7 @@ class NumberAllocationConcurrencyTests(TransactionTestCase):
         with workspace_context(self.tenant.pk):
             start_workspace_trial(self.tenant)
             borrower = Party.objects.create(display_name="Concurrent split borrower")
-            product = _seed_default_loan_products()[0]
+            product = historical_schedules()[0]
             type(product).objects.filter(pk=product.pk).update(status="ACTIVE")
             PawnLoanEconomicPolicy.objects.create(
                 workspace=self.tenant,

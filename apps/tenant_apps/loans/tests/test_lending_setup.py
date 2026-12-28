@@ -93,15 +93,13 @@ class LendingSetupTests(WorkspaceTestCase):
         )
 
     def test_effective_terms_show_recording_and_correction_limits_before_entry(self):
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
         from apps.tenant_apps.loans.domain.origination_capabilities import (
             setup_capabilities,
         )
 
-        product = _seed_default_loan_products()[0]
-        m.LoanProductVersion.objects.filter(pk=product.pk).update(status="ACTIVE")
+        product = historical_schedules()[0]
+        m.LegacyRepaymentTerms.objects.filter(pk=product.pk).update(status="ACTIVE")
         page = self.client.get(
             reverse("workspace_loans:pawn_economics_setup", args=[self.tenant.slug]),
             {"series": self.series.pk},
@@ -550,14 +548,12 @@ class LendingSetupTests(WorkspaceTestCase):
             CollateralDraftInput,
             create_pawn_draft,
         )
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-            activate_product_version,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
         from apps.tenant_apps.loans.services.loan_workflow import review_values
 
-        product = _seed_default_loan_products()[0]
-        activate_product_version(product.pk, actor=self.owner)
+        product = historical_schedules()[0]
+        product.status = "ACTIVE"
+        product.save(update_fields=["status"])
         borrower = Party.objects.create(display_name="Fictional review customer")
         m.LoanNumberSequence.objects.create(
             series=self.series,

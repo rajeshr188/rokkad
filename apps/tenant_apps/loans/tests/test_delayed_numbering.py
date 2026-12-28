@@ -23,13 +23,10 @@ from . import test_origination_review as fixtures, test_draft_submissions as sub
 class DelayedNumberingTests(fixtures.OriginationReviewFixture):
     def test_product_can_change_before_issue_and_is_locked_after_reopening(self):
         loan = self.draft()
-        product = m.LoanProductVersion.objects.get(pk=self.product_version.pk)
+        product = m.LegacyRepaymentTerms.objects.get(pk=self.product_version.pk)
         product.pk = None
-        product.product = m.LoanProduct.objects.create(
-            workspace=self.tenant,
-            code="PREPARATION-ALTERNATE",
-            name="Alternate preparation product",
-        )
+        product.code = "PREPARATION-ALTERNATE"
+        product.name = "Alternate preparation schedule"
         product.version += 1
         product.save(force_insert=True)
         values = submissions.command(self)
@@ -195,7 +192,7 @@ class DelayedNumberingTests(fixtures.OriginationReviewFixture):
         self.assertNotContains(detail, "Print draft preview")
         self.assertNotContains(detail, 'id="print-loan-ticket-title"')
         self.assertNotContains(
-            detail, "Wrong register or product? Review a replacement"
+            detail, "Wrong register or repayment terms? Review a replacement"
         )
 
     def test_ticket_prints_only_permanent_number_after_approval_before_payout(self):

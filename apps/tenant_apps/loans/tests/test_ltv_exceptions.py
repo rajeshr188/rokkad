@@ -477,11 +477,10 @@ class LoanLtvExceptionTests(fixtures.OriginationReviewFixture):
             series = m.LoanSeries.objects.create(
                 license=license_, name="Restored", code="R"
             )
-            product = m.LoanProduct.objects.create(
-                workspace=target, code="R", name="Restored"
-            )
-            version = m.LoanProductVersion.objects.create(
-                product=product,
+            version = m.LegacyRepaymentTerms.objects.create(
+                workspace=target,
+                code="R",
+                name="Restored",
                 version=1,
                 status="RETIRED",
                 maximum_tenor_months=1200,

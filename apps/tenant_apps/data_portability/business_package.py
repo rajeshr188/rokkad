@@ -614,6 +614,15 @@ def _restore(workspace, actor, root, package, doc, tables, saved_files):
             == package["counts"][profile],
             "Customer reconciliation count differs.",
         )
+    exchange._require(
+        loans.LegacyRepaymentTerms.objects.filter(workspace_id=workspace.pk)
+        .values("code")
+        .distinct()
+        .order_by()
+        .count()
+        == package["setup_counts"][setup.HEADER],
+        "Legacy schedule source count differs.",
+    )
     for label, model in setup.models(version).items():
         exchange._require(
             model.objects.filter(workspace_id=workspace.pk).count()

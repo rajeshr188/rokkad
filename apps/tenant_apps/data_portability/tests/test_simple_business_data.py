@@ -53,7 +53,7 @@ from apps.tenant_apps.loans.selectors.portfolio_summary import (
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     sync_current_balance_shadow,
 )
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.rates.models import Rate
 from apps.tenancy.testing import WorkspaceTestCase
@@ -292,7 +292,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
             width=5,
             maximum_number=10000,
         )
-        self.product = _seed_default_loan_products()[0]
+        self.product = historical_schedules()[0]
         type(self.product).objects.filter(pk=self.product.pk).update(status="ACTIVE")
         self.config = SimpleBusinessImportConfig(
             workspace_id=self.tenant.pk,
@@ -1428,7 +1428,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                 position_date=jan(10),
                 license_number="SECOND" if key == "L4" else "IMPORT",
                 series_code="A",
-                product_code=self.product.product.code,
+                product_code=self.product.code,
                 product_version=self.product.version,
                 confirmed_payout_date=jan(day),
                 confirmed_payout_principal=principal,
@@ -1953,7 +1953,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         first.update(
             license_number=self.license.license_number,
             series_code=self.series.code,
-            product_code=self.product.product.code,
+            product_code=self.product.code,
             product_version=self.product.version,
         )
         for column, name in enumerate(columns, 1):
@@ -2039,7 +2039,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         first.update(
             license_number=self.license.license_number,
             series_code=self.series.code,
-            product_code=self.product.product.code,
+            product_code=self.product.code,
             product_version=self.product.version,
         )
         for column, name in enumerate(columns, 1):
@@ -2169,7 +2169,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
         active = first_row("Loans") | {
             "license_number": self.license.license_number,
             "series_code": "A",
-            "product_code": self.product.product.code,
+            "product_code": self.product.code,
             "product_version": self.product.version,
         }
         workbook["Loans"].delete_rows(2)
@@ -2299,7 +2299,7 @@ class SimpleBusinessDataApplyTests(WorkspaceTestCase):
                     expires_on=self.today + timedelta(days=365),
                 )
                 prepare_registers(target, license)
-                product = _seed_default_loan_products()[0]
+                product = historical_schedules()[0]
                 type(product).objects.filter(pk=product.pk).update(status="ACTIVE")
                 config = SimpleBusinessImportConfig(workspace_id=target.pk)
                 legacy_sequence = LoanNumberSequence.objects.get(
