@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded
 owner: project
 updated: 2026-09-24
 tags: [onboarding, workspace, loans, products]
@@ -9,6 +9,9 @@ related:
 ---
 
 # Automatic draft loan products on Workspace creation
+
+Superseded by [saved repayment terms](2026-12-28-legacy-repayment-terms.md).
+New Workspaces no longer seed any catalogue records.
 
 The owner approved removing the manual standard-product seeding step. Customers
 should choose the lending products they offer without first running an internal

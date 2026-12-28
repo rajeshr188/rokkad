@@ -2,7 +2,7 @@
 <details class="mt-4" {% if setup_review.example_requested %}open{% endif %}>
 <summary id="worked-example-heading">{% translate "Try your saved terms with an example" %}</summary>
 <p class="small text-muted">{% translate "Illustration only: one item, unchanged principal, no repayments or concessions. Uses today's saved terms for the selected series and metal. It does not check collateral value or create a loan." %}</p>
-<p class="small text-muted">{% translate "This example shows calculation settings; repayment schedules depend on the loan product. Use the real loan review for the actual agreement." %}</p>
+<p class="small text-muted">{% translate "This example shows calculation settings. Review the actual terms before issuing the loan." %}</p>
 {% include 'components/forms/accessible.html#errors' with form=setup_review.form %}
 <form method="get" novalidate><input type="hidden" name="step" value="review"><input type="hidden" name="path" value="{{ journey.path }}"><input type="hidden" name="example" value="1">
 <div class="row g-3">{% for field in setup_review.form %}<div class="col-sm-6">{% include 'components/forms/accessible.html#field' %}</div>{% endfor %}</div>

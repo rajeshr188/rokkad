@@ -7,6 +7,12 @@ tags: [plans, housekeeping, release, simplification]
 
 # Active work
 
+## Lending consolidation
+
+Review work/lending-consolidation in .worktrees/lending-consolidation,
+including the PR 89 release receipt. The [decision and release checks](../adr/2026-12-28-legacy-repayment-terms.md)
+cover both schema changes. Keep this separate from the release and landing work.
+
 ## Phase 1A release checkpoint
 
 PR 88 merged and deployed at 6e7c4f7c on 27 December 2026. The

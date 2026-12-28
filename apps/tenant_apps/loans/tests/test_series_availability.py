@@ -56,9 +56,7 @@ class SeriesAvailabilityTests(WorkspaceTestCase):
 
     def setUp(self):
         from apps.tenant_apps.party.models import Party
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
         from apps.tenant_apps.loans.services.loan_workflow import set_loan_workflow
 
         super().setUp()
@@ -76,7 +74,7 @@ class SeriesAvailabilityTests(WorkspaceTestCase):
         self.client = self.make_workspace_client()
         self.client.force_login(self.owner)
         self.party = Party.objects.create(display_name="Series Borrower")
-        self.product_version = _seed_default_loan_products()[0]
+        self.product_version = historical_schedules()[0]
         type(self.product_version).objects.filter(pk=self.product_version.pk).update(
             status="ACTIVE"
         )
@@ -178,7 +176,7 @@ class SeriesAvailabilityTests(WorkspaceTestCase):
         CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"],
     )
     def test_new_loan_link_with_unavailable_series_opens_the_picker(self):
-        m.LoanProductVersion.objects.filter(
+        m.LegacyRepaymentTerms.objects.filter(
             workspace=self.tenant, repayment_structure="FLEXIBLE_PARTIAL_PAYMENT"
         ).update(status="ACTIVE")
         _, running = self._configured_setup()

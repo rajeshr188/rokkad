@@ -235,7 +235,15 @@ class MonitoringPresentationTests(WorkspaceTestCase):
         with CaptureQueriesContext(connection) as queries:
             summary = get_risk_portfolio_summary(as_of_date=self.today)
             get_risk_portfolio(as_of_date=self.today)
-        self.assertFalse(any("loans_loanproduct" in q["sql"] for q in queries))
+        self.assertFalse(
+            any(
+                (
+                    "loans_loanproduct" in q["sql"]
+                    or "loans_legacyrepaymentterms" in q["sql"]
+                )
+                for q in queries
+            )
+        )
         self.assertEqual(
             summary.by_register,
             (

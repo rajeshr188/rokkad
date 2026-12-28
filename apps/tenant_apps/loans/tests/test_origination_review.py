@@ -18,7 +18,7 @@ from apps.tenant_apps.loans.services.loan_workflow import (
     review_and_disburse,
     set_loan_workflow,
 )
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from . import test_pawn_draft_ui as fixtures
 from . import test_pawn_recovery as backups
 
@@ -68,7 +68,7 @@ class OriginationReviewFixture(WorkspaceTestCase):
         self.client = self.make_workspace_client()
         self.client.force_login(self.owner)
         self.party = Party.objects.create(display_name="Review Borrower")
-        self.product_version = _seed_default_loan_products()[0]
+        self.product_version = historical_schedules()[0]
         type(self.product_version).objects.filter(pk=self.product_version.pk).update(
             status="ACTIVE"
         )

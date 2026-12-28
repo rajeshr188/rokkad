@@ -401,11 +401,10 @@ class OpeningCheckpointFixture(imports.OpeningImportFixture):
             series = m.LoanSeries.objects.create(
                 license=licence, name="Restore", code="R"
             )
-            product = m.LoanProduct.objects.create(
-                workspace=self.b, code="R", name="Restore"
-            )
-            version = m.LoanProductVersion.objects.create(
-                product=product,
+            version = m.LegacyRepaymentTerms.objects.create(
+                workspace=self.b,
+                code="R",
+                name="Restore",
                 version=1,
                 status="RETIRED",
                 repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",
@@ -440,7 +439,7 @@ class OpeningCheckpointFixture(imports.OpeningImportFixture):
             (self.b, self.mapping["product_version_id"]),
         ):
             with self.scoped(workspace):
-                m.LoanProductVersion.objects.filter(pk=key).update(
+                m.LegacyRepaymentTerms.objects.filter(pk=key).update(
                     calculation_contract_version=RULE
                 )
 

@@ -156,7 +156,7 @@ class PaperHistoryForm(forms.Form):
         help_text="Select retained evidence for this series' licence and original date when known. Leave blank if unknown; portable history export requires this mapping. A saved draft keeps its original mapping.",
     )
     product_version_id = forms.ModelChoiceField(
-        queryset=m.LoanProductVersion.objects.none(), label="Loan product"
+        queryset=m.LegacyRepaymentTerms.objects.none(), label="Repayment terms"
     )
     number = forms.CharField(max_length=64, label="Original loan number")
     date = forms.DateField(widget=forms.DateInput(attrs=DAY), label="Loan date")
@@ -335,7 +335,7 @@ class PaperHistoryForm(forms.Form):
             m.LoanLicenseRevision.objects.filter(workspace=workspace)
         )
         self.fields["product_version_id"].queryset = (
-            m.LoanProductVersion.objects.filter(
+            m.LegacyRepaymentTerms.objects.filter(
                 workspace=workspace,
                 status="ACTIVE",
                 repayment_structure__in=(
@@ -343,7 +343,7 @@ class PaperHistoryForm(forms.Form):
                     "FLEXIBLE_PARTIAL_PAYMENT",
                 ),
                 amortisation_method="NONE",
-            ).select_related("product")
+            )
         )
         if self.routine:
             for name, value in dict(
@@ -1187,7 +1187,7 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
         )
         form.fields["product_version_id"].queryset = (
             form.fields["product_version_id"].queryset
-            | m.LoanProductVersion.objects.filter(
+            | m.LegacyRepaymentTerms.objects.filter(
                 workspace=workspace, pk=draft.product_version_id
             )
         ).distinct()
@@ -1202,7 +1202,7 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             workspace=workspace, pk=draft.borrower_id
         )
         form.fields["product_version_id"].queryset = (
-            m.LoanProductVersion.objects.filter(
+            m.LegacyRepaymentTerms.objects.filter(
                 workspace=workspace, pk=draft.product_version_id
             )
         )

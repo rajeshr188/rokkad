@@ -115,10 +115,10 @@ class GuidedOpeningTests(OpeningImportFixture):
     def test_preview_commit_replay_and_release_use_existing_financial_engine(self):
         with self.scoped():
             parties = Party.objects.count()
-            products = m.LoanProduct.objects.count()
+            products = m.LegacyRepaymentTerms.objects.count()
             batch, token = self.reviewed()
             self.assertEqual(Party.objects.count(), parties)
-            self.assertEqual(m.LoanProduct.objects.count(), products)
+            self.assertEqual(m.LegacyRepaymentTerms.objects.count(), products)
             self.assertFalse(m.PawnLoan.objects.exists())
             self.assertEqual(
                 batch.preview["totals"],
@@ -228,7 +228,9 @@ class GuidedOpeningTests(OpeningImportFixture):
             self.assertFalse(m.PawnLoan.objects.exists())
             self.assertEqual(Party.objects.count(), parties)
             self.assertFalse(
-                m.LoanProduct.objects.filter(code__startswith="IMPORT-").exists()
+                m.LegacyRepaymentTerms.objects.filter(
+                    code__startswith="IMPORT-"
+                ).exists()
             )
 
     def test_number_collision_and_wrong_licence_series_are_held(self):

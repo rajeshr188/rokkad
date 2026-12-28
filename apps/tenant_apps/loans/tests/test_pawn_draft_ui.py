@@ -10,7 +10,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from apps.tenancy.testing import WorkspaceTestCase
 
 from apps.orgs.models import Company, Membership, Role
@@ -89,7 +89,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.client = self.make_workspace_client()
         self.client.force_login(self.owner)
         self.party = Party.objects.create(display_name="Draft Borrower")
-        self.product_version = _seed_default_loan_products()[0]
+        self.product_version = historical_schedules()[0]
         type(self.product_version).objects.filter(pk=self.product_version.pk).update(
             status="ACTIVE"
         )
@@ -1765,9 +1765,6 @@ class PawnDraftUiTests(WorkspaceTestCase):
         self.assertEqual(PawnLoan.objects.count(), 3)
 
     def test_split_screen_batch_preview_confirm_and_exact_http_retry(self):
-        from apps.tenant_apps.loans.services.product_catalog import (
-            retire_product_version,
-        )
 
         source, items, arguments = self._split_source()
         url = reverse("loans:pawn_loan_split", args=[source.pk])
@@ -1806,7 +1803,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
             source.series.number_sequences.get(document_kind="PAWN_LOAN").next_number, 1
         )
         LoanSeries.objects.filter(pk=source.series_id).update(is_active=False)
-        retire_product_version(source.product_version_id, actor=self.owner)
+        from apps.tenant_apps.loans.models import LegacyRepaymentTerms
+
+        LegacyRepaymentTerms.objects.filter(pk=source.product_version_id).update(
+            status="RETIRED"
+        )
         response = self.client.post(url, data, follow=True)
         self.assertContains(response, "Split completed")
         self.assertEqual(PawnLoan.objects.count(), 3)
@@ -2926,11 +2927,11 @@ class PawnDraftUiTests(WorkspaceTestCase):
                     defaults={"role": Role.objects.get_or_create(name="Owner")[0]},
                 )
                 self.tenant = other_workspace
-                from apps.tenant_apps.loans.services.product_catalog import (
-                    _seed_default_loan_products,
+                from apps.tenant_apps.loans.tests.legacy_schedules import (
+                    historical_schedules,
                 )
 
-                product = _seed_default_loan_products()[0]
+                product = historical_schedules()[0]
                 type(product).objects.filter(pk=product.pk).update(status="ACTIVE")
                 borrower = Party.objects.create(display_name="Foreign privacy borrower")
                 license, series = self._configured_setup()

@@ -479,10 +479,9 @@ def export_servicing_bundle(
             workspace_id=workspace_id, party=loan.borrower
         )
         require(
-            loan.product_version_id is not None,
+            loan.agreed_repayment_terms is not None,
             "This legacy servicing bundle requires a product-backed agreement. Use Business Data for current pawn loans.",
         )
-        product = loan.product_version
         setup[str(loan.pk)] = dict(
             borrower=dict(
                 source_system="rokkad:" + str(namespace.public_id),
@@ -496,17 +495,7 @@ def export_servicing_bundle(
             licence_evidence=(
                 "REVISION" if loan.license_revision_id else "SOURCE_REFERENCE"
             ),
-            product={
-                key: getattr(product, key)
-                for key in (
-                    "repayment_structure",
-                    "amortisation_method",
-                    "payment_frequency",
-                    "extra_payment_rule",
-                    "calculation_contract_version",
-                    "operational_grace_days",
-                )
-            },
+            product=loan.agreed_repayment_terms,
         )
         positions[str(loan.pk)] = _position(loan, timezone.localdate())
     document = dict(
@@ -939,7 +928,7 @@ def _mapping(document, workspace_id, mapping):
             and set(values)
             == {"borrower_id", "revision_id", "series_id", "product_version_id"}
             and all(type(v) is int and v > 0 for v in values.values()),
-            "Select borrower, licence revision, series and product for each loan.",
+            "Select borrower, licence revision, series and repayment terms for each loan.",
         )
         revision = m.LoanLicenseRevision.objects.select_related("license").get(
             workspace_id=workspace_id, pk=values["revision_id"]
@@ -949,12 +938,12 @@ def _mapping(document, workspace_id, mapping):
             pk=values["series_id"],
             license_id=revision.license_id,
         )
-        product = m.LoanProductVersion.objects.get(
+        product = m.LegacyRepaymentTerms.objects.get(
             workspace_id=workspace_id, pk=values["product_version_id"]
         )
         require(
             product.status in {"ACTIVE", "RETIRED"},
-            "Select an active or retired compatible servicing product.",
+            "Select an active or retired compatible servicing schedule.",
         )
         borrower = Party.objects.get(
             workspace_id=workspace_id, pk=values["borrower_id"]
@@ -966,7 +955,7 @@ def _mapping(document, workspace_id, mapping):
         )
         require(
             all(getattr(product, k) == v for k, v in source["product"].items()),
-            "Destination product cannot continue the frozen source agreement.",
+            "Destination schedule cannot continue the frozen source agreement.",
         )
         original = date.fromisoformat(loans[int(source_id)]["loan_date"])
         require(
