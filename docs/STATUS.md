@@ -7,6 +7,22 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A design review - 25 December 2026
+
+The [counter studies](product-review/counter-2026/index.html) compare three
+directions across six screens. Open the HTML locally. The
+[audit and journey map](product-review/counter-2026/audit.html) separates
+local synthetic browser evidence from earlier benchmarks and proposed changes.
+The owner selected B, the digital pledgebook. The [practice shop](product-review/counter-2026/practice.html)
+and [handover draft](product-review/counter-2026/handover.html) cover the
+local simulation, 60 design states and remaining acceptance work.
+The [Figma file](https://www.figma.com/design/b68x2PG40WjFPRHrCl5akF)
+has the initial library and first six desktop layouts. The Starter tool
+quota blocked the remaining frames, inspection and native interactions.
+Detailed design and implementation approval remain open. The original
+browser suite timed out at two selectors. See the audit for rerun coverage.
+No product changes or release are part of this review.
+
 ## Directory, borrower communication and historical review - 25 December 2026
 
 Phase 1A shipped from [PR 85](https://github.com/rajeshr188/rokkad/pull/85).
