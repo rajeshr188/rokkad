@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-28
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -21,13 +21,46 @@ plans; shelving an idea must not hide a release blocker.
 
 ## Phase 1A follow-up
 
-The owner closed Phase 1A on 22 December 2026. Keep scheduled backups,
-monitoring and alert response active. These follow-ups can be reviewed
-independently of closure.
+The owner closed Phase 1A on 22 December 2026. The [PR 88 release
+receipt](../STATUS.md#phase-1a-production-release---27-december-2026)
+records the 27 December deployment. The items below were deferred on
+28 December. Scheduled backups, daily loan monitoring and alert response
+remain active. Preserve the PR 87 rollback image, paired static assets,
+encrypted checkpoints and other recovery anchors.
 
-- Review the next unattended rotation for retained coverage, successful
-  readback and free space. Compare memory pressure, swap activity and
-  counter latency during peak business traffic.
+### Backup reliability and recovery
+
+1. **Review the service timeout first.** On 27 December the 15-minute
+   limit interrupted publication readback and then retention readback
+   on separate runs. Both release runs passed under a temporary 45-minute
+   limit. The post-release run took 25 minutes 17 seconds. The original
+   15-minute limit was restored. Check unattended runs for publication,
+   readback, matching applied retention receipts and free space. Evaluate
+   a permanent timeout using observed slow transfers and expiry checks.
+   Preserve independent verification and existing retention protections.
+2. **Review backup frequency separately.** Twice-daily backups cannot
+   guarantee a four-hour recovery point. Measure the age of the last
+   verified off-site generation and review schedule options with the owner.
+3. **Rehearse independent recovery.** The release verified runtime
+   recovery and encrypted checkpoints. A full restoration on an isolated
+   host with production-scale private media remains unproven. Verify the
+   database, media, runtime, access restrictions and financial totals
+   together. Record recovery time and the recovered data timestamp.
+
+### Counter performance and operations
+
+- **Repeat representative peak-load testing.** Measure memory pressure,
+  swap, worker backlog and counter latency on the current 2 GB profile.
+  Include end-to-end New Loan timings. In a controlled comparison,
+  ticket lookup reuse reduced preparation from 46 queries to 34 and
+  2.885 s to 1.412 s. Live samples varied and exclude browser rendering.
+- **Investigate mail delivery.** The `recent_bounced` warning predated
+  PR 88 and persisted after deployment. Review provider events and
+  suppression evidence before clearing the warning or retrying delivery.
+- **Defer further Lean Cloud optimisation.** Keep the selective reassessment
+  experiment at `807f2bc6` inactive. Before retiring daily reassessment,
+  compare alerts, communication eligibility and missed work through date
+  changes and recovery. Preserve proactive monitoring throughout.
 - Reconcile unclassified R2 objects and incomplete uploads against recovery
   receipts, media references and protected history before proposing any
   deletion. Preserve uncertain objects pending explicit authorization.

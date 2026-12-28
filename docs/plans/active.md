@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -9,12 +9,10 @@ tags: [plans, housekeeping, release, simplification]
 
 ## Phase 1A release checkpoint
 
-Review `work/new-loan-load-time` from the existing `.worktrees/lean-cloud`
-checkout against `main` at f9aa2b90. This is a local review checkpoint.
-The [production record](../implementation/lean-cloud.md#production-release-on-27-december)
-covers PR 87 only. The [form comparison](../STATUS.md#new-loan-form-investigation---27-december-2026)
-measures server preparation in isolation. Actual browser latency after
-deployment remains unmeasured.
+PR 88 merged and deployed at 6e7c4f7c on 27 December 2026. The
+[production receipt](../STATUS.md#phase-1a-production-release---27-december-2026)
+records the checks, backup exception and read-only measurements.
+Actual end-to-end browser latency remains unmeasured.
 
 ### Included
 
@@ -42,28 +40,14 @@ fixture. Error links focused the relevant field, editing principal
 removed the stale payout review, and unsaved-change protection remained
 active. These checks do not measure live page speed or replace CI.
 
-### Production risks outside this release
-
-- At 06:24 UTC on 27 December, all three readers reported f9aa2b90 with
-  zero restarts and the disk had 27.8% free. The latest verified remote
-  generation was 00:54:18 UTC. The service succeeded at 00:57:34 UTC.
-  Health reported OK but the data was already over five hours old.
-  Twice-daily operation cannot meet a four-hour recovery point. Verify
-  the next automatic publication and retention receipt separately.
-- Mail health continued to report the pre-existing recent bounce.
-  Review delivery evidence separately without clearing the warning.
-- Representative peak-load acceptance and full independent restoration
-  with production-scale private media remain open. Retain rollback
-  images, encrypted checkpoints and other recovery anchors.
+Deferred production risks, findings and recommendations are tracked in
+[Phase 1A future work](future-work.md#phase-1a-follow-up).
 
 ### Git handoff
 
-Review the scoped diff, then open one PR to main and require CI on the
-exact revision. Keep deployment separate. Before any rollout, follow
-the [release procedure](../flows/development-to-production.md), pair
-static files with the verified image and rehearse rollback. Recheck
-ticket previews, payout review, duplicate submission protection, HTTPS
-and backup health. Do not reissue real transactions as smoke tests.
+PR 88 passed CI on the exact PR and main revisions. Carry the sanitized
+production receipt into the next documentation review. Keep the PR 87
+rollback image and paired static assets through the recovery window.
 
 Preserve the root UX edits, the separate loan-unification checkout and
 the local selective monitoring experiment at 807f2bc6. No activation of
