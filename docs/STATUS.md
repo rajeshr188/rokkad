@@ -7,6 +7,14 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Public landing page - 25 December 2026
+
+The anonymous homepage on `ux/rokkad-landing` combines an illustrated counter,
+a searchable fictional register and a three-step pledge walkthrough. Search
+runs entirely in the browser. Pricing follows the existing public offer flags.
+The signed-in redirect and trial signup flow are unchanged. Review the page
+in light and dark modes with `scripts.check_color_mode_layouts` before release.
+
 ## Phase 1A production release - 27 December 2026
 
 PR 88 is live at `6e7c4f7c439d96191edfa5790cb453c93b7c84dc`.

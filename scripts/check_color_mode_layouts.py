@@ -47,7 +47,9 @@ class SignInForm(forms.Form):
 
 class ColorModeLayouts(SimpleTestCase):
     def render_pages(self):
-        workspace = SimpleNamespace(id=91, name="Example Jewellers", slug="example")
+        workspace = SimpleNamespace(
+            id=91, pk=91, name="Example Jewellers", slug="example"
+        )
         user = SimpleNamespace(
             is_authenticated=True,
             is_active=True,
@@ -89,6 +91,7 @@ class ColorModeLayouts(SimpleTestCase):
                 "workspace": workspace,
                 "csrf_token": "fictional-layout-csrf",
                 "workspace_can_write": True,
+                "max_selected_loans": 10,
                 "can_create_parties": True,
                 "can_manage_whatsapp": True,
                 "can_use_counter": True,
@@ -194,6 +197,12 @@ class ColorModeLayouts(SimpleTestCase):
                         page.wait_for_load_state("load")
                         page.locator("html[data-bs-theme='" + mode + "']").wait_for()
                         page.evaluate("document.fonts.ready")
+                        preferences = page.locator(
+                            '[aria-controls="workspacePreferences"]'
+                        )
+                        if preferences.is_visible():
+                            preferences.click()
+                            page.locator("#workspacePreferences.show").wait_for()
                         self.assertTrue(
                             page.locator("#color-mode-toggle").is_visible(),
                             (name, width),
@@ -219,7 +228,37 @@ class ColorModeLayouts(SimpleTestCase):
                             page.evaluate(CONTRAST),
                             (name, mode, width, page.evaluate(CONTRAST)),
                         )
-                        if name != "portal":
+                        if name in {"public", "hindi"}:
+                            self.assertTrue(page.locator(".sections").is_visible())
+                            self.assertTrue(page.locator(".hero .trial").is_visible())
+                            search = page.locator("#sample-search")
+                            search.fill("lakshmi")
+                            self.assertEqual(
+                                page.locator(".register tbody tr:visible").count(), 1
+                            )
+                            search.fill("missing")
+                            self.assertTrue(page.locator(".sample-result").is_visible())
+                            search.clear()
+                            for step in ("collect", "release", "record"):
+                                page.locator(f'label[for="{step}"]').click()
+                                self.assertTrue(
+                                    page.locator(f".story .{step}").is_visible()
+                                )
+                            page.locator(".plans summary").last.click()
+                            self.assertTrue(
+                                page.locator(".plans details").last.evaluate(
+                                    "e=>e.open"
+                                )
+                            )
+                            page.locator(".plans summary").last.click()
+                            page.evaluate("window.scrollTo(0, 0)")
+                        elif name in {
+                            "controls",
+                            "invoice",
+                            "management",
+                            "signin",
+                            "subscription",
+                        }:
                             self.assertEqual(
                                 page.locator(".navbar-toggler-icon").evaluate(
                                     "e=>getComputedStyle(e).filter"

@@ -1,0 +1,137 @@
+body.landing {
+    --paper: #fcf9f1;
+    --ink: #072e20;
+    --sage: #e5efdc;
+    --sheet: #fffefa;
+    --line: #ccd7cb;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1.1rem/1.5 system-ui, sans-serif;
+}
+[data-bs-theme="dark"] body.landing {
+    --paper: #10241e;
+    --ink: #f8f6ec;
+    --sage: #203a31;
+    --sheet: #162d25;
+    --line: #456354;
+}
+.landing .wrap { width: min(90%, 1160px); margin-inline: auto; }
+.landing .band { padding-block: clamp(40px, 5vw, 76px); }
+.landing .pine { background: #012918; color: #fffaf0; }
+.landing :is(h1,h2,h3) { font-weight: 800; letter-spacing: -.05em; color: inherit; line-height: 1.06; }
+.landing h1 { font-size: clamp(3rem, 5.7vw, 5.2rem); }
+.landing h2 { font-size: clamp(2rem, 4vw, 3.6rem); margin-bottom: .8em; }
+.landing h3 { font-size: clamp(1.6rem, 2.6vw, 2.25rem); }
+.landing :is(.top,.bottom,.sections,.tools) { display: flex; align-items: center; gap: clamp(16px, 3vw, 46px); }
+.landing :is(.top,.bottom) { padding-block: 18px; font-size: 1rem; flex-wrap: wrap; }
+.landing :is(.top,.bottom) > a:first-child { margin-right: auto; }
+.landing .pine a, .landing .plans a { color: inherit; font-weight: 650; text-underline-offset: 5px; }
+.landing .pine a:not(:hover) { text-decoration: none; }
+.landing .pine a.trial {
+    display: inline-block;
+    background: #ffbd29;
+    color: #052819;
+    padding: .85em 1.5em;
+    border-radius: 3em;
+    font-weight: 750;
+}
+.landing .pine a.trial:hover { background: #ffd372; text-decoration: none; }
+.landing .hero { display: grid; grid-template-columns: 45% 55%; align-items: center; }
+.hero > div { padding-block: 38px; }
+.landing .hero img { width: 100%; height: auto; align-self: end; }
+.landing .hero p { font-size: clamp(1.15rem, 1.8vw, 1.55rem); max-width: 35ch; margin: 1em 0 1.5em; }
+.landing small { display: block; font-weight: 400; font-size: .95rem; }
+.landing .trial + small { margin-top: 12px; }
+.landing :is(.register h2,.close-trial,.benefits) { text-align: center; }
+.landing .sheet {
+    background: var(--sheet);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: clamp(16px, 3vw, 38px);
+    box-shadow: 0 8px 24px #16351e0d;
+}
+.landing .tools { justify-content: space-between; margin-bottom: 22px; flex-wrap: wrap; }
+.landing .tools strong { font-size: 1.35rem; }
+.landing .tools input { border: 1px solid var(--line); background: var(--paper); color: inherit; padding: 12px; width: min(100%, 380px); border-radius: 10px; font-size: 1rem; }
+.register table { width: 100%; color: inherit; text-align: left; }
+.register th, .register td { padding: 12px; }
+.register th, .landing #journey, .plans details[open] summary { background: var(--sage); }
+.register tbody tr + tr { border-top: 1px solid var(--line); }
+.register td:first-child, .register td:nth-child(4) { font-weight: 700; }
+.register .state { background: #def4ce; color: #125020; border-radius: 7px; padding: 5px 10px; font-size: .95rem; font-weight: 650; }
+.register .due { background: #ffecbb; color: #714206; }
+.landing .piece, .landing .bangles { background: url("../img/landing/jewels.webp") 0 0 / 200% auto; }
+.landing .piece { display: inline-block; vertical-align: middle; width: 54px; aspect-ratio: 1; margin-right: 14px; border-radius: 8px; }
+.landing .pair { background-position: right top; }
+.landing .silver { background-position: left bottom; }
+.landing .steps, .landing .benefits { display: grid; grid-template-columns: repeat(3, 1fr); }
+.steps label { text-align: center; background: var(--sheet); cursor: pointer; font-weight: 650; padding: 18px 5px; }
+.steps label:first-of-type { border-radius: 14px 0 0 14px; }
+.steps label:last-of-type { border-radius: 0 14px 14px 0; }
+.steps label i { margin-right: 10px; }
+.steps input:checked + label { background: #00532d; color: white; }
+.steps input:focus-visible + label { outline: 3px solid currentColor; outline-offset: -6px; }
+.steps label:hover { text-decoration: underline; }
+.landing .example { margin-top: 26px; grid-column: 1/-1; display: grid; grid-template-columns: 26% repeat(3,1fr); gap: 20px; font-size: 1.3rem; font-weight: 700; align-items: center; }
+.landing .bangles { grid-row: span 2; aspect-ratio: 1.55; background-position: right 85%; border-radius: 12px; }
+.story { grid-column: 2/-1; border-top: 1px solid var(--line); padding-top: 14px; }
+.story p { display: none; font-size: 1.1rem; font-weight: 400; margin: 0; }
+#record:checked ~ .example .record, #collect:checked ~ .example .collect, #release:checked ~ .example .release { display: block; }
+.landing .benefits { gap: 5%; border-bottom: 1px solid var(--line); }
+.benefits > div::before {
+    content: "";
+    display: block;
+    width: min(90%, 255px);
+    aspect-ratio: 1.4;
+    margin: 0 auto 18px;
+    background: white url("../img/landing/features.webp") left center / 300% auto no-repeat;
+    mix-blend-mode: multiply;
+}
+.benefits > div:nth-child(2)::before { background-position: center; }
+.benefits > div:last-child::before { background-position: right center; }
+[data-bs-theme="dark"] .benefits > div::before { mix-blend-mode: normal; border-radius: 18px; }
+.landing .plans { display: grid; grid-template-columns: 40% 1fr; gap: 6%; }
+.plans > div:first-child { border-right: 1px solid var(--line); padding-right: 10%; }
+.landing .plans h2 { font-size: clamp(1.85rem, 3.1vw, 2.8rem); }
+.plans b { display: block; font-size: 3.5rem; letter-spacing: -.05em; line-height: 1.3; }
+.plans p { margin: 1em 0; }
+.plans details { border: 1px solid var(--line); background: var(--sheet); border-radius: 12px; margin-bottom: 14px; padding: 16px; }
+.plans summary { font-weight: 700; margin: -16px; padding: 16px; border-radius: 12px; }
+.plans details[open] summary { margin-bottom: 14px; }
+.landing .bottom { border-top: 1px solid #ffffff42; gap: 22px; }
+@media (max-width: 950px) {
+    .landing .top { gap: 16px; }
+    .landing .sections { order: 1; width: 100%; justify-content: space-around; }
+    .landing .example { font-size: 1.1rem; }
+    .landing .rk-brand { width: 126px; }
+    .register table { font-size: .95rem; }
+    .register th, .register td { padding: 8px 4px; }
+}
+@media (max-width: 760px) {
+    body.landing { font-size: 1rem; }
+    .landing .top { font-size: .875rem; gap: 12px; }
+    .landing .top a.trial { padding: .8em 1em; }
+    .landing .rk-brand { width: min(30vw, 122px); }
+    .landing .hero, .landing .benefits, .landing .plans { grid-template-columns: 1fr; gap: 0; }
+    .landing .hero { text-align: center; }
+    .landing .hero p { margin-inline: auto; }
+    .landing .hero img { max-width: 480px; margin: auto; }
+    .landing h1 { font-size: clamp(2.35rem, 10vw, 3.6rem); text-wrap: balance; }
+    .landing .tools { gap: 12px; }
+    .landing .tools input { width: 100%; font-size: .92rem; }
+    .register thead { position: absolute; clip-path: inset(50%); }
+    .register tbody, .register table { display: block; }
+    .register tr:not([hidden]) { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 10px 0; }
+    .register td:nth-child(3) { grid-column: 1/-1; }
+    .register td:nth-child(4) { text-align: left; }
+    .register td:nth-child(2), .register td:last-child { text-align: right; }
+    .steps label { font-size: .875rem; }
+    .steps label i { display: block; margin: 0 auto 6px; font-size: 1.25rem; }
+    .landing .example { grid-template-columns: 1fr 1fr; gap: 14px; }
+    .landing .bangles { grid-row: auto; }
+    .landing .story { grid-column: 1/-1; }
+    .benefits > div + div { margin-top: 24px; }
+    .plans > div:first-child { border: 0; padding: 0 0 38px; }
+    .landing .bottom { font-size: .9rem; }
+    .landing .bottom > a:first-child { width: 100%; }
+}

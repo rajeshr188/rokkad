@@ -1,79 +1,120 @@
 {% extends 'base_public.html' %}
 {% load static %}
 {% block title %}Rokkad | Pawn lending software{% endblock %}
-{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/product-story.css' %}">{% endblock %}
+{% block extra_css %}{{ block.super }}<link rel="stylesheet" href="{% static 'css/landing.css' %}">{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block main_wrapper_class %}landing-main{% endblock %}
+{% block navbar %}
+<header class="pine">
+  <nav class="wrap top" aria-label="Main">
+    <a href="{% url 'home' %}">{% include 'components/brand.html' %}</a>
+    <div class="sections">
+      <a href="#journey">How it works</a>
+      <a href="#operations">Features</a>
+      <a href="#pricing">Pricing</a>
+    </div>
+    <a href="{% url 'account_login' %}">Sign in</a>
+    <a class="trial" href="{% url 'account_signup' %}">Start free trial</a>
+  </nav>
+</header>
+{% endblock %}
 {% block content %}
-<section class="pawn-home-hero" aria-labelledby="pawn-home-title">
-  <div class="container-lg pawn-home-hero-grid">
+<section class="pine">
+  <div class="wrap hero">
     <div>
-      <p class="pawn-home-label">Pawn lending software</p>
-      <h1 id="pawn-home-title"><span>Run your</span> <span>pawn register</span> <em>in one place.</em></h1>
-      <p class="public-lede">Record loans, track pledged jewellery and collections, and release collateral from the same workspace.</p>
-      <div class="public-actions">
-        <a href="{% url 'account_signup' %}" class="btn btn-success btn-lg">Start your 30-day free trial <i class="bi bi-arrow-right ms-2" aria-hidden="true"></i></a>
-        <a href="#journey" class="btn btn-outline-secondary btn-lg">See how it works</a>
-      </div>
-      <p class="small text-body-secondary mt-3 mb-0">For the owner and up to five staff. No card required. <a href="{% url 'pricing' %}">Trial details and pricing</a></p>
+      <h1>Your pawn business,<br>in one place.</h1>
+      <p>Cloud loan management software for gold and silver pawn lenders.</p>
+      <a class="trial" href="{% url 'account_signup' %}">Start your 30-day free trial</a>
+      <small>No card required.</small>
     </div>
-
-    <figure class="pawn-home-preview mb-0" aria-labelledby="pawn-home-preview-caption">
-      <div class="pawn-home-preview-heading">
-        <div><i class="bi bi-journal-bookmark" aria-hidden="true"></i> Loan register</div>
-        <span>Sample workspace</span>
-      </div>
-      <div class="pawn-home-sample">
-        <div class="pawn-home-sample-heading">
-          <div><small>Ticket</small><strong>DEMO/0042</strong></div>
-          <span class="pawn-home-state">Active</span>
+    <img src="{% static 'img/landing/hero.webp' %}" alt="" width="1386" height="1135" fetchpriority="high">
+  </div>
+</section>
+<section class="wrap band register" aria-labelledby="register-title">
+  <h2 id="register-title">Your loan register</h2>
+  <div class="sheet">
+    <div class="tools">
+      <strong>Sample workspace</strong>
+      <input type="search" id="sample-search" aria-label="Search sample loans" placeholder="Search loan number, borrower or jewellery" hidden>
+    </div>
+    <table aria-label="Fictional loan records">
+      <thead><tr><th>Loan no.</th><th>Borrower</th><th>Pledge</th><th>Loan amount</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>RK-1043</td><td>Ramesh Kumar</td><td><span class="piece"></span>Gold chain</td><td>₹1,42,000</td><td><span class="state">Active</span></td></tr>
+        <tr><td>RK-1042</td><td>S. Lakshmi</td><td><span class="piece pair"></span>Gold bangles</td><td>₹48,000</td><td><span class="state">Active</span></td></tr>
+        <tr><td>RK-1041</td><td>Arjun Singh</td><td><span class="piece silver"></span>Silver anklet</td><td>₹9,500</td><td><span class="state due">Due</span></td></tr>
+      </tbody>
+    </table>
+    <p role="status" class="sample-result" hidden>No matching loans. Try “gold” or “1042”.</p>
+  </div>
+</section>
+<section id="journey">
+  <div class="wrap band">
+    <h2>From pledge to release</h2>
+    <fieldset class="steps">
+      <legend class="visually-hidden">Explore a sample loan</legend>
+      <input class="visually-hidden" type="radio" name="step" id="record" checked>
+      <label for="record"><i class="bi bi-tag" aria-hidden="true"></i>Record loan</label>
+      <input class="visually-hidden" type="radio" name="step" id="collect">
+      <label for="collect"><i class="bi bi-coin" aria-hidden="true"></i>Collect payment</label>
+      <input class="visually-hidden" type="radio" name="step" id="release">
+      <label for="release"><i class="bi bi-box-seam" aria-hidden="true"></i>Release jewellery</label>
+      <div class="sheet example">
+        <div class="bangles"></div>
+        <div><small>Loan no.</small>RK-1042</div>
+        <div><small>Borrower</small>S. Lakshmi</div>
+        <div><small>Loan amount</small>₹48,000</div>
+        <div class="story" aria-live="polite">
+          <p class="record">Record the gold bangles, their weight and the agreed loan terms.</p>
+          <p class="collect">Record Lakshmi’s payment against RK-1042 and print her receipt.</p>
+          <p class="release">Once the loan is settled, check the packet against RK-1042 and record the return of both bangles.</p>
         </div>
-        <dl class="pawn-home-amounts">
-          <div><dt>Original principal</dt><dd>₹24,000</dd></div>
-          <div><dt>Principal remaining</dt><dd>₹18,000</dd></div>
-        </dl>
-        <ul class="pawn-home-entries">
-          <li><i class="bi bi-box-seam" aria-hidden="true"></i><span><strong>Gold chain</strong><small>Collateral recorded</small></span><span>In custody</span></li>
-          <li><i class="bi bi-receipt" aria-hidden="true"></i><span><strong>Principal payment</strong><small>Receipt available</small></span><span>₹6,000</span></li>
-        </ul>
       </div>
-      <figcaption id="pawn-home-preview-caption">Illustrative loan record</figcaption>
-    </figure>
+    </fieldset>
   </div>
 </section>
-<section class="public-section" id="journey" aria-labelledby="pawn-home-work-title">
-  <div class="container-lg">
-    <div class="public-section-header">
-      <h2 class="public-section-title" id="pawn-home-work-title">From new loan to release</h2>
-    </div>
-    <div class="pawn-home-steps">
-      <article><i class="bi bi-person-plus" aria-hidden="true"></i><h3>Find or add a borrower</h3><p>Search for a returning borrower and review their contact details and loan history.</p></article>
-      <article><i class="bi bi-journal-check" aria-hidden="true"></i><h3>Record a loan</h3><p>Review terms, add collateral photos, use the suggested ticket number or enter your own, then print the pawn ticket.</p></article>
-      <article><i class="bi bi-receipt" aria-hidden="true"></i><h3>Record payments</h3><p>Record full or partial payments, print receipts and see the balance on the loan.</p></article>
-      <article><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><h3>Release collateral</h3><p>Review the settlement, confirm handover and print the release memo. Staff can also work through selected releases in bulk.</p></article>
-    </div>
+<section class="wrap band benefits" id="operations" aria-label="Features">
+  <div><h3>Collections</h3><p>Track payments and see what each borrower still owes.</p></div>
+  <div><h3>Collateral</h3><p>Find the storage location and photos of each pledge.</p></div>
+  <div><h3>Reports</h3><p>Review loans, collections and releases for the day.</p></div>
+</section>
+<section class="wrap band plans" id="pricing">
+  <div>
+    <h2>Simple pricing</h2>
+    {% if not public_monthly_available %}<strong>Planned monthly price</strong>{% endif %}
+    <b>₹1,499</b> per workspace / month
+    <p>Owner and up to five staff.</p>
+    <p>{% if public_monthly_available %}Paid subscriptions are available from Workspace billing after the trial.{% else %}Paid subscriptions are not available yet.{% endif %}</p>
+    {% if public_annual_available %}<p>Annual prepayment is ₹14,990 per Workspace for 12 months.</p>{% endif %}
+    <a href="{% url 'pricing' %}">View pricing <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+  </div>
+  <div>
+    <h2>Common questions</h2>
+    <details open><summary>Do I need a card?</summary>No. Your trial ends without an automatic charge.</details>
+    <details><summary>Can I invite staff?</summary>Yes. Invite up to five staff by email and choose their permissions.</details>
+    <details><summary>What happens after 30 days?</summary>You have a seven-day grace period. Without continued access, your workspace then becomes read-only. Your records are retained.</details>
+    <a href="{% url 'faq' %}">More questions</a>
   </div>
 </section>
-<section class="public-section pawn-home-portfolio" id="operations" aria-labelledby="pawn-home-portfolio-title">
-  <div class="container-lg pawn-home-portfolio-grid">
-    <div>
-      <h2 class="public-section-title" id="pawn-home-portfolio-title">Find the loans that need attention</h2>
-      <p class="public-section-copy">Filter for overdue and non-performing loans, review balances and collateral coverage, and print a Tamil second reminder from the loan or a list selection.</p>
-    </div>
-    <div class="pawn-home-records">
-      <div><i class="bi bi-calendar2-check" aria-hidden="true"></i><div><h3>Earlier loans</h3><p>Record loans issued before you started using Rokkad with their original dates, ticket numbers and agreed terms.</p></div></div>
-      <div><i class="bi bi-building" aria-hidden="true"></i><div><h3>Registers and staff</h3><p>Set lending defaults, licence and register details, and staff permissions in your workspace.</p></div></div>
-    </div>
-  </div>
-</section>
-<section class="public-section text-center" aria-labelledby="pawn-home-trial-title">
-  <div class="container-lg">
-    <h2 class="public-section-title" id="pawn-home-trial-title">Set up your first register</h2>
-    <p class="public-section-copy mx-auto">Verify your email, create a workspace and start your trial. One trial workspace per owner account.</p>
-    <div class="public-actions justify-content-center mt-4">
-      <a href="{% url 'account_signup' %}" class="btn btn-success btn-lg">Start your 30-day free trial</a>
-      <a href="{% url 'contact' %}" class="btn btn-outline-secondary btn-lg">Talk to us</a>
-    </div>
-    <p class="small text-body-secondary mt-3 mb-0">No automatic charge. {% if public_monthly_available %}Paid subscriptions are available from Workspace billing after the trial.{% else %}Paid subscriptions are not available yet.{% endif %} <a href="{% url 'pricing' %}">See pricing</a>.</p>
-    {% if public_annual_available %}<p class="small text-body-secondary mt-2 mb-0">Annual prepayment is &#8377;14,990 per Workspace for 12 months. <a href="{% url 'pricing' %}">See annual pricing</a>.</p>{% endif %}
+<section class="pine close-trial">
+  <div class="wrap band">
+    <h2>Try Rokkad free for 30 days</h2>
+    <a class="trial" href="{% url 'account_signup' %}">Start free trial</a>
+    <small>One trial workspace per owner account.</small>
   </div>
 </section>
 {% endblock %}
+{% block footer %}
+<footer class="pine">
+  <nav class="wrap bottom" aria-label="Footer">
+    <a href="{% url 'home' %}">{% include 'components/brand.html' %}</a>
+    <a href="{% url 'contact' %}">Contact</a>
+    <a href="{% url 'developers' %}">Developers</a>
+    <a href="{% url 'privacy_policy' %}">Privacy</a>
+    <a href="{% url 'terms_and_conditions' %}">Terms</a>
+    <a href="{% url 'cancellation_and_refund' %}">Cancellation &amp; refunds</a>
+    {% include 'components/color_mode.html' %}
+  </nav>
+</footer>
+{% endblock %}
+{% block extra_js %}{{ block.super }}<script src="{% static 'js/landing.js' %}"></script>{% endblock %}
