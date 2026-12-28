@@ -9,7 +9,13 @@ tags: [status, release, housekeeping]
 
 ## Loan unification review - 28 December 2026
 
-Reconciled the 25 December candidate with the PR 90 lending changes.
+The [production receipt](https://github.com/rajeshr188/rokkad/pull/89)
+merged as `6c49b348`. The [lending changes](https://github.com/rajeshr188/rokkad/pull/90)
+merged as `ba09ddb0` and [loan unification](https://github.com/rajeshr188/rokkad/pull/91)
+as `b11604c4`. Both code PRs passed all 11 applicable checks. Each merged
+tree matched its tested head. The last verified deployment remains PR 88.
+No live reconciliation, migration or worker change accompanied these merges.
+
 All and Closed default to admitted loans
 across the list and export. Needs review retains unresolved claims. The
 explicit combined filter supports reconciliation. Imported closed positions
@@ -60,8 +66,7 @@ schedule test now reverses and reapplies only migration 0099 inside a
 rolled-back PostgreSQL transaction, preserving the restricted-role check
 without reversing 0144. All three passed together locally.
 
-No deployment or live data changes. Review the scoped branch against updated
-main before integration. Rehearse both migrations on a protected copy with
+Rehearse both migrations on a protected copy with
 matching media before release. Keep the matching earlier image for native
 recovery and pause all writers during the forward-only conversion.
 
