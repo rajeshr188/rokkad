@@ -1,6 +1,6 @@
 from django import forms
 
-from apps.tenant_apps.loans.models import LoanLicense, LoanProductVersion, LoanSeries
+from apps.tenant_apps.loans.models import LoanLicense, LegacyRepaymentTerms, LoanSeries
 
 
 class SimpleBusinessImportForm(forms.Form):
@@ -22,8 +22,8 @@ class SimpleBusinessImportForm(forms.Form):
     )
     series = forms.ModelChoiceField(queryset=LoanSeries.objects.none(), required=False)
     product_version = forms.ModelChoiceField(
-        queryset=LoanProductVersion.objects.none(),
-        label="Legacy loan product (only for older mappings)",
+        queryset=LegacyRepaymentTerms.objects.none(),
+        label="Original repayment terms (older workbook mappings)",
         required=False,
     )
 
@@ -37,13 +37,9 @@ class SimpleBusinessImportForm(forms.Form):
             .select_related("license")
             .order_by("license_id", "code")
         )
-        self.fields["product_version"].queryset = (
-            LoanProductVersion.objects.filter(
-                product__workspace=workspace, product__is_active=True, status="ACTIVE"
-            )
-            .select_related("product")
-            .order_by("product__code", "version")
-        )
+        self.fields["product_version"].queryset = LegacyRepaymentTerms.objects.filter(
+            workspace=workspace, is_active=True, status="ACTIVE"
+        ).order_by("code", "version")
         for field in self.fields.values():
             field.widget.attrs["class"] = (
                 "form-check-input"

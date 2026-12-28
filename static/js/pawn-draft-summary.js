@@ -16,7 +16,7 @@ function initPawnDraftSummary() {
   function update() {
     set('borrower', label('borrower') || label('borrower_id') || 'Choose a borrower');
     set('series', label('series') || label('series_id') || 'Choose a series');
-    set('product', label('product_version') || label('product_version_id') || 'Choose a product');
+    set('product', label('product_version') || label('product_version_id') || 'Choose repayment terms');
     set('tenure', (value('tenure_months') || value('tenure')) ? `${value('tenure_months') || value('tenure')} months` : '—');
     const list = summary.querySelector('[data-summary-items]');
     list.replaceChildren();

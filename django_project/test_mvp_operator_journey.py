@@ -25,7 +25,7 @@ from apps.tenancy.testing import start_workspace_trial
 from apps.tenant_apps.loans.models import (
     LoanDocumentIssue,
     LoanLicense,
-    LoanProductVersion,
+    LegacyRepaymentTerms,
     LoanSeries,
     PawnLoan,
     PawnLoanRelease,
@@ -189,10 +189,7 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         setup = self._get(checklist_url)
         for name in ("license_list", "pawn_economics_setup"):
             self.assertContains(setup, self._loan_url(name))
-        if current_defaults:
-            self.assertNotContains(setup, self._loan_url("loan_product_list"))
-        else:
-            self.assertContains(setup, self._loan_url("loan_product_list"))
+        self.assertNotContains(setup, "setup/products/")
         self._get(self._loan_url("license_list"))
         self._post(
             self._loan_url("license_create"),
@@ -289,14 +286,19 @@ class MVPOperatorJourneyTests(TransactionTestCase):
             )
             self._post(url, configuration)
         if not current_defaults:
-            self._post(self._loan_url("loan_product_seed_defaults"))
+            self._post(
+                self._loan_url("pawn_economics_setup"), {"action": "legacy_repayment"}
+            )
         with workspace_context(self.workspace.pk):
             self.series = LoanSeries.objects.get()
             if current_defaults:
-                self.assertFalse(LoanProductVersion.objects.exists())
+                self.assertFalse(LegacyRepaymentTerms.objects.exists())
                 return
-            self.product = LoanProductVersion.objects.get(product__code="GOLD-FLEXIBLE")
-        self._post(self._loan_url("loan_product_version_activate", self.product.pk))
+            self.product = LegacyRepaymentTerms.objects.get(code="GOLD-FLEXIBLE")
+        self._post(
+            self._loan_url("pawn_economics_setup"),
+            {"action": "legacy_repayment", "reviewed_id": self.product.pk},
+        )
 
     def _party(self):
         url = reverse(
@@ -1228,7 +1230,9 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         )
         self.assertEqual(self.client.get(wrong).status_code, 404)
         self.assertEqual(
-            self.client.post(self._loan_url("loan_product_seed_defaults")).status_code,
+            self.client.post(
+                self._loan_url("pawn_economics_setup"), {"action": "legacy_repayment"}
+            ).status_code,
             403,
         )
         member = get_user_model().objects.create_user(username="mvp-member")

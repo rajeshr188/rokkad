@@ -92,8 +92,8 @@ class DirectEntryLayoutTests(review_fixtures.OriginationReviewTests):
         m.PawnLoanEconomicPolicy.objects.filter(license=self.license).update(
             default_tenure_months=6
         )
-        m.LoanProductVersion.objects.filter(
-            workspace=self.tenant, product__code="GOLD-FLEXIBLE"
+        m.LegacyRepaymentTerms.objects.filter(
+            workspace=self.tenant, code="GOLD-FLEXIBLE"
         ).update(status="ACTIVE")
         m.PawnLendingSettings.objects.create(
             workspace=self.tenant,

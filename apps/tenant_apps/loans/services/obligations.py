@@ -51,7 +51,7 @@ def persist_disbursal_repayment_schedule(
 ):
     if source_event.loan_id != loan.pk:
         raise RepaymentObligationError("Schedule source event must belong to the loan.")
-    product_version = loan.product_version
+    terms = loan.agreed_repayment_terms
     collateral = tuple(loan.collateral_items.order_by("pk"))
     rate_tranches = ()
     if collateral and all(
@@ -62,19 +62,23 @@ def persist_disbursal_repayment_schedule(
             ScheduleRateTranche(item.allocated_principal, item.monthly_interest_rate)
             for item in collateral
         )
-    schedule = generate_repayment_schedule(RepaymentScheduleInput(
-        repayment_structure=product_version.repayment_structure,
-        amortisation_method=product_version.amortisation_method,
-        disbursed_on=disbursed_on,
-        principal=loan.principal_amount,
-        monthly_interest_rate=loan.monthly_interest_rate,
-        tenure_months=loan.tenure_months,
-        currency_quantum=currency_quantum,
-        rate_tranches=rate_tranches,
-        contract_version=product_version.calculation_contract_version,
-        interest_policy_version=getattr(loan.policy_snapshot, "policy_version", 1),
-    ))
-    existing = RepaymentScheduleVersion.objects.filter(source_event=source_event).first()
+    schedule = generate_repayment_schedule(
+        RepaymentScheduleInput(
+            repayment_structure=terms["repayment_structure"],
+            amortisation_method=terms["amortisation_method"],
+            disbursed_on=disbursed_on,
+            principal=loan.principal_amount,
+            monthly_interest_rate=loan.monthly_interest_rate,
+            tenure_months=loan.tenure_months,
+            currency_quantum=currency_quantum,
+            rate_tranches=rate_tranches,
+            contract_version=terms["calculation_contract_version"],
+            interest_policy_version=getattr(loan.policy_snapshot, "policy_version", 1),
+        )
+    )
+    existing = RepaymentScheduleVersion.objects.filter(
+        source_event=source_event
+    ).first()
     if existing:
         if existing.fingerprint != schedule.fingerprint:
             raise RepaymentObligationError(
@@ -85,7 +89,10 @@ def persist_disbursal_repayment_schedule(
         workspace_id=loan.workspace_id,
         loan=loan,
         source_event=source_event,
-        version=(loan.repayment_schedules.aggregate(latest=Max("version"))["latest"] or 0) + 1,
+        version=(
+            loan.repayment_schedules.aggregate(latest=Max("version"))["latest"] or 0
+        )
+        + 1,
         contract_version=schedule.contract_version,
         fingerprint=schedule.fingerprint,
         disbursed_on=schedule.disbursed_on,
@@ -133,8 +140,14 @@ def allocate_event_to_obligations(
     for component, amount in amounts:
         remaining = amount
         if remaining < 0:
-            raise RepaymentObligationError("Ordinary allocation amounts cannot be negative.")
-        due_field = "interest_due" if component == ObligationComponent.INTEREST.value else "principal_due"
+            raise RepaymentObligationError(
+                "Ordinary allocation amounts cannot be negative."
+            )
+        due_field = (
+            "interest_due"
+            if component == ObligationComponent.INTEREST.value
+            else "principal_due"
+        )
         for obligation in obligations:
             if remaining == 0:
                 break
@@ -150,16 +163,18 @@ def allocate_event_to_obligations(
                 continue
             applied = min(remaining, available)
             order += 1
-            results.append(ObligationAllocation.objects.create(
-                workspace_id=source_event.loan.workspace_id,
-                loan=source_event.loan,
-                source_event=source_event,
-                obligation=obligation,
-                component=component,
-                amount=applied,
-                allocation_order=order,
-                created_by=actor,
-            ))
+            results.append(
+                ObligationAllocation.objects.create(
+                    workspace_id=source_event.loan.workspace_id,
+                    loan=source_event.loan,
+                    source_event=source_event,
+                    obligation=obligation,
+                    component=component,
+                    amount=applied,
+                    allocation_order=order,
+                    created_by=actor,
+                )
+            )
             remaining -= applied
         if remaining:
             raise RepaymentObligationError(
@@ -176,17 +191,19 @@ def reverse_event_obligation_allocations(*, original_event, reversal_event, acto
     for order, original in enumerate(
         original_event.obligation_allocations.order_by("allocation_order"), start=1
     ):
-        results.append(ObligationAllocation.objects.create(
-            workspace_id=original.workspace_id,
-            loan=original.loan,
-            source_event=reversal_event,
-            obligation=original.obligation,
-            component=original.component,
-            amount=-original.amount,
-            allocation_order=order,
-            reversal_of=original,
-            created_by=actor,
-        ))
+        results.append(
+            ObligationAllocation.objects.create(
+                workspace_id=original.workspace_id,
+                loan=original.loan,
+                source_event=reversal_event,
+                obligation=original.obligation,
+                component=original.component,
+                amount=-original.amount,
+                allocation_order=order,
+                reversal_of=original,
+                created_by=actor,
+            )
+        )
     return tuple(results)
 
 
@@ -198,7 +215,9 @@ def terminate_active_repayment_schedule(*, loan, source_event, reason, actor=Non
     if not active_ids:
         return None
     if len(active_ids) != 1:
-        raise RepaymentObligationError("Loan must have exactly one active repayment schedule.")
+        raise RepaymentObligationError(
+            "Loan must have exactly one active repayment schedule."
+        )
     return RepaymentScheduleChange.objects.create(
         workspace_id=loan.workspace_id,
         loan=loan,
@@ -212,7 +231,10 @@ def terminate_active_repayment_schedule(*, loan, source_event, reason, actor=Non
 
 
 def installment_extra_principal_amount(*, loan, effective_date, principal_amount):
-    if loan.product_version.repayment_structure != LoanRepaymentStructure.INSTALLMENT.value:
+    if (
+        loan.agreed_repayment_terms["repayment_structure"]
+        != LoanRepaymentStructure.INSTALLMENT.value
+    ):
         return Decimal("0")
     active_ids = _active_schedule_ids(loan)
     due_capacity = Decimal("0")
@@ -220,7 +242,12 @@ def installment_extra_principal_amount(*, loan, effective_date, principal_amount
         schedule_version_id__in=active_ids, due_date__lte=effective_date
     ):
         allocated = sum(
-            (row.amount for row in obligation.allocations.filter(component=ObligationComponent.PRINCIPAL.value)),
+            (
+                row.amount
+                for row in obligation.allocations.filter(
+                    component=ObligationComponent.PRINCIPAL.value
+                )
+            ),
             Decimal("0"),
         )
         due_capacity += max(Decimal("0"), obligation.principal_due - allocated)
@@ -228,35 +255,48 @@ def installment_extra_principal_amount(*, loan, effective_date, principal_amount
 
 
 def supersede_installment_schedule(
-    *, loan, source_event, remaining_principal, extra_principal, currency_quantum, actor=None
+    *,
+    loan,
+    source_event,
+    remaining_principal,
+    extra_principal,
+    currency_quantum,
+    actor=None,
 ):
     if Decimal(str(extra_principal)) <= 0 or Decimal(str(remaining_principal)) <= 0:
         return None
-    existing = RepaymentScheduleVersion.objects.filter(source_event=source_event).first()
+    existing = RepaymentScheduleVersion.objects.filter(
+        source_event=source_event
+    ).first()
     if existing:
         return existing
     active_ids = _active_schedule_ids(loan)
     if len(active_ids) != 1:
-        raise RepaymentObligationError("Installment rescheduling requires one active schedule.")
-    previous = RepaymentScheduleVersion.objects.select_for_update().get(pk=active_ids[0])
+        raise RepaymentObligationError(
+            "Installment rescheduling requires one active schedule."
+        )
+    previous = RepaymentScheduleVersion.objects.select_for_update().get(
+        pk=active_ids[0]
+    )
     previous_rows = tuple(previous.obligations.order_by("sequence"))
     if not previous_rows:
         raise RepaymentObligationError("Installment schedule has no obligations.")
-    product = loan.product_version
+    terms = loan.agreed_repayment_terms
     value = RepaymentScheduleInput(
-        repayment_structure=product.repayment_structure,
-        amortisation_method=product.amortisation_method,
+        repayment_structure=terms["repayment_structure"],
+        amortisation_method=terms["amortisation_method"],
         disbursed_on=source_event.effective_date,
         principal=Decimal(str(remaining_principal)),
         monthly_interest_rate=loan.monthly_interest_rate,
         tenure_months=loan.tenure_months,
         currency_quantum=Decimal(str(currency_quantum)),
-        contract_version=product.calculation_contract_version,
+        contract_version=terms["calculation_contract_version"],
         interest_policy_version=getattr(loan.policy_snapshot, "policy_version", 1),
     )
-    if product.amortisation_method == LoanAmortisationMethod.EMI.value:
+    if terms["amortisation_method"] == LoanAmortisationMethod.EMI.value:
         schedule = generate_shortened_installment_schedule(
-            value, emi_payment=previous_rows[0].principal_due + previous_rows[0].interest_due
+            value,
+            emi_payment=previous_rows[0].principal_due + previous_rows[0].interest_due,
         )
     else:
         schedule = generate_shortened_installment_schedule(
@@ -293,7 +333,9 @@ def supersede_installment_schedule(
 
 
 def reverse_event_schedule_change(*, original_event, reversal_event, actor=None):
-    existing = RepaymentScheduleChange.objects.filter(source_event=reversal_event).first()
+    existing = RepaymentScheduleChange.objects.filter(
+        source_event=reversal_event
+    ).first()
     if existing:
         return existing
     try:
@@ -333,22 +375,40 @@ def reconcile_loan_obligations(loan):
     obligations = tuple(RepaymentObligation.objects.filter(loan=loan))
     allocations = ObligationAllocation.objects.filter(loan=loan)
     principal_allocated = sum(
-        (row.amount for row in allocations if row.component == ObligationComponent.PRINCIPAL.value),
+        (
+            row.amount
+            for row in allocations
+            if row.component == ObligationComponent.PRINCIPAL.value
+        ),
         Decimal("0"),
     )
     interest_allocated = sum(
-        (row.amount for row in allocations if row.component == ObligationComponent.INTEREST.value),
+        (
+            row.amount
+            for row in allocations
+            if row.component == ObligationComponent.INTEREST.value
+        ),
         Decimal("0"),
     )
     principal_scheduled = Decimal("0")
     interest_scheduled = Decimal("0")
     for obligation in obligations:
         principal_net = sum(
-            (row.amount for row in obligation.allocations.filter(component=ObligationComponent.PRINCIPAL.value)),
+            (
+                row.amount
+                for row in obligation.allocations.filter(
+                    component=ObligationComponent.PRINCIPAL.value
+                )
+            ),
             Decimal("0"),
         )
         interest_net = sum(
-            (row.amount for row in obligation.allocations.filter(component=ObligationComponent.INTEREST.value)),
+            (
+                row.amount
+                for row in obligation.allocations.filter(
+                    component=ObligationComponent.INTEREST.value
+                )
+            ),
             Decimal("0"),
         )
         if obligation.schedule_version_id in active_ids:
@@ -376,7 +436,9 @@ def reconcile_loan_obligations(loan):
 
 
 def _active_schedule_ids(loan):
-    schedules = RepaymentScheduleVersion.objects.filter(loan=loan).order_by("-version", "-pk")
+    schedules = RepaymentScheduleVersion.objects.filter(loan=loan).order_by(
+        "-version", "-pk"
+    )
     for schedule in schedules:
         unterminated = not schedule.changes.filter(
             kind=RepaymentScheduleChangeKind.TERMINATE,

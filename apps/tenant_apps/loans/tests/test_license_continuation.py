@@ -300,16 +300,14 @@ class LicenseContinuationTests(OpeningImportFixture):
             create_pawn_loan_economic_policy,
             create_pawn_metal_interest_rate_policy,
         )
-        from apps.tenant_apps.loans.services.product_catalog import (
-            _seed_default_loan_products,
-        )
+        from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 
         with self.scoped():
             license = verify_legacy_license(
                 **self.verification_args(**verification_changes)
             )
-            product = _seed_default_loan_products()[0]
-            m.LoanProductVersion.objects.filter(pk=product.pk).update(status="ACTIVE")
+            product = historical_schedules()[0]
+            m.LegacyRepaymentTerms.objects.filter(pk=product.pk).update(status="ACTIVE")
             create_pawn_loan_economic_policy(
                 workspace=self.a,
                 license=license,

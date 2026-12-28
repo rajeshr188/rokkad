@@ -41,12 +41,12 @@ def completed_payout_profile_blockers(loan):
         blockers.append(
             "This loan has a lending approval exception. Use its retained native approval for an earlier-payout review, or clear the proposed exception before recording an independent original paper agreement."
         )
-    product = loan.product_version
+    terms = loan.agreed_repayment_terms
     if (
-        product is None
-        or product.repayment_structure
+        terms is None
+        or terms["repayment_structure"]
         not in ("SINGLE_PAYMENT_BULLET", "FLEXIBLE_PARTIAL_PAYMENT")
-        or product.amortisation_method != "NONE"
+        or terms["amortisation_method"] != "NONE"
     ):
         blockers.append(
             "Completed payout recording needs a supported non-amortising monthly bullet/flexible agreement."
@@ -77,7 +77,7 @@ def completed_payout_profile_blockers(loan):
 def draft_source(workspace, actor, draft_id):
     loan = (
         m.PawnLoan.objects.select_for_update(of=("self",))
-        .select_related("license", "series", "borrower", "product_version")
+        .select_related("license", "series", "borrower")
         .get(pk=draft_id, workspace=workspace)
     )
     require_loan_action(loan, actor, "data.edit", "loan.disburse")
@@ -540,7 +540,7 @@ def apply_actual_contract(loan, data, *, actor, correction=False):
         loan.loan_number is not None and data["number"] != loan.loan_number
     ):
         raise ValueError(
-            "Keep this draft's customer, series, product, number and original date. Correct its identity explicitly before recording a payout."
+            "Keep this draft's customer, series, repayment terms, number and original date. Correct its identity explicitly before recording a payout."
         )
     if loan.loan_number is None:
         if correction or loan.approval_snapshots.exists():

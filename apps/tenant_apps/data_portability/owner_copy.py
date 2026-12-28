@@ -54,8 +54,7 @@ def _tables():
         loans.LoanLicense,
         loans.LoanLicenseRevision,
         loans.LoanSeries,
-        loans.LoanProduct,
-        loans.LoanProductVersion,
+        loans.LegacyRepaymentTerms,
         loans.PawnStorageLocation,
     ):
         ordinary.remove(model)
@@ -222,8 +221,81 @@ def _fresh(workspace, actor):
     return workspace
 
 
+def _source_rows(archive, name, count):
+    if count:
+        with archive.open(name + ".jsonl") as rows:
+            for _ in range(count):
+                yield json.loads(rows.readline(MAX_ROW + 1))
+            if rows.read(1):
+                raise CopyError("The copy has extra records.")
+
+
+def _earlier_schedules(archive, counts):
+    """Join the two original v6 streams by source identity, never by name."""
+    headers = {}
+    for row in _source_rows(archive, "LoanProduct", counts["LoanProduct"]):
+        if (
+            set(row)
+            != {
+                "id",
+                "workspace_id",
+                "code",
+                "name",
+                "is_active",
+                "created_at",
+                "updated_at",
+                "created_by_id",
+                "updated_by_id",
+            }
+            or row["id"] in headers
+        ):
+            raise CopyError("The earlier repayment schedule identity is ambiguous.")
+        headers[row["id"]] = row
+    used = set()
+    for row in _source_rows(
+        archive, "LoanProductVersion", counts["LoanProductVersion"]
+    ):
+        header = headers.get(row.pop("product_id"))
+        if not header or header["workspace_id"] != row["workspace_id"]:
+            raise CopyError("The earlier schedule does not match this workspace.")
+        used.add(header["id"])
+        yield dict(
+            row,
+            code=header["code"],
+            name=header["name"],
+            is_active=header["is_active"],
+            source_catalogue_id=header["id"],
+            source_created_at=header["created_at"],
+            source_updated_at=header["updated_at"],
+            source_created_by_id=header["created_by_id"],
+            source_updated_by_id=header["updated_by_id"],
+        )
+    if used != headers.keys():
+        raise CopyError("A repayment schedule has no supporting version.")
+
+
 def _rows(archive, model, counts):
     name = model.__name__
+    earlier = "LoanProductVersion" in counts
+    if earlier and model is loans.LegacyRepaymentTerms:
+        yield from _earlier_schedules(archive, counts)
+        return
+    terms = {}
+    if earlier and model is loans.PawnLoan:
+        for version in _earlier_schedules(archive, counts):
+            terms[version["id"]] = {
+                "operational_grace_days": int(version["operational_grace_days"]),
+                **{
+                    key: version[key]
+                    for key in (
+                        "repayment_structure",
+                        "amortisation_method",
+                        "payment_frequency",
+                        "extra_payment_rule",
+                        "calculation_contract_version",
+                    )
+                },
+            }
     # Earlier signed v6 files predate packet counts. Preserve the
     # original article evidence and leave its packet status unknown.
     additions = {
@@ -238,20 +310,20 @@ def _rows(archive, model, counts):
         },
         "PawnPhysicalVerificationObservation": {"sealed_packet": None},
     }.get(name)
-    if name in counts:
-        with archive.open(name + ".jsonl") as rows:
-            for _ in range(counts[name]):
-                row = json.loads(rows.readline(MAX_ROW + 1))
-                if name == "PawnPhysicalVerificationSession":
-                    row.setdefault("counter_membership_ids", "[]")
-                    row.setdefault("count_policy", {})
-                    row.setdefault("count_events", [])
-                    row.setdefault("signed_report", "")
-                if additions and additions.keys().isdisjoint(row):
-                    row.update(additions)
-                yield row
-            if rows.read(1):
-                raise CopyError("The copy has extra records.")
+    for row in _source_rows(archive, name, counts.get(name, 0)):
+        if model is loans.PawnLoan and "agreed_repayment_terms" not in row:
+            source = row["product_version_id"]
+            if source is not None and source not in terms:
+                raise CopyError("The original repayment schedule is missing.")
+            row["agreed_repayment_terms"] = terms.get(source)
+        if name == "PawnPhysicalVerificationSession":
+            row.setdefault("counter_membership_ids", "[]")
+            row.setdefault("count_policy", {})
+            row.setdefault("count_events", [])
+            row.setdefault("signed_report", "")
+        if additions and additions.keys().isdisjoint(row):
+            row.update(additions)
+        yield row
 
 
 def _allocate(archive, tables, counts):
@@ -621,6 +693,7 @@ def _reconcile(archive, workspace, counts, ids):
         if records.count() != counts.get(table.__name__, 0):
             raise CopyError("Destination counts did not reconcile.")
         if table not in (
+            loans.LegacyRepaymentTerms,
             loans.PawnLoan,
             loans.PawnLoanCurrentBalance,
             loans.PawnLoanPayment,
@@ -648,7 +721,12 @@ def _reconcile(archive, workspace, counts, ids):
             and not isinstance(f, models.FileField)
             and (
                 not isinstance(f, models.JSONField)
-                or f.name in ("agreed_interest_terms", "skipped_earlier_numbers")
+                or f.name
+                in (
+                    "agreed_interest_terms",
+                    "agreed_repayment_terms",
+                    "skipped_earlier_numbers",
+                )
             )
             and f.name
             not in (
@@ -703,10 +781,15 @@ def _restore(archive, workspace, actor, checksum, saved):
     workspace = _fresh(workspace, actor)
     counts = manifest["counts"]
     tables = _tables()
-    if set(counts) - ({"files"} | {table.__name__ for table in tables}):
+    historical = {"LoanProduct", "LoanProductVersion"}
+    if historical.intersection(counts):
+        if not historical.issubset(counts) or "LegacyRepaymentTerms" in counts:
+            raise CopyError("The copy mixes or omits repayment schedule records.")
+        counts = dict(counts, LegacyRepaymentTerms=counts["LoanProductVersion"])
+    if set(counts) - ({"files"} | historical | {table.__name__ for table in tables}):
         raise CopyError("This copy requires a different Cloud version.")
     ids = _allocate(archive, tables, counts)
-    public = _insert(archive, manifest, workspace, ids, saved)
+    public = _insert(archive, dict(manifest, counts=counts), workspace, ids, saved)
     for session in loans.PawnPhysicalVerificationSession.objects.filter(
         workspace=workspace, status="COMPLETED"
     ).iterator(chunk_size=10):
@@ -758,7 +841,7 @@ def _restore(archive, workspace, actor, checksum, saved):
         description="Restored owner business copy.",
         data={"copy": str(receipt.public_id)},
     )
-    return counts
+    return manifest["counts"]
 
 
 def run_copy(job, workspace, saved):

@@ -2029,9 +2029,6 @@ class ControlPlaneIntegrityTests(SimpleTestCase):
             patch.object(
                 control_plane.Membership.objects, "create"
             ) as mock_membership_create,
-            patch(
-                "apps.orgs.services.control_plane._prepare_workspace_loan_products"
-            ) as mock_products,
             patch("apps.orgs.services.control_plane.AuditLog.log") as mock_audit,
         ):
             created_company = control_plane.create_workspace_from_form(
@@ -2045,9 +2042,6 @@ class ControlPlaneIntegrityTests(SimpleTestCase):
         self.assertEqual(company.creator, user)
         self.assertEqual(company.owner, user)
         mock_ctx.assert_called_once()
-        mock_products.assert_called_once_with(
-            workspace=company, actor=user, request=request
-        )
         mock_role_get.assert_called_once_with(name="Owner")
         mock_domain_create.assert_called_once()
         mock_membership_create.assert_called_once()
@@ -2084,9 +2078,6 @@ class ControlPlaneIntegrityTests(SimpleTestCase):
             patch.object(
                 control_plane.Membership.objects, "create"
             ) as mock_membership_create,
-            patch(
-                "apps.orgs.services.control_plane._prepare_workspace_loan_products"
-            ) as mock_products,
         ):
             created_company, provisioning_mode = (
                 control_plane.create_onboarding_workspace_from_form(
@@ -2105,9 +2096,6 @@ class ControlPlaneIntegrityTests(SimpleTestCase):
         self.assertEqual(company.creator, user)
         self.assertEqual(company.owner, user)
         mock_ctx.assert_called_once()
-        mock_products.assert_called_once_with(
-            workspace=company, actor=user, request=request
-        )
         company.save.assert_called_once_with()
         provision_workspace.assert_not_called()
         seed_workspace_defaults.assert_not_called()
