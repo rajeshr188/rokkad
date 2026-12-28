@@ -1,5 +1,5 @@
 {% load loans_display %}
-<div class="row g-3">
+<div class="row g-3{% if current_state_entry %} counter-fields{% endif %}">
   <div class="col-md-6{% if editing_current_loan %} col-lg-5{% endif %}">{% if editing_current_loan %}{% include "components/forms/accessible.html#field" with field=form.borrower %}{% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.customer %}{% endif %}{% if can_add_customer %}<a class="small" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}" target="_blank" rel="noopener">+ Add customer</a>{% endif %}</div>
   {% if editing_current_loan %}
     <div class="col-md-6 col-lg-4">
@@ -9,7 +9,7 @@
   {% else %}
   <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.series %}{% if not loan %}<noscript><button class="btn btn-sm btn-outline-secondary" name="action" value="entry_change" formnovalidate>Apply register</button></noscript>{% endif %}{% include "loans/pawn/_entry_number.html" %}</div>
   {% if not current_state_entry %}<div class="col-md-6">
-    {% if direct_product_compact and not entry_fields.product.errors %}<details data-direct-product><summary class="small">Product: <strong>{{ direct_selected_product.product.name }}</strong> · Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=entry_fields.product %}</div></details>
+    {% if direct_product_compact and not entry_fields.product.errors %}<details data-direct-product><summary class="small">Repayment: <strong>{{ direct_selected_product.name }}</strong> · Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=entry_fields.product %}</div></details>
     {% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.product %}{% endif %}
   </div>{% endif %}
   {% endif %}
@@ -18,6 +18,7 @@
       {% include "components/forms/accessible.html#field" with field=form.loan_date %}
     {% else %}
       {% include "components/forms/accessible.html#field" with field=entry_fields.loan_date %}
+      {% if current_state_entry %}<p class="form-text mb-0">Use the actual pledge and payout date.</p>{% endif %}
     {% endif %}
   </div>
 </div>

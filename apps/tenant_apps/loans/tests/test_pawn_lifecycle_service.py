@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.orgs.models import Membership, Role
 
@@ -75,7 +75,7 @@ class PawnLifecycleServiceTests(WorkspaceTestCase):
         )
         self.borrower = Party.objects.create(display_name="Lifecycle Borrower")
         self.license, self.series = self._setup("A", "PL-A-")
-        product_version = _seed_default_loan_products()[0]
+        product_version = historical_schedules()[0]
         type(product_version).objects.filter(pk=product_version.pk).update(
             status="ACTIVE"
         )

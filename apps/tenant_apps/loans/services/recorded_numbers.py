@@ -37,11 +37,18 @@ def ticket_reference_index(workspace_id, series_id):
     return retained_ticket_references(workspace_id, [series_id])
 
 
-def licence_ticket_references(series):
+def licence_ticket_references(series, *, preview_cache=None):
+    """Share claims only within a single form GET. Writers always read afresh."""
+    key = (series.workspace_id, series.license_id)
+    if preview_cache is not None and key in preview_cache:
+        return preview_cache[key]
     registers = m.LoanSeries.objects.filter(
         workspace_id=series.workspace_id, license_id=series.license_id
     ).values_list("pk", flat=True)
-    return retained_ticket_references(series.workspace_id, registers)
+    references = retained_ticket_references(series.workspace_id, registers)
+    if preview_cache is not None:
+        preview_cache[key] = references
+    return references
 
 
 def retained_ticket_references(workspace_id, series_ids):

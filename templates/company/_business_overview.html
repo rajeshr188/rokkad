@@ -15,7 +15,7 @@
 <section class="card mb-4" aria-labelledby="business-exceptions-title"><div class="card-body">
 <h2 class="h5" id="business-exceptions-title">Portfolio exceptions</h2>
 {% with health=business_overview.health %}
-<p class="small text-muted">Saved ordinary-loan assessments as of {{ health.as_of_date }}. {% if not health.coverage_complete %}Coverage is incomplete; counts below describe known findings.{% endif %}</p>
+<p class="small text-muted">Ordinary loans as of {{ health.as_of_date }}. {{ health.live_count }} assessed live from accepted balances. {% if not health.coverage_complete %}Coverage is incomplete; counts below describe known findings.{% endif %}</p>
 <div class="d-flex flex-wrap gap-3">
 <a href="{{ dashboard_risk_url }}&amp;work=shortfall">{{ health.undercovered_count }} known collateral shortfall{{ health.undercovered_count|pluralize }}</a>
 <a href="{{ dashboard_risk_url }}&amp;work=assessment">Review assessment freshness and failures</a>

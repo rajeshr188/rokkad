@@ -11,7 +11,7 @@ from apps.tenant_apps.loans.selectors.setup import (
     get_pawn_setup_checklist,
     get_pawn_setup_requirements,
 )
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from apps.tenant_apps.loans.web.pawn_draft_actions import get_pawn_draft_readiness
 from apps.tenant_apps.party.models import Party
 from . import test_pawn_draft_ui as fixtures
@@ -28,8 +28,8 @@ class DirectoryReadinessTests(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
         self.owner = self.tenant.owner
-        self.product_version = _seed_default_loan_products()[0]
-        m.LoanProductVersion.objects.filter(pk=self.product_version.pk).update(
+        self.product_version = historical_schedules()[0]
+        m.LegacyRepaymentTerms.objects.filter(pk=self.product_version.pk).update(
             status="ACTIVE"
         )
         Party.objects.create(display_name="Readiness customer")
@@ -58,7 +58,7 @@ class DirectoryReadinessTests(WorkspaceTestCase):
 
     def test_missing_product_remains_a_blocker(self):
         self._configured_setup()
-        m.LoanProductVersion.objects.filter(pk=self.product_version.pk).update(
+        m.LegacyRepaymentTerms.objects.filter(pk=self.product_version.pk).update(
             status="DRAFT"
         )
         self.assert_same_requirements()

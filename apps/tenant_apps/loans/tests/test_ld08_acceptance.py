@@ -41,12 +41,10 @@ class GeneratedLakshmiAcceptanceTests(WorkspaceTestCase):
         self.client = self.make_workspace_client()
         self.client.force_login(self.actor)
         self.original_date = date(2026, 4, 5)
-        product = m.LoanProduct.objects.create(
-            workspace=self.tenant, code="LD08-FLEX", name="Fictional flexible agreement"
-        )
-        self.product = m.LoanProductVersion.objects.create(
+        self.product = m.LegacyRepaymentTerms.objects.create(
             workspace=self.tenant,
-            product=product,
+            code="LD08-FLEX",
+            name="Fictional flexible agreement",
             version=1,
             status="ACTIVE",
             repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",

@@ -124,6 +124,20 @@ class PawnRecoveryTests(WorkspaceTestCase):
         self.content = stream.getvalue()
         self.sha = hashlib.sha256(self.content).hexdigest()
 
+    def test_restore_rejects_changed_repayment_terms_without_partial_rows(self):
+        self.admit()
+        self.export()
+        self.empty()
+
+        def tamper(manifest):
+            row = manifest["tables"]["loans.PawnLoan"][0]
+            row["agreed_repayment_terms"]["operational_grace_days"] = 31
+
+        self.change_manifest(tamper)
+        with self.assertRaisesMessage(ValueError, "Recovery repayment terms"):
+            self.restore(commit=True)
+        self.assertFalse(m.PawnLoan.objects.exists())
+
     def test_recorded_receipts_correction_coverage_and_exact_rows_round_trip(self):
         from apps.tenant_apps.loans.services.origination_settings import (
             set_maximum_quote_age,
@@ -157,6 +171,7 @@ class PawnRecoveryTests(WorkspaceTestCase):
         record_contract_correction(
             loan.pk, actor=self.actor, data=data, review_token=token, confirmed=True
         )
+        saved_terms = loan.agreed_repayment_terms.copy()
         original = self.export()
         self.assertEqual(
             original["reconciliation"][-1]["coverage"]["status"], "CHANGED"
@@ -186,6 +201,7 @@ class PawnRecoveryTests(WorkspaceTestCase):
             ).maximum_quote_age_days,
             0,
         )
+        self.assertEqual(loan.agreed_repayment_terms, saved_terms)
         self.assertEqual(collection_balance(loan, self.today).total_due, 10360)
         with self.assertRaises(DatabaseError), transaction.atomic():
             m.PawnLoanEvent.objects.filter(loan=loan).delete()

@@ -124,7 +124,41 @@ class BackupHealthTests(unittest.TestCase):
 
     def test_four_hour_old_backup_is_healthy_until_the_next_scheduled_cycle(self):
         self.write_fixture(age=timedelta(hours=4))
-        self.assertEqual(self.check()["status"], "OK")
+        report = self.check()
+        self.assertEqual(report["status"], "OK")
+        self.assertEqual(
+            report["applied_remote_point"],
+            dict(
+                generated_at="2026-10-21T10:00:00+00:00",
+                age_seconds=14400,
+                over_four_hours=False,
+            ),
+        )
+        later = self.check(now=self.now + timedelta(seconds=1))
+        self.assertEqual(later["status"], "OK")
+        self.assertTrue(later["applied_remote_point"]["over_four_hours"])
+
+    def test_recent_receipt_or_new_local_file_cannot_reset_remote_data_age(self):
+        self.remote["latest"] = "production-20261021T090000Z.dump"
+        self.save()
+        for state in ("activating", "failed"):
+            with self.subTest(state=state):
+                report = self.check(service={**self.service, "ActiveState": state})
+                self.assertNotEqual(report["status"], "OK")
+                self.assertEqual(report["applied_remote_point"]["age_seconds"], 18000)
+                self.assertTrue(report["applied_remote_point"]["over_four_hours"])
+        report = self.check(now=self.now + timedelta(hours=1))
+        self.assertEqual(report["status"], "CRITICAL")
+        self.assertEqual(report["applied_remote_point"]["age_seconds"], 21600)
+
+    def test_out_of_order_or_future_receipt_has_no_usable_generation_age(self):
+        for offset in (-6, 1):
+            with self.subTest(offset=offset):
+                self.remote["checked_at"] = (
+                    self.now + timedelta(minutes=offset)
+                ).isoformat()
+                self.save()
+                self.assertNotIn("applied_remote_point", self.check())
 
     def test_stale_and_future_local_or_remote_evidence_is_not_healthy(self):
         for age in (timedelta(minutes=301), timedelta(minutes=-6)):
@@ -171,7 +205,9 @@ class BackupHealthTests(unittest.TestCase):
                 self.write_fixture()
                 self.remote[key] = False
                 self.save()
-                self.assert_issue(self.check(), "remote_completion_invalid_or_missing")
+                report = self.check()
+                self.assert_issue(report, "remote_completion_invalid_or_missing")
+                self.assertNotIn("applied_remote_point", report)
 
     def test_stale_or_naive_remote_check_fails_without_expensive_remote_access(self):
         self.remote["checked_at"] = (self.now - timedelta(hours=6)).isoformat()
@@ -278,6 +314,7 @@ class BackupHealthTests(unittest.TestCase):
             with patch.object(health, "_small_bytes", side_effect=changing):
                 report = self.check()
             self.assertNotEqual(report["exit_code"], 0)
+            self.assertNotIn("applied_remote_point", report)
             self.assert_issue(report, "evidence_changed_during_check", "WARNING")
 
     def test_cli_exit_status_and_errors_do_not_echo_private_diagnostics(self):

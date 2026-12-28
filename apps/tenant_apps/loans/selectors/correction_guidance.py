@@ -72,7 +72,7 @@ def correction_next_steps(loan, blockers):
                         + (
                             "An issued number keeps its register/product; use linked replacement for those changes."
                             if loan.loan_number
-                            else "Register and product can also be corrected before the first approval; no replacement is needed."
+                            else "Register and repayment terms can also be corrected before the first approval; no replacement is needed."
                         )
                     ),
                     url=reverse(
