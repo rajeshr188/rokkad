@@ -187,7 +187,7 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         self.accept(key="A27", amount="125.50")
         self.accept(key="A28", amount=None)
         self.accept(key="A29", amount="9")
-        query = {"state": "", "sort": "number", "page": 2}
+        query = {"state": "", "sort": "number", "page": 2, "records": "combined"}
         page = self.client.get(
             self.url, query, HTTP_HX_REQUEST="true", HTTP_HX_TARGET="loan-results"
         )
@@ -196,7 +196,12 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
         self.assertNotContains(page, 'id="id_sort"')
 
         def numbers(sort):
-            return [row[1] for row in list(self.export(sort=sort)["Loans"].values)[1:]]
+            return [
+                row[1]
+                for row in list(
+                    self.export(sort=sort, records="combined")["Loans"].values
+                )[1:]
+            ]
 
         self.assertEqual(numbers("number"), [f"A{i}" for i in range(1, 30)])
         self.assertEqual(numbers("principal")[-3:], ["A29", "A27", "A28"])
@@ -212,10 +217,13 @@ class FilteredDirectoryExportTests(WorkspaceTestCase):
             m.PawnLoanEvent.objects.count(),
             m.HistoricalLoanEvidence.objects.count(),
         )
-        page = self.client.get(self.url, {"q": "MATCH", "page": 2, "state": ""})
+        self.assertEqual(len(list(self.export(q="MATCH")["Loans"].values)), 28)
+        page = self.client.get(
+            self.url, {"q": "MATCH", "page": 2, "state": "", "records": "combined"}
+        )
         self.assertEqual(page.context["page_obj"].paginator.count, 28)
         self.assertContains(page, "export=xlsx")
-        book = self.export(q="MATCH", page=2)
+        book = self.export(q="MATCH", page=2, records="combined")
         rows = list(book["Loans"].values)
         self.assertEqual(len(rows), 29)
         self.assertEqual(len([row for row in rows[1:] if row[0] == "Loan"]), 27)

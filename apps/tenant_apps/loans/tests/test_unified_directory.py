@@ -115,6 +115,22 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
                 for key in ("can_collect", "can_release_selected", "can_create_loans"):
                     self.assertEqual(response.context[key], mode == "full")
 
+    def test_default_all_and_closed_exclude_unlinked_claims(self):
+        self.accept()
+        for state in ("", "CLOSED"):
+            response = self.client.get(
+                reverse("loans:pawn_loan_list"), {"state": state}
+            )
+            self.assertEqual(response.context["page_obj"].paginator.count, 0)
+        self.assertEqual(
+            self.page(records="review").context["page_obj"].paginator.count, 1
+        )
+        combined = self.page(records="combined")
+        self.assertContains(combined, 'href="?state=CLOSED"')
+        self.assertEqual(
+            self.page(records="ordinary").context["page_obj"].paginator.count, 0
+        )
+
     def test_source_only_bookmark_without_status_keeps_retained_records_visible(self):
         evidence = self.accept()
         response = self.client.get(
@@ -134,7 +150,7 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
             model.objects.count()
             for model in (m.PawnLoan, m.PawnLoanEvent, m.HistoricalLoanImport)
         ]
-        response = self.page()
+        response = self.page(records="combined")
         self.assertEqual(response.context["page_obj"].paginator.count, 2)
         self.assertContains(response, "Unlinked source record")
         self.assertContains(response, "Not known")
@@ -157,7 +173,7 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         )
         fragment = self.client.get(
             reverse("loans:pawn_loan_list"),
-            {"q": "old-1", "state": ""},
+            {"q": "old-1", "state": "", "records": "combined"},
             HTTP_HX_REQUEST="true",
             HTTP_HX_TARGET="loan-results",
         )
@@ -192,7 +208,10 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         ):
             with self.subTest(query=query):
                 self.assertEqual(
-                    self.page(**query).context["page_obj"].paginator.count, 1
+                    self.page(**{"records": "combined", **query})
+                    .context["page_obj"]
+                    .paginator.count,
+                    1,
                 )
         for query in (
             {"q": "absent"},
@@ -202,7 +221,10 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         ):
             with self.subTest(query=query):
                 self.assertEqual(
-                    self.page(**query).context["page_obj"].paginator.count, 0
+                    self.page(**{"records": "combined", **query})
+                    .context["page_obj"]
+                    .paginator.count,
+                    0,
                 )
 
     def test_invalid_filters_never_fall_back_to_all_records(self):
@@ -229,17 +251,22 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
             {"series": series.pk},
         ):
             with self.subTest(query=query):
-                response = self.page(**query)
+                response = self.page(**{"records": "combined", **query})
                 self.assertEqual(response.context["page_obj"].paginator.count, 0)
                 self.assertContains(response, "clear these filters")
 
     def test_unknown_original_date_does_not_match_either_date_bound(self):
         self.accept(opened_on=None)
-        self.assertEqual(self.page().context["page_obj"].paginator.count, 1)
+        self.assertEqual(
+            self.page(records="combined").context["page_obj"].paginator.count, 1
+        )
         for query in ({"loan_date_from": "1989-01-01"}, {"loan_date_to": "1991-01-01"}):
             with self.subTest(query=query):
                 self.assertEqual(
-                    self.page(**query).context["page_obj"].paginator.count, 0
+                    self.page(**{"records": "combined", **query})
+                    .context["page_obj"]
+                    .paginator.count,
+                    0,
                 )
 
     def test_sql_pagination_preserves_filters_and_no_duplicates(self):
@@ -260,9 +287,12 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         self.accept(name="Old matching-only caption")
         newest = self.accept(name="Different revised caption", snapshot="revision-2")
         self.assertEqual(
-            self.page(q="matching-only").context["page_obj"].paginator.count, 0
+            self.page(records="combined", q="matching-only")
+            .context["page_obj"]
+            .paginator.count,
+            0,
         )
-        response = self.page(q="Different revised")
+        response = self.page(records="combined", q="Different revised")
         self.assertEqual(
             [r["evidence"].pk for r in response.context["directory_rows"]], [newest.pk]
         )
@@ -293,17 +323,24 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
                 )
             )
         m.HistoricalLoanEvidence.objects.bulk_create(rows)
-        first = self.page(q="Broad source")
-        last = self.page(q="Broad source", page=21)
+        first = self.page(records="combined", q="Broad source")
+        last = self.page(records="combined", q="Broad source", page=21)
         self.assertEqual(first.context["page_obj"].paginator.count, 503)
         self.assertEqual(len(last.context["directory_rows"]), 3)
-        self.assertEqual(self.page().context["page_obj"].paginator.count, 503)
-        self.assertEqual(len(self.page(page=21).context["directory_rows"]), 3)
+        self.assertEqual(
+            self.page(records="combined").context["page_obj"].paginator.count, 503
+        )
+        self.assertEqual(
+            len(self.page(records="combined", page=21).context["directory_rows"]), 3
+        )
         with patch(
             "apps.tenant_apps.loans.selectors.directory.ARCHIVE_CANDIDATE_LIMIT", 1
         ):
             self.assertEqual(
-                self.page(q="Broad source").context["page_obj"].paginator.count, 503
+                self.page(records="combined", q="Broad source")
+                .context["page_obj"]
+                .paginator.count,
+                503,
             )
 
     def test_results_fragment_skips_readiness_but_history_restore_still_checks_setup(
@@ -479,7 +516,9 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         draft = m.PawnLoan.objects.exclude(pk=closed.pk).get()
         before = {l.pk: l.created_at for l in m.PawnLoan.objects.all()}
         self.accept(opened_on=None)
-        result = self.page().context["directory_rows"]
+        ordinary = self.page().context["directory_rows"]
+        self.assertEqual([row["loan"].pk for row in ordinary], [draft.pk, closed.pk])
+        result = self.page(records="combined").context["directory_rows"]
         self.assertEqual(
             [r["kind"] for r in result], ["ordinary", "ordinary", "historical"]
         )
@@ -517,7 +556,10 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
             unadmitted_historical_records(self.tenant.pk).values_list("pk", flat=True),
         )
         self.assertEqual(
-            self.page(q=origin.source_id).context["page_obj"].paginator.count, 2
+            self.page(records="combined", q=origin.source_id)
+            .context["page_obj"]
+            .paginator.count,
+            2,
         )
 
     def test_inconsistent_closed_origin_fk_does_not_hide_unbound_source(self):
@@ -526,7 +568,7 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
             evidence.pk,
             unadmitted_historical_records(self.tenant.pk).values_list("pk", flat=True),
         )
-        response = self.page(q=loan.loan_number)
+        response = self.page(records="combined", q=loan.loan_number)
         self.assertEqual(response.context["page_obj"].paginator.count, 2)
         self.assertContains(response, "Source link needs review")
 

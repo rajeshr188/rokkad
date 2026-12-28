@@ -248,3 +248,25 @@ def historical_loan_details(document):
         # Django resolves the "items" key before the dict.items method.
         "source_sections": [(name, rows) for name, rows in groups.items() if rows],
     }
+
+
+def loan_source_snapshots(loan):
+    """Read only metadata for the exact immutable source linked at admission."""
+    from ..models import HistoricalLoanEvidence, current_tenant_workspace_id
+
+    if loan.workspace_id != current_tenant_workspace_id():
+        raise ValueError("Source documents require the active Workspace.")
+    origin = getattr(loan, "historical_import", None)
+    evidence = origin.archive_evidence if origin else None
+    if not evidence or evidence.workspace_id != loan.workspace_id:
+        return ()
+    return (
+        HistoricalLoanEvidence.objects.filter(
+            workspace_id=loan.workspace_id,
+            source_namespace=evidence.source_namespace,
+            source_system=evidence.source_system,
+            source_id=evidence.source_id,
+        )
+        .only("pk", "public_id", "accepted_at")
+        .order_by("pk")
+    )
