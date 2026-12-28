@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Live Jewellery stock search
+
+The stock register reuses HTMX and the existing authorised report query.
+Typing or clearing the search updates the matching rows, physical totals,
+pagination and Excel link after 300 ms of inactivity. Enter and the
+ordinary GET form still work. Chromium verified that typing ANK-2 issued
+one request, narrowed 15 synthetic rows to one and kept focus. Clearing
+restored the list. With silver selected the same sequence went from two
+rows to one and back. All 22 targeted Jewellery checks passed locally.
+
 ## Shared list toolbar and Jewellery record selection
 
 The [28 December review](product-review/phase-1b/README.md) covers the

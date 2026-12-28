@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 from django.views.decorators.cache import never_cache
+from django.views.decorators.vary import vary_on_headers
 from apps.tenant_apps.party.models import Party
 from . import reports, opening, slips
 from .models import (
@@ -61,10 +62,10 @@ PARTY_ACTIONS = (
 )
 
 
-def page(request, view, **kwargs):
+def page(request, view, *, partial="", **kwargs):
     return render(
         request,
-        "jewellery/" + view + ".html",
+        f"jewellery/{view}.html{partial}",
         dict(w=request.workspace, registers=reports.REPORTS, actions=ACTIONS, **kwargs),
     )
 
@@ -79,6 +80,7 @@ def home(request):
 
 @never_cache
 @require_GET
+@vary_on_headers("HX-Request", "HX-Target", "HX-History-Restore-Request", "HX-Boosted")
 def register(request, name):
     w = request.workspace
     access = authorize(w, request.user)
@@ -94,9 +96,17 @@ def register(request, name):
         results = Paginator(qs, 50).get_page(params.get("page"))
         query = params.copy()
         query.pop("page", None)
-        return page(
+        fragment = (
+            name == "stock"
+            and request.headers.get("HX-Request") == "true"
+            and request.headers.get("HX-Target") == "stock-results"
+            and request.headers.get("HX-History-Restore-Request") != "true"
+            and request.headers.get("HX-Boosted") != "true"
+        )
+        response = page(
             request,
             "report",
+            partial="#results" if fragment else "",
             title=reports.REPORTS[name],
             name=name,
             day=day,
@@ -149,6 +159,9 @@ def register(request, name):
             },
             **summary,
         )
+        if fragment:
+            response["X-Rokkad-Fragment"] = "stock-results"
+        return response
     except (ValueError, ValidationError, DataError, OverflowError) as exc:
         return HttpResponseBadRequest(
             (

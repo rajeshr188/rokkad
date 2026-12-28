@@ -259,23 +259,29 @@
       return;
     }
   });
-  document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
-  // The full table stays available for printing and without JavaScript.
-  document.querySelectorAll('.jregister tbody tr').forEach(row => {
-    const actions = row.querySelector('.jactions');
-    if (!actions || !row.querySelector('.jmore')) return;
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'btn btn-link jtoggle';
-    toggle.textContent = 'Details';
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.onclick = () => {
-      const open = row.classList.toggle('expanded');
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.textContent = open ? 'Less' : 'Details';
-    };
-    actions.append(toggle);
-    row.classList.add('collapsible');
+  function setupReport(root) {
+    root.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+    // The full table stays available for printing and without JavaScript.
+    root.querySelectorAll('.jregister tbody tr').forEach(row => {
+      const actions = row.querySelector('.jactions');
+      if (!actions || !row.querySelector('.jmore')) return;
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn btn-link jtoggle';
+      toggle.textContent = 'Details';
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.onclick = () => {
+        const open = row.classList.toggle('expanded');
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.textContent = open ? 'Less' : 'Details';
+      };
+      actions.append(toggle);
+      row.classList.add('collapsible');
+    });
+  }
+  setupReport(document);
+  document.addEventListener('htmx:afterSwap', event => {
+    if (event.detail.target.id === 'stock-results') setupReport(event.detail.elt);
   });
   if (!form) return;
   form.querySelector('#add-item')?.addEventListener('click', e => {

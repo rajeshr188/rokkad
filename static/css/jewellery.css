@@ -44,6 +44,8 @@
 .jewels .jlookup:has([type=hidden][value]:not([value=""]))>span::after {content:" ✓";color:var(--rk-link)}
 .jewels .jlookup [role=combobox] {text-overflow:ellipsis}
 .jewels .jlookup [role=combobox][aria-busy=true] {cursor:progress}
+#stock-loading {position:absolute;margin:0!important;transform:translateY(-100%);font-size:.75rem}
+#stock-results[aria-busy=true] {opacity:.65}
 .jewels .list-tools .list-query input {padding-inline-start:44px;margin:0}
 .jewels .list-options .jlookup {grid-column:span 2}
 @media(min-width:1000px) {

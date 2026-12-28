@@ -848,6 +848,21 @@ class Counter(CounterCase):
             self.assertContains(
                 client.get(url("register", "stock"), {"q": term}), stock.code.hex[:8]
             )
+        stock_url = url("register", "stock")
+        headers = {"HX-Request": "true", "HX-Target": "stock-results"}
+        result = client.get(stock_url, {"q": stock.code.hex}, headers=headers)
+        self.assertEqual(result["X-Rokkad-Fragment"], "stock-results")
+        self.assertContains(result, stock.code.hex[:8])
+        self.assertNotContains(result, 'id="register-query"')
+        self.assertIn("no-store", result["Cache-Control"])
+        for override in (
+            {"HX-History-Restore-Request": "true"},
+            {"HX-Boosted": "true"},
+            {"HX-Target": "other"},
+        ):
+            full = client.get(stock_url, headers=headers | override)
+            self.assertNotIn("X-Rokkad-Fragment", full)
+            self.assertContains(full, 'id="register-query"')
         for name in reports.REPORTS:
             with self.subTest(report=name):
                 self.assertEqual(client.get(url("register", name)).status_code, 200)

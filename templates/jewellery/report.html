@@ -1,10 +1,13 @@
 {% extends "jewellery/base.html" %}
-{% load jewellery_tags %}
+{% load jewellery_tags static %}
 {% block counter %}
 <h1>{{ title }}</h1>
 {% if carried %}<p class="jscope">Showing {% for key,value in carried.items %}{% if key == "here" %}{% if value == "1" %}at shop{% else %}away{% endif %}{% elif key == "party" or key == "source" %}selected {{ key }}{% else %}{{ value }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %} · <a href="{{ request.path }}">Show all</a></p>{% endif %}
 {% now "Y-m-d" as today %}
-<form class="list-tools no-print" method="get" role="search">
+<form class="list-tools no-print" method="get" role="search"
+  {% if name == 'stock' %}id="stock-search-form" hx-get="{{ request.path }}" hx-target="#stock-results"
+  hx-trigger="submit, input changed delay:300ms from:#register-query" hx-swap="outerHTML"
+  hx-replace-url="true" hx-sync="#stock-search-form:replace" hx-indicator="#stock-loading"{% endif %}>
 {% for key,value in carried.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
 {% if name in 'stock custody pending movements count' %}
 {% include "components/list_toolbar.html#simple" with id="register-query" value=request.GET.q label="Find stock" %}
@@ -22,6 +25,12 @@
 <button class="btn btn-primary">Filter</button></div></details>
 {% include "components/list_toolbar.html#reset" %}
 </form>
+{% if name == 'stock' %}
+{% include "components/search_feedback.html#feedback" with prefix="stock" only %}
+<script defer src="{% static 'js/search-feedback.js' %}"></script>
+{% endif %}
+{% partialdef results inline %}
+{% if name == 'stock' %}<section id="stock-results" aria-labelledby="stock-results-title" data-search-feedback="stock">{% endif %}
 <div class="jbar no-print">{% if results.paginator.count > 2000 %}<form method="post" action="{% url 'workspace_portability:simple_business_export' w.slug %}?{{ query }}">{% csrf_token %}<button name="jewellery_report" value="{{ name }}" class="btn btn-link">Prepare Excel</button></form>{% else %}<a href="?xlsx=1&{{ query }}">Download Excel</a>{% endif %}<button type="button" data-print class="btn btn-link">Print page</button>
 {% if name == 'stock' %}<a href="{% url 'jewellery:entry' w.slug 'count' %}">Start verification</a>{% elif name == 'opening' %}<a href="{% url 'jewellery:template' w.slug %}?saved=1">Original opening Excel</a>{% endif %}</div>
 {% if scope_note %}<p>{{ scope_note }}</p>{% endif %}{% if brought %}<h2>Opening outstanding</h2>{% include "jewellery/totals.html" with totals=brought %}<h2>Opening credits</h2>{% include "jewellery/totals.html" with totals=prior_credit %}{% endif %}
@@ -34,10 +43,12 @@
 {% for r in returns %}<p>{{ r.evidence__returned__metal|capfirst }} · {{ r.records }} returns · {{ r.pieces|jvalue }} pcs · {{ r.grams|jvalue }} known net g</p>{% endfor %}
 {% for unit,reduced,credit in return_value %}<p>{{ unit }} · {{ reduced }} open amount reduced · {{ credit }} credited</p>{% endfor %}{% endif %}
 {% if ageing %}<h2>Ageing by due date</h2><div class="table-responsive"><table class="table"><thead><tr><th>Unit</th><th>Direction</th><th>Overdue days</th><th>Items</th><th>Outstanding</th></tr></thead><tbody>{% for r in ageing %}<tr><td>{{ r.unit }}</td><td>{{ r.side }}</td><td>{{ r.bucket }}</td><td>{{ r.count }}</td><td>{{ r.amount|jvalue }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
-<p>{{ results.paginator.count }} records through {{ day|date:"j M Y" }}. Actual dates include later entries. — means unknown or inapplicable.</p>
+<p><span{% if name == 'stock' %} id="stock-results-title"{% endif %}>{{ results.paginator.count }} record{{ results.paginator.count|pluralize }}</span> through {{ day|date:"j M Y" }}. Actual dates include later entries. — means unknown or inapplicable.</p>
 <div class="table-responsive jregister"><table class="table table-hover"><thead><tr>{% for h in headers %}<th>{{ h }}</th>{% if forloop.first %}<th class="no-print">Actions</th>{% endif %}{% endfor %}</tr></thead><tbody>
 {% for doc,cells,action,defaults,label,can_fix in rows %}<tr>{% for heading,cell in cells %}<td data-heading="{{ heading }}"{% if heading in secondary %} class="jmore"{% endif %}>{% if forloop.first %}<a href="{% url 'jewellery:detail' w.slug doc.pk %}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>
 {% if forloop.first %}<td class="no-print jactions">{% if label %}<a href="{% url 'jewellery:label' w.slug label %}">Label</a> · {% endif %}{% if action %}<a href="{% url 'jewellery:entry' w.slug action %}?{{ defaults }}">{% if action == "bill" %}Accept and bill{% elif action == "handover" %}Record handover{% else %}{{ action|capfirst }}{% endif %}</a>{% if can_fix %} · <a href="{% url 'jewellery:entry' w.slug 'fix' %}?{{ defaults }}&amp;side={{ action }}">Fix rate</a>{% endif %}{% if action == "sale" %} · <a href="{% url 'jewellery:entry' w.slug 'place' %}?{{ defaults }}">Place</a> · <a href="{% url 'jewellery:entry' w.slug 'split' %}?{{ defaults }}">Split</a>{% endif %}{% endif %}</td>{% endif %}{% endfor %}</tr>
 {% empty %}<tr><td colspan="8">No matching records</td></tr>{% endfor %}</tbody></table></div>
 <div class="jbar">{% if results.has_previous %}<a href="?{{ query }}&page={{ results.previous_page_number }}">Previous</a>{% endif %}Page {{ results.number }} of {{ results.paginator.num_pages }}{% if results.has_next %}<a href="?{{ query }}&page={{ results.next_page_number }}">Next</a>{% endif %}</div>
+{% if name == 'stock' %}</section>{% endif %}
+{% endpartialdef %}
 {% endblock %}
