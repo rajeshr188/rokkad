@@ -21,7 +21,7 @@ from apps.tenant_apps.loans.services.draft_replacement import (
 from apps.tenant_apps.loans.services.origination_summary import (
     replacement_origination_summary,
 )
-from apps.tenant_apps.loans.services.product_catalog import active_product_versions
+from apps.tenant_apps.loans.services.legacy_repayment import available_legacy_terms
 
 
 class ReplacementForm(forms.Form):
@@ -29,7 +29,7 @@ class ReplacementForm(forms.Form):
         queryset=m.LoanSeries.objects.none(), label="Correct register / series"
     )
     product_version = forms.ModelChoiceField(
-        queryset=m.LoanProductVersion.objects.none(), label="Correct loan product"
+        queryset=m.LegacyRepaymentTerms.objects.none(), label="Correct repayment terms"
     )
     loan_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     tenure_months = forms.IntegerField(min_value=1, max_value=600)
@@ -46,7 +46,7 @@ class ReplacementForm(forms.Form):
         from apps.tenant_apps.loans.selectors.series import running_series
 
         self.fields["series"].queryset = running_series(workspace)
-        self.fields["product_version"].queryset = active_product_versions(workspace.pk)
+        self.fields["product_version"].queryset = available_legacy_terms(workspace.pk)
         for field in self.fields.values():
             field.widget.attrs.setdefault(
                 "class",

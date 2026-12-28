@@ -349,8 +349,8 @@ class WorkspaceAccessPolicyTests(TestCase):
         provider.assert_not_called()
 
     def test_service_writes_and_new_document_issuance_are_denied(self):
-        from apps.tenant_apps.loans.services.product_catalog import (
-            seed_default_loan_products,
+        from apps.tenant_apps.loans.services.legacy_repayment import (
+            enable_legacy_repayment,
         )
         from apps.tenant_apps.party.services.action_access import (
             require_party_service_permission,
@@ -368,7 +368,12 @@ class WorkspaceAccessPolicyTests(TestCase):
         self.expire()
         with workspace_context(self.workspace.pk):
             for command in (
-                lambda: seed_default_loan_products(actor=self.owner),
+                lambda: enable_legacy_repayment(
+                    workspace=self.workspace,
+                    actor=self.owner,
+                    request=None,
+                    reviewed_id=None,
+                ),
                 lambda: require_party_service_permission(
                     self.workspace.pk, self.owner, "data.create"
                 ),

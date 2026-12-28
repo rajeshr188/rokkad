@@ -6,14 +6,11 @@ from django.core.exceptions import ValidationError
 from apps.orgs.models import Membership, Role
 from apps.tenancy.testing import WorkspaceTestCase
 
-from apps.tenant_apps.loans.domain import LoanProductVersionStatus
-from apps.tenant_apps.loans.models import LoanProduct, LoanProductVersion
+from apps.tenant_apps.loans.models import LegacyRepaymentTerms
 from apps.tenant_apps.loans.forms import PawnDraftForm
-from apps.tenant_apps.loans.services import (
-    activate_product_version,
-    create_product_version_draft,
-    retire_product_version,
-    seed_default_loan_products,
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
+from apps.tenant_apps.loans.services.legacy_repayment import (
+    enable_legacy_repayment,
 )
 
 
@@ -47,26 +44,8 @@ class LoanProductCatalogTests(WorkspaceTestCase):
             user=self.actor, company=self.tenant, defaults={"role": role}
         )
 
-    def test_seed_creates_four_draft_versions_idempotently(self):
-        first = seed_default_loan_products(actor=self.actor)
-        second = seed_default_loan_products(actor=self.actor)
-
-        self.assertEqual(len(first), 4)
-        self.assertEqual(
-            tuple(item.pk for item in first), tuple(item.pk for item in second)
-        )
-        self.assertEqual(LoanProduct.objects.count(), 4)
-        self.assertEqual(LoanProductVersion.objects.count(), 4)
-        self.assertEqual(
-            set(LoanProductVersion.objects.values_list("status", flat=True)),
-            {LoanProductVersionStatus.DRAFT.value},
-        )
-        self.assertTrue(
-            all(item.product.workspace_id == self.tenant.pk for item in first)
-        )
-
     def test_product_version_cannot_be_updated_or_deleted(self):
-        version = seed_default_loan_products(actor=self.actor)[0]
+        version = historical_schedules(actor=self.actor)[0]
         version.operational_grace_days = 4
 
         with self.assertRaisesMessage(ValidationError, "immutable"):
@@ -74,91 +53,32 @@ class LoanProductCatalogTests(WorkspaceTestCase):
         with self.assertRaisesMessage(ValidationError, "immutable"):
             version.delete()
 
-    def test_activation_and_retirement_change_availability_not_contract(self):
-        version = seed_default_loan_products(actor=self.actor)[0]
-        activated = activate_product_version(version.pk, actor=self.actor)
-        self.assertEqual(activated.status, LoanProductVersionStatus.ACTIVE.value)
-        self.assertEqual(
-            LoanProductVersion.objects.filter(
-                product=version.product,
-                status=LoanProductVersionStatus.ACTIVE.value,
-            ).count(),
-            1,
-        )
-        retired = retire_product_version(version.pk, actor=self.actor)
-        self.assertEqual(retired.status, LoanProductVersionStatus.RETIRED.value)
-        self.assertFalse(
-            LoanProductVersion.objects.filter(
-                pk=version.pk, status=LoanProductVersionStatus.ACTIVE.value
-            ).exists()
-        )
+    def test_only_eligible_schedules_are_available_for_legacy_entry(self):
+        version = historical_schedules(actor=self.actor)[0]
+        for state in ("ACTIVE", "RETIRED"):
+            version.status = state
+            version.save(update_fields=["status"])
+            form = PawnDraftForm(workspace=self.tenant)
+            self.assertEqual(
+                form.fields["product_version"].queryset.filter(pk=version.pk).exists(),
+                state == "ACTIVE",
+            )
+        version.status = "ACTIVE"
+        with self.assertRaises(ValidationError):
+            version.save()
 
-    def test_retired_version_cannot_be_reactivated(self):
-        version = seed_default_loan_products(actor=self.actor)[0]
-        activate_product_version(version.pk, actor=self.actor)
-        retire_product_version(version.pk, actor=self.actor)
-        with self.assertRaisesMessage(ValueError, "Only a draft"):
-            activate_product_version(version.pk, actor=self.actor)
-
-    def test_new_terms_create_next_draft_without_changing_active_version(self):
-        active = seed_default_loan_products(actor=self.actor)[0]
-        activate_product_version(active.pk, actor=self.actor)
-        draft = create_product_version_draft(
-            active.product_id,
-            available_from=None,
-            available_until=None,
-            repayment_structure=active.repayment_structure,
-            amortisation_method=active.amortisation_method,
-            payment_frequency=active.payment_frequency,
-            minimum_tenor_months=active.minimum_tenor_months,
-            maximum_tenor_months=6,
-            operational_grace_days=active.operational_grace_days,
-            extra_payment_rule=active.extra_payment_rule,
-            calculation_contract_version="RBI-GOLD-V2",
-            actor=self.actor,
-        )
-        active.refresh_from_db()
-        self.assertEqual(active.status, LoanProductVersionStatus.ACTIVE.value)
-        self.assertEqual(draft.version, 2)
-        self.assertEqual(draft.status, LoanProductVersionStatus.DRAFT.value)
-        self.assertEqual(draft.maximum_tenor_months, 6)
-
-    def test_activated_product_is_available_in_pawn_draft_form(self):
-        version = seed_default_loan_products(actor=self.actor)[0]
-        activate_product_version(version.pk, actor=self.actor)
-        form = PawnDraftForm(workspace=self.tenant)
-        self.assertIn(version, form.fields["product_version"].queryset)
-        self.assertEqual(list(form.fields["product_version"].queryset), [version])
-
-    def test_seed_retry_preserves_custom_terms_and_lifecycle(self):
-        versions = seed_default_loan_products(actor=self.actor)
+    def test_legacy_setup_cannot_override_existing_active_terms(self):
+        versions = historical_schedules(actor=self.actor)
         active, retired = versions[:2]
-        activate_product_version(active.pk, actor=self.actor)
-        activate_product_version(retired.pk, actor=self.actor)
-        retire_product_version(retired.pk, actor=self.actor)
-        LoanProduct.objects.filter(pk=retired.product_id).update(
-            name="Our reviewed product", is_active=False
-        )
-        create_product_version_draft(
-            active.product_id,
-            actor=self.actor,
-            repayment_structure=active.repayment_structure,
-            amortisation_method=active.amortisation_method,
-            payment_frequency=active.payment_frequency,
-            minimum_tenor_months=1,
-            maximum_tenor_months=6,
-            operational_grace_days=7,
-            extra_payment_rule=active.extra_payment_rule,
-            calculation_contract_version="OUR-REVIEWED-V2",
-        )
-        products_before = list(LoanProduct.objects.order_by("pk").values())
-        versions_before = list(LoanProductVersion.objects.order_by("pk").values())
-        seed_default_loan_products(actor=self.actor)
+        LegacyRepaymentTerms.objects.filter(pk=active.pk).update(status="ACTIVE")
+        LegacyRepaymentTerms.objects.filter(pk=retired.pk).update(status="RETIRED")
+        versions_before = list(LegacyRepaymentTerms.objects.order_by("pk").values())
+        with self.assertRaisesMessage(ValueError, "already available"):
+            enable_legacy_repayment(
+                workspace=self.tenant, actor=self.actor, request=None, reviewed_id=None
+            )
         self.assertEqual(
-            list(LoanProduct.objects.order_by("pk").values()), products_before
-        )
-        self.assertEqual(
-            list(LoanProductVersion.objects.order_by("pk").values()), versions_before
+            list(LegacyRepaymentTerms.objects.order_by("pk").values()), versions_before
         )
 
     def test_setup_families_reject_missing_unprivileged_and_removed_actors(self):
@@ -184,12 +104,13 @@ class LoanProductCatalogTests(WorkspaceTestCase):
             set_pawn_loan_communication_policy,
         )
 
-        version = seed_default_loan_products(actor=self.actor)[0]
         commands = (
-            seed_default_loan_products,
-            partial(activate_product_version, version.pk),
-            partial(retire_product_version, version.pk),
-            partial(create_product_version_draft, version.product_id),
+            partial(
+                enable_legacy_repayment,
+                workspace=self.tenant,
+                request=None,
+                reviewed_id=None,
+            ),
             partial(
                 create_license,
                 workspace=self.tenant,
@@ -244,12 +165,10 @@ class LoanProductCatalogTests(WorkspaceTestCase):
                         ]
                         self.assertEqual(writes, [])
 
-    def test_settings_only_delegate_and_revoked_seed_replay(self):
-        from io import StringIO
+    def test_settings_only_delegate_and_revoked_setup_replay(self):
         from django.contrib.auth.models import Permission
         from django.contrib.contenttypes.models import ContentType
         from django.core.exceptions import PermissionDenied
-        from django.core.management import call_command
         from apps.orgs.models import Company
 
         role = Role.objects.create(name="SetupDelegate-" + uuid.uuid4().hex[:8])
@@ -262,15 +181,26 @@ class LoanProductCatalogTests(WorkspaceTestCase):
         Membership.objects.filter(user=self.actor, company=self.tenant).update(
             role=role
         )
-        version = seed_default_loan_products(actor=self.actor)[0]
-        activate_product_version(version.pk, actor=self.actor)
+        enable_legacy_repayment(
+            workspace=self.tenant, actor=self.actor, request=None, reviewed_id=None
+        )
+        version = LegacyRepaymentTerms.objects.get()
+        enable_legacy_repayment(
+            workspace=self.tenant,
+            actor=self.actor,
+            request=None,
+            reviewed_id=str(version.pk),
+        )
         workspace_role_permissions(role, self.tenant).clear()
         with self.assertRaises(PermissionDenied):
-            seed_default_loan_products(actor=self.actor)
+            enable_legacy_repayment(
+                workspace=self.tenant, actor=self.actor, request=None, reviewed_id=None
+            )
         with self.assertRaises(PermissionDenied):
-            activate_product_version(version.pk, actor=self.actor)
-        # Operator bootstrap is an explicit command, not an actor=None bypass.
-        call_command(
-            "seed_default_loan_products", workspace_id=self.tenant.pk, stdout=StringIO()
-        )
-        self.assertEqual(LoanProduct.objects.count(), 4)
+            enable_legacy_repayment(
+                workspace=self.tenant,
+                actor=self.actor,
+                request=None,
+                reviewed_id=str(version.pk),
+            )
+        self.assertEqual(LegacyRepaymentTerms.objects.count(), 1)

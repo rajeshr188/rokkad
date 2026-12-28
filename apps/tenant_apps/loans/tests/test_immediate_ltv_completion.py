@@ -10,7 +10,7 @@ from django.urls import reverse
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.services.loan_workflow import set_loan_workflow
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.rates.models import Rate, RateSource
 from . import test_origination_review as fixtures
@@ -61,7 +61,7 @@ class ImmediateLtvCompletionTests(WorkspaceTestCase):
         self.party = Party.objects.create(display_name="Synthetic lending borrower")
         self.product_version = next(
             version
-            for version in _seed_default_loan_products()
+            for version in historical_schedules()
             if version.repayment_structure == "FLEXIBLE_PARTIAL_PAYMENT"
         )
         type(self.product_version).objects.filter(pk=self.product_version.pk).update(

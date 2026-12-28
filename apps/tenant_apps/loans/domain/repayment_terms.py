@@ -27,7 +27,7 @@ class LoanExtraPaymentRule(StrEnum):
     KEEP_PAYMENT_SHORTEN_TENURE = "KEEP_PAYMENT_SHORTEN_TENURE"
 
 
-class LoanProductVersionStatus(StrEnum):
+class LegacyScheduleStatus(StrEnum):
     DRAFT = "DRAFT"
     ACTIVE = "ACTIVE"
     RETIRED = "RETIRED"

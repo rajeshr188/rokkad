@@ -11,7 +11,8 @@ from apps.tenant_apps.loans.services.origination_summary import (
     calculation_terms,
     policy_source,
 )
-from apps.tenant_apps.loans.services.product_catalog import active_product_versions
+from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
+from apps.tenant_apps.loans.services.legacy_repayment import available_legacy_terms
 
 
 def effective_lending_terms(*, workspace, license=None, series=None, day):
@@ -83,10 +84,10 @@ def effective_lending_terms(*, workspace, license=None, series=None, day):
         license_id=license.pk if license else None,
         as_of_date=day,
     )
+    if current_state_lending_enabled(workspace):
+        return result
     result["products"] = list(
-        active_product_versions(workspace.pk, on=day)
-        .select_related("product")
-        .order_by("product__name")[:25]
+        available_legacy_terms(workspace.pk, on=day).order_by("name")[:25]
     )
     from apps.tenant_apps.loans.domain.origination_capabilities import (
         setup_capabilities,

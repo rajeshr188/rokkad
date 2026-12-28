@@ -22,6 +22,7 @@ from apps.tenant_apps.loans.domain import (
     FeeCalculationType,
     InterestMethod,
     LoanDocumentKind,
+    LoanRepaymentStructure,
     PartialMonthMethod,
     PawnLoanNoticeChannel,
     PawnLoanNoticeKind,
@@ -729,7 +730,7 @@ class PawnLoan(models.Model):
         related_name="pawn_loans",
     )
     product_version = models.ForeignKey(
-        "loans.LoanProductVersion",
+        "loans.LegacyRepaymentTerms",
         null=True,
         blank=True,
         on_delete=models.PROTECT,
@@ -755,6 +756,16 @@ class PawnLoan(models.Model):
     # Only for earlier agreements admitted without the original calculation rules.
     unknown_rules_recorded_on = models.DateField(null=True, blank=True, editable=False)
     agreed_interest_terms = models.JSONField(null=True, blank=True, editable=False)
+    # PostgreSQL freezes the six schedule inputs at admission. db_default
+    # includes the trigger result in RETURNING, also for bulk inserts.
+    # Use SQL NULL for an unbound loan. A JSON null is a stored value.
+    agreed_repayment_terms = models.JSONField(
+        null=True,
+        blank=True,
+        editable=False,
+        default=None,
+        db_default=models.Value(None, output_field=models.TextField()),
+    )
     advance_interest_deducted = models.DecimalField(
         max_digits=20, decimal_places=4, null=True, blank=True, editable=False
     )
@@ -955,10 +966,14 @@ class PawnLoan(models.Model):
                 errors["license_revision"] = (
                     "License revision must belong to the selected license."
                 )
-        if self.product_version_id and self.workspace_id:
-            if self.product_version.product.workspace_id != self.workspace_id:
+        if (
+            self.product_version_id
+            and self.workspace_id
+            and (self._state.adding or "product_version" in self._state.fields_cache)
+        ):
+            if self.product_version.workspace_id != self.workspace_id:
                 errors["product_version"] = (
-                    "Product version must belong to the loan workspace."
+                    "The repayment schedule must belong to the loan workspace."
                 )
         if self.unknown_rules_recorded_on is not None and (
             self.is_imported_closed_position
@@ -1011,6 +1026,7 @@ class PawnLoan(models.Model):
             raise ValidationError(errors)
 
     def save(self, *args, **kwargs):
+        original = None
         if self.pk:
             original = (
                 type(self)
@@ -1027,10 +1043,21 @@ class PawnLoan(models.Model):
                 )
             ):
                 raise ValidationError(
-                    {"product_version": "A loan's product version is immutable."}
+                    {"product_version": "A loan's repayment schedule is immutable."}
                 )
         self.clean()
-        return super().save(*args, **kwargs)
+        changed = original and self.product_version_id != original["product_version_id"]
+        result = super().save(*args, **kwargs)
+        if changed:
+            self.refresh_from_db(fields=["agreed_repayment_terms"])
+        return result
+
+    @property
+    def repayment_description(self):
+        if not self.agreed_repayment_terms:
+            return ""
+        structure = self.agreed_repayment_terms["repayment_structure"]
+        return dict(enum_choices(LoanRepaymentStructure)).get(structure, structure)
 
     @property
     def display_reference(self):

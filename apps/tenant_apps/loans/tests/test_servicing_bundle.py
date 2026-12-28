@@ -68,11 +68,10 @@ def destination(case, document):
             series = m.LoanSeries.objects.create(
                 license=licence, name="Restore", code="R" + pk
             )
-            product = m.LoanProduct.objects.create(
-                workspace=case.b, code="R" + pk, name="Restore"
-            )
-            version = m.LoanProductVersion.objects.create(
-                product=product,
+            version = m.LegacyRepaymentTerms.objects.create(
+                workspace=case.b,
+                code="R" + pk,
+                name="Restore",
                 version=1,
                 status="RETIRED",
                 maximum_tenor_months=12,
@@ -636,7 +635,7 @@ class RecordedBundleTests(recorded.RecordedSourceHistoryFixture):
             new_recording_intent,
         )
 
-        m.LoanProductVersion.objects.filter(
+        m.LegacyRepaymentTerms.objects.filter(
             pk=self.mapping["product_version_id"]
         ).update(status="ACTIVE")
         for kind, prefix in [("PAWN_LOAN", "P-"), ("PAWN_LOAN_RELEASE", "R-")]:
@@ -808,7 +807,7 @@ class RecordedBundleTests(recorded.RecordedSourceHistoryFixture):
 
         with on(date(2026, 10, 5)):
             with self.scoped():
-                m.LoanProductVersion.objects.filter(
+                m.LegacyRepaymentTerms.objects.filter(
                     pk=self.mapping["product_version_id"]
                 ).update(status="ACTIVE")
                 for kind, prefix in [("PAWN_LOAN", "P-"), ("PAWN_LOAN_RELEASE", "R-")]:
@@ -937,11 +936,10 @@ class RecordedBundleTests(recorded.RecordedSourceHistoryFixture):
                 series = m.LoanSeries.objects.create(
                     license=licence, name="Restore", code="R"
                 )
-                product = m.LoanProduct.objects.create(
-                    workspace=self.b, code="R", name="Restore"
-                )
-                version = m.LoanProductVersion.objects.create(
-                    product=product,
+                version = m.LegacyRepaymentTerms.objects.create(
+                    workspace=self.b,
+                    code="R",
+                    name="Restore",
                     version=1,
                     status="RETIRED",
                     maximum_tenor_months=12,
@@ -1147,7 +1145,7 @@ class ApprovedBundleFixture(approved.LoanHistoryFixture):
                     width=5,
                     maximum_number=10000,
                 )
-                m.LoanProductVersion.objects.filter(
+                m.LegacyRepaymentTerms.objects.filter(
                     pk=self.mapping["product_version_id"]
                 ).update(status="ACTIVE")
                 Rate.objects.create(

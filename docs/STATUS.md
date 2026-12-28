@@ -1,11 +1,44 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Lending consolidation on 28 December 2026
+
+Local work/lending-consolidation starts at cached main 6e7c4f7c.
+[Lending rules](adr/2026-12-28-legacy-repayment-terms.md) own current setup.
+Removed five catalogue routes, product administration, the seed command
+and Workspace creation seeds. Legacy entry can review flexible repayment
+in Lending rules. Current issue and renewal do not require a schedule.
+
+- Migration 0143 freezes six repayment inputs on each bound loan. Servicing,
+  obligations and risk use the saved agreement. Unbound positions keep SQL
+  NULL. A populated rehearsal caught the JSON null default and stopped
+  before retirement. The corrected migration requests SQL NULL explicitly.
+- Migration 0144 retains identities and source metadata in one forced-RLS
+  schedule table. It refuses missing or unversioned sources and mismatched
+  agreements. Both old table names and both catalogue models are retired.
+  The Workspace registry now protects 169 models.
+- Local regression coverage includes setup, current issue, restricted
+  access, servicing, documents, historical imports, native recovery,
+  earlier signed Cloud copies and current owner copies. Published historical
+  field names and source identifiers remain for compatibility.
+
+The isolated populated 0142 to 0144 rehearsal passed on PostgreSQL with
+four schedule structures, active and retired terms, and an unbound position.
+It compared all original loan and schedule fields, checked provenance,
+confirmed both earlier tables were gone and verified forced RLS. Across
+the local runs 740 distinct tests passed, including focused reruns after
+fixes. This is cumulative evidence across changes, not a single CI run.
+
+No deployment or live data changes. Review the scoped branch against updated
+main before integration. Rehearse both migrations on a protected copy with
+matching media before release. Keep the matching earlier image for native
+recovery and pause all writers during the forward-only conversion.
 
 ## Phase 1A closeout for owner review - 27 December 2026
 

@@ -18,7 +18,7 @@ from apps.tenant_apps.loans.services.archive import accept_evidence
 from apps.tenant_apps.loans.services.history_contract import digest
 from apps.tenant_apps.data_portability.tests.test_loan_archive import document
 from apps.tenant_apps.party.models import Party
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from . import test_pawn_draft_ui as ui
 
 
@@ -49,7 +49,7 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         self.client = self.make_workspace_client()
         self.client.force_login(self.owner)
         self.party = Party.objects.create(display_name="Draft Borrower")
-        self.product_version = _seed_default_loan_products()[0]
+        self.product_version = historical_schedules()[0]
         type(self.product_version).objects.filter(pk=self.product_version.pk).update(
             status="ACTIVE"
         )

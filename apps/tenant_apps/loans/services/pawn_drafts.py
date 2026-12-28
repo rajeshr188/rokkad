@@ -26,7 +26,7 @@ from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanLicense,
     LoanSeries,
-    LoanProductVersion,
+    LegacyRepaymentTerms,
     PawnCollateralItem,
     PawnLoan,
     current_tenant_workspace_id,
@@ -210,7 +210,7 @@ def _create_pawn_draft(
     command: CreatePawnDraftCommand, *, actor, submission_id=None
 ) -> PawnLoan:
     if command.product_version_id is None:
-        raise PawnDraftError("Legacy drafts require a product version.")
+        raise PawnDraftError("Legacy drafts require repayment terms.")
     loan, collateral = _build_pawn_loan(
         command, actor=actor, submission_id=submission_id
     )
@@ -250,17 +250,20 @@ def _build_pawn_loan(command: CreatePawnDraftCommand, *, actor, submission_id=No
         series_id=command.series_id,
     )
     product_version = None
-    if command.product_version_id is not None or not command.current_settings:
-        product_version = _active_product_version(
+    if command.current_settings:
+        if command.product_version_id is not None:
+            raise PawnDraftError(
+                "Use saved terms for current lending. Review the loan again."
+            )
+        validate_pawn_tenure(command.loan_date, command.tenure_months)
+    else:
+        product_version = _legacy_terms_for_entry(
             workspace_id,
             command.product_version_id,
             command.loan_date,
             command.tenure_months,
             recorded_terms=command.use_recorded_terms,
-            current_settings=command.current_settings,
         )
-    else:
-        validate_pawn_tenure(command.loan_date, command.tenure_months)
     assert_series_can_issue(
         series,
         as_of_date=(
@@ -455,7 +458,7 @@ def update_pawn_draft(
     scope_changed = (series_id, product_id) != (loan.series_id, loan.product_version_id)
     if scope_changed and loan.loan_number is not None:
         raise PawnDraftError(
-            "An issued number keeps its register and product. Use the linked draft replacement."
+            "An issued number keeps its register and repayment terms. Use the linked draft replacement."
         )
     before = _draft_snapshot(loan, tuple(loan.collateral_items.all()))
     from .ltv_exceptions import require_change
@@ -469,7 +472,7 @@ def update_pawn_draft(
     )
     if scope_changed and command.ltv_override_ratio is not None:
         raise PawnDraftError(
-            "Clear the LTV exception before changing register or product, then review a new exception in the destination scope."
+            "Clear the LTV exception before changing register or repayment terms, then review a new exception in the destination scope."
         )
     if scope_changed:
         _require_unconnected_preparation(loan)
@@ -486,7 +489,7 @@ def update_pawn_draft(
             "-revision_number"
         ).first()
     # Date and tenure edits must also obey the selected product's availability.
-    loan.product_version = _active_product_version(
+    loan.product_version = _legacy_terms_for_entry(
         workspace_id, product_id, command.loan_date, command.tenure_months
     )
     borrower = _active_party(command.borrower_id)
@@ -689,43 +692,41 @@ def validate_pawn_tenure(loan_date, months):
         raise PawnDraftError("Enter an agreed tenure with a valid maturity date.")
 
 
-def _active_product_version(
+def _legacy_terms_for_entry(
     workspace_id,
     product_version_id,
     loan_date,
     tenure_months,
     *,
     recorded_terms=False,
-    current_settings=False,
 ):
-    from .product_catalog import active_product_versions, product_allows_tenor
+    from .legacy_repayment import available_legacy_terms, allows_legacy_tenor
 
     applicable_date = timezone.localdate() if recorded_terms else loan_date
     try:
-        version = (
-            active_product_versions(workspace_id)
-            .select_related("product")
-            .get(pk=product_version_id)
-        )
-    except LoanProductVersion.DoesNotExist as exc:
+        version = available_legacy_terms(workspace_id).get(pk=product_version_id)
+    except LegacyRepaymentTerms.DoesNotExist as exc:
         raise PawnDraftError(
-            "Product version must be active in the current workspace."
+            "The repayment schedule must be active in the current workspace."
         ) from exc
     if version.available_from and applicable_date < version.available_from:
-        raise PawnDraftError("Product version is not yet available on the loan date.")
+        raise PawnDraftError(
+            "The repayment schedule is not yet available on the loan date."
+        )
     if version.available_until and applicable_date > version.available_until:
-        raise PawnDraftError("Product version is no longer available on the loan date.")
-    if current_settings or recorded_terms:
+        raise PawnDraftError(
+            "The repayment schedule is no longer available on the loan date."
+        )
+    if recorded_terms:
         if (
             version.repayment_structure
             != LoanRepaymentStructure.FLEXIBLE_PARTIAL_PAYMENT.value
         ):
-            raise PawnDraftError("Current lending supports flexible pawn loans.")
-    if recorded_terms:
+            raise PawnDraftError("Recorded lending requires flexible pawn loans.")
         validate_pawn_tenure(loan_date, tenure_months)
-    elif not product_allows_tenor(version, tenure_months):
+    elif not allows_legacy_tenor(version, tenure_months):
         raise PawnDraftError(
-            "Loan tenor is outside the selected product version limits."
+            "Loan tenor is outside the selected repayment schedule limits."
         )
     return version
 
