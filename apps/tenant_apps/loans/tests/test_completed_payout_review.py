@@ -288,9 +288,10 @@ class CompletedFactReviewTests(WorkspaceTestCase):
 
         unsupported = SimpleNamespace(
             ltv_override_ratio=None,
-            product_version=SimpleNamespace(
-                repayment_structure="AMORTISING", amortisation_method="FIXED"
-            ),
+            agreed_repayment_terms={
+                "repayment_structure": "AMORTISING",
+                "amortisation_method": "FIXED",
+            },
             approval_snapshots=self.loan.approval_snapshots,
         )
         self.assertIn(

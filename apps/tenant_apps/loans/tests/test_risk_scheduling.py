@@ -442,16 +442,19 @@ class RiskSchedulingTests(TransactionTestCase):
         before = model_to_dict(self.snapshot())
         for name in ("refresh_due_at", "failure_count"):
             before.pop(name)
-        latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
-        try:
-            executor = MigrationExecutor(connection)
-            executor.migrate([("loans", "0098_recording_preparation")])
-            executor = MigrationExecutor(connection)
-            executor.migrate([("loans", "0099_risk_refresh_schedule")])
+        # Exercise only 0099's columns and index. Rewinding the whole graph
+        # would cross irreversible 0144. PostgreSQL rolls back the DDL too.
+        loader = MigrationExecutor(connection).loader
+        migration = loader.get_migration("loans", "0099_risk_refresh_schedule")
+        state = loader.project_state(migration.dependencies)
+        with transaction.atomic():
+            with connection.schema_editor() as editor:
+                migration.unapply(state, editor)
+            with connection.schema_editor() as editor:
+                migration.apply(state, editor)
             after = model_to_dict(self.snapshot())
             self.assertIsNone(after.pop("refresh_due_at"))
             self.assertEqual(after.pop("failure_count"), 0)
             self.assertEqual(after, before)
-        finally:
-            MigrationExecutor(connection).migrate(latest)
+            transaction.set_rollback(True)
         self.assertEqual(self.run_pass()["selected"], 0)
