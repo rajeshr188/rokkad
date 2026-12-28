@@ -73,6 +73,9 @@ def pawn_risk_guide(request):
 
 @loans_setup_required
 def pawn_risk_portfolio(request):
+    from apps.tenant_apps.loans.selectors.dashboard_health import (
+        get_dashboard_health_summary,
+    )
     from apps.tenant_apps.loans.selectors.monitoring_readiness import (
         get_monitoring_readiness,
     )
@@ -143,6 +146,7 @@ def pawn_risk_portfolio(request):
             "page_obj": page_obj,
             "risk_rows": page_obj.object_list,
             "summary": readiness["summary"],
+            "health": get_dashboard_health_summary(workspace=request.loans_workspace),
             "selected_status": status or "",
             "selected_severity": severity,
             "open_alert_rows": alert_rows,

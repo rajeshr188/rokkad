@@ -1,11 +1,24 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Phase 1A.1 monitoring - 28 December 2026
+
+[Roadmap, measurements and release gates](plans/phase-1a1-monitoring.md).
+Local candidate based on GitHub main 6e7c4f7c. The separate 27 December
+release receipt a83d512b reports PR 88 deployed with daily monitoring.
+No production access, scheduler change, migration or activation in this work.
+On 1,000 fictional loans across two midnights, material scheduling refreshed
+401 versus 1,600 quiet-only and 2,000 daily, with equal event counts by type.
+Including initial load and repricing, SQL fell 31.93% but total rows written
+rose from 10,892 to 11,490. The 9,000-loan stopped-worker read rehearsal and
+a local 1,000-loan overlap and restore passed. Retain daily monitoring pending
+representative alert, host, long-outage and owner acceptance.
 
 ## Phase 1A closeout for owner review - 27 December 2026
 

@@ -8,6 +8,7 @@ from unittest.mock import patch
 from django.db import connection, connections, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.forms.models import model_to_dict
+from django.template.loader import render_to_string
 from django.test import TransactionTestCase
 from django.utils import timezone
 
@@ -56,6 +57,179 @@ class RiskSchedulingTests(TransactionTestCase):
             with connection.cursor() as cursor:
                 cursor.execute("RESET ROLE")
 
+    def test_material_alert_persists_until_repricing_and_recovers_once(self):
+        from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+        from apps.tenant_apps.loans.services.risk_communication_readiness import (
+            assess_risk_alert_communication_readiness,
+        )
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+        self.assertEqual(self.run_pass(material=True)["current"], 2)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            alert = LoanRiskAlert.objects.get(loan=loan, status="OPEN")
+            identity = (alert.pk, alert.source_event_id)
+            self.assertEqual(alert.severity, "CRITICAL")
+            old = LoanRiskSnapshot.objects.get(loan=loan)
+            self.assertGreater(old.refresh_due_at, next_midnight(self.today))
+        from apps.tenant_apps.loans.management.commands.monitoring_status import (
+            compare_live,
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET ROLE {self.role}")
+            try:
+                profile = compare_live(self.tenant.pk, alerts=True)
+                self.assertEqual(
+                    sum(
+                        row["count"]
+                        for row in profile
+                        if row["kind"] == "LTV_BREACH"
+                        and row["saved_evidence"] == "supported"
+                    ),
+                    1,
+                )
+            finally:
+                cursor.execute("RESET ROLE")
+        instant = next_midnight(self.today) + timedelta(hours=1)
+        with patch("django.utils.timezone.now", return_value=instant):
+            self.assertEqual(self.run_pass(material=True)["current"], 1)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                state = get_monitoring_readiness(
+                    workspace=self.tenant, include_scopes=False
+                )
+                self.assertEqual(state["deferred_material"], 1)
+                self.assertEqual(state["eligible_now"], 0)
+                old.refresh_from_db()
+                self.assertFalse(snapshot_is_current(old, timezone.localdate()))
+                self.assertEqual(old.as_of_date, self.today)
+                self.assertFalse(
+                    assess_risk_alert_communication_readiness(alert.pk).eligible
+                )
+                alert.refresh_from_db()
+                self.assertEqual((alert.pk, alert.source_event_id), identity)
+                self.assertEqual(alert.status, "OPEN")
+                Rate.objects.create(
+                    rate_source=self.source,
+                    buying_rate=3000,
+                    selling_rate=3200,
+                    effective_at=instant,
+                )
+            self.assertEqual(
+                self.run_pass(material=True, reconcile=False)["current"], 2
+            )
+            self.assertEqual(self.run_pass(material=True)["selected"], 0)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                alert.refresh_from_db()
+                self.assertEqual(alert.status, "RESOLVED")
+                self.assertIsNotNone(alert.resolved_by_event_id)
+                self.assertEqual((alert.pk, alert.source_event_id), identity)
+
+    def test_material_dpd_deadline_uses_live_days_and_preserves_alert_identity(self):
+        from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
+        from apps.tenant_apps.loans.selectors.live_risk import live_risk
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            loan.loan_date = add_calendar_months(self.today - timedelta(days=25), -6)
+            loan.save(update_fields=["loan_date"])
+            maturity = add_calendar_months(loan.loan_date, 6)
+            deadline = next_midnight(maturity + timedelta(days=29))
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+        self.assertEqual(self.run_pass(material=True)["current"], 2)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            row = LoanRiskSnapshot.objects.get(loan=loan)
+            self.assertEqual(row.refresh_due_at, deadline)
+            alerts = LoanRiskAlert.objects.filter(loan=loan, status="OPEN").order_by(
+                "pk"
+            )
+            old = list(alerts.values_list("pk", "source_event_id"))
+            self.assertEqual(len(old), 2)
+        with patch(
+            "django.utils.timezone.now", return_value=deadline - timedelta(hours=1)
+        ):
+            self.assertEqual(self.run_pass(material=True)["current"], 1)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                self.assertEqual(live_risk([loan.pk])[0][loan.pk].days_past_due, 29)
+                row.refresh_from_db()
+                self.assertLess(row.days_past_due, 29)
+        with patch("django.utils.timezone.now", return_value=deadline):
+            self.assertEqual(self.run_pass(material=True)["current"], 2)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                row.refresh_from_db()
+                self.assertEqual(row.days_past_due, 30)
+                self.assertEqual(
+                    loan.risk_events.filter(event_type="DPD_BUCKET_CHANGED").count(), 1
+                )
+                self.assertEqual(list(alerts.values_list("pk", "source_event_id")), old)
+        with patch(
+            "django.utils.timezone.now", return_value=deadline + timedelta(days=1)
+        ):
+            self.assertEqual(self.run_pass()["current"], 2)
+
+    def test_material_restart_and_changed_alert_evidence_fail_closed(self):
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+        # Interrupt the optional post-pass after the assessment transaction.
+        with patch(
+            "apps.tenant_apps.loans.services.risk_jobs.compare_batch",
+            side_effect=KeyboardInterrupt,
+        ):
+            with self.assertRaises(KeyboardInterrupt):
+                self.run_pass(material=True)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            row = LoanRiskSnapshot.objects.get(loan=loan)
+            self.assertEqual(row.refresh_due_at, next_midnight(self.today))
+            alert = LoanRiskAlert.objects.get(loan=loan)
+        with patch("django.utils.timezone.now", return_value=next_midnight(self.today)):
+            self.assertEqual(self.run_pass(material=True)["current"], 2)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                row.refresh_from_db()
+                self.assertIn("material_v1", row.source_provenance)
+                LoanRiskAlert.objects.filter(pk=alert.pk).update(severity="HIGH")
+        with patch(
+            "django.utils.timezone.now",
+            return_value=next_midnight(self.today + timedelta(days=1)),
+        ):
+            self.assertEqual(self.run_pass(material=True)["current"], 2)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                alert.refresh_from_db()
+                self.assertEqual(alert.severity, "CRITICAL")
+                self.assertEqual(loan.risk_alerts.count(), 1)
+                self.assertEqual(loan.risk_events.count(), 1)
+        expiry = next_midnight(
+            self.today + timedelta(days=self.policy.rate_freshness_days)
+        )
+        with patch("django.utils.timezone.now", return_value=expiry):
+            self.assertEqual(self.run_pass(material=True)["current"], 2)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                alert.refresh_from_db()
+                row.refresh_from_db()
+                self.assertEqual(alert.status, "OPEN")
+                self.assertIn("VALUATION_UNKNOWN", row.flags)
+                self.assertNotIn("material_v1", row.source_provenance)
+
     def test_success_waits_until_midnight_and_changes_make_it_due_now(self):
         self.assertEqual(self.run_pass()["current"], 1)
         snapshot = self.snapshot()
@@ -77,7 +251,7 @@ class RiskSchedulingTests(TransactionTestCase):
     def test_quiet_comparison_skips_busy_workspace_and_rejects_wrong_scope(self):
         from apps.orgs.models import Company
         from apps.tenant_apps.loans.selectors.monitoring_comparison import compare_batch
-        from apps.tenant_apps.loans.services.risk_jobs import _schedule_quiet
+        from apps.tenant_apps.loans.services.risk_jobs import _schedule_deadlines
 
         with workspace_context(self.tenant.pk):
             self.restrict()
@@ -93,7 +267,7 @@ class RiskSchedulingTests(TransactionTestCase):
             try:
                 with workspace_context(self.tenant.pk):
                     self.restrict()
-                    _schedule_quiet(self.tenant.pk, self.today, [loan.pk])
+                    _schedule_deadlines(self.tenant.pk, self.today, [loan.pk])
             finally:
                 connections.close_all()
 
@@ -141,11 +315,32 @@ class RiskSchedulingTests(TransactionTestCase):
                 recommended_action="Review",
             )
         with patch("django.utils.timezone.now", return_value=tomorrow):
+
+            def readiness():
+                with workspace_context(self.tenant.pk):
+                    self.restrict()
+                    return get_monitoring_readiness(
+                        workspace=self.tenant, include_scopes=False
+                    )
+
+            # A changed deadline and a new alert both cancel a prior deferral.
+            self.assertEqual(readiness()["deferred_quiet"], 1)
             self.assertEqual(self.run_pass(defer_quiet=True)["current"], 3)
+            state = readiness()
+            self.assertEqual(state["deferred_quiet"], 1)
+            self.assertEqual(state["pending_count"], 1)
+            self.assertEqual(state["eligible_now"], 0)
+            self.assertEqual(state["summary"].current_count, 3)
+            rendered = render_to_string(
+                "loans/setup/_monitoring_readiness.html",
+                {"monitoring_readiness": state},
+            )
+            self.assertIn("1 low-risk loan scheduled for later", rendered)
             with workspace_context(self.tenant.pk):
                 self.restrict()
                 self.assertEqual(rows.get(as_of_date=self.today).loan_id, loans[2].pk)
             self.assertEqual(self.run_pass()["current"], 1)
+            self.assertEqual(readiness()["deferred_quiet"], 0)
             self.assertEqual(self.run_pass()["current"], 0)
 
     def test_quiet_repricing_produces_immediate_alert_and_keeps_daily_follow_up(self):
@@ -442,16 +637,29 @@ class RiskSchedulingTests(TransactionTestCase):
         before = model_to_dict(self.snapshot())
         for name in ("refresh_due_at", "failure_count"):
             before.pop(name)
-        latest = MigrationExecutor(connection).loader.graph.leaf_nodes()
-        try:
-            executor = MigrationExecutor(connection)
-            executor.migrate([("loans", "0098_recording_preparation")])
-            executor = MigrationExecutor(connection)
-            executor.migrate([("loans", "0099_risk_refresh_schedule")])
+        # Exercise only the actual reversible schema operations in one
+        # transaction. Keep later evidence guards and migration history intact.
+        loader = MigrationExecutor(connection).loader
+        migration = loader.get_migration("loans", "0099_risk_refresh_schedule")
+        prior = loader.project_state(migration.dependencies)
+        with transaction.atomic():
+            with connection.schema_editor() as editor:
+                migration.unapply(prior.clone(), editor)
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT to_regclass('loans_risk_due_idx')")
+                self.assertIsNone(cursor.fetchone()[0])
+            with connection.schema_editor() as editor:
+                migration.apply(prior.clone(), editor)
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT relrowsecurity, relforcerowsecurity, "
+                    "to_regclass('loans_risk_due_idx') IS NOT NULL "
+                    "FROM pg_class WHERE oid='loans_loanrisksnapshot'::regclass"
+                )
+                self.assertEqual(cursor.fetchone(), (True, True, True))
             after = model_to_dict(self.snapshot())
             self.assertIsNone(after.pop("refresh_due_at"))
             self.assertEqual(after.pop("failure_count"), 0)
             self.assertEqual(after, before)
-        finally:
-            MigrationExecutor(connection).migrate(latest)
+            transaction.set_rollback(True)
         self.assertEqual(self.run_pass()["selected"], 0)

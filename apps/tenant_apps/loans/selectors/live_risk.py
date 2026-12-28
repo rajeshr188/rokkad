@@ -226,6 +226,10 @@ def show_pending_positions(loans, *, day):
 
 
 def quiet_midnights(matched, *, day):
+    return deferrable_midnights(matched, day=day, material=False)
+
+
+def deferrable_midnights(matched, *, day, material):
     """Count consecutive midnights before each matched loan's first known change.
 
     Assume no intervening writes. Never interpret these counts as fresh assessments
@@ -239,34 +243,37 @@ def quiet_midnights(matched, *, day):
         for pk, row in matched.items()
         if row.assessment.as_of_date == day
         and row.exposure > 0
-        and not row.assessment.flags
-        and row.assessment.severity == "LOW"
-        and row.assessment.action_hint == "NONE"
-        and row.assessment.performance_class == "STANDARD"
-        and row.days_past_due == 0
+        and (
+            material
+            or (
+                not row.assessment.flags
+                and row.assessment.severity == "LOW"
+                and row.assessment.action_hint == "NONE"
+                and row.assessment.performance_class == "STANDARD"
+                and row.days_past_due == 0
+            )
+        )
         and row.collateral.ltv.ltv_ratio is not None
     }
     if not eligible:
         return {}
-    loans = (
-        with_assessment_amounts(
-            PawnLoan.objects.filter(
-                current_snapshot_filter(day, "risk_snapshot__"),
-                workspace_id=workspace,
-                state="ACTIVE",
-                pk__in=eligible,
-                risk_snapshot__workspace_id=workspace,
-                risk_snapshot__failure_count=0,
-            ).annotate(assessment_status=F("risk_snapshot__status"))
-        )
-        .filter(usable_coverage_assessment())
-        .exclude(
+    loans = with_assessment_amounts(
+        PawnLoan.objects.filter(
+            current_snapshot_filter(day, "risk_snapshot__"),
+            workspace_id=workspace,
+            state="ACTIVE",
+            pk__in=eligible,
+            risk_snapshot__workspace_id=workspace,
+            risk_snapshot__failure_count=0,
+        ).annotate(assessment_status=F("risk_snapshot__status"))
+    ).filter(usable_coverage_assessment())
+    if not material:
+        loans = loans.exclude(
             pk__in=LoanRiskAlert.objects.filter(
                 workspace_id=workspace,
                 status=LoanRiskAlert.Status.OPEN,
             ).values("loan_id")
         )
-    )
     scopes = dict(loans.values_list("pk", "license_id"))
     if not scopes:
         return {}
@@ -297,7 +304,7 @@ def quiet_midnights(matched, *, day):
         except LoanRiskAssessmentError:
             return None
 
-    quiet = {}
+    deferrals = {}
     for pk, license_id in scopes.items():
         row = eligible[pk]
         valuation = row.collateral
@@ -317,11 +324,11 @@ def quiet_midnights(matched, *, day):
             continue
         # A quote remains fresh on the last allowed day. Maturity warnings
         # begin on the threshold day. Recheck intraday quotes at day start.
-        count = min(
-            row.assessment.days_to_maturity - policy.maturity_warning_days - 1,
-            policy.rate_freshness_days
-            - max(item.rate_age_days for item in valuation.items),
+        count = policy.rate_freshness_days - max(
+            item.rate_age_days for item in valuation.items
         )
+        for offset in upcoming_risk_days(row.assessment.days_to_maturity, policy):
+            count = min(count, offset - 1)
         if valuation.next_evidence_at is not None:
             count = min(
                 count, (timezone.localdate(valuation.next_evidence_at) - day).days - 1
@@ -330,8 +337,24 @@ def quiet_midnights(matched, *, day):
             count, boundaries.get(None, count), boundaries.get(license_id, count)
         )
         if count > 0:
-            quiet[pk] = count
-    return quiet
+            deferrals[pk] = count
+    return deferrals
+
+
+def upcoming_risk_days(days_to_maturity, policy):
+    """Positive accepted exposure first becomes overdue after maturity."""
+    from apps.tenant_apps.loans.domain.delinquency import DPD_BANDS
+
+    for threshold in (
+        -policy.maturity_warning_days,
+        0,
+        *(lower for _, lower, _ in DPD_BANDS),
+        policy.dpd_watch_threshold,
+        policy.dpd_substandard_threshold,
+    ):
+        offset = days_to_maturity + threshold
+        if offset > 0:
+            yield offset
 
 
 def current_detail_monitoring(loan, balance, *, today, blocked_ids):

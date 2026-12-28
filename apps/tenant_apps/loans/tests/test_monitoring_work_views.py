@@ -100,6 +100,12 @@ class MonitoringWorkViewsTests(WorkspaceTestCase):
         self.assertEqual(rows[loan.pk].live_position.exposure, Decimal("925"))
         self.assertIsNone(rows[self.loan.pk].live_position)
         self.assertIsNone(response.context["summary"].total_exposure)
+        self.assertEqual(
+            response.context["health"]["economic_exposure"], Decimal("925")
+        )
+        self.assertEqual(
+            response.context["health"]["collateral_value"], Decimal("3000")
+        )
         self.assertFalse(m.LoanRiskSnapshot.objects.exists())
         self.assertFalse(m.LoanRiskEvent.objects.exists())
         saved = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
@@ -110,6 +116,8 @@ class MonitoringWorkViewsTests(WorkspaceTestCase):
         self.assertContains(stale, "CRITICAL")
         self.assertContains(stale, "185%")
         self.assertEqual(stale.context["summary"].stale_count, 1)
+        self.assertEqual(stale.context["health"]["full_shortfall"], Decimal("425"))
+        self.assertEqual(stale.context["health"]["undercovered_count"], 1)
         saved.refresh_from_db()
         self.assertEqual(saved.status, "STALE")
         self.assertFalse(loan.risk_alerts.exists())
