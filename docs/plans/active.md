@@ -9,9 +9,13 @@ tags: [plans, housekeeping, release, simplification]
 
 ## Lending consolidation
 
-Review work/lending-consolidation in .worktrees/lending-consolidation,
-including the PR 89 release receipt. The [decision and release checks](../adr/2026-12-28-legacy-repayment-terms.md)
-cover both schema changes. Keep this separate from the release and landing work.
+[Lending and loan unification](../STATUS.md#loan-unification-review---28-december-2026)
+are on main at `b11604c4`. Production remains on PR 88. Before release,
+follow the [migration and recovery checks](../adr/2026-12-28-legacy-repayment-terms.md)
+on a protected populated copy with matching media. Verify backup completion
+under the configured timeout. Migration 0144 is forward only.
+Before reconciling source records, run the
+[read-only identity audit](../implementation/loan-identity-audit.md).
 
 ## Phase 1A release checkpoint
 
@@ -51,16 +55,18 @@ Deferred production risks, findings and recommendations are tracked in
 
 ### Git handoff
 
-PR 88 passed CI on the exact PR and main revisions. Carry the sanitized
-production receipt into the next documentation review. Keep the PR 87
-rollback image and paired static assets through the recovery window.
+PR 89 recorded the PR 88 deployment. Keep the PR 87 rollback image and
+paired static assets through the recovery window. The lending and
+loan-unification checkouts were retired after their merges and verification
+of the local evidence copies. Preserve the recovery checkout and release refs.
 
-Preserve the root UX edits, the separate loan-unification checkout and
-the local selective monitoring experiment at 807f2bc6. No activation of
-the quiet-loan pilot. Three already merged local task refs were retired
-during the previous review. The remaining merged refs include historical
-anchors and branches ahead of their tracking refs. No further deletion
-is needed for this checkpoint.
+- Keep Phase 1B Jewellery on `work/jewellery-phase-1b` at `dac2c758`.
+  It is independent of this integration.
+- Review [Phase 1A.1 monitoring](https://github.com/rajeshr188/rokkad/pull/93)
+  separately. Retain the earlier
+  selective experiment at `807f2bc6`. Keep daily monitoring active.
+- Review [counter and vault changes](https://github.com/rajeshr188/rokkad/pull/92)
+  separately from `ux/rokkad-landing` and `docs/counter-studies-20261225`.
 
 ## Working set
 
