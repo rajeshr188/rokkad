@@ -7,6 +7,17 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Shared list toolbar and Jewellery record selection
+
+The [28 December review](product-review/phase-1b/README.md) covers the
+shared search, sort, filter and reset controls in 31 lists and reports
+at three widths. Specialised setup and report parameter forms retain
+their own controls. Jewellery combines search and selection in one field.
+Unmatched bill text blocks review. A blank target still uses oldest first.
+Paginating Loans no longer moves rows when a checkbox receives focus.
+All 108 targeted local tests passed on this change. No eligibility,
+posting, permission or schema changes. Local checks remain separate from owner approval, hosted CI and release.
+
 ## Compact Party directory toolbar on the Jewellery branch
 
 Customers & parties and Borrowers share one 44 px row for search, sort,

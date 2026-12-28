@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [jewellery, phase-1b, product-review]
 ---
 
@@ -10,6 +10,19 @@ tags: [jewellery, phase-1b, product-review]
 **Ready for owner review.** The main obstacle was finding the right action against the right bill or stock row. The same counter handles a retail coin sale, an unfixed wholesale lot and exchange without a catalogue. On a phone every tested register fits across the screen. Owners still have a long vertical list to scan.
 
 [Walk the business](journeys.md) · [37 journey measurements](measurements.csv) · [17 register measurements](registers.csv) · [Acceptance tracker](../../plans/jewellery.csv) · [Architecture](../../adr/2026-12-27-jewellery.md)
+
+## Follow-up · list controls and counter selection · 28 December
+
+The original review below describes the 27 December build. This follow-up starts at `7cfc3d99` and uses the local synthetic Meera Jewels Surat workspace.
+
+| Priority | Observed in Chromium | Change and replay |
+| --- | --- | --- |
+| P1 · settlement selection (J54, J62, JR12) | Entering ₹100 for Kaveri Gold and typing an unmatched specific bill could preview an allocation to K-08. The blank selection invoked oldest first. We stopped at preview. | [Unmatched text now blocks review](evidence/unmatched-bill.png). Selecting K-08 explicitly reached review. Changing the date rechecked eligibility. Clear the search to use oldest first, or enter explicit splits. |
+| P1 · loan pagination | After Next at 1024 px, the focused count disappeared as the checkbox was pressed. The checkbox moved up 48 px before release, losing the click. | Keep the count accessible and indicate focus on the results toolbar without moving rows. [Selection regression](../../../scripts/check_directory_action_layouts.py) now passes across pages at 1365, 1024 and 390 px. |
+| P2 · counter entry (JW03, JW14, J45) | [Sale before](evidence/sale-before.png) used separate search and selection fields for both Party and stock. | [Sale after](evidence/sale-after.png) has two visible inputs in place of four. After typing, tap the result once or use arrows and Enter. We selected Aurora, reviewed ANK-2 and added a distinct pendant line. We also followed Aurora's filtered gold dues into AU-41 rate fixing and checked that applying credit offered the opposite obligation. |
+| P2 · register scanning (JW14, JR03) | Directory and register controls used different layouts, pushing records down on phones. | [Stock](evidence/stock-toolbar.png) and [Loans](evidence/loans-toolbar.png) use the same row, with sorting where supported. The 44 px bar fit 14 workspace lists and all 17 Jewellery registers at 1366, 390 and 320 px. Expanded filters also fit without horizontal overflow. |
+
+The [counter regression](../../../scripts/check_jewellery_browser.py) exercises keyboard choice, immediate Enter after a tag, unmatched bill recovery and saved transactions. The extra review-workspace previews did not post entries. Touch was emulated. Physical scanning, printing and final owner usability remain open.
 
 ## 1. Baseline and method
 

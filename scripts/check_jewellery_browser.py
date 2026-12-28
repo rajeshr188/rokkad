@@ -96,11 +96,16 @@ class CounterBrowser(StaticLiveServerTestCase):
                     value=str(value)
                 )
 
+            def lookup(name):
+                return page.locator(f'.jlookup:has([name="{name}"]) [role=combobox]')
+
             def party():
-                page.wait_for_selector(
-                    "select[name=party] option:nth-child(2)", state="attached"
-                )
-                page.locator("select[name=party]").select_option(index=1)
+                search = lookup("party")
+                search.fill("Sample")
+                page.get_by_role("option").filter(has_text="Sample Traders").wait_for()
+                search.press("ArrowDown")
+                search.press("Enter")
+                assert page.input_value("[name=party]")
 
             def preview():
                 page.locator("#review-button").click()
@@ -160,10 +165,8 @@ class CounterBrowser(StaticLiveServerTestCase):
             assert not page.get_by_text("Opening position", exact=True).count()
             go("entry/sale/")
             party()
-            page.wait_for_function(
-                "document.querySelector('[name=item1_stock]').options[1]?.text.includes('Ring')"
-            )
-            page.locator("[name=item1_stock]").select_option(index=1)
+            lookup("item1_stock").fill("Ring")
+            page.get_by_role("option").filter(has_text="Ring").first.click()
             fill("item1_amount", 60000)
             page.get_by_text("Old gold exchange", exact=True).click()
             fill("old_gross", "10")
@@ -196,12 +199,10 @@ class CounterBrowser(StaticLiveServerTestCase):
             page.set_viewport_size({"width": 390, "height": 844})
             go("entry/sale/")
             party()
-            page.locator('[data-find$="/stock/"]').fill(tag)
-            page.wait_for_function(
-                "t=>document.querySelector('[name=item1_stock]').options[1]?.text.includes(t)",
-                arg=tag,
-            )
-            page.locator("[name=item1_stock]").select_option(index=1)
+            lookup("item1_stock").fill(tag)
+            lookup("item1_stock").press("Enter")
+            page.wait_for_function("document.querySelector('[name=item1_stock]').value")
+            assert tag in lookup("item1_stock").input_value()
             select("item1_method", "grade")
             fill("item1_grade", "916")
             fill("item1_rate", "6500")
@@ -226,25 +227,31 @@ class CounterBrowser(StaticLiveServerTestCase):
             select("basis", "fine")
             fill("rate", "7500")
             fill("qty", "2")
-            page.wait_for_function(
-                "document.querySelector('select[name=target]').options.length > 1"
+            page.locator("#matches-target [role=option]").first.wait_for(
+                state="attached"
             )
             preview()
             assert "15000" in page.locator("#review").inner_text()
             save()
             go("entry/pay/")
             party()
-            page.wait_for_function(
-                "document.querySelector('select[name=cash_target]').options.length > 1"
+            page.locator("#matches-cash_target [role=option]").first.wait_for(
+                state="attached"
             )
-            assert "gold" not in page.locator("[name=cash_target]").inner_text()
+            assert "gold" not in page.locator("#matches-cash_target").text_content()
             page.locator("#review-button").click()
             page.locator("#jerror:not(:empty)").wait_for()
             assert "Enter a money amount" in page.locator("#jerror").inner_text()
             assert page.locator("#jerror:focus").count()
             fill("cash_qty", 5000)
-            page.wait_for_function(
-                "document.querySelector('select[name=cash_target]').options.length > 1"
+            target = lookup("cash_target")
+            target.fill("missing-reference")
+            page.locator("#review-button").click()
+            assert page.locator("#save").is_hidden()
+            assert target.evaluate("el => el === document.activeElement")
+            target.fill("")
+            page.locator("#matches-cash_target [role=option]").first.wait_for(
+                state="attached"
             )
             preview()
             save()

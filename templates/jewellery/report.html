@@ -3,16 +3,26 @@
 {% block counter %}
 <h1>{{ title }}</h1>
 {% if carried %}<p class="jscope">Showing {% for key,value in carried.items %}{% if key == "here" %}{% if value == "1" %}at shop{% else %}away{% endif %}{% elif key == "party" or key == "source" %}selected {{ key }}{% else %}{{ value }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %} · <a href="{{ request.path }}">Show all</a></p>{% endif %}
-<form class="jgrid no-print" method="get">
+{% now "Y-m-d" as today %}
+<form class="list-tools no-print" method="get" role="search">
 {% for key,value in carried.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
-<label>{% if name in 'stock custody pending movements count' %}Find stock{% else %}Party or reference{% endif %}<input name="q" value="{{ request.GET.q }}" type="search"></label>
-<label>Through<input type="date" name="day" value="{{ day|date:'Y-m-d' }}"></label>
+{% if name in 'stock custody pending movements count' %}
+{% include "components/list_toolbar.html#simple" with id="register-query" value=request.GET.q label="Find stock" %}
+{% else %}
+{% include "components/list_toolbar.html#simple" with id="register-query" value=request.GET.q label="Party or reference" %}
+{% endif %}
+<details class="list-filters">
+{% include "components/list_toolbar.html#toggle" %}
+<div class="list-options">
+<label>Through<input type="date" name="day" {% if not request.GET.day or request.GET.day == today %}data-today{% endif %} value="{{ day|date:'Y-m-d' }}"></label>
 {% if name in 'statement sales purchases movements fix settlements changes old' %}<label>From<input name="start" type="date" value="{{ request.GET.start }}"></label>{% endif %}
 {% if name in 'stock pending custody movements purchases sales' %}<label>Metal<select name="metal"><option value="">Both</option><option {% if request.GET.metal == 'gold' %}selected{% endif %}>gold</option><option {% if request.GET.metal == 'silver' %}selected{% endif %}>silver</option></select></label>{% endif %}
 {% if name in 'stock pending custody' %}<label>Location<input name="place" value="{{ request.GET.place }}"></label><label>Form<select name="tracking"><option value="">All</option><option {% if request.GET.tracking == "article" %}selected{% endif %}>article</option><option {% if request.GET.tracking == "lot" %}selected{% endif %}>lot</option><option {% if request.GET.tracking == "weight" %}selected{% endif %}>weight</option></select></label>{% endif %}
 {% if name in 'statement dues pay receive exposure' %}{% include 'jewellery/lookup.html' with field='party' caption='Party' selected=request.GET.party %}{% endif %}
-<button class="btn btn-primary">Filter</button></form>
-<div class="jbar no-print">{% if results.paginator.count > 2000 %}<form method="post" action="{% url 'workspace_portability:simple_business_export' w.slug %}?{{ query }}">{% csrf_token %}<button name="jewellery_report" value="{{ name }}" class="btn btn-link">Prepare Excel</button></form>{% else %}<a href="?xlsx=1&{{ query }}">Download Excel</a>{% endif %}<button type="button" data-print class="btn btn-link">Print page</button><a href="{{ request.path }}">Clear filters</a>
+<button class="btn btn-primary">Filter</button></div></details>
+{% include "components/list_toolbar.html#reset" %}
+</form>
+<div class="jbar no-print">{% if results.paginator.count > 2000 %}<form method="post" action="{% url 'workspace_portability:simple_business_export' w.slug %}?{{ query }}">{% csrf_token %}<button name="jewellery_report" value="{{ name }}" class="btn btn-link">Prepare Excel</button></form>{% else %}<a href="?xlsx=1&{{ query }}">Download Excel</a>{% endif %}<button type="button" data-print class="btn btn-link">Print page</button>
 {% if name == 'stock' %}<a href="{% url 'jewellery:entry' w.slug 'count' %}">Start verification</a>{% elif name == 'opening' %}<a href="{% url 'jewellery:template' w.slug %}?saved=1">Original opening Excel</a>{% endif %}</div>
 {% if scope_note %}<p>{{ scope_note }}</p>{% endif %}{% if brought %}<h2>Opening outstanding</h2>{% include "jewellery/totals.html" with totals=brought %}<h2>Opening credits</h2>{% include "jewellery/totals.html" with totals=prior_credit %}{% endif %}
 {% if totals %}<h2>{% if name == 'opening' %}Corrected opening obligations{% else %}Outstanding{% endif %}</h2>{% include "jewellery/totals.html" %}{% if name != "exposure" %}<h2>Advances and credits</h2>{% include "jewellery/totals.html" with totals=credits %}{% endif %}{% endif %}

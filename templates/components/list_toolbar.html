@@ -1,0 +1,49 @@
+{% load i18n %}
+{% partialdef submit %}<button class="btn" type="submit" title="{% translate 'Search' %}" aria-label="{% translate 'Search' %}"><i class="bi bi-search" aria-hidden="true"></i></button>{% endpartialdef %}
+{% partialdef toggle %}<summary class="btn btn-outline-secondary" title="{% translate 'More filters' %}"><i class="bi bi-funnel" aria-hidden="true"></i>{% translate "More filters" %}</summary>{% endpartialdef %}
+{% partialdef reset %}<a class="list-reset btn btn-outline-secondary" href="{% firstof reset request.path %}" title="{% translate 'Clear search, sorting and filters' %}" aria-label="{% translate 'Clear search, sorting and filters' %}"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a>{% endpartialdef %}
+{% partialdef simple %}
+<div class="list-bar">
+  <div class="list-query">
+    <label class="visually-hidden" for="{{ id }}">{{ label }}</label>
+    <input type="search" class="form-control" id="{{ id }}" name="q" value="{{ value }}" placeholder="{{ label }}" {% if limit %}maxlength="{{ limit }}"{% endif %}>
+    {% partial submit %}
+  </div>
+</div>
+{% endpartialdef %}
+
+<div class="list-bar">
+  <div class="list-query">
+    <label class="visually-hidden" for="{{ search.id_for_label }}">{{ search.label }}</label>
+    {% if search.field.widget.attrs.placeholder %}{{ search }}{% else %}
+    <input type="search" class="form-control" name="{{ search.html_name }}" id="{{ search.id_for_label }}" value="{{ search.value|default_if_none:'' }}" placeholder="{{ search.label }}" {% if search.field.max_length %}maxlength="{{ search.field.max_length }}"{% endif %}>
+    {% endif %}
+    {% partial submit %}
+  </div>
+  {% if filters.sort %}
+  <div class="list-order">
+    <label class="visually-hidden" for="{{ filters.sort.id_for_label }}">{{ filters.sort.label }}</label>
+    <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
+    {{ filters.sort }}
+  </div>
+  {% endif %}
+</div>
+
+<details class="list-filters"{% if filter_id %} id="{{ filter_id }}"{% endif %} {% if filters.errors or expanded or filters.cleaned_data.performance %}open{% endif %}>
+  {% partial toggle %}
+  <div class="list-options">
+    {% for field in filters.visible_fields %}
+      {% if field.name != 'q' and field.name != 'query' and field.name != 'sort' and field.name != omit %}
+      <div><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+      {% endif %}
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">{{ apply_label|default:_("Apply filters") }}</button>
+  </div>
+</details>
+{% partial reset %}
+{% for field in filters.hidden_fields %}{% if field.name != 'page' %}{{ field }}{% endif %}{% endfor %}
+{% if filters.errors %}
+<div role="alert" class="text-danger small">{{ filters.non_field_errors }}
+{% for field in filters %}{% for error in field.errors %}<div>{{ field.label }} · {{ error }}</div>{% endfor %}{% endfor %}
+</div>
+{% endif %}

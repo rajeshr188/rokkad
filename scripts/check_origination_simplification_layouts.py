@@ -245,7 +245,7 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
                     "#party-search",
                     "#party-sort",
                     "summary",
-                    ".party-reset",
+                    ".list-reset",
                 ):
                     box = toolbar.locator(selector).bounding_box()
                     self.assertGreaterEqual(min(box["width"], box["height"]), 44)

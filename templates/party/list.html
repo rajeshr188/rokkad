@@ -15,19 +15,19 @@
     {% endif %}
     {% if can_create_parties %}<a class="btn btn-primary" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% if single_loan_entry %}{% translate "Add borrower" %}{% else %}{% translate "Add customer or party" %}{% endif %}</a>{% endif %}
   </div>
-  <form id="party-search-form" method="get" action="{{ request.path }}" role="search"
+  <form id="party-search-form" method="get" action="{{ request.path }}" role="search" class="list-tools"
         hx-get="{{ request.path }}" hx-target="#party-results" hx-swap="outerHTML" hx-push-url="true"
         hx-trigger="submit, input changed delay:400ms from:#party-search, change from:#party-role, change from:#party-status, change from:#party-sort{% if loan_orders %}, change from:#has-overdue{% endif %}{% if can_contact %}, change from:#party-communication{% endif %}"
         hx-sync="#party-search-form:replace" hx-indicator="#party-loading">
-    <div class="party-toolbar">
-      <div class="party-query">
+    <div class="list-bar">
+      <div class="list-query">
         <label class="visually-hidden" for="party-search">{% if single_loan_entry %}{% translate "Find a borrower" %}{% else %}{% translate "Find a customer or party" %}{% endif %}</label>
         <input id="party-search" class="form-control" type="search" name="q" value="{{ query }}" aria-describedby="party-search-help" autocomplete="off" placeholder=" ">
-        <span class="party-prompt" aria-hidden="true">{% translate "Search" %}<span> {% translate "by name, code, phone, email, PAN or GSTIN" %}</span></span>
-        <button class="btn" type="submit" title="{% translate 'Search' %}" aria-label="{% translate 'Search' %}"><i class="bi bi-search" aria-hidden="true"></i></button>
+        <span class="list-prompt" aria-hidden="true">{% translate "Search" %}<span> {% translate "by name, code, phone, email, PAN or GSTIN" %}</span></span>
+        {% include "components/list_toolbar.html#submit" %}
         <span id="party-search-help" class="visually-hidden">{% translate "Search by name, code, phone, email, PAN or GSTIN." %}</span>
       </div>
-      <div class="party-order">
+      <div class="list-order">
         <label class="visually-hidden" for="party-sort">{% translate "Sort by" %}</label>
         <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
         <select id="party-sort" name="sort" title="{% translate 'Sort by' %}" class="form-select">
@@ -43,9 +43,9 @@
         </select>
       </div>
     </div>
-    <details class="party-filters">
-      <summary class="btn btn-outline-secondary" title="{% translate 'More filters' %}"><i class="bi bi-funnel" aria-hidden="true"></i>{% translate "More filters" %}</summary>
-      <div class="party-options">
+    <details class="list-filters">
+      {% include "components/list_toolbar.html#toggle" %}
+      <div class="list-options">
         {% if can_contact %}<div><label class="form-label" for="party-communication">Communication</label>
           <select id="party-communication" class="form-select" name="communication">
             <option value="">All contacts</option>
@@ -67,7 +67,7 @@
         <noscript><button class="btn btn-outline-primary" type="submit">{% translate "Apply filters" %}</button></noscript>
       </div>
     </details>
-    <a class="party-reset btn btn-outline-secondary" href="{{ request.path }}" title="{% translate 'Clear search, sorting and filters' %}" aria-label="{% translate 'Clear search, sorting and filters' %}"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a>
+    {% include "components/list_toolbar.html#reset" %}
   </form>
   {% include "components/search_feedback.html#feedback" with prefix="party" only %}
   {% partialdef results inline %}
