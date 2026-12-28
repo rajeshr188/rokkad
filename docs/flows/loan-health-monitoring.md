@@ -1,11 +1,13 @@
 ---
 status: active
 owner: loans
-updated: 2026-12-26
+updated: 2026-12-28
 tags: [loans, monitoring, operations]
 ---
 
 # Review loan health and change monitoring limits
+
+The [Phase 1A.1 candidate](../plans/phase-1a1-monitoring.md) shows current exposure and collateral alongside saved evidence. Open the completeness disclosure for gaps. A pending assessment can coexist with a live balance. A dated assessment cannot authorize a new notice.
 
 ## Compare live buying prices
 

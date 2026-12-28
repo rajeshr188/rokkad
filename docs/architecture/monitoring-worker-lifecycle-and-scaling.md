@@ -1,12 +1,14 @@
 ---
 status: active
 owner: loans
-updated: 2026-12-26
+updated: 2026-12-28
 tags: [monitoring, worker, operations, scalability, reference]
 related: [post-origination-loan-monitoring.md, ../adr/2026-09-11-monitoring-worker-turns.md, ../implementation/jcl-monitoring-coverage-review-20261016.md]
 ---
 
 # Monitoring worker: lifecycle, refresh rules and scaling
+
+The [Phase 1A.1 comparison](../plans/phase-1a1-monitoring.md) adds an isolated material-change mode. The production worker remains on the daily schedule.
 
 Owner and developer reference for the implemented worker, documented at the
 owner's request after the combined Loans release. Current behaviour and possible

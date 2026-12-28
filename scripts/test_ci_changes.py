@@ -168,6 +168,15 @@ class ChangeSelectionTests(unittest.TestCase):
                     }
                 )
 
+    def test_monitoring_runs_browser_with_full_matrix(self):
+        for path in (
+            "apps/tenant_apps/loans/services/risk_jobs.py",
+            "scripts/check_monitoring_evidence_layouts.py",
+        ):
+            plan = select_checks([path], event="pull_request")
+            self.assertEqual(plan["mode"], "full")
+            self.assertTrue(plan["browser_checks"])
+
     def test_reviewed_presentation_prs_keep_all_loan_shards_and_boundaries(self):
         for path in LOAN_UI_FILES:
             with self.subTest(path=path):

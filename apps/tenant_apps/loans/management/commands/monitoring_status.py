@@ -14,13 +14,16 @@ from apps.orgs.models import Company
 from apps.tenancy.checks import check_restricted_runtime_role
 from apps.tenancy.context import workspace_context, current_workspace_id
 from apps.tenant_apps.loans.models import PawnLoan
-from apps.tenant_apps.loans.selectors.monitoring_comparison import compare_batch
+from apps.tenant_apps.loans.selectors.monitoring_comparison import (
+    compare_batch,
+    open_alert_profile,
+)
 from apps.tenant_apps.loans.selectors.monitoring_readiness import (
     get_monitoring_readiness,
 )
 
 
-def compare_live(workspace_id):
+def compare_live(workspace_id, *, alerts=False):
     """Read a coherent database snapshot and emit only aggregate parity counts."""
     if connection.in_atomic_block or check_restricted_runtime_role(
         None, databases=["default"]
@@ -43,6 +46,11 @@ def compare_live(workspace_id):
             if not Company.objects.filter(pk=workspace_id).exists():
                 raise CommandError("Workspace not found.")
             day = timezone.localdate()
+            if alerts:
+                profile = open_alert_profile(workspace_id, day)
+                if timezone.localdate() != day:
+                    raise CommandError("The review crossed midnight. Retry.")
+                return profile
             ids = (
                 PawnLoan.objects.filter(workspace_id=workspace_id, state="ACTIVE")
                 .order_by("pk")
@@ -64,7 +72,13 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--workspace-id", type=int, action="append", required=True)
 
-        parser.add_argument(
+        review = parser.add_mutually_exclusive_group()
+        review.add_argument(
+            "--alert-profile",
+            action="store_true",
+            help="Group open alerts by saved support, age and next check.",
+        )
+        review.add_argument(
             "--compare-live",
             action="store_true",
             help="Compare current calculated-metal reads to V14 in a read-only transaction.",
@@ -79,12 +93,14 @@ class Command(BaseCommand):
             )
         for workspace_id in dict.fromkeys(options["workspace_id"]):
             started = perf_counter()
-            if options["compare_live"]:
+            if options["compare_live"] or options["alert_profile"]:
                 self.stdout.write(
                     json.dumps(
                         dict(
                             workspace=workspace_id,
-                            comparison=compare_live(workspace_id),
+                            comparison=compare_live(
+                                workspace_id, alerts=options["alert_profile"]
+                            ),
                             elapsed_seconds=round(perf_counter() - started, 4),
                         ),
                         sort_keys=True,
@@ -109,6 +125,9 @@ class Command(BaseCommand):
                             pending=result["pending_count"],
                             last_attempt=result["last_attempt"],
                             eligible_now=result["eligible_now"],
+                            deferred_material=result["deferred_material"],
+                            oldest_due_at=result["oldest_due_at"],
+                            deferred_quiet=result["deferred_quiet"],
                             deferred_errors=result["deferred_errors"],
                             next_retry_at=result["next_retry_at"],
                             last_success=result["last_success"],

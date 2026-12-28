@@ -1,11 +1,18 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [plans, housekeeping, release, simplification]
 ---
 
 # Active work
+
+## Phase 1A.1 monitoring
+
+[Single roadmap and evidence tracker](phase-1a1-monitoring.md) on
+`work/phase-1a1-monitoring` in `.worktrees/phase-1a1`, from PR 88.
+Keep the production worker unchanged. The PR 88 receipt at a83d512b
+supersedes the pre-release state below.
 
 ## Phase 1A release checkpoint
 

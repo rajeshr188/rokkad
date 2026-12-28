@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db.models import BooleanField, Case, Count, F, Min, Q, Sum, Value, When
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain.delinquency import DPD_BANDS as DELINQUENCY_BANDS
 from apps.tenant_apps.loans.models import (
     LoanSeries,
     PawnLoan,
@@ -25,6 +26,8 @@ from .assessment_evidence import (
     usable_financial_assessment,
     usable_coverage_assessment,
 )
+
+DPD_BANDS = tuple((code.lower(), low, high) for code, low, high in DELINQUENCY_BANDS)
 
 
 def _groups(workspace, today, *, compatibility=None):
@@ -293,14 +296,6 @@ def _dashboard_health(workspace):
     return {"as_of_date": today, **totals}, live, compatibility
 
 
-DPD_BANDS = (
-    ("dpd_1_29", 1, 29),
-    ("dpd_30_59", 30, 59),
-    ("dpd_60_89", 60, 89),
-    ("dpd_90_plus", 90, None),
-)
-
-
 RISK_WORK = {
     "measured": ("Measured risk signals", "measured", None, None),
     "shortfall": ("Collateral shortfalls", "shortfall", None, None),
@@ -387,6 +382,7 @@ def _work_page(workspace, saved, live, attention, minimum, maximum, page):
         if loan is not None:
             loan.assessment_status = status
             loan.dashboard_dpd = dpd
+            loan.dashboard_live = pk in live and dpd is not None
             loans.append(loan)
     result.object_list = loans
     return result
