@@ -7,6 +7,13 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A.1 review - 29 December 2026
+
+The [acceptance record](plans/phase-1a1.md) starts at verified main
+3c403bf8. Keep 25873c99 as a benchmark. No production, recovery policy,
+schema or deployment changes. Whole-host and independent recovery evidence
+are outstanding.
+
 ## Shared list controls - 29 December 2026
 
 Loan, Party, Khata, reference and platform lists share search, filter

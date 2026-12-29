@@ -7,6 +7,12 @@ tags: [plans, housekeeping, release, simplification]
 
 # Active work
 
+## Phase 1A.1
+
+Use the [single acceptance record](phase-1a1.md) on
+`work/phase-1a1-simplification`. Preserve the draft PR 93 benchmark,
+independent Jewellery work and PR 88 recovery checkout.
+
 ## Lending consolidation
 
 [Lending and loan unification](../STATUS.md#loan-unification-review---28-december-2026)
