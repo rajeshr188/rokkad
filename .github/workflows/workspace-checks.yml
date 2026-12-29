@@ -108,8 +108,14 @@ jobs:
           python scripts/check_python_quality.py --base "$CHANGE_BASE"
       - name: Check release and backup operator boundaries
         run: |
+          if ! command -v age-keygen >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends age
+          fi
+          age --version
+          age-keygen --version
           python -m unittest discover -s scripts/tests -p test_backup_health.py
-          python -m unittest scripts.tests.test_release_artifact scripts.tests.test_release_host scripts.tests.test_production_backup_generation scripts.tests.test_whatsapp_receipt_runner scripts.tests.test_backup_pipeline
+          python -m unittest scripts.tests.test_release_artifact scripts.tests.test_release_host scripts.tests.test_production_backup_generation scripts.tests.test_whatsapp_receipt_runner scripts.tests.test_backup_pipeline scripts.tests.test_stream_operational_backup
           python -m unittest discover -s scripts/tests -p test_publish_operational_backup.py
           python -m unittest discover -s scripts/tests -p test_operational_backup_retention.py
           # Root ownership checks use fictional temporary files and a fake store.
@@ -230,6 +236,7 @@ jobs:
             browser_tests=(
               scripts.check_loan_detail_layouts.NativeLayouts.test_browser
               scripts.check_loan_detail_layouts.ImportedLayouts.test_browser
+              scripts.check_monitoring_evidence_layouts.MonitoringEvidenceLayouts.test_browser
             )
           fi
           # Fresh job-local clone. Fail on an existing target, never reuse another run.
@@ -257,7 +264,7 @@ jobs:
           apps.subscriptions.test_checkout apps.subscriptions.test_recovery
           apps.subscriptions.test_reviews
           apps.subscriptions.test_access_policy
-          apps.orgs.test_workspace_product_defaults
+          apps.orgs.test_workspace_product_defaults apps.orgs.test_system_health
           apps.onboarding.test_account_journey apps.onboarding.test_business_journey
           apps.onboarding.test_initial_setup_access
           apps.tenant_apps.party.tests

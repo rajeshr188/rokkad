@@ -24,6 +24,20 @@ LOAN_UI_FILES = frozenset(
         "static/js/loan-sections.js",
     }
 )
+MONITORING_BROWSER_PATHS = (
+    "apps/tenant_apps/loans/selectors/live_risk.py",
+    "apps/tenant_apps/loans/selectors/risk_portfolio.py",
+    "apps/tenant_apps/loans/selectors/dashboard_health.py",
+    "apps/tenant_apps/loans/services/risk_",
+    "templates/loans/setup/_monitoring_readiness.html",
+    "templates/loans/setup/risk_portfolio.html",
+    "templates/loans/pawn/live_rate_impact.html",
+    "apps/tenant_apps/loans/selectors/rate_impact.py",
+    "apps/tenant_apps/loans/web/operations.py",
+    "templates/company/_financial_health.html",
+    "templates/company/_dashboard_health.html",
+    "scripts/check_monitoring_evidence_layouts.py",
+)
 FULL_SUITES = ("foundation", "boundary", "billing", "rates", "portability", "loans")
 LOAN_UI_SUITES = ("foundation", "boundary", "portability", "loans")
 
@@ -75,7 +89,12 @@ def select_checks(paths, *, event):
     )
     known_event = event in {"push", "pull_request"}
     browser = (
-        not valid or not known_event or any(path in LOAN_UI_FILES for path in paths)
+        not valid
+        or not known_event
+        or any(
+            path in LOAN_UI_FILES or path.startswith(MONITORING_BROWSER_PATHS)
+            for path in paths
+        )
     )
     if valid and known_event and documentation_only(paths):
         mode, browser, reason = "docs", False, "Only allowlisted prose changed."
