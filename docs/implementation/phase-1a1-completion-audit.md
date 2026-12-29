@@ -691,7 +691,7 @@ gives individual runs and limits.
 | 3. Default status and inactive/unknown guidance after audit | PASS | Existing default-command, close/reopen and quote-expiry tests passed with corrected output. |
 | 3, 6. Failure, lock, retry and overrun signaling | PASS | test_reassess_pawn_loans_command and test_risk_scheduling cover access denial, interrupted claim, backoff and deadline boundary. |
 | 3, 6. Durable missed-start detection for one-shot review | PASS | worker_health, collect_system_health, test_scheduled_receipt_requires_writable_host_mount and test_review_timer_cannot_be_masked_by_daily_health. Persistent receipt, separate service status, missing and 360/361 s cases tested locally. Actual timer dispatch remains a host gate. |
-| 3, 9. Ten-minute starts plus five minutes under shock | FAIL | Original 553.771 s catch-up exceeds 300 s. Use five-minute rehearsal starts on an established book and immediate restart. Initialization and exceptional drainage need separate owner-approved limits. |
+| 3, 9. Ten-minute starts plus five minutes under shock | FAIL | Original 553.771 s catch-up exceeds 300 s. Both-metal restart took 939.824 s under concurrent test load. Five-minute starts alone cannot guarantee exceptional recovery. Measure and agree separate limits. |
 | 3, 9. Ordinary commit-to-alert delay within 15 minutes | BLOCKED | One scan time excludes dispatch. On Linux measure source commit to last alert and oldest unreviewed condition across Workspaces. |
 | 3, 9. Recovery after prolonged interruption | PASS | Three-calendar-day fictional gap, linked cures and zero-write repeats. Host restart and worst-case bound remain outside this result. |
 | 3. Real open-alert validity, age and required actions | BLOCKED | Aggregate command exists. Use only an authorized isolated copy, reconcile stale and inactive groups with live facts and owner expectations. |
@@ -723,11 +723,11 @@ gives individual runs and limits.
 | --- | --- | --- |
 | 7. Full inventory and attributable removals | PASS | Frozen diff and file breakdown, including inherited changes and command/service counts. No invented queue or schema reduction. |
 | 7. Less complexity than B | PASS | One fewer scheduling mode, no material proof and 375 fewer lines in the specified modules at C. |
-| 7. Reduced production footprint versus A | FAIL | No reduction in workers or report stores. Application Python grew, including a net 213 lines in the phase. Review diagnostics and remaining dependencies rather than deleting to meet a line target. |
+| 7. Reduced production footprint versus A | FAIL | No reduction in workers or report stores. Application Python grew by 232 lines versus b56a345e. The [current inventory](../plans/phase-1a1.md#footprint-at-the-local-candidate) includes pilot safety overhead. |
 | 7. Historical paths and release anchors | RETAINED WITH JUSTIFICATION | Existing appraisal, scheduling, recovery, migration and evidence paths have consumers. Keep B as a comparison ref. No destructive cleanup. |
 | 8. Remove redundant setup and obsolete cases | PASS | Reused ReportWorkerCase, one populated schema for both outcomes, retired forecast tests. See before/after coverage map. |
 | 8. Lowest appropriate level and real boundaries | PASS | test_delinquency, test_ltv, test_risk_transitions and test_risk_alerts for pure decisions. PostgreSQL tests remain for RLS, immutable references, source rollback, advisory locks and upgrade refusal. |
-| 8. Whole-suite occurrence accounting | PASS | Four independent discovery plans above. Balanced by existing duration estimates. No hidden skip credited as passing. |
+| 8. Whole-suite occurrence accounting | PASS | Four independent discovery plans above. Integrated discovery and three local shards matched all 3,334 occurrences. [Durations and revision limits](../plans/phase-1a1.md#regression-results-and-decision). |
 | 8. Overall CI speed and provisional 30% monitoring target | BLOCKED | Integrated loan regression is local. No hosted candidate. Compare like monitoring jobs, setup, runner minutes, retries, critical path and shard skew on the approved exact head. |
 | 8. Separate expensive rehearsals | PASS | Opt-in scripts/check_monitoring_worker_efficiency.py and check_owner_report_performance.py remain separate from routine CI. Release evidence must still be collected. |
 | 8. Exact-revision browser, security and release gates | BLOCKED | Local integration only. No push or candidate PR. On authorization use a non-draft PR, require all applicable jobs and inspect the result gate. |

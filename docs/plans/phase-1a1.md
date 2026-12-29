@@ -25,6 +25,8 @@ data and complete direct PDFs. No authorization for a production-derived
 copy, external rehearsal, push, hosted CI, merge to main or operational
 changes. PR 93 remains the comparison only. No new PR exists.
 
+The local implementation candidate is
+`62f075fca7ce22b6f001239ee6a0e5b18de17614`. No remote candidate PR.
 Local merge 18780cdb combines c342c28f with verified main b56a345e,
 including the counter and vault changes. The audit still compares PR 88,
 PR 93 and frozen 454ad6f2. The [updated 74 criteria](../implementation/phase-1a1-completion-audit.md#acceptance-matrix)
@@ -46,6 +48,31 @@ Reports -> direct reads and downloads OR one restricted resident
 Host backup timer -> compressed capture -> encrypted upload -> verified readback
     + private media + matching image and configuration -> independent restore
 ~~~
+
+### Footprint at the local candidate
+
+Using the [frozen audit definitions](../implementation/phase-1a1-completion-audit.md#fixed-tree-inventory),
+the 22 modules total 4,390 lines at PR 88, 4,947 at PR 93, 4,572 at
+454ad6f2 and **4,570** at 62f075fc. The last is 377 lines smaller than
+PR 93, 180 larger than production. The signal and collector are outside
+that subset. No resident process or database table was removed.
+
+| Same scope | Main b56a345e | Integrated 62f075fc |
+| --- | ---: | ---: |
+| Application Python files / lines | 938 / 185,203 | 938 / 185,435 |
+| Support Python and shell files / lines | 45 / 7,197 | 45 / 7,257 |
+| Python test and rehearsal files / lines | 527 / 180,822 | 527 / 181,504 |
+| Migrations, files / lines | 264 / 20,339 | 264 / 20,339 |
+| Deployment files / lines | 18 / 457 | 18 / 457 |
+| Report commands and job services, lines | 752 | 730 |
+| Monitoring services / selectors / commands / model modules | 11 / 7 / 2 / 2 | 11 / 7 / 2 / 2 |
+
+The reduction concerns repeated work and competing scheduling rules.
+The application grew by 232 Python lines versus integrated main.
+The durable check adds one operator path and one private replacement
+file for the pilot. Per-loan schema, history and production settings
+are unchanged. Preserve compatibility routes, jobs and tests while
+their demonstrated readers and operational responsibilities remain.
 
 ### What changed after integration
 
@@ -102,6 +129,40 @@ including the first 5.859 s before restart, with 866 critical LTV cures,
 no writes. The first version counted refreshes only after restart.
 The larger run counts both portions. A nonzero count of past daily
 hints is expected and does not measure unresolved pilot exceptions.
+
+The 9,000-loan run shared the local PostgreSQL instance with the loan
+test shards for most of its duration. This was a service-level stress
+test with an injected interrupt. It excluded command startup, scheduled
+wait, per-source invalidation and process relaunch. RSS is the process
+high-water mark including fixture construction. Cluster WAL includes
+other tests and is unsuitable for attribution.
+
+| 9,000 loans | Elapsed s | CPU s | Peak MiB | Refreshed | SQL | Rows written |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initialize | 952.971 | 637.000 | 347.7 | 9,000 | 539,534 | 32,097 |
+| Small gold move | 6.543 | 4.516 | 376.8 | 1 | 1,994 | 2 |
+| Three-day gap, both metals and restart | 939.824 | 609.406 | 376.8 | 7,800 | 545,855 | 47,995 |
+| Repeat | 4.002 | 2.672 | 378.7 | 0 | 1,901 | 0 |
+
+The interruption came at 11.093 s after 87 committed publications.
+The last alert committed at 939.822 s. The writer recorded 7,799
+critical LTV cures, 900 delinquency entries and 2,699 DPD bucket changes.
+3,599 DPD and 3,599 maturity alerts remained. All supported live
+comparisons, existing identities, resolution references and the no-notice
+check passed. The 1,200 still-due hints produced no new work on repeat.
+The previous 553.771 s sample used a smaller shock and different load.
+Neither time is a host guarantee. Do not infer a regression ratio.
+
+**The exceptional interval failed.** A 300 s wait plus the earlier
+553.771 s scan would leave 46.229 s for startup and other delay. Even
+with zero wait, the new shock exceeded 900 s. Five-minute starts are
+a rehearsal proposal only. Initialize before activation and check the
+established book. Flag an overrun, finish the scan and follow up
+immediately once. If overload persists, investigate and restore the
+exclusive daily fallback under the approved pilot procedure. Do not
+create an overlapping retry loop. Measure time to the last exception
+and counter latency together on Linux before agreeing an exceptional
+limit. The ordinary 15-minute target remains unchanged.
 
 The 1,000 and 9,000 tests began before the direct-save fix. In the
 post-fix 125-loan test, 87 publications committed before interruption,
@@ -170,6 +231,61 @@ licence, series, borrower ID and search, both date limits, bronze and
 combined, historical and review records. The latter two and bronze had
 no matches. No snapshot was generated. Real
 portfolio prevalence and historical exceptions remain unverified.
+
+### Regression results and decision
+
+One local loan suite on the integrated tree, using the three class lists
+from ci_loan_tests --plan-only, separate reused PostgreSQL test databases,
+Django test settings, Python 3.14 and --durations=0. All lists started at
+13:55:38 IST. The last runner finished at 14:41:59, about 46 min 21 s
+including command startup. Discovery and actual count were both 3,334.
+No skipped tests were credited. This is the complete **loan** suite,
+excluding non-loan CI jobs. The source included the narrow comparison and
+health changes. The processes started before the final signal lock,
+Loan health wording and last collector file guard. Focused checks below
+cover those changes. Only a future exact-head workflow can certify the
+whole release revision.
+
+| Shard | Passed | Database setup s | Django test s | Runner total s |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1,018 | 2.119 | 2,635.023 | 2,639.613 |
+| 2 | 1,122 | 2.020 | 2,770.536 | 2,775.104 |
+| 3 | 1,194 | 1.995 | 2,520.843 | 2,525.400 |
+
+- Adding reported **case** durations across shards gives 992.242 s for
+  223 tests in monitoring_*, risk_*, live_risk_boundary and
+  reassess_pawn_loans_command. The five audit modules account for
+  163.623 case seconds across 40 tests. This excludes shared setup and
+  teardown and cannot be compared directly with the earlier standalone
+  315.631 / 246.984 / 191.304 second A/B/C runs. Retain the earlier
+  39.4% sample improvement, with its stated limits.
+- For directory_export, owner_reports, loan_report_jobs, report_exports
+  and pledge_book_reports, 95 cases sum to 79.079 s. Linux offline
+  discovery in the local age image passed 62 backup checks in 2.387 s
+  and 12 separate off-site retention checks in 0.491 s versus the prior
+  74 in 1.664 s. Neither proves a resource improvement or recovery SLO.
+- The direct-rate regression failed before the shared lock. The interim
+  38-test run passed the database race but one signal mock failed three
+  date subcases because it omitted the new lock context. The corrected
+  25 unit checks passed in 0.316 s. The 83-test follow-up including
+  quote concurrency, RLS, workbook exchange, signal scope, first
+  publication and system health passed in 83.994 s. The 36-test follow-up
+  with the browser, filters and 125-loan restart passed in 114.074 s.
+  These include local probes and overlaps. Do not add them to discovery.
+- CI selection, shard and application boundary checks passed 38 in
+  6.104 s. Quality covered 42 changed Python files. The earlier main
+  workflow took 18 min 18 s. Hosted candidate duration, installation,
+  image build, browser and release checks remain unmeasured. Local
+  concurrency and database reuse preclude a hosted percentage claim.
+
+**Matrix outcome at local handover** ? 41 PASS, 4 FAIL, 19 BLOCKED
+and 10 RETAINED WITH JUSTIFICATION. The failures are daily publication
+in the normal launcher, the original shock allowance, the installed
+backup cadence and the footprint reduction versus production. These
+rows have different business consequences. Daily fallback is intentional,
+and footprint reduction is a comparison, not a reason to delete required
+evidence. Production is blocked independently by capacity, recovery,
+owner decisions and exact-revision checks.
 
 ### Next authorized steps required for release
 

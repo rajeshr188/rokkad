@@ -31,6 +31,13 @@ Production-derived data, host capacity and independent retrieval, hosted
 checks, owner acceptance and operational authorization remain open.
 No production change, push or release.
 
+Implementation checkpoint 62f075fc. All 3,334 loan tests passed in three
+local shards started before the final lock and display changes. Separate
+83-test and 36-test checks passed after those corrections. The interrupted
+9,000-loan two-metal shock took 939.824 s while local regressions ran.
+The repeat took 4.002 s and wrote nothing. No whole-host or hosted
+improvement is inferred. See the handover for exact test scopes.
+
 ## Counter integration - 29 December 2026
 
 PR 92 uses the shared list toolbar for Loans, Parties, Releases,
