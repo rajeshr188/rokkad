@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [jewellery, phase-1b, product-review]
 ---
 
@@ -10,6 +10,16 @@ tags: [jewellery, phase-1b, product-review]
 **Ready for owner review.** The main obstacle was finding the right action against the right bill or stock row. The same counter handles a retail coin sale, an unfixed wholesale lot and exchange without a catalogue. On a phone every tested register fits across the screen. Owners still have a long vertical list to scan.
 
 [Walk the business](journeys.md) · [37 journey measurements](measurements.csv) · [17 register measurements](registers.csv) · [Acceptance tracker](../../plans/jewellery.csv) · [Architecture](../../adr/2026-12-27-jewellery.md)
+
+## Combined navigation · 29 December
+
+These Chromium checks use the restricted local Meera workspace with simplified lending turned on. Earlier screenshots used the extended lending menu. The owner demo has sample trades but no active lending licence or pawn loans. The recorded PR 88 release is the comparison point. This review did not use a live production account.
+
+1. **P1 · switching counters.** On a phone, the [old Sale menu](evidence/navigation/01-sale-before.png) required a detour through [Workspace home](evidence/navigation/02-home-before.png). Opening the menu twice and choosing two destinations took four taps. Now open the [Sale menu](evidence/navigation/03-sale.png) and choose Loans. The [Loans menu](evidence/navigation/04-loans.png) has the same first four destinations in the same order. Escape returns focus to the opener. Checked 390 and 320 px.
+2. **P2 · location and shortcuts.** On desktop, [Stock](evidence/navigation/05-stock.png) to [Loans](evidence/navigation/06-loans-desktop.png) takes one click instead of two. The active Jewellery register is underlined. Pending work, Outstanding and Verification stay in Jewellery. The Loans screen retains Releases and Collateral. We also checked Home, Reference rates, loan setup and the return path to Jewellery.
+3. **P1 · shared identities.** The [old directory](evidence/navigation/07-directory-before.png) described suppliers as borrowers. [Parties](evidence/navigation/08-directory.png) now covers borrowers, buyers and suppliers for users with Jewellery access. Search for Aurora and open its [profile](evidence/navigation/09-profile.png). The Party statement action goes directly to the [filtered statement](evidence/navigation/10-statement.png). The name and code stay visible above the balances and in Chromium print media. Selecting the name returns to the same profile. No new Party type or data conversion is involved.
+
+The simplified menu hides Loan products on the PR 88 base. Its direct setup URL still works for authorized administrators here. [PR 90](https://github.com/rajeshr188/rokkad/pull/90) separately removed that catalogue and its routes on main. Repeat the setup check after integrating that change and [PR 91](https://github.com/rajeshr188/rokkad/pull/91). Physical devices, screen readers and owner sign-off remain open.
 
 ## Follow-up · list controls and counter selection · 28 December
 

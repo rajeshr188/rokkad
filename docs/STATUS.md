@@ -1,11 +1,26 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Combined navigation with simplified lending
+
+The [29 December review](product-review/phase-1b/README.md) checks the
+shared Home, Jewellery, Loans and Parties links, direct Party statements
+and mobile navigation. The local review settings enable simplified
+lending only for Meera and its recovery copy. The ignored demo settings
+are separate from the tracked templates. No production settings changed.
+
+This checkout still uses the PR 88 lending base. Main at `090edba1`
+includes the PR 90 catalogue retirement and PR 91 loan unification.
+The integration and populated migration rehearsal remain separate.
+The combined run passed 123 tests. Three focused checks then passed on
+`60b2d3c3`, including the populated pawn-only directory and the statement
+heading. Owner acceptance and hosted CI remain open.
 
 ## Jewellery decimal display
 
