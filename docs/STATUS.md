@@ -31,6 +31,14 @@ checks passed. The candidate warns when the verified generation exceeds four
 hours. The installed schedule, retention and recovery controls are untouched.
 Keep the branch local as requested. No hosted candidate checks or PR.
 
+Local safety verification passed 84 cases. A further 33 command, scheduling
+and health tests passed after counting deferred failures as missed work.
+Concurrent CSV, payments, review and database capture restored 1,000
+fictional loans with forced RLS on the loan table. The first 2,500-loan
+monthly report missed its latency gate. Faster repeats do not close it.
+The documented twice-daily schedule cannot meet a four-hour recovery
+point. Keep release acceptance open pending the linked matrix.
+
 ## Shared list controls - 29 December 2026
 
 Loan, Party, Khata, reference and platform lists share search, filter

@@ -58,3 +58,367 @@ fail interrupted RUNNING jobs and clean results. Workbook transactions
 roll back. Health and disk checks run separately. Scheduled storage, mail,
 receipts and backup are transient. Keep bounded Docker and journal logs,
 review disk, images, media volumes and recovery holds before housekeeping.
+
+## M2 and M3 local results
+
+The owner selected a normal observation interval of at most 15 minutes
+on 29 December. Observe current conditions and retain committed history.
+Flag missed scans. A move and reversal between observations is outside
+the guarantee. A successful scan never implies continuous surveillance.
+Long outages compare the last observation with the current book. Earlier
+prices and actions remain available for investigation. Never recreate
+unobserved incidents, infer earlier debt or replay a communication.
+
+The fictional rehearsal uses an explicit one-shot
+`reassess_pawn_loans --workspace-id ID --review-portfolio --batch-size 100`
+under a restricted role on isolated local data. Production activation
+remains unauthorized. The high-water ID bounds each book. Pages use
+the active Workspace context. A still-current V14 needs no new decision.
+Pending positions use live risk. Missing baseline, incompatible sources,
+changed conditions, unsupported evidence and existing notice links use
+the established per-loan writer. It rechecks active state, locks, source
+fingerprints and time boundaries. Publication, events and alerts commit
+together. No new per-loan deadlines or deferral proofs. Full evidence
+is retained for the first observation because event links are mandatory
+and a previous policy and condition are needed even before a breach.
+
+Rate changes still mark old evidence stale inside the source transaction.
+A changed price without a change in condition can leave that evidence
+stale. Live financial reads reflect the quote. Saved status filters,
+assessment diagnostics and reminders remain conservative. The saved pending
+count is **not** the review backlog. Read the review start, result,
+skipped claims and errors. Repeat failed or interrupted scans. A failed
+loan keeps its existing retry delay while other loans progress. Count a
+loan waiting for retry as skipped so that the scan cannot report success.
+Do not run automatic discovery alongside this pilot on the same book.
+
+### Comparable 100-loan experiment
+
+Fictional local PostgreSQL, one legacy loan plus 99 accepted loans,
+one initialization then a small gold move from 3,000 to 3,010, two
+midnights and a move to 6,000 on day three. Fresh Django processes,
+batches of 100. Measurements below exclude seeding, initialization,
+source writes, audit and startup. Python CPU and process high-water
+memory include different amounts of runner overhead. Other tests were
+active. Daily uses the production algorithm on integrated source, not
+a new deployment of PR 88. The material run used the preserved checkout.
+
+| Algorithm | Refreshes | SQL | DML statements / rows | CPU s | Wall s | Peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Daily | 400 | 21,272 | 935 / 935 | 31.625 | 45.460 | 198.4 |
+| PR 93 material | 132 | 8,835 | 592 / 814 | 13.625 | 18.964 | 203.1 |
+| Review | 122 | 8,222 | 577 / 577 | 11.266 | 15.673 | 193.4 |
+
+Daily and review cluster WAL deltas were 20,457,368 and 2,233,744
+bytes. Concurrent databases, checkpoints and full-page writes make these
+unsuitable for attributing savings. The earlier harness did not sample WAL.
+Review initialization cost 11.954 s and 6,012 statements. The four further
+scans took 0.319, 1.494, 4.093 and 9.767 seconds. The small move only
+refreshed the compatibility loan. Repricing cleared 79 critical breaches.
+All runs compared live amounts and classification by loan, verified open
+kind and severity and ended with 39 maturity and 39 delinquency alerts.
+Technical status changes differ as expected. Separate tests check original
+source identity, unknown valuation, confirmed recovery and skipped locks.
+No extrapolation to a production detection or memory guarantee.
+
+After correcting the retry count, the 100-loan repeat again produced
+122 refreshes and 577 DML statements in the four follow-up scans.
+It took 21.157 s. These times vary under concurrent local testing.
+
+### 1,000-loan review
+
+The same sequence with 999 accepted loans and one compatibility case
+used a peak of 217.1 MiB in the runner. Elapsed time per step starts
+at dispatch of the review. It excludes waiting for a scheduled start.
+
+| Step | Refreshed | SQL | DML | Wall s | Last alert commit s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Initialize | 1,000 | 59,734 | 3,497 | 152.285 | 152.285 |
+| Small move | 1 | 294 | 2 | 1.968 | No alert write |
+| Midnight 1 | 101 | 7,790 | 801 | 22.776 | 22.775 |
+| Midnight 2 | 300 | 19,024 | 1,096 | 56.905 | 56.521 |
+| Reprice | 800 | 52,632 | 3,898 | 158.104 | 158.103 |
+
+The last step produced 799 critical LTV cures and 700 severity changes.
+The test checks loan-level live classifications, alert severity, retained
+identities and linked resolutions. The price invalidation still leaves
+1,000 due hints after the small move. A scheduler based on that count
+would repeatedly visit unchanged loans. Use the scan outcome instead.
+
+### Financial reads with monitoring stopped
+
+Twenty observations per operation per size, nearest-rank P95 in seconds.
+Local Django test client including rendering for GETs, service time for
+payments. Two licences, gold and silver, one historical exclusion, synthetic
+loans concentrated on one borrower. This is not a realistic customer mix.
+
+| Active | Lookup | Payment | Dashboard | Loan health | Shock calculation | Peak MiB |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 0.327 | 0.044 | 0.456 | 0.790 | 0.070 | 212.8 |
+| 4,000 | 0.445 | 0.029 | 0.572 | 0.974 | 0.153 | 218.1 |
+| 9,000 | 0.672 | 0.038 | 1.045 | 1.837 | 0.323 | 224.7 |
+
+Health used six queries at each size. The read-only comparison matched
+999, 3,999 and 8,999 accepted loans against the optimized coverage readers.
+For reproduction use the named methods `test_stopped_worker_scale`,
+`test_mixed_midnights` and `test_overlapping_work` in
+`scripts.check_monitoring_worker_efficiency.WorkerEfficiency` with the
+Django test settings on disposable local databases. For mixed midnights
+set MONITORING_SIZE, MONITORING_SMALL_MOVE=1 and MONITORING_MODE to
+daily or review. Run material only at the preserved checkpoint.
+
+## M4 reporting and recovery
+
+Keep live financial summaries and individual documents on their established
+paths. Monthly and portfolio summary selection probes beyond 1,000 loans.
+Form E limits are 1,000 for PDF and 500 for Excel. Larger jobs stay on
+the restricted worker. It checks actor and Workspace again at publication.
+Summary generation uses a read-only repeatable-read transaction and a
+digested result. Form E rechecks sources and private storage. The shared
+session lock is distinct per family. Only one claimant can publish.
+An expired or interrupted result requires a fresh request. Workbook
+cleanup now runs with selection. An idle round exits before opening a
+second workbook transaction. Empty three-family rounds fell from 37 to
+27 captured SQL statements, with no job writes or advisory claims.
+Workbook import and export isolation and private cleanup remain separate.
+
+The 2,500-loan monthly statement took **132.916 s** on an initial
+unanalyzed load and missed the 30 s gate. After ANALYZE it took 0.618 s.
+Another run without explicit analysis took 2.187 s. Each used 24 queries
+and matched closing principal. Statistics, caches and host contention
+were not independently controlled. Keep the initial failure visible.
+After import or restore, refresh planner statistics under maintenance
+authority and retest the actual filtered report. The opt-in measurement
+in scripts/check_owner_report_performance.py accepts MONITORING_ANALYZE=1.
+Retain the warm worker until cold pickup plus generation is measured
+against the existing ten-minute warning. Do not move these jobs to web.
+
+Only verified generation time counts toward the four-hour target. A new
+receipt for an old dump can no longer give a healthy console reading.
+At 14,401 seconds the host check warns. The existing five-hour critical
+threshold remains. Failed service work or inconsistent evidence cannot
+turn green. A local check cannot prove current remote bytes or media.
+Keep the independent host timer, native compressed dump, bounded multipart
+option, encrypted publication and readback before expiry. Scheduled
+attempts alone do not establish a recovery point. The documented twice-daily
+profile cannot meet four hours. Even four-hour starts leave no verification
+margin. The PR 88 record includes a 25 min 17 s run and restoration of
+the 15-minute timeout. The slower run would exceed that limit.
+Rehearse a **three-hour** interval with a 45-minute execution budget and
+15 minutes for dispatch delay, only after authorization. A failure still
+needs an immediate alert and a verified retry before the previous point
+expires. Measure combined database, media, runtime and configuration age.
+Preserve all protected checkpoints. Compare actual transfer and retention
+cost before adoption. Revisit WAL only if full captures cannot meet the
+objective on the measured host. WAL alone cannot recover media.
+
+## M5 maintenance and coverage
+
+The fixed inventory includes tracked Python, HTML, YAML (.yml), systemd,
+shell and Markdown paths matching monitor, risk, delinquen, report, backup,
+rate_impact, current_position, dashboard_health, simple_business_jobs,
+system_health or worker_health, plus changed paths. Count physical lines,
+including whitespace. Separate test modules, explicit monitoring and report
+benchmarks, migrations, documentation and CI selection from production.
+The test count below is named test methods in that scope, not executed cases.
+
+| Revision | Production files / lines | Test files / lines / methods | Migration files / lines | CI files / lines |
+| --- | ---: | ---: | ---: | ---: |
+| PR 88 | 92 / 16,070 | 54 / 25,654 / 557 | 13 / 589 | 2 / 545 |
+| PR 93 | 92 / 16,677 | 54 / 27,068 / 568 | 13 / 589 | 2 / 565 |
+| Main | 92 / 16,074 | 54 / 25,949 / 557 | 13 / 589 | 2 / 545 |
+| Candidate | 92 / 16,273 | 54 / 26,246 / 556 | 13 / 589 | 2 / 571 |
+
+The net increase over main includes the restricted, aggregate-only alert
+census and clearer health and financial evidence. The census covers age,
+kind, severity, support, last relevant event, outstanding notice and action.
+The reduction against PR 93 comes from avoiding a third mode, deadline
+proofs and a second scheduling pass. No new table or runtime dependency.
+
+| Mechanism | Daily release and main | PR 93 | Candidate |
+| --- | --- | --- | --- |
+| Financial paths | Detailed live, narrow bulk, dated compatibility | Same three | Same three, common DPD bands |
+| Monitoring choices | Daily and experimental quiet | Daily, quiet, material | Daily and explicit portfolio review |
+| Long-lived monitoring and report commands | 2 | 2 | 2 default, pilot exits |
+| Core monitoring records | Policy, snapshot, event, alert | Same 4 plus deadline proofs | Same 4, no quiet or material proofs |
+| Deferred report families / consumers | 3 / 1 | 3 / 1 | 3 / 1, one shared session claim for 2 families |
+| Report execution styles | Live, immediate artifact, queued | Same 3 | Same 3 |
+| Compose monitor controls | Scope, batch size, busy and idle seconds | Same 4 | Same 4 |
+| Backup workers / timer | 0 resident / 1 independent | Same | Same |
+
+### Regression map
+
+| Invariant | Before | Candidate evidence and consolidation |
+| --- | --- | --- |
+| Amounts, corrections, renewal, release and custody | Current-state workflows and live boundary tests | Same workflows now assert live and narrow exposure and LTV without snapshots. |
+| DPD, maturity, expiry and policy change | Transition, scheduling and forecast tests | Keep real expiry, maturity and policy observations. Retire only the forecast expectations. Check actual rollover with the mixed fixture. |
+| Escalation, valid cure and alert identity | risk_alerts, risk_integrity_recovery and risk_transitions | Retained. risk_scheduling also checks missing evidence, source preservation, price changes, retry and zero notice creation. |
+| Restricted access, locks and rollback | monitoring_operations, concurrency, risk_signals and evidence guards | Retain PostgreSQL. Add owner refusal and locked review. Run invalid-link rollback and successful populated historical migration on the same disposable schema. |
+| Queues, actors, expiry and interruption | loan_report_jobs, pledge_book_reports, owner_copy, simple_business_data | Shared restricted report fixture. Retain family-specific source, access, storage, CSRF, expiry, isolation and crash tests. Bound idle SQL. |
+| Publication, encryption and retention | Backup pipeline, publication, health and retention | Linux run includes age round trip, wrong key, tampering and multipart interruption. Check age at 14,400 and 14,401 s. Include stream and console checks in CI. |
+| Communication boundaries | risk_communication_readiness and immutable notice links | Retained. Manual approval and current evidence remain required. No send in review or screen. |
+| Owner flows | Existing detail browser job | Add monitored screens to the same Chromium install and test database. Keep scale and restore rehearsals as named release runs. |
+
+The [baseline main run](https://github.com/rajeshr188/rokkad/actions/runs/52457668564)
+took 18 min 18 s from creation to final update. Eleven successful jobs,
+one skipped documentation job. Loan shards took 16:59, 15:02 and 14:33.
+Portability took 16:10. Keep conservative selection and required jobs.
+Local candidate discovery verified 3,332 loan cases assigned exactly once
+across 1,019, 1,117 and 1,196 cases. Estimated times are not measurements.
+The owner requested a local checkpoint, so hosted improvement remains
+unmeasured. Do not claim a 30% CI saving.
+
+### M6 owner walkthrough
+
+Offline Chromium, fictional Django responses, 390 and 1365 px. Open the
+risk overview, expand completeness, review the shortfall list and follow
+the affected loan. Inspect Loan health and a missing valuation separately.
+Run the gold price shock. The fixture verifies the live row and overdue
+days, financial labels, coverage warning, trial shortfall and horizontal
+fit. For approval repeat with the owner across multiple borrowers, both
+metals, approaching maturity, alert prioritization, prepared downloads
+and the separate platform recovery status. The browser test is automated
+evidence only.
+
+In a separate local browser run at both widths, request a monthly
+business report, check the waiting message, run one restricted worker
+turn and open the prepared result. Verify the records timestamp, expiry
+and XLSX action. With a separate platform administrator, check a fixture
+with two late jobs, then a verified backup aged 60 s and one aged 14,800 s.
+The overdue warning and separate restore caveat were visible. A Workspace
+owner received HTTP 403. These two manual rehearsal cases reused the
+report and console fixtures and are outside the CI count.
+
+### Concurrent servicing and restore
+
+On a local database with fresh planner statistics, start the restricted
+review, CSV export, 20 principal payments and a custom-format PostgreSQL
+dump together. The 1,000-loan run completed review in 134.082 s and
+rendered 1,001 CSV rows in 1.136 s. Payment P95 was 0.189 s. Capture
+took 6.391 s for 2,240,317 bytes. After all four operations completed,
+restore into a new empty database in one transaction. The elapsed time
+from initial dispatch through checking 1,000 restored rows and forced
+RLS on the loan table was 146.007 s. The archive is a consistent snapshot
+and can predate concurrent payments. This checks neither their later
+inclusion nor full accounting reconciliation.
+
+The first attempt timed out during removal of the disposable database
+while PostgreSQL waited for a checkpoint. Allow 600 s for that teardown
+only. The repeated test completed including cleanup. The measured time
+excludes teardown. No off-site transfer, private media or image recovery
+is included. The earlier Linux host samples showed backup memory peaking
+around 1.09 GB including cache and previous web and database cgroup kills.
+Do not add those peaks or infer host capacity from this smoke test.
+
+### Release sequence and recovery
+
+1. Keep the candidate local. Recheck main and the release receipt before
+   integration. On authorization run the full PR gates at the reviewed
+   revision, including all relevant safety, browser and operational jobs.
+   Record each conclusion. A cancelled or skipped job is not a pass.
+2. Rehearse the populated forward-only lending migrations and restore
+   before any deployment. Preserve the matching database, media, previous
+   images, static files and configuration. Capture sequences and forced
+   RLS, run ANALYZE after import or restore and verify restricted reads.
+3. Release live calculations first with daily monitoring. Verify a
+   transaction, document, balances, DPD, exposure, missing coverage,
+   rankings and rates. Compare source and alert identities read-only.
+4. Only after authorization isolate one Workspace from all daily writers.
+   Run the explicit review with the restricted role. Avoid two writers.
+   Try ten-minute starts allowing five minutes for dispatch and scan.
+   Record start, finish, oldest pending exception and alert commit lag.
+   Keep a persistent host-visible receipt for the exercise. The current
+   collector reads a named container, so an ephemeral container alone
+   cannot provide that receipt. The existing 12-minute stale warning is
+   conservative. A one-shot failure, missing receipt or skipped claim
+   requires investigation and a repeat. A long interruption or price shock
+   needs a separate measured bound before wider adoption.
+5. Only after verifying exceptions, evaluate the shared report path with
+   simultaneous servicing, claims, downloads and backup. Keep the current
+   CPU and memory caps until the full host has headroom. Stagger heavy
+   exports and backup if needed. Use independent limits and failure alerts.
+   Change backup timing only after separate approval and recovery proof.
+6. Retire the resident monitor or report worker only after measured cold
+   starts, catch-up, shutdown and independent monitoring clear acceptance.
+   Recheck web, job age, failure receipts, disk, swap, logs and verified
+   recovery after each step.
+7. Roll back the pilot by stopping its trigger and process, restoring the
+   compatible daily configuration and reconciling stale rows in bounded
+   turns. Restore the matched application version only on a compatible
+   schema. Migration 0144 cannot be reversed by switching images. A full
+   restore requires a separate decision and matching checkpoint. Preserve
+   event and action identities, opt-outs and receipts. Never erase history,
+   mark old evidence fresh or replay notices to obtain a clean status.
+
+## M6 local acceptance record
+
+**Release decision on 29 December 2026 — hold.** The branch is
+`work/phase-1a1-simplification`. Local milestones are 3c92868f (audit
+and ADR), c081ef57 (live calculations), 92881217 (portfolio review),
+41adf877 (reports and backup health), c676bb74 (tests and CI) and
+c95a5ebd (retry visibility). The final documentation commit follows
+those changes. There is no candidate PR, hosted result, merge or deployment.
+The owner requested local work with fictional data only. The ADR remains
+proposed. Keep the daily release and recovery anchors.
+
+### Verification runs
+
+Python 3.14.3 with local PostgreSQL and Django test settings except for
+the separate Linux and script checks. These are overlapping runs during
+development. Times exclude database setup. Do not add their counts or
+treat them as one run of the final revision.
+
+| Run | Passed | Seconds |
+| --- | ---: | ---: |
+| Main scheduling, alerts, transitions, worker efficiency, Form E and summary jobs | 69 | 564.947 |
+| Candidate same groups plus command tests | 84 | 817.751 |
+| Financial workflows, live boundary, portfolios, dashboard, work views, presentation and Chromium | 132 | 291.364 |
+| Evidence guards, populated upgrade, operations, signals, concurrency, recovery, communications, evidence time, completeness and system health | 84 | 1,085.673 |
+| Business workbook and owner copy | 26 | 75.941 |
+| Offline Linux backup, stream, publication, health and retention with age | 74 | 1.664 |
+| CI selection, shard assignment, result gate and application boundaries | 38 | 7.016 |
+| Mixed review at 1,000 loans | 1 | 461.210 |
+| Overlap and database restore including teardown | 1 | 269.324 |
+| Final scheduling, command and system health rerun | 33 | 148.436 |
+| Final mixed review at 100 loans | 1 | 46.469 |
+| Additional local Chromium report and platform checks | 2 | 26.238 |
+
+The local candidate timing includes more tests and competing migration
+and restore activity. It does not show a runtime improvement. An early
+backup test incorrectly expected a warning at exact runtime start.
+Equality is valid. The test still rejects a generation one microsecond
+before startup. Backup health and CI script tests passed on repeat
+(54 in 4.784 s). Python quality checks covered 34 changed files.
+The separate 2,500-loan performance failure remains open.
+
+### Acceptance matrix
+
+Pass means the stated scope was observed. Fail means a measured or
+documented requirement was missed. Blocked means evidence is still
+needed. No skipped, cancelled or missing run counts as a pass.
+
+| Criterion | Result | Evidence or consequence and minimum next action |
+| --- | --- | --- |
+| Minimum architecture, scope and rollback design | Pass | One existing command per workload, shared financial rules, no new scheduler, runtime dependency, table or migration. Keep protected evidence and separate authorization boundaries. |
+| Live accepted financial position with monitoring stopped | Pass | Fictional workflows and the three scale runs matched supported positions. Unknown coverage remains visible. Historical and appraisal records keep dated evidence. |
+| Bounded review, unchanged days and open work | Pass | Unchanged accepted positions avoided date-only publication. Initial, notice and compatibility assessments remain necessary for linked history and current communication evidence. |
+| Alerts, history and authorized communication | Pass | Tested progression, unknown evidence, confirmed cure, stable source links, concurrent writes, interruption and retry. The review creates no borrower notices. |
+| Restricted database and job safety | Pass | Focused forced RLS, lock, invalid migration, recovery, expiry and access tests passed. No authority to retire older schema or records. |
+| Representative equivalent comparison and real alert census | Blocked | Small comparison and concentrated borrowers cannot establish real action volume. Repeat all three on matched larger books with varied borrowers, licences, Workspaces and appraisals. Only with authorization run the aggregate alert profile on an isolated copy and adjudicate unsupported alerts. |
+| Detection within 15 minutes and outage recovery | Blocked | Elapsed scan time omits scheduling and full-host contention. Verify persistent receipt collection and missed starts, inject interruptions and measure oldest unresolved work and last alert commit at peak repricing. Set the recovery bound from those runs. |
+| Proportionate report execution | Pass | Small requests stay synchronous. Reuse restricted generation and one claim mechanism for both long-running loan families. The workbook retains distinct write transactions. |
+| Predictable report latency and worker retirement | Fail | First monthly scale run missed 30 s. Repeat cold and analyzed runs with pickup, export and download under load. Keep the resident service until startup and completion meet an agreed delay. |
+| Backup safeguards and failure visibility | Pass | Local tests exercised publication, encryption, tampering, wrong key, retention and stale verification. A failed unit cannot turn green through a recent receipt. |
+| Four-hour verified recovery point | Fail | Documented schedule has gaps beyond four hours. Rehearse a shorter authorized cycle with verification, eligible retention, alerting and retry margin before changing any timer. |
+| Independent recovery within two hours | Blocked | A local database restore cannot prove off-site recovery. Independently retrieve matching database, media, runtime and configuration with separate key custody. Time through restricted startup, reconcile balances, custody, sequences, attachments and evidence. |
+| Background coordination and resident cost | Blocked | Concurrent smoke test passed. Cold startup, overlapping peaks and resource headroom are unknown. Measure with actual service limits and timers before staggering work or removing residents. |
+| Repository simplification and test coverage map | Pass | Reused fixture and lock paths, removed quiet forecasting and avoided material proofs. Retained census, error reporting and backup checks explain the increase over main. |
+| Full regression, security gates and CI efficiency | Blocked | Local-only instruction prevents hosted comparison. After authorization refresh main, review the diff and open a non-draft PR. Require applicable full jobs on the exact integrated revision and compare like workloads, repeats, durations and runner minutes. |
+| 2 GB Linux host and 50 GB disk | Blocked | No equivalent isolated host. Run the complete stack with proxy, web, PostgreSQL, workers, backup, logs and checks. Verify lookup P95 below 1 s, payments, Dashboard and Loan health below 2 s, at least 20% available RAM and disk, no kills and correct results. Record swap, CPU, WAL, I/O and backlog during restore and sustained trading. |
+| 1 GB evaluation, secondary | Blocked | No matching whole host. Keep the 2 GB target. Repeat the same workload only where authorized. No downsizing recommendation. |
+| Owner walkthrough and product acceptance | Blocked | Automated navigation passed. Review real operating priorities with the owner on fictional examples, including borrower ranking, both metals, approaching maturity, missing coverage, alert actions, downloads and recovery warnings. |
+| Integrated acceptance and rollout | Blocked | Performance and recovery failures plus missing gates prevent approval. Resolve the rows above, recheck rollback artifacts and obtain separate rollout authorization. |
+
+Defer WAL archiving, further queue consolidation, schema retirement and
+capacity beyond the agreed book sizes unless the evidence identifies a
+specific unmet requirement. Stop simplifying once mandatory gates pass.
