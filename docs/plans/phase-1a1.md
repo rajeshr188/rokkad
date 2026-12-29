@@ -818,6 +818,26 @@ unmeasured. Do not claim a 30% CI saving.
 
 ### M6 owner walkthrough
 
+**PR 97 owner review.** The local offline walkthrough contains eleven
+fictional examples at both widths. Its first seven use the application
+tree at f5f85e81. The final four are the earlier report and platform
+examples described below. The local file is
+`outputs/phase-1a1-owner-review-expanded-f5f85e81.html`. Its 22
+embedded images and section links loaded offline at both widths.
+Keep generated screenshots out of Git.
+
+For the added priority check, two separate borrowers each had 900 INR
+principal outstanding and a six-month agreement. On 29 December the
+seven-day report included DEMO-21, due on 1 January, and excluded
+DEMO-22, already 45 days overdue. In Loan health the latter's critical
+collateral breach and two high alerts preceded the medium maturity
+warning for DEMO-21. Four work items represented two borrowers.
+Chromium confirmed the row order at 390 and 1365 px. The notice count
+did not change. The first probe selected a hidden dropdown option.
+The corrected probe checked visible text. This is an additional local
+walkthrough outside CI. Owner interpretation, treatment of inactive
+history and acceptable operating delays still need confirmation.
+
 Offline Chromium, fictional Django responses, 390 and 1365 px. Open the
 risk overview, expand completeness, review the shortfall list and follow
 the affected loan. Inspect Loan health and a missing valuation separately.

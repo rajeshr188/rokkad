@@ -20,6 +20,9 @@ The direction is accepted. Retain the daily launcher and report worker.
 The 2 GB rehearsal, direct PDF contention, real portfolio census, verified
 four-hour recovery points, independent two-hour restore and owner
 walkthrough remain open. No production access or deployment.
+The [local walkthrough](plans/phase-1a1.md#m6-owner-walkthrough)
+now shows approaching maturity and overdue alert priority across two
+fictional borrowers. This adds no hosted test or owner approval.
 
 ## Phase 1A.1 local integration - 29 December 2026
 
