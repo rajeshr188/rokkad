@@ -2,6 +2,7 @@
 {% load jewellery_tags static %}
 {% block counter %}
 <h1>{{ title }}</h1>
+{% if statement_party %}<p class="jscope"><a href="{% url 'workspace_slug_party_detail' workspace_slug=w.slug pk=statement_party.pk %}">{{ statement_party }}</a></p>{% endif %}
 {% if carried %}<p class="jscope">Showing {% for key,value in carried.items %}{% if key == "here" %}{% if value == "1" %}at shop{% else %}away{% endif %}{% elif key == "party" or key == "source" %}selected {{ key }}{% else %}{{ value }}{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %} · <a href="{{ request.path }}">Show all</a></p>{% endif %}
 {% now "Y-m-d" as today %}
 <form class="list-tools no-print" method="get" role="search"

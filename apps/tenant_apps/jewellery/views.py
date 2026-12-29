@@ -93,6 +93,12 @@ def register(request, name):
         if params.get("xlsx"):
             access.require("data.export")
             return reports.workbook(name, prepared)
+        if name == "statement" and params.get("party"):
+            summary["statement_party"] = get_object_or_404(
+                Party.objects.only("display_name", "party_code"),
+                workspace=w,
+                pk=params["party"],
+            )
         results = Paginator(qs, 50).get_page(params.get("page"))
         query = params.copy()
         query.pop("page", None)

@@ -133,6 +133,31 @@ class CounterBrowser(StaticLiveServerTestCase):
                     raise AssertionError("Save failed")
                 page.wait_for_url("**/document/*/")
 
+            with override_settings(
+                CURRENT_STATE_LENDING_ENABLED=True,
+                CURRENT_STATE_LENDING_WORKSPACE_SLUGS=[w.slug],
+            ):
+                go("")
+                menu = page.locator(".workspace-primary-nav:visible")
+                assert menu.locator(":scope > a").all_inner_texts()[:4] == [
+                    "Home",
+                    "Jewellery",
+                    "Loans",
+                    "Parties",
+                ]
+                menu.get_by_role("link", name="Loans", exact=True).click()
+                assert page.get_by_role("heading", name="Loans", exact=True).count()
+                menu.get_by_role("link", name="Parties", exact=True).click()
+                page.get_by_role("link", name="Sample Traders", exact=True).click()
+                page.get_by_role("link", name="Party statement", exact=True).click()
+                page.wait_for_function("document.querySelector('[name=party]')?.value")
+                assert "Sample Traders" in lookup("party").input_value()
+                assert "Sample Traders" in page.locator(".jscope a").inner_text()
+                page.set_viewport_size({"width": 390, "height": 844})
+                page.get_by_role("button", name="Open Workspace navigation").click()
+                menu.get_by_role("link", name="Loans", exact=True).click()
+                assert page.get_by_role("heading", name="Loans", exact=True).count()
+                page.set_viewport_size({"width": 1440, "height": 960})
             go("")
             snap("overview")
             from apps.tenant_apps.jewellery.opening import excel

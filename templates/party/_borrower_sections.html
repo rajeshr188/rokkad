@@ -1,5 +1,5 @@
 {% load i18n %}
-<nav aria-label="{% translate 'Borrower sections' %}" class="mb-2">
+<nav aria-label="{% if can_trade %}{% translate 'Party sections' %}{% else %}{% translate 'Borrower sections' %}{% endif %}" class="mb-2">
   <div class="nav nav-tabs app-tabs flex-wrap">
     {% for key,label in borrower_sections %}
     <a id="tab-{{ key }}" class="nav-link{% if active_tab == key %} active{% endif %}"{% if active_tab == key %} aria-current="page"{% endif %} href="?tab={{ key }}">{{ label }}</a>

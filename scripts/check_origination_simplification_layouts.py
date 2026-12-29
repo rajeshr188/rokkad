@@ -239,6 +239,15 @@ class CurrentStateCounterLayouts(current.CurrentStateOriginationTests):
 
         def check_page(page, screen):
             if screen == "current-borrower-list":
+                self.assertEqual(
+                    page.locator("#directory-title").inner_text(), "Borrowers"
+                )
+                self.assertEqual(
+                    page.locator(
+                        ".workspace-primary-nav a[href*='/jewellery/']"
+                    ).count(),
+                    0,
+                )
                 toolbar = page.locator("#party-search-form")
                 self.assertLessEqual(toolbar.bounding_box()["height"], 48)
                 for selector in (

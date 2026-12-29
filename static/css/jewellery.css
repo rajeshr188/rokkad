@@ -6,6 +6,7 @@
 .jewels .jnav {border-bottom:1px solid var(--bs-border-color);margin-bottom:.8rem;gap:1.05rem}
 .jewels a{text-decoration:none}
 .jewels a:hover{text-decoration:underline}
+.jewels .jnav a[aria-current] {font-weight:700;text-decoration:underline;text-underline-offset:.3em}
 .jewels .jnav>a:first-child {font-size:1.2rem;font-weight:700;color:var(--bs-emphasis-color)}
 .jewels summary {cursor:pointer;color:var(--bs-link-color);font-weight:550}
 .jewels .jnav details {position:relative}
