@@ -11,8 +11,9 @@ tags: [loans, monitoring, reports, recovery, acceptance]
 There is a working simplification of exception processing, a shared report
 claim, a faster monthly query and a better recovery-age check. The normal
 launch path still does daily reassessment. No permanent process, report
-queue, monitoring table or backup stage disappeared. The largest benefit
-requires a pilot that has never run under the target host scheduler.
+queue, monitoring table or backup stage disappeared from the default.
+The [local VM](../plans/phase-1a1.md#local-whole-vm-rehearsal) ran the
+scheduled variant. Production scale and recovery remain unproven.
 
 Read this alongside the [acceptance record](../plans/phase-1a1.md),
 [accepted local decision](../adr/2026-12-29-portfolio-review.md) and
@@ -643,6 +644,14 @@ claimed. These checks preceded hosted CI. A full host rehearsal is outstanding.
 
 ## Acceptance matrix
 
+After the local Linux trial, 43 criteria pass within the stated scope,
+10 are retained with justification, 5 fail and 16 remain blocked.
+The existing combined latency criterion moved from BLOCKED to FAIL.
+PASS includes local or hosted evidence as specified. BLOCKED means
+validation or approval is outstanding, including the optional 1 GB
+comparison. The [release decision](../plans/phase-1a1.md#operational-decision)
+separates prerequisites from pilot checks. The 74 criteria and thresholds are unchanged.
+
 Scope is local unless the row specifies a host or production. PASS requires
 positive evidence. FAIL records an unmet criterion. BLOCKED needs
 external access, a decision or a subsequent approved release step. RETAINED WITH JUSTIFICATION identifies a present dependency,
@@ -694,7 +703,7 @@ gives individual runs and limits.
 | 3, 6. Failure, lock, retry and overrun signaling | PASS | test_reassess_pawn_loans_command and test_risk_scheduling cover access denial, interrupted claim, backoff and deadline boundary. |
 | 3, 6. Durable missed-start detection for one-shot review | PASS | worker_health, collect_system_health, test_scheduled_receipt_requires_writable_host_mount and test_review_timer_cannot_be_masked_by_daily_health. Persistent receipt, separate service status, missing and 360/361 s cases tested locally. Actual timer dispatch remains a host gate. |
 | 3, 9. Ten-minute starts plus five minutes under shock | FAIL | Original 553.771 s catch-up exceeds 300 s. Both-metal restart took 939.824 s under concurrent test load. Five-minute starts alone cannot guarantee exceptional recovery. Measure and agree separate limits. |
-| 3, 9. Ordinary commit-to-alert delay within 15 minutes | BLOCKED | One scan time excludes dispatch. On Linux measure source commit to last alert and oldest unreviewed condition across Workspaces. |
+| 3, 9. Ordinary commit-to-alert delay within 15 minutes | BLOCKED | First automatic Linux sample took 222.67 s through last alert creation including timer wait. Verify actual commit visibility, missed triggers and oldest unreviewed condition across representative Workspaces. |
 | 3, 9. Recovery after prolonged interruption | PASS | Three-calendar-day fictional gap, linked cures and zero-write repeats. Host restart and worst-case bound remain outside this result. |
 | 3. Real open-alert validity, age and required actions | BLOCKED | Aggregate command exists. Use only an authorized isolated copy, reconcile stale and inactive groups with live facts and owner expectations. |
 
@@ -713,11 +722,11 @@ gives individual runs and limits.
 | 5. Reduced backup CPU, transfer, memory or storage | RETAINED WITH JUSTIFICATION | Existing lock, compressed dump, encrypted off-site verification and retention remain intact. No measured reduction. Owner retained the approach pending a combined Linux cycle and cost evidence. |
 | 5, 9. Verified recovery point within four hours | FAIL | Installed cadence in release evidence is too sparse. Verify a shorter interval including retry margin and media freshness before authorizing a change. |
 | 5. Local restore and Linux offline checks | PASS | 74 checks and 1,000-loan restored database with forced RLS. No credit for independent whole-system retrieval. |
-| 5, 9. Independent restore within two hours | BLOCKED | Missing approved off-site dataset, separate key access, matching image, configuration and private media. Restore and reconcile under timed isolation. |
+| 5, 9. Independent restore within two hours | BLOCKED | 194 s from fresh local guest launch through PR 97 fictional restore and web probes. Requires actual off-site retrieval, separate key custody, matching runtime, configuration, media and full reconciliation. |
 | 5. WAL or extra continuous service | RETAINED WITH JUSTIFICATION | Keep the existing dump approach for rehearsal. No evidence yet requiring continuous archiving. Reassess only if measured full cycles fail. |
 | 6. No global lock or extra resident service | PASS | Compose unchanged. Separate loan, job and backup locks. Local overlap exercised concurrent payments, export, review and capture. |
-| 6. Coordinated peaks and workload staggering | BLOCKED | No verified offset or collision policy. Capture memory, CPU and queues during joint backups, review and heavy reports before changing schedules. |
-| 6, 9. Permanent process savings | BLOCKED | Two resident roles remain. Measure full-stack steady and peak cost with and without each, preserving reliability and alert visibility. |
+| 6. Coordinated peaks and workload staggering | BLOCKED | Local dump, report and review overlapped. Full remote publication, large PDFs and sustained traffic still need measurement before scheduling changes. |
+| 6, 9. Permanent process savings | BLOCKED | One fewer resident and 131 MiB more minimum available memory in the small C trial. The default retains both. Confirm representative peaks, alert coverage and report startup before retirement. |
 
 ### M5 — repository, tests and CI
 
@@ -745,14 +754,14 @@ gives individual runs and limits.
 | 9. Final mixed-book verification at release revision | BLOCKED | Both metals, three days and interruption were exercised locally after integrating main. Recheck at the exact approved release revision under host load. The large sample predates the direct-save lock correction. |
 | 9. Representative multi-Workspace workload | BLOCKED | Multiple scopes were tested separately. Need approved representative mix of real action histories, borrowers and appraisal sources before generalization. |
 | 9. Local interactive thresholds | PASS | Stopped-worker 9,000 sample lookup / payment / Dashboard / Loan health P95 0.672 / 0.038 / 1.045 / 1.837 s. Twenty observations each. Payment was service time. |
-| 9. Combined host latency | BLOCKED | Historical contention missed some UX targets. On isolated 2 GB Linux repeat including redirects, lookup under 1 s and counter, Dashboard and Loan health under 2 s at P95. |
-| 9. Memory, disk, swap, CPU and kills | BLOCKED | Full 2 GB / 50 GB system required. Measure proxy, workers, web, PostgreSQL, OS, logs and backup concurrently. Require 20% normal available memory and free disk, no OOM. Measure WAL and I/O per interval. |
-| 9. Import, restore and sustained backlog | BLOCKED | Refresh planner statistics after restore, measure oldest work and verify payment and report latency through catch-up. Need matching rehearsal host. |
+| 9. Combined host latency | FAIL | Scheduled lookup P95 1,006 ms under combined load on 2 GB Linux. Require under 1 s and counter, Dashboard and Loan Health under 2 s. Repeat with representative traffic, full exports, redirects and payment HTTP. |
+| 9. Memory, disk, swap, CPU and kills | BLOCKED | Local whole-VM samples cleared 20% available memory and free guest disk with no OOM. WAL, CPU, swap and I/O measured. Production-sized book, private storage, real backup cycle and sustained load remain open. |
+| 9. Import, restore and sustained backlog | BLOCKED | ANALYZE and restricted reads after synthetic restore succeeded. Measure oldest work and payment and report latency through representative import and catch-up. |
 | 9. Secondary 1 GB evaluation | BLOCKED | No equivalent host. Optional after the primary result. No downsizing recommendation. |
 | 9. Automated owner navigation | PASS | Offline Chromium evidence and summary, report and console checks in the implementation record. Inspect saved versus live warnings at narrow and wide widths. |
 | 9. Actual owner understanding | BLOCKED | Walk through capital, shortfall, unavailable values, borrower priority, maturity, both price shocks, private reports, inactive history and recovery health. Confirm acceptable delays. |
 | 10. Deployment and reversal procedure | PASS | [Release sequence](../plans/phase-1a1.md#release-sequence-and-recovery) retains the compatible image, forward-only migration limits, media, evidence and daily fallback. |
-| 10. Operational rollback rehearsal | BLOCKED | Verify matching artifacts, populated upgrade, compatible restore and command takeover on the isolated host before production approval. |
+| 10. Operational rollback rehearsal | BLOCKED | Populated upgrade, exclusive daily takeover and separate matched PR 88 restore passed on fictional data. Verify the actual release set, full drain and post-cutover transaction reconciliation before approval. |
 | 10. Stop changing architecture and release | BLOCKED | Mandatory host, recovery, integration and owner decisions remain open. No automatic deployment or further architecture cycle. |
 
 ## Minimum next decisions
@@ -773,8 +782,8 @@ also shows why passing subsets must not close a release gate.
 3. **Data authorization.** Approve a private isolated copy for the
    read-only profile and reconciliation. Keep only aggregates. No
    production queries, external messages or private commits.
-4. **Linux infrastructure.** Authorize a complete isolated 2 GB host
-   with storage and independent off-site retrieval. Rehearse concurrent
+4. **Linux infrastructure.** The local 2 GB VM is available. Confirm
+   physical space and authorize independent retrieval. Rehearse concurrent
    traffic and recovery. Test shorter backup cadence, service timeout,
    retry margin, cold start and missed scheduling there. A separate
    1 GB comparison is secondary.

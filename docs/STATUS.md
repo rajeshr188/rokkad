@@ -7,6 +7,20 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A.1 isolated Linux comparison - 29 December 2026
+
+The [local VM trial](plans/phase-1a1.md#local-whole-vm-rehearsal) used
+the PR 88 image and the PR 97 staging package with 100 fictional loans.
+The three configurations agreed on current risk and alert identities.
+Scheduled review ran without the daily resident. Minimum available
+memory rose from 766 to 897 MiB versus PR 97 daily, but lookup P95
+reached 1,006 ms against a strict sub-second target. The fresh fictional
+restore took 194 s. PR 88 also passed on a separate restored DB. Both
+VMs are stopped. The [74 criteria](implementation/phase-1a1-completion-audit.md#acceptance-matrix)
+now show 43 pass, 10 retained, 5 fail and 16 blocked. Keep the default
+workers and hold rollout. No approved production copy was identified.
+No production, cloud, merge or deployment action.
+
 ## Phase 1A.1 local staging package - 29 December 2026
 
 The owner limited staging to local preparation. The [package record](plans/phase-1a1.md#local-staging-package)

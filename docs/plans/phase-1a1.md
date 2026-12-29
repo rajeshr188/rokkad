@@ -17,6 +17,229 @@ Its run 52453225286 was skipped. PR 88 at 6e7c4f7c is the latest
 [documented deployment](../STATUS.md#phase-1a-production-release---27-december-2026).
 No fresh production inspection or deployment is implied.
 
+## Local whole-VM rehearsal
+
+**Decision on 29 December 2026 — hold release.** The architecture direction
+is accepted and frozen. This rehearsal at checkpoint 4ab64959 used only
+fictional data. The owner could not identify an approved production backup.
+No production access, new production backup, remote publication, merge,
+spend or deployment. Keep the [74 decisions](../implementation/phase-1a1-completion-audit.md#acceptance-matrix).
+The letters here denote **operating configurations**, separate from the
+historical source comparisons in the audit.
+
+### Environment and workload
+
+- Separate QEMU/KVM guest inside Ubuntu 22.04 WSL on a Windows i5-12500H
+  laptop. Ubuntu 24.04.5, Docker 29.1.3, PostgreSQL 16.15 and Caddy
+  2.11.4. One virtual CPU, 2,048 MiB total (1,967 usable), 512 MiB swap,
+  50 GiB sparse virtual disk. At least 42,531 MiB available on the guest
+  root filesystem during the three end checks. About 21.5 GiB left on
+  the physical Windows volume after recovery. Budget the full encrypted set, expanded
+  database, media, WAL, temporary files and second disk before a real run.
+- Used the [documented limits](../implementation/lean-cloud.md) for web,
+  monitoring, reports, DB and proxy of 330/200/245/470/70 MiB. Single
+  sync Gunicorn worker. PostgreSQL shared buffers 96 MiB, work memory
+  4 MiB, 100 connections. Daily batch 10, busy 5 s, idle 300 s. Retained
+  the shared five-second report command and all existing queues.
+  Hardware, virtualization, storage cache, swap, exact CPU entitlement,
+  current host overrides and OS parity remain unverified against Linode.
+  Private HTTP via Caddy, no public TLS, client WAN, production timers,
+  provider services or external delivery. Restricted QEMU networking,
+  guest outbound and forwarding drops, internal Docker network, separate
+  temporary credentials, owner migrations and restricted runtime.
+- A used the verified PR 88 archive at 6e7c4f7c (image 07d80bf2f154),
+  the last documented deployment. B and C used the verified PR 97
+  package at f5f85e81 (image c172ef0ae339). B retained daily monitoring.
+  C stopped that writer before using an explicit Workspace review with a
+  persistent receipt and five-minute systemd timer. No launcher changes.
+- One assessed template with 100 active loans, two licences, both metals
+  and 151 open alerts. Separate DB clones. B applied 0143 and 0144, then
+  C cloned its upgraded starting state before trading. ANALYZE per clone.
+  Each DB was about 35 MB versus about 2.64 GB in earlier host evidence.
+  Used the same synthetic rates, two payments and zero-balance closure.
+  Verified 525 to 400 to zero, CLOSED and collateral WITH_CUSTOMER.
+  Service calls completed around dispatch. These timings do not establish
+  payment HTTP latency or simultaneous database lock contention.
+- One sequential A/B/C trial. After warm-up each ran 20 authenticated
+  GETs per route through Caddy, two concurrent full collateral PDF
+  requests, a queued monthly report and one local encrypted dump.
+  DB and PDF work shared the VM with the HTTP client, sampler and
+  temporary Django command driving the transactions. To compare catch-up
+  promptly, restarted the A/B monitor after commit and explicitly started
+  C's unit. This removes normal polling delay. The backup used the same
+  immediate local capture in all three. The installed A/B schedule and
+  proposed C recovery schedule were **not** reproduced end to end.
+
+### Measured comparison
+
+| Metric | A deployed image | B PR 97 daily | C PR 97 scheduled |
+| --- | ---: | ---: | ---: |
+| Resident background roles / stack containers | 2 / 5 | 2 / 5 | 1 / 4 |
+| Sample window, seconds | 34.7 | 35.2 | 36.2 |
+| Start / minimum MemAvailable, MiB | 971 / 779 | 950 / 766 | 1,093 / 897 |
+| Sampled peak used, MemTotal minus MemAvailable, MiB | 1,188 | 1,201 | 1,070 |
+| Mean busy CPU / I/O wait, % | 91.8 / 0.5 | 90.5 / 1.7 | 90.8 / 0.3 |
+| Peak swap used, MiB / OOM kills | 0.26 / 0 | 0.26 / 0 | 0.26 / 0 |
+| Guest block reads / writes, MiB | 58.52 / 8.53 | 47.40 / 15.20 | 0.71 / 13.18 |
+| DB commits / rollbacks in window | 994 / 1 | 1,023 / 1 | 906 / 1 |
+| Cluster WAL delta, bytes | 390,111 | 843,116 | 1,100,761 |
+| Lookup P95, ms | 622 | 732 | **1,006** |
+| Risk Dashboard P95, ms | 331 | 761 | 501 |
+| Loan Health P95, ms | 1,255 | 790 | 698 |
+| Collateral report P95, ms | 258 | 303 | 530 |
+| Two PDF completions, ms | 462 / 417 | 429 / 417 | 397 / 749 |
+| Queued monthly creation to generation, s | 21.45 | 6.21 | 18.37 |
+| Dump, encryption and local checksum, s | 1.76 | 2.17 | 2.24 |
+| Encrypted dump bytes | 2,186,456 | 2,184,352 | 2,184,352 |
+| Price commit to last recorded resolution, s | 87.26 | 84.73 | 27.12 |
+| Snapshot updates / risk events / alert updates through catch-up | 211 / 269 / 85 | 211 / 269 / 85 | 198 / 256 / 85 |
+
+Half-second Linux samples, nearest-rank P95. Used memory approximates
+pressure. Brief peaks can be missed. Differences in cache warmth, worker
+pickup and DB statistics flush affect these observations. Only C finished
+the shock in the sample window. A/B had resolved seven alerts at that
+point. Compare full catch-up counts separately from window WAL and commits.
+The timing uses application resolution timestamps, not an independent
+transaction visibility probe. C had 131 MiB more minimum available memory
+than B and one fewer resident, with a cold command, timer, scope control
+and receipt to operate. No demonstrated CPU saving. Lookup missed the
+strict sub-second threshold. Do not infer production throughput or a
+scaling factor from this run.
+
+All three agreed on a sorted digest of 99 active positions covering
+exposure, DPD, maturity distance, collateral, LTV, flags, performance,
+severity and action. Compared A's refreshed evidence with candidate live
+reads and the historical path. B and C each matched live directory
+coverage for 98 ordinary loans. One historical loan used saved evidence.
+C reviewed 99 and refreshed 86 including the historical case, skipped
+zero and reported zero errors. Thirteen ordinary positions had no current
+snapshot. Their old stored values explain the different raw snapshot
+digest. All 151 alert IDs, loan links, kinds, source event IDs, severities
+and statuses matched, 85 resolved and 66 open. No notices existed.
+An unrelated empty scope saw no loans or alerts. This cannot certify
+real histories, acknowledgement, existing communications, appraisal
+coverage, document continuity or representative multi-Workspace isolation.
+
+### Timer and recovery evidence
+
+A second gold quote on C committed at 11:17:43 UTC. The timer fired at
+11:21:06. The command began at 11:21:17 and finished its scan in 8.081 s.
+It reviewed 99, selected 46, skipped zero and reported zero errors.
+The 45 new alerts brought the open total to 111. The last recorded
+creation was 222.67 s after commit. That includes dispatch and startup.
+This one observation meets 15 minutes. It gives no worst-case bound.
+The second 20-request lookup P95 was 476 ms with a different overlap,
+so the 1,006 ms miss stands. Twenty ordinary loans then lacked current
+snapshots. The census flagged dated evidence on an existing overdue
+alert. Review current evidence before acting. No permission to send
+follows from an old alert, a timer success or a restored database.
+
+The unchanged pass reviewed 99 in 0.116 s of command work, selected
+zero and left risk table insert/update/delete counters unchanged. Stopped
+both timers. Daily monitoring processed a first ten-loan batch with zero
+errors and preserved the live digest and alert counts. The guest-only
+unit refused a competing run while daily was active and left its prior
+receipt unchanged. This demonstrates a sequential handoff. Production
+would still require exclusive scope control, failure reporting independent
+of a fresh receipt and confirmation through backlog drain. No prolonged
+outage or large catch-up was certified. Preserve the earlier 939.824 s
+exceptional result and original source history. Review observes current
+conditions and can miss a price crossing that reverses between runs.
+
+Four additional systemd starts approximately one minute apart used
+fictional PostgreSQL custom dumps piped to age. All four local ciphertext
+checksums matched again at shutdown. A deliberately truncated copy was
+rejected and an intact copy decrypted and listed. The local tests used
+disposable credentials and separate destinations. No retention deletion.
+Local capture omitted production packaging, upload, completion markers,
+independent remote download and guarded rotation. Prior offline tests
+cover retention logic. Preserve uncovered and protected points. The
+[retention decision](../adr/2026-11-16-lean-four-hour-backups.md)
+requires verified coverage before expiry. Accelerated runs cannot prove
+four-hour recovery-point coverage. Use the [retry budget](#next-authorized-steps-required-for-release)
+for a sustained rehearsal including one failure and a verified retry.
+
+### Fresh restore and fallback
+
+The handoff contained separate encrypted settled dumps from A and C,
+one encrypted fictional media tree (one file), local configuration,
+checksums and the offline image set. C's recovery point preceded the
+second gold quote. The temporary age identity stayed outside the source
+disk and was supplied over the local operator channel. All material
+remained on the same physical computer. No off-site failure domain,
+independent human key recovery or production data was tested.
+
+Shut down the source first. Booted a new writable disk from the clean
+Ubuntu and tools base with no source disk attached. The clock included
+boot, local transfer, digest checks, loading both images, fresh database
+and restricted role setup, decryption, native restore, ANALYZE, media
+verification, static collection, saved evidence reconciliation and
+authenticated probes. PR 97 took **194 seconds** through lookup, risk
+Dashboard, Loan Health, collateral report and PDF. The subsequent
+PR 88 fallback took **68 seconds** on this warm recovery guest, with
+its own empty database, compatible dump and image-specific static volume.
+Both restored datasets matched the original 99-position digest and 151
+alert identities. Both retained the zero-balance closure and custody
+release. All RLS tables had forced policies (169 candidate, 170 old).
+Runtime had neither superuser nor bypass privileges. Empty-scope
+reads saw no loans or alerts. No invalid indexes or OOM kills observed.
+The final cross-release live digest check followed the timed probes.
+
+Startup warned about the test email configuration, debug toolbar
+middleware, HTTPS redirect and HSTS. Test mail and external routes were
+disabled. Validate actual TLS and settings separately. Both guests are
+off and the two disk overlays passed offline consistency checks. Retain
+the local WSL rehearsal files outside Git. These timings exclude building
+the clean OS, off-site acquisition, full private media, later transaction
+replay and owner validation. They do not close the two-hour gate.
+
+### Operational decision
+
+**Hold the production deployment and keep both default workers.** Accept
+the architectural direction. No change to application code on the basis
+of one boundary miss. Validate the miss at representative scale before
+choosing any correction. The small VM run cannot resolve the four-hour
+failure, independently establish the two-hour restore target or retire
+the monitor across Workspaces.
+
+1. **Before release approval**, identify one completed encrypted recovery
+   set, private media, runtime and matching configuration. Use separately
+   authorized read-only retrieval and owner-controlled key access via
+   [the recovery procedure](../flows/off-server-database-recovery.md#actual-restore-acceptance).
+   A release image alone contains no portfolio. Use secure references
+   only. Check space, local data protection and destination isolation
+   before import. Keep credentials, private records and raw traces out
+   of Git, CI and synced storage.
+2. On that copy reconcile the full financial book, appraisal and historic
+   cases, active and inactive alert census, actions, acknowledgements,
+   delivery history, documents and custody. Complete the owner walkthrough.
+   Verify real backup generation age, retries, remote retention and timed
+   independent restore. Include full PDFs, report pickup and payments
+   under multi-Workspace contention. Reproduce or clear the lookup miss
+   and test prolonged recovery through backlog drain. Obtain owner
+   decisions for exceptional delay and report wait. Verify exact release
+   image, integration checks and matching rollback set before deployment.
+3. **Only with separate authorization**, stage PR 97 with daily and reports
+   first. Confirm the actual Linode overrides, proxy path, scheduler and
+   baseline before cutover. Verify production-specific timings, headroom
+   and operator alerts during a monitored pilot. Isolate one scope from
+   all daily writers before starting periodic review. Compare lag, failed
+   receipts, queue age, exports and recovery points across multiple
+   cycles. Retain daily for other scopes. Removing the last daily process
+   requires every scope to qualify. Warm report retirement, 1 GB sizing
+   and further code reduction can wait.
+4. **Rollback** on financial divergence, unauthorized access, missing
+   alerts, a missed normal deadline, repeated latency misses, resource
+   exhaustion or lost recovery coverage. Suspend the pilot, stop its
+   timer and drain the one-shot. Verify exclusion before resuming daily,
+   reconcile through quiet and preserve source and action history.
+   For an application rollback freeze writes, preserve post-cutover
+   transactions and restore a compatible pre-migration DB, image, static
+   files, configuration and media to an isolated target. Reconcile later
+   transactions and obtain authorization before routing traffic. Never
+   reverse 0143/0144 in place or attach the old application to the upgraded
+   database. Keep communications disabled through reconciliation.
+
 ## Local staging package
 
 On 29 December 2026 the owner authorized local preparation only.
@@ -1003,6 +1226,10 @@ before startup. Backup health and CI script tests passed on repeat
 See the monthly statement follow-up for post-fix release measurements.
 
 ### Acceptance matrix
+
+This earlier summary records its original checkpoint. Use the
+[74-criterion audit](../implementation/phase-1a1-completion-audit.md#acceptance-matrix)
+and [local Linux results](#local-whole-vm-rehearsal) for current decisions.
 
 Pass means the stated scope was observed. Fail means a measured or
 documented requirement was missed. Blocked means evidence is still
