@@ -809,6 +809,10 @@ class PawnDraftUiTests(WorkspaceTestCase):
         found = self.client.get(url, {"q": " 9876543210 ", "state": ""})
         self.assertEqual(list(found.context["loans"]), [loan])
         self.assertContains(found, "Principal at entry")
+        invalid = self.client.get(url, {"state": "UNKNOWN"})
+        message = invalid.context["loan_filter"].form.errors["state"][0]
+        self.assertContains(invalid, message, count=1)
+        self.assertContains(invalid, 'href="#id_state" data-filter-error')
         for query, field in [
             ({"state": "UNKNOWN"}, "state"),
             ({"license": "99999999"}, "license"),
