@@ -17,16 +17,110 @@ Its run 52453225286 was skipped. PR 88 at 6e7c4f7c is the latest
 [documented deployment](../STATUS.md#phase-1a-production-release---27-december-2026).
 No fresh production inspection or deployment is implied.
 
+## Hosted verification
+
+On 29 December the owner authorized the push and unmerged
+[PR 97](https://github.com/rajeshr188/rokkad/pull/97) for CI.
+The reviewed head is `f5f85e815a381eea189864184101877251d6cca4`.
+GitHub's temporary test merge `56a1fa0b9fc286acc788909ce6f406daff44f80f`
+has parents b56a345e and f5f85e81. Its Git tree
+`fee771e5d1556692c72ee8df24fa05a5519f1bda` matches the candidate.
+The three files changed after 62f075fc were documentation only.
+PR 93, Jewellery and the release recovery checkout remain separate.
+Only fictional data is authorized. The host rehearsal, real alert
+census, independent restore, owner acceptance and rollout remain open.
+
+**PR checks passed on the first attempt.** The
+[final gate](https://github.com/rajeshr188/rokkad/actions/runs/52495696195/job/162415403416)
+required all selected checks. Selection, Python quality, eight database
+jobs and the gate passed. The documentation-only job was skipped.
+The full workflow checked links, hygiene and browser fixtures. Foundation
+validated schema and startup restrictions, ran three Chromium cases,
+built the image and checked its runtime and static assets. Image retention
+is a separate main-only step. No deployable artifact is claimed.
+
+**Current matrix** — 43 PASS, 4 FAIL, 17 BLOCKED and 10 RETAINED WITH
+JUSTIFICATION. The two M5 changes cover the measured CI improvement and
+applicable PR checks. The provisional 30% target was missed against PR 92.
+The original local counts and experiment reports below are historical.
+
+The local foundation job at f5f85e81 passed 91 cases in 118.845 seconds
+using the same test labels as the workflow, including all three Chromium
+cases together. Reused local test database setup took 1.355 seconds.
+This overlaps earlier browser checks. No additional loan-suite coverage
+is inferred. The 56-file diff selected full checks including browsers.
+Ruff, formatting for 42 changed Python files, hygiene, preserved archives
+and the offline browser fixtures passed locally.
+
+### Hosted comparison method
+
+Use the successful PR 92 run as the primary comparison. Its head b3f41d49
+and the b56a345e push have identical trees. Keep the push as a separate
+sample of runner variation. Only the main workflow saves a release image.
+Elapsed time runs from workflow start to last update. Sum the elapsed
+seconds of non-skipped jobs for runner time before any billing rounding.
+Shard times include database setup and teardown. The setup column sums
+Django's reported database setup across the three loan jobs.
+
+| Run | Attempt | Elapsed | Runner seconds | Loans 1 / 2 / 3 seconds | Setup seconds |
+| --- | ---: | ---: | ---: | --- | ---: |
+| [PR 92](https://github.com/rajeshr188/rokkad/actions/runs/52457745154) | 1 | 25m 59s | 5,521 | 1,490 / 944 / 1,005 | 424.326 |
+| [Main push](https://github.com/rajeshr188/rokkad/actions/runs/52461288310) | 1 | 26m 48s | 6,472 | 1,569 / 1,402 / 1,398 | 531.453 |
+| [PR 97](https://github.com/rajeshr188/rokkad/actions/runs/52495696195) | 1 | 19m 50s | 5,225 | 1,136 / 959 / 971 | 376.989 |
+
+Sum the printed Django case durations in the loan job logs once per
+occurrence, excluding shared setup and teardown. Use the same monitoring
+and [five-module](../implementation/phase-1a1-completion-audit.md#matched-module-run-and-audit-regressions)
+groups as in the local handover. These groups overlap and have different
+membership across revisions. Do not sum groups or add repeat runs.
+
+| Run | Loan occurrences | Monitoring cases / seconds | Five modules / seconds |
+| --- | ---: | ---: | ---: |
+| PR 92 | 3,334 | 224 / 543.900 | 40 / 205.634 |
+| Main push | 3,334 | 224 / 643.630 | 40 / 216.601 |
+| PR 97 | 3,334 | 223 / 402.237 | 40 / 88.229 |
+
+Against PR 92, elapsed time fell 6m 09s (23.7%) and total runner time
+fell 296 seconds (5.4%). The slowest job was loan shard 1 in both PRs.
+The spread across loan jobs fell from 546 to 177 seconds. Total
+monitoring case time fell 26.0%. The same comparison against the main
+push gives 37.5%. The two baseline trees match, so use the PR comparison
+and treat speed as a sample. Runner speed and setup cost also varied.
+The five-module reduction of 57.1% does not describe all monitoring.
+The two populated evidence tests took 196.086 seconds together on PR 92.
+The combined refusal and valid upgrade took 80.886 seconds on PR 97.
+The 216 matching monitoring IDs took 443.060 and 398.087 seconds.
+One retained ID includes the new combined test, so even identical IDs
+do not imply identical work.
+
+| Coverage | PR 92 | Main push | PR 97 |
+| --- | ---: | ---: | ---: |
+| Three loan shards, Django test seconds excluding setup | 2,861.683 | 3,677.465 | 2,524.813 |
+| Report cases / seconds | 94 / 23.318 | 94 / 34.028 | 95 / 24.114 |
+| Backup health, publish and local and remote retention, cases / seconds | 61 / 0.582 | 61 / 0.460 | 61 / 0.387 |
+| Mixed operator suite including backup pipeline, cases / seconds | 45 / 0.237 | 45 / 0.232 | 49 / 0.157 |
+| Foundation / boundary / billing / rates / portability cases | 88 / 513 / 352 / 44 / 903 | 88 / 513 / 352 / 44 / 903 | 91 / 520 / 352 / 44 / 903 |
+
+PR 97 executed 1,018 / 1,122 / 1,194 distinct loan IDs, matching the
+plan. Of 3,334 IDs on each PR, 3,326 match. Eight old IDs left and eight
+entered. See the [coverage map](../implementation/phase-1a1-completion-audit.md#what-the-test-counts-mean).
+Foundation added three browser cases relative to these runs. Boundary
+added seven system health cases. The mixed suite added four encrypted
+stream cases and includes release and messaging tests, so its timing
+cannot be attributed to backup alone. Repeated infrastructure checks
+across runners are excluded from case counts. No backup or report
+capacity conclusion follows from these regression times.
+
 ## Integrated local handover
 
 **Decision on 29 December 2026.** Accept the portfolio-review direction.
-Keep deployment on hold. The owner authorized local integration, fictional
-data and complete direct PDFs. No authorization for a production-derived
-copy, external rehearsal, push, hosted CI, merge to main or operational
-changes. PR 93 remains the comparison only. No new PR exists.
+Keep deployment on hold. The initial authorization covered local
+integration, fictional data and complete direct PDFs. The subsequent
+[hosted verification](#hosted-verification) supersedes the local-only
+Git status below. PR 93 remains the comparison only.
 
 The local implementation candidate is
-`62f075fca7ce22b6f001239ee6a0e5b18de17614`. No remote candidate PR.
+`62f075fca7ce22b6f001239ee6a0e5b18de17614`.
 Local merge 18780cdb combines c342c28f with verified main b56a345e,
 including the counter and vault changes. The audit still compares PR 88,
 PR 93 and frozen 454ad6f2. The [updated 74 criteria](../implementation/phase-1a1-completion-audit.md#acceptance-matrix)
@@ -308,9 +402,10 @@ owner decisions and exact-revision checks.
    leaves 10 minutes before four hours, subject to matching media and
    runtime coverage. Measure costs before adoption. Restore from separate
    off-site access and keys within two hours through reconciliation.
-4. On separate authorization refresh main, review the exact candidate,
-   push and open a non-draft unmerged PR. Record every applicable check,
-   setup and elapsed time. Obtain owner acceptance of service limits,
+4. Keep PR 97 unmerged. Verify any subsequent changes against current
+   main and repeat applicable checks on the new head. After any authorized
+   integration require the exact main workflow and matching tested image.
+   Obtain owner acceptance of service limits,
    recovery and the Chromium walkthrough. Follow the [release and rollback
    sequence](#release-sequence-and-recovery). No merge to main, pilot,
    production timer, retention, worker or deployment change is authorized.

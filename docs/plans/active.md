@@ -32,7 +32,8 @@ Before reconciling source records, run the
 ## Phase 1A.1
 
 Use the [single acceptance record](phase-1a1.md) on
-`work/phase-1a1-simplification`. Preserve the draft PR 93 benchmark,
+`work/phase-1a1-simplification`. Keep [PR 97](https://github.com/rajeshr188/rokkad/pull/97)
+unmerged pending operational and owner acceptance. Preserve the draft PR 93 benchmark,
 independent Jewellery work and PR 88 recovery checkout.
 
 ## Phase 1A release checkpoint

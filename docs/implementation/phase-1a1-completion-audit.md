@@ -20,15 +20,16 @@ Read this alongside the [acceptance record](../plans/phase-1a1.md),
 the frozen implementation from corrections made after it. The tables
 through the regression comparison describe their named revisions. Use
 the [integrated handover](../plans/phase-1a1.md#integrated-local-handover)
-and the updated matrix below for the current decision. All new
-measurements used fictional data locally. No live infrastructure inspection.
+and the [PR 97 results](../plans/phase-1a1.md#hosted-verification)
+with the updated matrix below for the current decision. The local
+and hosted tests used fictional data. No production inspection.
 
 | Decision | Finding |
 | --- | --- |
 | Architectural simplification | Partial. One pilot replaces one experiment. The candidate is smaller than PR 93 but larger than deployed source. Unchanged eligible loans avoid date-only rewrites only in review. |
 | Functional implementation | The workflow exists end to end locally. One broken diagnostic and unsafe wording in the census were corrected after the checkpoint. A reliable scheduled pilot and verified recovery cycle are outstanding. |
 | Local correctness | Specific regressions, workload comparisons and the lifecycle below provide evidence. Earlier overlapping runs missed the broken default command. No full integrated guarantee. |
-| Repository and tests | Real duplicate removal, no reduction in loan test occurrences versus the branch base, no demonstrated overall CI gain. |
+| Repository and tests | PR 97 preserved 3,334 loan occurrences. Its full workflow took 23.7% less elapsed time than PR 92. Monitoring case time fell 26.0% in this sample. |
 | External capacity | Unverified. Whole-host 2 GB acceptance is necessary. Retain that size until proven. 1 GB remains secondary. |
 | Deployment | Hold. Preserve the deployed release, original candidate, recovery artifacts and current daily writer. |
 
@@ -565,6 +566,7 @@ Changes by responsibility:
 | Existing monthly, owner and origination fixtures | Monthly delivery scale test, preview exclusion and live amount assertions | Expose slow plans, stale totals, request and download regressions. |
 | Four-hour-old backup treated as healthy until next cycle | Exact boundary and one second late, collector and console assertions | Reject a fresh receipt for an old point. |
 | Existing UI / CI coverage | Monitoring evidence walkthrough and path selection regression | Exercise owner-visible summaries and status changes. |
+| Hosted PR 92 to PR 97 | Three additional Chromium cases ran, seven system health cases joined boundary and four encrypted stream cases joined the operator suite. | Verify visible risk evidence, late or missing work and backup handling on the PR tree. The full workflow still requires all eight database jobs. |
 
 Pure DPD, LTV, transition and alert mapping tests remain at domain level.
 Workspace access, row locks, source rollback, historical migration refusal,
@@ -637,7 +639,7 @@ evidence time, presentation and dashboard. A separate 76 cases in 42.619 s
 covered directory balances, all-page exports, borrower ranking, metal
 separation, owner reports and report selectors. The earlier 95-case run,
 focused checks and ad hoc trace overlap. No cumulative coverage count is
-claimed. Neither hosted CI nor a full production stack ran.
+claimed. These checks preceded hosted CI. A full host rehearsal is outstanding.
 
 ## Acceptance matrix
 
@@ -728,9 +730,9 @@ gives individual runs and limits.
 | 8. Remove redundant setup and obsolete cases | PASS | Reused ReportWorkerCase, one populated schema for both outcomes, retired forecast tests. See before/after coverage map. |
 | 8. Lowest appropriate level and real boundaries | PASS | test_delinquency, test_ltv, test_risk_transitions and test_risk_alerts for pure decisions. PostgreSQL tests remain for RLS, immutable references, source rollback, advisory locks and upgrade refusal. |
 | 8. Whole-suite occurrence accounting | PASS | Four independent discovery plans above. Integrated discovery and three local shards matched all 3,334 occurrences. [Durations and revision limits](../plans/phase-1a1.md#regression-results-and-decision). |
-| 8. Overall CI speed and provisional 30% monitoring target | BLOCKED | Integrated loan regression is local. No hosted candidate. Compare like monitoring jobs, setup, runner minutes, retries, critical path and shard skew on the approved exact head. |
+| 8. Overall CI speed and provisional 30% monitoring target | PASS | [Hosted comparison](../plans/phase-1a1.md#hosted-comparison-method) shows 25m 59s to 19m 50s, 5.4% fewer runner seconds and 26.0% lower monitoring case time. The provisional 30% was missed against the comparable PR. Credit is for demonstrated improvement only. |
 | 8. Separate expensive rehearsals | PASS | Opt-in scripts/check_monitoring_worker_efficiency.py and check_owner_report_performance.py remain separate from routine CI. Release evidence must still be collected. |
-| 8. Exact-revision browser, security and release gates | BLOCKED | Local integration only. No push or candidate PR. On authorization use a non-draft PR, require all applicable jobs and inspect the result gate. |
+| 8. Exact-revision browser, security and release gates | PASS | [PR 97 checks](https://github.com/rajeshr188/rokkad/actions/runs/52495696195) passed the required result gate on the f5f85e81 tree. All eight database jobs, browser, restricted runtime and image checks passed. The skipped docs-only job receives no credit. The main-only release artifact and operational approval remain outside this PR result. |
 
 ### M6 — integrated acceptance and stopping rule
 
@@ -776,10 +778,10 @@ also shows why passing subsets must not close a release gate.
    traffic and recovery. Test shorter backup cadence, service timeout,
    retry margin, cold start and missed scheduling there. A separate
    1 GB comparison is secondary.
-5. **Hosted CI.** Main through b56a345e is integrated locally. On
-   authorization refresh main, reconcile any intervening changes,
-   rerun relevant tests and open an unmerged non-draft PR. Verify the
-   exact revision and compare like jobs. No current push or PR.
+5. **Hosted CI.** PR 97 targets b56a345e. Keep its tested revision
+   identifiable. Refresh main and verify any changed candidate before
+   integration. Only a separately approved main build can provide the
+   release artifact.
 6. **Owner acceptance.** The direction is accepted. Agree shock,
    restart and report deadlines. Confirm treatment of inactive history
    and perform the owner walkthrough.

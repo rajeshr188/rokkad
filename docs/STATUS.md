@@ -7,13 +7,27 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A.1 hosted checks - 29 December 2026
+
+[PR 97](https://github.com/rajeshr188/rokkad/pull/97) is open and
+unmerged at f5f85e81 against b56a345e. See the
+[hosted comparison](plans/phase-1a1.md#hosted-verification) and
+[74 criteria](implementation/phase-1a1-completion-audit.md#acceptance-matrix).
+All selected [checks](https://github.com/rajeshr188/rokkad/actions/runs/52495696195)
+passed in 19m 50s. Monitoring test time fell 26.0% relative to PR 92,
+below the provisional 30% improvement. No release image was published.
+The direction is accepted. Retain the daily launcher and report worker.
+The 2 GB rehearsal, direct PDF contention, real portfolio census, verified
+four-hour recovery points, independent two-hour restore and owner
+walkthrough remain open. No production access or deployment.
+
 ## Phase 1A.1 local integration - 29 December 2026
 
 The owner accepted periodic portfolio review as the direction. Local
 merge 18780cdb combines c342c28f and verified main b56a345e. Read the
 [integrated handover](plans/phase-1a1.md#integrated-local-handover) and
 [74 criteria](implementation/phase-1a1-completion-audit.md#acceptance-matrix).
-The branch remains local. Keep PR 93 and the production recovery anchors.
+This was the local checkpoint before PR 97. Keep PR 93 and the production recovery anchors.
 
 The review reads the previous conditions, skips daily schedule repair
 and reports through an optional persistent receipt and the existing
@@ -27,9 +41,9 @@ rendering alone took 12.938 seconds. Measure counter delays under load.
 
 The twice-daily backup schedule still fails the four-hour requirement.
 Linux offline tests passed 62 backup and 12 off-site retention checks.
-Production-derived data, host capacity and independent retrieval, hosted
-checks, owner acceptance and operational authorization remain open.
-No production change, push or release.
+Production-derived data, host capacity and independent retrieval,
+owner acceptance and operational authorization remain open.
+No production change or release.
 
 Implementation checkpoint 62f075fc. All 3,334 loan tests passed in three
 local shards started before the final lock and display changes. Separate
