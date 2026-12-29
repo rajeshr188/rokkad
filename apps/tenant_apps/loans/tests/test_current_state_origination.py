@@ -872,6 +872,18 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(directory, "Retained source documents")
         self.assertNotContains(directory, "Record completed loan")
 
+        for label in ("Releases", "Collateral"):
+            ordered = client.get(
+                routes[label],
+                {"q": "sample", "sort": "-borrower"},
+                headers={"HX-Request": "true"},
+            )
+            self.assertContains(ordered, 'class="list-tools"', count=1)
+            self.assertContains(ordered, 'id="list-sort" name="sort"', count=1)
+            self.assertContains(ordered, 'value="-borrower" selected')
+            self.assertContains(ordered, 'value="sample"')
+            self.assertEqual(list(ordered.context["table"].order_by), ["-borrower"])
+
         releases = client.get(routes["Releases"])
         self.assertContains(
             releases, "Releases appear here after you record a pledge handover."
@@ -3773,7 +3785,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(entry, "Automatic ticket number")
         self.assertContains(
             entry,
-            "Rokkad assigns the next available number in this series when you save.",
+            "Next available number assigned on save.",
         )
         self.assertNotContains(entry, 'name="sequence_number"')
         self.assertNotContains(entry, "Record an earlier loan")
@@ -8688,7 +8700,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(
             entry,
             (
-                "Rokkad assigns the next available number in this series when you save."
+                "Next available number assigned on save."
                 if sequence_number is None
                 else "Use the suggested number or enter the numeric part of the ticket."
             ),

@@ -1,8 +1,11 @@
 {% load django_tables2 loans_display %}
 {% uses_single_loan_entry request.workspace as single_loan_entry %}
 <div id="browse-content">
-<form method="get" action="{{ request.path }}" hx-get="{{ request.path }}" hx-target="#browse-content" hx-swap="outerHTML" hx-push-url="true" class="list-tools">
-  {% include "components/list_toolbar.html" with filters=filter.form search=filter.form.q %}
+<form method="get" action="{{ request.path }}" class="list-tools" role="search"
+      hx-get="{{ request.path }}" hx-target="#browse-content" hx-swap="outerHTML" hx-push-url="true"
+      hx-trigger="submit, input changed delay:400ms from:#id_q, change from:#list-sort" hx-sync="this:replace">
+  {% include "components/list_toolbar.html" with filters=filter.form search=filter.form.q sort_options=orders sort_name=table.prefixed_order_by_field %}
+  <div class="text-end small text-body-secondary">{% if has_filters %}Filters applied &middot; {% endif %}{{ order_label }}</div>
 </form>
 {% if held_weights %}
 <section class="mb-3" aria-labelledby="held-weights">

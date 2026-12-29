@@ -2,6 +2,18 @@
 {% partialdef submit %}<button class="btn" type="submit" title="{% translate 'Search' %}" aria-label="{% translate 'Search' %}"><i class="bi bi-search" aria-hidden="true"></i></button>{% endpartialdef %}
 {% partialdef toggle %}<summary class="btn btn-outline-secondary" title="{% translate 'More filters' %}"><i class="bi bi-funnel" aria-hidden="true"></i>{% translate "More filters" %}</summary>{% endpartialdef %}
 {% partialdef reset %}<a class="list-reset btn btn-outline-secondary" href="{% firstof reset request.path %}" title="{% translate 'Clear search, sorting and filters' %}" aria-label="{% translate 'Clear search, sorting and filters' %}"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></a>{% endpartialdef %}
+{% partialdef ordering %}
+<div class="list-order">
+  <label class="visually-hidden" for="list-sort">{% translate "Sort by" %}</label>
+  <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
+  <select class="form-select" id="list-sort" name="{{ sort_name|default:'sort' }}">
+    {% for value, label in sort_options.items %}
+      <option value="{{ value }}"{% if selected_order == value %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+</div>
+{% endpartialdef %}
+
 {% partialdef simple %}
 <div class="list-bar">
   <div class="list-query">
@@ -26,6 +38,8 @@
     <i class="bi bi-arrow-down-up" aria-hidden="true"></i>
     {{ filters.sort }}
   </div>
+  {% elif sort_options %}
+    {% partial ordering %}
   {% endif %}
 </div>
 

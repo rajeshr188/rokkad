@@ -22,13 +22,22 @@ function harness(prefix = 'loan') {
   node('navbar-language').closest = () => ({querySelector: () => next});
   const window = {location: {origin: 'https://example.test', href: 'https://example.test/loans/', pathname: '/loans/', search: '?q=test', assign: url => redirects.push(url)}};
   window.addEventListener = (name, fn) => {listeners[name] = fn;};
-  vm.runInNewContext(source, {window, location: window.location, URL, document: {getElementById: id => nodes[id], addEventListener: (name, fn) => {listeners[name] = fn;}}});
+  const caption = {textContent: ''};
+  const sort = {
+    selectedOptions: [{textContent: ' Latest first '}],
+    matches: selector => selector === '.list-order select',
+    closest: selector => selector === '.loan-directory, .party-directory' && {
+      querySelector: key => key === '.list-caption' ? caption : null,
+    },
+  };
+  const querySelectorAll = selector => sort.matches(selector) ? [sort] : [];
+  vm.runInNewContext(source, {window, location: window.location, URL, document: {querySelectorAll, getElementById: id => nodes[id], addEventListener: (name, fn) => {listeners[name] = fn;}}});
   const emit = (name, detail = {}) => {
     const event = {detail: {target: results, ...detail}};
     listeners[name](event);
     return event.detail;
   };
-  return {nodes, results, heading, next, redirects, emit, listeners};
+  return {nodes, results, heading, next, redirects, emit, listeners, sort, caption};
 }
 
 test('typing keeps focus; explicit paging focuses the results and announces updates', () => {
@@ -84,4 +93,14 @@ test('linked filter errors open the collapsed filter and focus its control', () 
   assert.equal(prevented, true);
   assert.equal(disclosure.open, true);
   assert.equal(field.focused, true);
+});
+
+test('both directory captions reflect the initial and changed sort order', () => {
+  for (const prefix of ['loan', 'party']) {
+    const {sort, caption, listeners} = harness(prefix);
+    assert.equal(caption.textContent, 'Latest first');
+    sort.selectedOptions = [{textContent: 'Oldest first'}];
+    listeners.change({target: sort});
+    assert.equal(caption.textContent, 'Oldest first');
+  }
 });

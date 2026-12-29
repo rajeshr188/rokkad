@@ -10,7 +10,6 @@
  <div class="row g-3 align-items-end">
   <div class="col-md-5"><label class="form-label" for="report-section">{% translate "Report" %}</label><select class="form-select" name="section" id="report-section">{% for key,label in report_sections %}<option value="{{ key }}" {% if section == key %}selected{% endif %}>{% translate label %}</option>{% endfor %}</select></div>
   <div class="col-md-4"><label class="form-label" for="report-date">{% translate "Report date" %}</label><input class="form-control" type="date" name="as_of" id="report-date" value="{{ as_of_date|date:'Y-m-d' }}" required></div>
-  <div class="col-md-3"><button class="btn btn-primary" type="submit">{% translate "View report" %}</button></div>
   {% if section == 'statements' %}<div class="col-12"><label class="form-label" for="statement-search">{% translate "Find a borrower by name, code or phone" %}</label><input class="form-control" type="search" name="q" id="statement-search" value="{{ query }}"></div>{% endif %}
   {% if owner_form %}
   {% if section == 'daily' %}<div class="col-12 small text-body-secondary">The report date selects the business day. Recorded date shows when each entry was saved in this Workspace.</div>{% endif %}
@@ -21,6 +20,7 @@
   <div class="col-md-4"><label class="form-label" for="{{ owner_form.series.id_for_label }}">Series</label>{{ owner_form.series }}</div>
   <div class="col-md-4"><label class="form-label" for="{{ owner_form.q.id_for_label }}">Loan or borrower</label>{{ owner_form.q }}</div>
   {% endif %}
+  <div class="col-md-3"><button class="btn btn-primary" type="submit">{% translate "View report" %}</button></div>
  </div>
 </form>
 {% if can_export and not owner_form %}
@@ -62,7 +62,7 @@
 </tbody></table></div></div>
 {% elif section == "portfolio" %}
 <h2 class="h5" id="portfolio">Loan balances</h2>
-<div class="card mb-4"><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Loan</th><th>Borrower</th><th>Status</th><th>Due date</th><th>Principal</th><th>Interest</th><th>Total due</th><th>Communication</th></tr></thead><tbody>
+<div class="card mb-4"><div class="table-responsive" tabindex="0" role="region" aria-labelledby="portfolio"><table class="table align-middle mb-0"><thead><tr><th>Loan</th><th>Borrower</th><th>Status</th><th>Due date</th><th>Principal</th><th>Interest</th><th>Total due</th><th>Communication</th></tr></thead><tbody>
 {% for row in report_rows %}<tr><td><a href="{% url 'workspace_loans:pawn_loan_detail' request.workspace.slug row.loan.pk %}">{{ row.loan.loan_number }}</a></td><td><a href="{% url 'workspace_loans:pawn_party_statement' request.workspace.slug row.loan.borrower_id %}?as_of={{ as_of_date|date:'Y-m-d' }}">{{ row.loan.borrower.display_name }}</a></td><td><span class="badge text-bg-secondary">{{ row.status }}</span>{% include "loans/pawn/_evidence_quality.html" with evidence_quality=row.evidence_quality %}{% if row.transaction_completeness.required %}<div class="small">Optional book check: {{ row.transaction_completeness.status }} &middot; through {{ row.transaction_completeness.through_date|default:"unconfirmed" }}</div>{% if row.transaction_completeness.status == 'INCOMPLETE' %}<div class="small text-warning">Staff reported missing or unresolved activity</div>{% endif %}{% endif %}</td>{% if row.balance %}<td>{{ row.balance.due_date }}</td><td>{{ row.balance.principal_outstanding|indian_money }}</td><td>{{ row.balance.interest_outstanding|indian_money }}</td><td>{{ row.balance.total_due|indian_money }}</td><td>{% if row.loan.pk in notice_loan_ids %}{% if row.balance.is_overdue %}<a class="btn btn-sm btn-outline-danger" href="{% url 'workspace_loans:pawn_loan_notice_create' request.workspace.slug row.loan.pk %}?kind=OVERDUE_NOTICE">Prepare overdue notice</a>{% elif row.balance.interest_outstanding > 0 %}<a class="btn btn-sm btn-outline-warning" href="{% url 'workspace_loans:pawn_loan_notice_create' request.workspace.slug row.loan.pk %}?kind=INTEREST_DUE">Prepare interest-due notice</a>{% else %}<span class="text-muted">No interest notice due</span>{% endif %}{% else %}<span class="text-muted">Use current report</span>{% endif %}</td>{% else %}<td colspan="5" class="text-danger">{{ row.balance_error }}</td>{% endif %}</tr>{% empty %}<tr><td colspan="8" class="text-center py-4 text-muted">No loans found.</td></tr>{% endfor %}
 </tbody></table></div></div>
 {% elif section == "accruals" %}

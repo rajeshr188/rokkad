@@ -7,6 +7,89 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Counter integration - 29 December 2026
+
+PR 92 uses the shared list toolbar for Loans, Parties, Releases,
+Collateral and verification sessions. Vault storage uses the same controls
+with its ticket and location filters. Keep the existing vault stock links,
+blind-count restrictions, payout calculation and scoped borrower actions.
+The Hindi action uses the translated More filters label. Hardware scanner
+and spoken screen reader checks remain outstanding.
+
+The 216-test run exposed a 65 px Party toolbar. The sort caption now
+sits outside the controls. All 16 focused reruns passed, as did all 73
+JavaScript tests. Four local browser journeys passed after updating the
+payout action locator. They cover first-time setup and ticket issuance,
+desktop and mobile issue through payment and release, and dashboard search.
+The backup checks used test data. Linux passed 73 checks and skipped the
+age integration test, which passed separately on Windows. Verify an actual
+protected backup and restore before release.
+
+## Counter and vault integration review - 28 December 2026
+
+Reconciled the counter candidate with unified loan detail and the released
+payout strip. Keep the live payout hooks and the single pledge date prompt.
+The reconciled checkout passed 51 Django tests, all 73 JavaScript tests
+and the two offline Chromium entry and mobile layout checks. The directory
+tests cover both initial and changed sort captions. No production change.
+
+After integrating PR 91 head 174bae09, broader testing found the compact
+toolbar lacked a Hindi translation. Reused the translated Filter action
+across directories. Of 215 checks, 214 passed and one keyboard test still
+looked for the old label. Both Chromium checks and the Hindi full-page and
+fragment test passed together after updating the keyboard locator.
+
+## Vault and physical verification - 25 December 2026
+
+Local counter review separates storage placement and grouping from count
+sessions. The previous placement query links still work. The verification
+home highlights the latest open session and keeps earlier sessions searchable.
+Non-blind counters can filter the assigned frozen packets by ticket or label,
+confirm one sealed packet, or use the individual article form. Blind counters
+retain the scanner-only view. Review and signing show outstanding restrictions.
+Compensation fields appear for lost-and-compensated resolutions.
+
+The existing custody, recount, permission and signing services remain in use.
+No migration is needed. Local browser checks used fictional data and a keyboard.
+Physical scanner hardware and spoken screen reader output remain unverified.
+
+## Counter review against deployed PR 86 - 25 December 2026
+
+The owner confirmed PR 86 (`dc1813f9`) is deployed. The local review branch
+keeps only the shared search, filter and sort toolbar on the two directories.
+Borrower rows and metric selection, loan rows and loan details match PR 86.
+The payment preview and mobile action changes were withdrawn.
+Releases and Collateral now use the same compact search, filters and sort
+controls, with the existing table ordering and filter options.
+
+New Loan omits the step links and extra payout checklist. Shorter prompts
+cover ticket assignment, pledge date, photos and tenure. The payout notice,
+validation and financial calculations remain in place.
+
+## Daily counter priorities - 25 December 2026
+
+Local changes on the counter review branch. Home groups due and overdue
+payments with the owner's due follow-ups. Counts and financial calculations
+remain in Today.
+
+Borrower profiles place Contacts and Addresses under More. Owners see the
+latest communication and outstanding follow-up from the existing timeline.
+Completion clears the reminder. Shared links and summary panels use the
+Workspace theme. No migration, permission or posting changes in this pass.
+
+## Counter usability review - 25 December 2026
+
+Dashboard lookup precedes view navigation. Report submission follows the
+filters. The customer picker, vault count controls and horizontal report
+tables have accessibility fixes. The empty monitoring queue omits unused
+column headings. The existing Bootstrap components and theme remain in use.
+
+Fictional owner review at 390 and 1366 px found no automated axe violations
+after changes across dashboard, loan entry, borrower list and profile,
+vault, overdue, cashbook, reports, business profile, preferences and setup.
+This covers initial states only. Verify spoken screen reader output, crowded
+lists and physical phone use before treating this as full accessibility coverage.
+
 ## Shared list controls - 29 December 2026
 
 Loan, Party, Khata, reference and platform lists share search, filter

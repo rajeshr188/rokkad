@@ -27,6 +27,7 @@
     {% include "components/list_toolbar.html" with filters=loan_filter.form search=loan_filter.form.q expanded=filters_open filter_id="loan-filters" errors_in_results=True %}
     <input type="hidden" name="amounts" value="0">
   </form>
+  <span class="list-caption d-block text-end small text-body-secondary"></span>
   {% include "components/search_feedback.html#feedback" with prefix="loan" only %}
   {% partialdef results inline %}
   {% uses_single_loan_entry request.workspace as single_loan_entry %}

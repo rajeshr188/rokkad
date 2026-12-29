@@ -401,7 +401,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             )
             expect(page.locator('[name="payout_review"]')).not_to_have_value("")
             expect(page.locator('[name="confirmed"]')).to_have_count(0)
-            page.get_by_role("button", name="Save Loan", exact=True).click()
+            page.get_by_role(
+                "button", name="Save Loan & record payout", exact=True
+            ).click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
             capture("05-first-issued-loan")
@@ -1265,7 +1267,12 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     page.locator('.app-language button[value="en"]').click()
                     expect(page.locator("html")).to_have_attribute("lang", "en")
                 expect(
-                    page.get_by_role("button", name="Save Loan", exact=True)
+                    page.get_by_role("navigation", name="Loan entry sections")
+                ).to_have_count(0)
+                expect(
+                    page.get_by_role(
+                        "button", name="Save Loan & record payout", exact=True
+                    )
                 ).to_be_visible()
                 loans_link = page.locator(
                     "#sidebarOffcanvas a.workspace-nav-link"
@@ -1292,7 +1299,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(page.locator('[name="payout_review"]')).not_to_have_value("")
                 expect(page.locator('[name="confirmed"]')).to_have_count(0)
                 capture("01-review-payout")
-                page.get_by_role("button", name="Save Loan", exact=True).click()
+                page.get_by_role(
+                    "button", name="Save Loan & record payout", exact=True
+                ).click()
                 ticket = page.get_by_role("link", name="Print loan ticket")
                 expect(ticket).to_be_visible()
                 identity = page.locator(".record-identity-title")
@@ -1432,7 +1441,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 corrected_ticket = read_pdf(ticket.get_attribute("href"))
                 self.assertNotEqual(corrected_ticket, issued_ticket)
                 page.get_by_role("link", name="Documents & history", exact=True).click()
-                page.get_by_text("Previously issued loan tickets", exact=True).click()
+                page.locator("summary").filter(
+                    has_text="Previously issued loan tickets"
+                ).click()
                 prior_tickets = page.get_by_role(
                     "link", name=re.compile(r"^Ticket issued ")
                 )
@@ -1844,6 +1855,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     context = browser.new_context(
                         viewport={"width": width, "height": 1000}
                     )
+                    _use_offline_bootstrap(context)
                     context.add_cookies(
                         [
                             {
