@@ -175,6 +175,30 @@ class RiskSchedulingTests(TransactionTestCase):
         with workspace_context(self.tenant.pk):
             self.restrict()
             self.assertEqual(LoanRiskSnapshot.objects.get(loan=loan).status, "STALE")
+            events = loan.risk_events.count()
+            dip = Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+        # A committed move and reversal between observations remains in
+        # quote history but cannot establish a past observation or cure.
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            rebound = Rate.objects.create(
+                rate_source=self.source, buying_rate=3010, selling_rate=3200
+            )
+        self.assertEqual(self.run_pass(review_portfolio=True)["current"], 1)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            self.assertEqual(
+                list(
+                    Rate.objects.filter(pk__in=(dip.pk, rebound.pk))
+                    .order_by("pk")
+                    .values_list("buying_rate", flat=True)
+                ),
+                [500, 3010],
+            )
+            self.assertEqual(loan.risk_events.count(), events)
+            self.assertFalse(loan.risk_alerts.exists())
             Rate.objects.create(
                 rate_source=self.source, buying_rate=500, selling_rate=550
             )
