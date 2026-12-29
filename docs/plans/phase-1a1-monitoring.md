@@ -1,7 +1,7 @@
 ---
 status: active
 owner: loans
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [loans, monitoring, acceptance]
 related: [../adr/2026-12-28-material-risk-deadlines.md, ../implementation/lean-cloud.md]
 ---
@@ -79,10 +79,10 @@ conclusions about real portfolios.
 | 0. Audit | Dependencies and classification above, local three-way comparison below | Authorized isolated alert census with real age, action and deadline distribution |
 | 1. Shared rules | One DPD band table across contractual and accepted positions, dashboard, transitions, ranking and deadline calculation | Maintain parity on import and recovery cohorts |
 | 2. Live monitoring | Worker-stopped issuance, payment, renewal, correction, release, price and collateral reads. Live totals in administration. | Owner rehearsal across mixed legacy books |
-| 3. Exception scheduling | Material mode, exact alert proof, threshold and repricing tests. Daily fallback preserved. | Prolonged interruption, reminder parity and missed work on representative portfolios |
-| 4. Lifecycle | Real overlapping command test, warm and cold measurements | Linux host intervals, longest backlog under overlapping exports and verified backups |
+| 3. Exception scheduling | Material mode, exact alert proof, repricing, rollback and lock tests. Daily fallback preserved. | Prolonged interruption, reminder parity and missed work on representative portfolios |
+| 4. Lifecycle | Real overlapping command, bounded catch-up, warm and cold measurements | Linux host intervals, longest backlog under overlapping exports and verified backups |
 | 5. Cleanup and CI | Shared fixture, consolidated DPD, migration and browser coverage below | Exact revision hosted CI. Retire neither recovery paths nor quiet comparison until accepted. |
-| 6. Integrated acceptance | Fictional PostgreSQL and Chromium results below | Whole-host 2 GB and 1 GB measurements, full combined loads, private-data recovery rehearsal and owner acceptance |
+| 6. Integrated acceptance | Linux 1 and 2 GiB limits, isolated PostgreSQL restores and Chromium | Whole-host 2 GB and 1 GB measurements, full combined loads, private-data recovery rehearsal and owner acceptance |
 
 ## Reproduction
 
@@ -103,6 +103,144 @@ Use a fresh process per mode. The benchmark class is
 - `scripts.check_monitoring_evidence_layouts.MonitoringEvidenceLayouts.test_browser`
   replays fictional Django responses and local browser fixtures.
 
+
+## Repricing and bounded runs on 29 December
+
+The local continuation of [draft PR 93](https://github.com/rajeshr188/rokkad/pull/93)
+integrates main through 090edba1. Daily mode remains the default. Explicit
+material mode rechecks price changes without writing a new assessment when
+the original deadline still applies. It keeps the dated snapshot stale.
+Any change requiring a transition still uses the per-loan writer. See the
+[eligibility decision](../adr/2026-12-28-material-risk-deadlines.md).
+
+Set MONITORING_SMALL_MOVE=1 for test_mixed_midnights to add a quote from
+3,000 to 3,010 before rollover. The final quote of 6,000 exercises recovery.
+The following runs use the same 100 fictional loans and starting date.
+Daily and quiet runs used the 1 GiB limit, material used 2 GiB. Compare
+operation counts. Timing varies with host contention and limits.
+
+| Five steps including initial load | Full assessments | SQL | DML | Rows touched | Python CPU s | Drain s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Daily | 500 | 27,277 | 1,282 | 1,282 | 50.07 | 78.77 |
+| Quiet | 460 | 25,672 | 1,245 | 1,342 | 42.36 | 58.89 |
+| Material | 232 | 14,877 | 940 | 1,250 | 29.29 | 50.41 |
+
+The small move required 11 full refreshes and 89 live screens. SQL fell
+from 5,759 to 746 and rows from 200 to 111. The larger move required 80
+refreshes and 20 screens. All three runs agreed on open alert counts by
+kind and financial transitions at each step, including all 79 critical LTV
+recoveries. Operational STATUS_CHANGED counts differed as expected because
+a stale assessment that remained stale had no publication. The large move
+still cost 487 rows in material mode versus 428 daily. Over all five steps
+the SQL reduction was 45.46% and the row reduction was only 2.50%. This
+counts the worker, excluding the quote writer. No permanent storage or cost
+saving can be inferred from SQL counts alone.
+
+The lifecycle rehearsal started two independent commands. One reported
+overlap and one completed 10 loans. One subsequent process completed the
+remaining 25 in three batches plus an empty check (8.125 seconds wall,
+2.728 seconds in passes). Exactly 35 initial events were recorded. Idle
+one-shot time was 7.397 seconds versus 0.050 seconds for an in-process
+check. See the [bounded command](../architecture/monitoring-worker-lifecycle-and-scaling.md).
+A skipped, interrupted or failed one-shot must be investigated.
+
+Removed the benchmark-only loan scanning loop and its private low-risk
+calculation. Rollover, amendment and recovery checks now use the actual
+scheduler. Keep the indexed quiet mode as the control until acceptance.
+Live coverage builds a single immutable result per loan and avoids repeating
+unchanged trial LTV calculations. No schema, permissions, release scripts,
+timer, historical evidence or communication policy changed.
+
+### Larger material run and recovery
+
+A separate Windows run with MONITORING_SIZE=1000 and the small move
+enabled used the consolidated reader. The 999 accepted positions matched
+both live projections throughout. One historical loan remained on its
+compatibility path. The full initial queue took 151.55 seconds to clear.
+The small move screened 899 and refreshed 101 (6,515 SQL, 1,101 affected
+rows, 14.64 seconds). Midnight one refreshed 101 and midnight two refreshed
+300. The final quote screened 200 and refreshed 800 in 128.14 seconds
+(53,163 SQL, 4,897 affected rows). All 799 critical LTV alerts cleared.
+The first alert write committed at 0.58 seconds and last at 127.81 seconds
+from the start of processing. Polling, downtime and external delivery
+would add to these delays. The 28 December comparison has a different
+start date and no small price change. Do not combine its timings with this run.
+
+The 88-test scheduling and operations run and the 125-test dashboard,
+origination, Chromium and interruption run passed separately. The latter
+included skipping a held loan, rolling back screening, missing a price
+expiry for more than a week and recovering the original open alert only
+after a fresh price arrived. Three opt-in rollover tests and 34 CI utility
+tests also passed. An interruption can still hide a transient movement that
+has already reversed before the next observation. Do not assume a current
+calculation reconstructs intervening history.
+
+### Linux capacity rehearsal
+
+Local Docker Desktop, PostgreSQL 16 and Django 6.1.2 on Python 3.14, one
+CPU and no additional swap, no external network or published ports. Each
+limit covered Django, PostgreSQL, archive clients and their file cache
+together in one container. PostgreSQL used 96 MiB shared buffers and 60
+maximum connections. Each ran the isolated Django test settings with a
+local disposable database. Claims, reads and writes used the restricted
+role. Administrative test setup, archive and restore used the test owner.
+For reproduction include the PostgreSQL 16 server and client tools, the
+application dependencies, a writable test media directory and only synthetic
+settings. Run test_stopped_worker_scale and test_overlapping_work with
+MONITORING_SIZE=9000 and MONITORING_ANALYZE=1. Compare to the default
+without the latter switch. Record memory.peak and memory.events from
+the container cgroup and the free space of its data volume.
+
+Each page time below is the 19th sorted result of 20 Django test-client
+requests. Payment is a service call. These are the latest runs with the
+single-construction coverage reader. Timings vary with desktop load.
+
+| Limit | Loans | Lookup P95 s | Payment P95 s | Dashboard P95 s | Loan health P95 s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 GiB | 1,000 | 0.510 | 0.046 | 0.653 | 0.861 |
+| 1 GiB | 4,000 | 0.375 | 0.072 | 0.647 | 0.762 |
+| 1 GiB | 9,000 | 0.378 | 0.034 | 0.789 | 1.438 |
+| 2 GiB | 1,000 | 0.481 | 0.031 | 0.377 | 0.500 |
+| 2 GiB | 4,000 | 0.307 | 0.039 | 0.493 | 0.697 |
+| 2 GiB | 9,000 | 0.573 | 0.033 | 0.967 | 1.764 |
+
+In the first 2 GiB run before consolidating coverage, the 9,000-loan
+dashboard took 2.088 s and lookup took 0.998 s. The first rerun measured
+0.839 s for the dashboard but 3.307 s for Loan health. The latter missed
+the two-second target. A repeat passed. More samples on a dedicated host
+are necessary for a stable latency decision.
+
+The overlap tests ran separately from the page samples. Each used 9,000
+active positions, 20 assessments, 20 payments on different loans, a
+9,001-row CSV dataset and a real pg_dump. Restore into a fresh database
+verified 9,000 loans and forced RLS on the loan table. Restore time is
+outside the combined work measurement. The initial tests loaded all the
+loans immediately before the workload. They took 90.506 seconds at 1 GiB
+and 83.844 seconds at 2 GiB. Rehearsals with ANALYZE of the loan, accepted
+balance and collateral tables immediately after loading gave these times.
+
+| Limit | Monitoring s | CSV s | Backup s | Payment P95 s | Combined s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 GiB | 8.757 | 4.080 | 4.323 | 0.652 | 8.759 |
+| 2 GiB | 5.340 | 2.422 | 2.932 | 0.412 | 5.342 |
+
+A repeat with the same revised reader and no explicit ANALYZE at 1 GiB
+took 94.277 seconds, including 94.274 s monitoring and 83.451 s export in
+parallel. Payment P95 was 0.681 s. This points to planner statistics
+after bulk loading as a significant factor. On isolated imports or restores,
+check statistics for loans_pawnloan, loans_pawnloancurrentbalance and
+loans_pawncollateralitem before drawing capacity conclusions. Measure
+before and after ANALYZE with the database owner on the test copy. Keep
+that maintenance out of the restricted worker. Verify the full queue on
+restored data separately from this 20-assessment sample.
+
+The 1 GiB container peaked at 603 MiB and the 2 GiB container peaked at
+702 MiB across their respective runs. Neither recorded an OOM event.
+The shared Docker disk had about 49% available. These are partial-stack
+results. They exclude a continuously serving web process, reverse proxy,
+other resident services, actual production traffic and the cloud host OS.
+They do not justify downsizing or establish an alert SLA after a full-book
+price shock. No changes to production statistics, backup or timer settings.
 
 ## Local measurements on 28 December
 

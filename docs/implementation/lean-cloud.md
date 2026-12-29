@@ -1,7 +1,7 @@
 ---
 status: active
 owner: operations
-updated: 2026-12-27
+updated: 2026-12-29
 tags: [capacity, recovery, monitoring]
 ---
 
@@ -981,6 +981,11 @@ The forecast is diagnostic only. Future-dated writes created after a pass,
 administrative evidence, alert eligibility and reconciliation remain gates.
 
 ### Exception pass after midnight
+
+**Historical measurement.** The test-only scanning algorithm below was
+retired on 29 December. See the [current rehearsal and Linux measurements](../plans/phase-1a1-monitoring.md).
+The same test labels now exercise the actual scheduling and recovery paths.
+Use b67da684 to reproduce the older benchmark.
 
 Run `test_rollover` above with
 `scripts.check_monitoring_worker_efficiency.WorkerEfficiency.test_rollover_new_inputs`.

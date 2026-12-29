@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [plans, housekeeping, release, simplification]
 ---
 
@@ -11,7 +11,10 @@ tags: [plans, housekeeping, release, simplification]
 
 [Single roadmap and evidence tracker](phase-1a1-monitoring.md) on
 `work/phase-1a1-monitoring` in `.worktrees/phase-1a1`, from PR 88.
-Keep the production worker unchanged. The PR 88 receipt is included below.
+[Draft PR 93](https://github.com/rajeshr188/rokkad/pull/93) carries the
+28 December candidate. The 29 December local continuation includes main
+through PR 94, rate screening and bounded catch-up. Keep the production
+worker unchanged. The PR 88 receipt is included below.
 
 ## Lending consolidation
 

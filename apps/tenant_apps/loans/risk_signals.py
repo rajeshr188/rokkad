@@ -19,6 +19,7 @@ from .models import (
     RepaymentScheduleVersion,
     current_tenant_workspace_id,
 )
+from .selectors.risk_portfolio import RATE_CHANGED
 from .services.risk_scheduling import invalidate_risk_snapshots, next_midnight
 
 LOAN_SOURCES = (
@@ -130,7 +131,7 @@ def _mark_rate_change(sender, instance, **kwargs):
         scope |= affected
     invalidate_risk_snapshots(
         snapshots.filter(scope),
-        message="Applicable valuation rate changed; reassessment required.",
+        message=RATE_CHANGED,
     )
 
 

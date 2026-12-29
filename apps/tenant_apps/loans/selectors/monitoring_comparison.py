@@ -42,6 +42,19 @@ def _coverage_matches(reading, directory, result):
     )
 
 
+def aligned_positions(workspace_id, rows, day):
+    if workspace_id is None or workspace_id != current_tenant_workspace_id():
+        raise ValueError("Comparison requires the matching Workspace.")
+    loans = PawnLoan.objects.filter(workspace_id=workspace_id, pk__in=rows)
+    readings, _ = projected_positions(loans, today=day)
+    directory = get_loan_coverage(loans, workspace_id=workspace_id, today=day)
+    return {
+        pk
+        for pk, result in rows.items()
+        if _coverage_matches(readings.get(pk), directory.get(pk), result)
+    }
+
+
 def compare_batch(workspace_id, batch, day, *, material=False):
     if workspace_id is None or workspace_id != current_tenant_workspace_id():
         raise ValueError("Comparison requires the matching Workspace.")
@@ -52,15 +65,9 @@ def compare_batch(workspace_id, batch, day, *, material=False):
     counts["historical"] += len(batch) - len(rows) - len(errors)
     if not rows:
         return counts, {}
-    loans = PawnLoan.objects.filter(workspace_id=workspace_id, pk__in=rows)
-    readings, _ = projected_positions(loans, today=day)
-    directory = get_loan_coverage(loans, workspace_id=workspace_id, today=day)
-    aligned = set()
-    for pk, result in rows.items():
-        same = _coverage_matches(readings.get(pk), directory.get(pk), result)
-        counts["coverage_matched" if same else "coverage_different"] += 1
-        if same:
-            aligned.add(pk)
+    aligned = aligned_positions(workspace_id, rows, day)
+    counts["coverage_matched"] += len(aligned)
+    counts["coverage_different"] += len(rows) - len(aligned)
     saved = LoanRiskSnapshot.objects.filter(
         current_snapshot_filter(day),
         workspace_id=workspace_id,

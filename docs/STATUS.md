@@ -1,11 +1,29 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Monitoring continuation - 29 December 2026
+
+[Repricing and bounded runs](plans/phase-1a1-monitoring.md#repricing-and-bounded-runs-on-29-december)
+continue draft PR 93 locally on top of main 090edba1. Small price changes
+are checked live. Only an unchanged, previously verified condition can
+resume its original deadline. Existing evidence stays dated. A bounded
+material command can now drain several batches per startup.
+
+The 100-loan five-step comparison cut SQL by 45.46% and affected rows
+by 2.50% against daily. In the 1,000-loan rehearsal, 899 positions passed
+the small-move check and 101 needed full refresh. Linux 1 and 2 GiB caps
+both completed a 9,000-loan overlap and restore. Repeated page timings
+varied, including a Loan health P95 over 3 seconds. These are partial-stack
+exercises. Retain the daily worker and existing host size until an approved
+isolated alert census, full backlog and whole-host tests, communication
+and outage acceptance, owner review and exact-revision CI are complete.
+No production, timer, schema, Jewellery or deployment change.
 
 ## Phase 1A.1 monitoring - 28 December 2026
 

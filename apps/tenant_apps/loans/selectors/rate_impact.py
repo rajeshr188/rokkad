@@ -1,6 +1,6 @@
 """Read-only LTV comparison for active loans with an accepted current balance."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from collections import defaultdict
@@ -379,6 +379,28 @@ def _read(
     )
 
 
+def _metal_values(loan, items, rates, trial_rates):
+    quantum = (
+        loan.policy_snapshot__currency_quantum.normalize()
+        if loan.policy_snapshot__currency_quantum is not None
+        else Decimal("0.01")
+    )
+    current_value = trial_value = Decimal(0)
+    for item in items:
+        rate = rates[item.metal]
+        current = calculated_monitoring_metal_value(item, rate, quantum)
+        current_value += current
+        if not trial_rates:
+            continue
+        trial_rate = trial_rates.get(item.metal, rate)
+        trial_value += (
+            current
+            if trial_rate == rate
+            else calculated_monitoring_metal_value(item, trial_rate, quantum)
+        )
+    return current_value, trial_value if trial_rates else current_value
+
+
 def _calculate(
     loans,
     workspace_id,
@@ -453,32 +475,32 @@ def _calculate(
         )
         disputed = known and loan.current_balance__interest_review_required
         if coverage_day is not None:
-            readings[loan.pk] = (
-                LoanCoverage(
-                    loan.borrower_id,
+            # Build one immutable reading once both performance and collateral
+            # are known. A blocked item still leaves its accepted debt visible.
+            position = {}
+            if with_performance:
+                position.update(
                     series_id=loan.series_id,
                     recorded_due=loan.total_due if known and not disputed else None,
                     open_debt=known and loan.total_due > 0,
                 )
-                if with_performance
-                else LoanCoverage(loan.borrower_id)
-            )
-            if coverage_day != today:
+            if coverage_day != today or not accepted:
+                readings[loan.pk] = LoanCoverage(loan.borrower_id, **position)
+                if coverage_day == today:
+                    compatibility.add(loan.pk)
                 continue
-            if not accepted:
-                compatibility.add(loan.pk)
-                continue
-        if disputed:
-            interest_review_count += 1
-        if coverage_day is None and known and not disputed and loan.total_due == 0:
-            settled_count += 1
-            continue
-        if known:
-            excluded_principal += loan.current_balance__principal_outstanding
-            if not disputed:
-                excluded_due += loan.total_due
         else:
-            unknown_principal_count += 1
+            if disputed:
+                interest_review_count += 1
+            if known and not disputed and loan.total_due == 0:
+                settled_count += 1
+                continue
+            if known:
+                excluded_principal += loan.current_balance__principal_outstanding
+                if not disputed:
+                    excluded_due += loan.total_due
+            else:
+                unknown_principal_count += 1
         policy, rates, stale_metals = scope(loan.license_id)
         saved_method = loan.policy_snapshot__valuation_method or ""
         basis = effective_monitoring_basis(
@@ -504,8 +526,7 @@ def _calculate(
                     loan.loan_date, loan.tenure_months, loan.total_due, today
                 )
                 performance, dpd_flag = monitoring_performance(dpd, policy)
-                readings[loan.pk] = replace(
-                    readings[loan.pk],
+                position.update(
                     dpd_flag=dpd_flag,
                     reference_ltv=loan.policy_snapshot__maximum_ltv_ratio,
                     maturity_flag=monitoring_maturity_flag(
@@ -520,14 +541,11 @@ def _calculate(
             custody_count += 1
             if known and not disputed:
                 custody_due += loan.total_due
-            continue
-        if disputed:
+        elif disputed:
             unavailable_count += 1
-            continue
-        if appraisal:
+        elif appraisal:
             appraisal_count += 1
-            continue
-        if (
+        elif (
             not known
             or not loan.loan_date
             or not policy
@@ -545,61 +563,44 @@ def _calculate(
             if any(item.metal in stale_metals for item in items):
                 stale_count += 1
             unavailable_count += 1
-            continue
-        quantum = (
-            loan.policy_snapshot__currency_quantum.normalize()
-            if loan.policy_snapshot__currency_quantum is not None
-            else Decimal("0.01")
-        )
-        current_value = trial_value = Decimal(0)
-        for item in items:
-            rate = rates[item.metal]
-            current = calculated_monitoring_metal_value(item, rate, quantum)
-            trial_rate = trial_rates.get(item.metal, rate)
-            current_value += current
-            trial_value += (
-                current
-                if trial_rate == rate
-                else calculated_monitoring_metal_value(item, trial_rate, quantum)
+        else:
+            exposure = loan.total_due
+            current_value, trial_value = _metal_values(loan, items, rates, trial_rates)
+            current_ltv = calculate_ltv_ratio(exposure, current_value)
+            trial_ltv = (
+                current_ltv
+                if trial_value == current_value
+                else calculate_ltv_ratio(exposure, trial_value)
             )
-        exposure = loan.total_due
-        current_ltv = calculate_ltv_ratio(exposure, current_value)
-        trial_ltv = calculate_ltv_ratio(exposure, trial_value)
-        if current_ltv is None or trial_ltv is None:
-            unavailable_count += 1
-            continue
-        if coverage_day is not None:
-            ltv_flag = monitoring_ltv_flag(current_ltv, policy)
-            if with_performance:
-                readings[loan.pk] = replace(
-                    readings[loan.pk],
+            if current_ltv is None or trial_ltv is None:
+                unavailable_count += 1
+            elif coverage_day is not None:
+                position.update(
                     ltv=current_ltv,
                     exposure=exposure,
                     collateral=current_value,
-                    ltv_flag=ltv_flag,
+                    ltv_flag=monitoring_ltv_flag(current_ltv, policy),
                 )
             else:
-                readings[loan.pk] = LoanCoverage(
-                    loan.borrower_id, current_ltv, exposure, current_value, ltv_flag
+                excluded_principal -= loan.current_balance__principal_outstanding
+                excluded_due -= exposure
+                rows.append(
+                    RateImpactRow(
+                        loan.pk,
+                        loan.loan_number,
+                        exposure,
+                        current_value,
+                        trial_value,
+                        current_ltv,
+                        trial_ltv,
+                        BANDS.index(monitoring_ltv_flag(current_ltv, policy)),
+                        BANDS.index(monitoring_ltv_flag(trial_ltv, policy)),
+                        loan.current_balance__principal_outstanding,
+                        loan.borrower__display_name,
+                    )
                 )
-            continue
-        excluded_principal -= loan.current_balance__principal_outstanding
-        excluded_due -= exposure
-        rows.append(
-            RateImpactRow(
-                loan.pk,
-                loan.loan_number,
-                exposure,
-                current_value,
-                trial_value,
-                current_ltv,
-                trial_ltv,
-                BANDS.index(monitoring_ltv_flag(current_ltv, policy)),
-                BANDS.index(monitoring_ltv_flag(trial_ltv, policy)),
-                loan.current_balance__principal_outstanding,
-                loan.borrower__display_name,
-            )
-        )
+        if coverage_day is not None:
+            readings[loan.pk] = LoanCoverage(loan.borrower_id, **position)
     if coverage_day is not None:
         return readings, compatibility
     rows.sort(key=lambda row: (-row.trial_ltv, row.loan_id))

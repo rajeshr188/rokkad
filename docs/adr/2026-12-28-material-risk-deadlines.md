@@ -1,7 +1,7 @@
 ---
 status: proposed
 owner: loans
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [loans, monitoring, scheduling]
 ---
 
@@ -40,6 +40,30 @@ recovery bound. On a day with intraday evidence retain the earlier exact
 evidence deadline. Source invalidation and future publication can always
 shorten the hint. Keep ERROR retry, missing rows, historical loans, unknown
 values and appraisal compatibility on the existing path.
+
+## Repricing within the same condition
+
+Every applicable quote still invalidates the affected rows in the source
+transaction. A quote following another change preserves the earlier stale
+reason. Only a rate-only invalidation can reuse a previously verified
+material deadline. A different or missing reason falls back to full work.
+
+In a bounded transaction take the Workspace writer lock and skip contested
+loans and snapshots. Recalculate the live position and compare the bulk and
+directory projections. Require unchanged accepted exposure, maturity date,
+DPD band, policy, performance, flags, severity, action and collateral
+shortfall classification. Require the original open alert identities and
+sources and no linked risk notice. Recalculate the earliest safe deadline.
+Reuse only the exact original deadline if it still lies within that window.
+An expired deadline, unknown coverage, unavailable evidence, earlier
+boundary or changed condition goes through the ordinary per-loan writer.
+
+Screening changes only refresh_due_at. The assessment remains STALE with
+its original provenance, time and values. It cannot authorize a notice.
+Reading a new quote never acknowledges an alert. The operational transition
+from STALE to CURRENT occurs only on an actual refresh. A missed intermediate
+price movement during an outage cannot be reconstructed from a current
+position alone. Retain the release gate for outage behavior.
 
 ## Safety and consequences
 

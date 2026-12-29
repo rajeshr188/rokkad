@@ -57,6 +57,141 @@ class RiskSchedulingTests(TransactionTestCase):
             with connection.cursor() as cursor:
                 cursor.execute("RESET ROLE")
 
+    def test_same_band_reprice_only_resumes_verified_deadline(self):
+        from apps.tenant_apps.loans.selectors.live_risk import live_risk
+        from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
+        from apps.tenant_apps.loans.services.risk_communication_readiness import (
+            assess_risk_alert_communication_readiness,
+        )
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            other = fixtures.MonitoringOperationsTests.current_monitoring_loan(
+                self, "SERVICED"
+            )
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+        self.assertEqual(self.run_pass(material=True)["current"], 3)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            row = LoanRiskSnapshot.objects.get(loan=loan)
+            before = model_to_dict(row)
+            alert = LoanRiskAlert.objects.get(loan=loan, status="OPEN")
+            identity = alert.pk, alert.source_event_id
+            invalidate_risk_snapshots(
+                LoanRiskSnapshot.objects.filter(loan=other), message="Balance change"
+            )
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=510, selling_rate=560
+            )
+        result = self.run_pass(material=True)
+        self.assertEqual(result, dict(selected=3, current=2, screened=1, errors=[]))
+        self.assertEqual(self.run_pass(material=True)["selected"], 0)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            row.refresh_from_db()
+            self.assertFalse(snapshot_is_current(row, self.today))
+            self.assertEqual(row.status, "STALE")
+            for key in (
+                "refresh_due_at",
+                "source_provenance",
+                "assessment_fingerprint",
+                "collateral_value",
+                "as_of_date",
+            ):
+                self.assertEqual(model_to_dict(row)[key], before[key])
+            self.assertEqual(
+                live_risk([loan.pk])[0][loan.pk].collateral.eligible_collateral_value,
+                510,
+            )
+            self.assertFalse(
+                assess_risk_alert_communication_readiness(alert.pk).eligible
+            )
+            self.assertEqual(loan.risk_events.count(), 1)
+            self.assertEqual(
+                get_monitoring_readiness(workspace=self.tenant)["deferred_material"], 1
+            )
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+        self.assertEqual(self.run_pass(material=True)["current"], 3)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            alert.refresh_from_db()
+            self.assertEqual((alert.pk, alert.source_event_id), identity)
+            self.assertEqual(alert.status, "RESOLVED")
+
+    def test_rate_screen_skips_servicing_lock_and_restarts_after_expiry(self):
+        from apps.tenant_apps.loans.services.risk_jobs import _screen_repricing
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+        self.assertEqual(self.run_pass(material=True)["current"], 2)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            alert = LoanRiskAlert.objects.get(loan=loan, status="OPEN")
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=510, selling_rate=560
+            )
+
+        def check_price():
+            try:
+                with workspace_context(self.tenant.pk):
+                    self.restrict()
+                    return _screen_repricing(self.tenant.pk, self.today, (loan.pk,))
+            finally:
+                connections.close_all()
+
+        with (
+            ThreadPoolExecutor(max_workers=1) as pool,
+            workspace_context(self.tenant.pk),
+        ):
+            self.restrict()
+            type(loan).objects.select_for_update().get(pk=loan.pk)
+            self.assertEqual(pool.submit(check_price).result(timeout=15), set())
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            with transaction.atomic():
+                self.assertEqual(
+                    _screen_repricing(self.tenant.pk, self.today, (loan.pk,)), {loan.pk}
+                )
+                transaction.set_rollback(True)
+            self.assertLessEqual(
+                LoanRiskSnapshot.objects.get(loan=loan).refresh_due_at, timezone.now()
+            )
+        self.assertEqual(self.run_pass(material=True)["screened"], 1)
+        # The worker misses the expiry. A missing price cannot establish recovery.
+        late = next_midnight(
+            self.today + timedelta(days=max(8, self.policy.rate_freshness_days))
+        )
+        with patch("django.utils.timezone.now", return_value=late):
+            self.assertEqual(self.run_pass(material=True)["current"], 2)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                saved = LoanRiskSnapshot.objects.get(loan=loan)
+                self.assertIn("VALUATION_UNKNOWN", saved.flags)
+                alert.refresh_from_db()
+                self.assertEqual(alert.status, "OPEN")
+                Rate.objects.create(
+                    rate_source=self.source,
+                    buying_rate=3000,
+                    selling_rate=3200,
+                    effective_at=late,
+                )
+            self.assertEqual(self.run_pass(material=True)["current"], 2)
+            self.assertEqual(self.run_pass(material=True)["selected"], 0)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                alert.refresh_from_db()
+                self.assertEqual(alert.status, "RESOLVED")
+                self.assertIsNotNone(alert.resolved_by_event_id)
+
     def test_material_alert_persists_until_repricing_and_recovers_once(self):
         from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current
         from apps.tenant_apps.loans.services.risk_communication_readiness import (
