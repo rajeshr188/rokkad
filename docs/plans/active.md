@@ -1,19 +1,31 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [plans, housekeeping, release, simplification]
 ---
 
 # Active work
 
-## Lending consolidation
+## Lending and counter release
 
 [Lending and loan unification](../STATUS.md#loan-unification-review---28-december-2026)
-are on main at `b11604c4`. Production remains on PR 88. Before release,
-follow the [migration and recovery checks](../adr/2026-12-28-legacy-repayment-terms.md)
-on a protected populated copy with matching media. Verify backup completion
-under the configured timeout. Migration 0144 is forward only.
+merged through `b11604c4`. [PR 95](https://github.com/rajeshr188/rokkad/pull/95)
+corrected the 0142 preflight in `f3bff6f4`. The release candidate includes
+the [shared toolbar](https://github.com/rajeshr188/rokkad/pull/96) and
+[counter and vault changes](../STATUS.md#counter-integration---29-december-2026).
+The last verified deployment is still PR 88.
+
+1. Verify a complete backup within the configured timeout. Follow the
+   [migration and recovery checks](../adr/2026-12-28-legacy-repayment-terms.md)
+   on a protected populated copy with matching media. Migration 0144 is
+   forward only. Retain the original database and media together.
+2. Check the counter and vault with physical scanners and a screen reader.
+   Record operator acceptance before rollout.
+3. Verify full checks and the tested image for the exact main revision.
+   Run the full workflow again if the artifact expires. Deployment needs
+   separate owner approval.
+
 Before reconciling source records, run the
 [read-only identity audit](../implementation/loan-identity-audit.md).
 
@@ -60,13 +72,14 @@ paired static assets through the recovery window. The lending and
 loan-unification checkouts were retired after their merges and verification
 of the local evidence copies. Preserve the recovery checkout and release refs.
 
-- Keep Phase 1B Jewellery on `work/jewellery-phase-1b` at `dac2c758`.
+- Keep Phase 1B Jewellery on `work/jewellery-phase-1b` at `020de056`.
   It is independent of this integration.
 - Review [Phase 1A.1 monitoring](https://github.com/rajeshr188/rokkad/pull/93)
-  separately. Retain the earlier
-  selective experiment at `807f2bc6`. Keep daily monitoring active.
-- Review [counter and vault changes](https://github.com/rajeshr188/rokkad/pull/92)
-  separately from `ux/rokkad-landing` and `docs/counter-studies-20261225`.
+  separately. Keep daily monitoring and current host capacity until
+  representative alert, outage, workload and owner checks are complete.
+  Retain the earlier selective experiment at `807f2bc6`.
+- Keep `ux/rokkad-landing` and `docs/counter-studies-20261225` separate
+  from [the counter integration](https://github.com/rajeshr188/rokkad/pull/92).
 
 ## Working set
 
