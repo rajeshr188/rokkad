@@ -49,10 +49,16 @@ Keep the branch local as requested. No hosted candidate checks or PR.
 Local safety verification passed 84 cases. A further 33 command, scheduling
 and health tests passed after counting deferred failures as missed work.
 Concurrent CSV, payments, review and database capture restored 1,000
-fictional loans with forced RLS on the loan table. The first 2,500-loan
-monthly report missed its latency gate. Faster repeats do not close it.
-The documented twice-daily schedule cannot meet a four-hour recovery
-point. Keep release acceptance open pending the linked matrix.
+fictional loans with forced RLS on the loan table.
+
+The first 2,500-loan monthly report missed its latency gate. A restricted
+replay also exceeded 30 seconds. Reading the accepted balance directly
+from the filtered loan removed a repeated loan join. The new query passed
+at 1,000, 2,500 and 5,000 accepted loans and 10,000 historical records.
+Warm and cold report checks verified correct principal and private XLSX
+delivery. Full-host queue delays remain unverified. The documented
+twice-daily schedule cannot meet a four-hour recovery point. Keep release
+acceptance open pending the linked matrix.
 
 ## Loan unification review - 28 December 2026
 

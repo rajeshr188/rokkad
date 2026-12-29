@@ -6,6 +6,8 @@ python manage.py test scripts.check_owner_report_performance.OwnerReportScale.te
 
 The accepted-balance workload is CurrentOwnerReportScale.test_current_scale
 in this module. It defaults to 2,500 synthetic active records.
+Run QueuedOwnerReportScale.test_monthly_delivery separately for restricted
+worker generation, publication and private download.
 """
 
 import json
@@ -14,6 +16,7 @@ from time import perf_counter
 
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
 from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
@@ -21,6 +24,7 @@ from apps.tenant_apps.loans.services.current_state_origination import (
     originate_current_state_loan,
 )
 from apps.tenant_apps.loans.tests import test_current_state_origination as current
+from apps.tenant_apps.loans.tests import test_loan_report_jobs as prepared
 from scripts.check_portfolio_summary_performance import SummaryScale, clone
 
 
@@ -120,3 +124,49 @@ class CurrentOwnerReportScale(current.CurrentStateOriginationTests):
             flush=True,
         )
         self.assertLess(elapsed, 30, "Monthly statement exceeds the local request gate")
+
+
+class QueuedOwnerReportScale(prepared.LoanReportJobTests):
+    def test_monthly_delivery(self):
+        from apps.tenancy.context import workspace_context
+        from apps.tenant_apps.loans.services import loan_report_jobs as jobs
+        from scripts.check_monitoring_worker_efficiency import WorkerEfficiency
+
+        with workspace_context(self.workspace.pk):
+            WorkerEfficiency.seed_current(self.fixture, 0, 2500, mixed=False)
+            self.parameters["query"] = "READ-"
+            self.assertTrue(
+                jobs.needs_preparation(section="monthly_business", **self.parameters)
+            )
+        for analyzed in (False, True):
+            if analyzed:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "ANALYZE loans_pawnloan, loans_pawnloancurrentbalance"
+                    )
+            job = self.request()
+            self.assertTrue(self.process())
+            published = timezone.now()
+            result = jobs.read_result(self.refresh(job))
+            closing = next(
+                row["cells"][1]
+                for row in result["rows"]
+                if row["cells"][0] == "Principal outstanding at end"
+            )
+            self.assertEqual(closing, 2500 * 500)
+            start = perf_counter()
+            download = self.client.get(self.url(job, "xlsx"))
+            self.assertEqual(download.status_code, 200)
+            self.assertIn("no-store", download.headers["Cache-Control"])
+            print(
+                "QUEUED_OWNER_MONTHLY_MEASUREMENT",
+                json.dumps(
+                    dict(
+                        analyzed=analyzed,
+                        pickup_s=(job.generated_at - job.created_at).total_seconds(),
+                        total_s=(published - job.created_at).total_seconds(),
+                        download_s=round(perf_counter() - start, 3),
+                    )
+                ),
+                flush=True,
+            )

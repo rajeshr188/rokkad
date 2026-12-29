@@ -893,14 +893,25 @@ def _monthly_balances(loans, windows, *, daily=False):
     # positions stay included and conservatively disclose unavailable history.
     end = max(end for _, end in windows)
     cohort = loans.filter(Q(loan_date__lte=end) | Q(loan_date__isnull=True))
-    accepted = PawnLoanCurrentBalance.objects.filter(
-        workspace_id=current_tenant_workspace_id(),
-        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+    accepted = Q(
+        current_balance__workspace_id=current_tenant_workspace_id(),
+        current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
     )
-    current = accepted.filter(loan_id__in=cohort.values("pk"))
-    covered = _daily_current_principal(current, end, positions[0]) if daily else set()
-    current_rows = current.values_list(
-        "loan_id", "loan__loan_date", "position_date", "principal_outstanding"
+    covered = set()
+    if daily:
+        current = PawnLoanCurrentBalance.objects.filter(
+            workspace_id=current_tenant_workspace_id(),
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            loan_id__in=cohort.values("pk"),
+        )
+        covered = _daily_current_principal(current, end, positions[0])
+    # Read the one-to-one balance on the filtered loan, without joining
+    # the loan table a second time for the agreement date.
+    current_rows = cohort.filter(accepted).values_list(
+        "pk",
+        "loan_date",
+        "current_balance__position_date",
+        "current_balance__principal_outstanding",
     )
     for pk, original_date, position_date, principal in current_rows.iterator(
         chunk_size=BATCH_SIZE
@@ -927,7 +938,7 @@ def _monthly_balances(loans, windows, *, daily=False):
                 # endpoint. It cannot account for every movement in the month.
                 position["current_movements_unavailable"] += 1
 
-    cohort = cohort.filter(~Exists(accepted.filter(loan_id=OuterRef("pk"))))
+    cohort = cohort.exclude(accepted)
     opening_date = PawnLoanEvent.objects.filter(
         workspace_id=current_tenant_workspace_id(),
         loan_id=OuterRef("pk"),
