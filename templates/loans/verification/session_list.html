@@ -35,25 +35,9 @@
   </form>
 </details>
 <h2 class="h5">Verification history</h2>
-<form method="get" action="{{ request.path }}">
-  <div class="directory-toolbar">
-    <div class="directory-search"><button aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
-      <label class="visually-hidden" for="{{ session_filter.form.q.id_for_label }}">Search sessions</label>{{ session_filter.form.q }}
-    </div>
-    <details class="directory-filters" {% if session_filter.form.errors %}open{% endif %}>
-      <summary><i class="bi bi-funnel" aria-hidden="true"></i>Filters</summary>
-      <div class="row g-3 mt-1">
-        {% for field in session_filter.form %}{% if field.name != 'q' %}
-          <div class="col-sm-6 col-xl-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
-        {% endif %}{% endfor %}
-        <div><button class="btn btn-outline-primary">Apply filters</button> <a href="{{ request.path }}">Clear all</a></div>
-      </div>
-    </details>
-    <label class="directory-sort"><i class="bi bi-arrow-down-up" aria-hidden="true"></i>Sort
-      <select name="sort" data-vault-sort><option value="">Newest first</option><option value="oldest" {% if request.GET.sort == 'oldest' %}selected{% endif %}>Oldest first</option></select>
-    </label>
-  </div>
-  <p class="text-end small">{% if request.GET %}<a href="{{ request.path }}">Clear all</a> &middot; {% endif %}{% if request.GET.sort == 'oldest' %}Oldest first{% else %}Newest first{% endif %}</p>
+<form method="get" action="{{ request.path }}" class="list-tools" role="search" data-vault-form>
+  {% include "components/list_toolbar.html" with filters=session_filter.form search=session_filter.form.q sort_options=session_orders selected_order=request.GET.sort %}
+  <p class="text-end small">{% if request.GET.sort == 'oldest' %}Oldest first{% else %}Newest first{% endif %}</p>
 </form>
 <div class="card">
   {% for entry in sessions %}

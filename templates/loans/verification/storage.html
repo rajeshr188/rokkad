@@ -11,14 +11,18 @@
     <a href="{% url 'workspace_loans:pawn_physical_verification_list' request.workspace.slug %}">Verify stock</a>
   </div>
   <div>
-    <form method="get" action="{% url 'workspace_loans:vault_packets' request.workspace.slug %}">
-      <div class="directory-toolbar">
-        <div class="directory-search">
-          <button aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
+    {% url 'workspace_loans:vault_packets' request.workspace.slug as vault_url %}
+    <form method="get" action="{{ vault_url }}" class="list-tools" role="search" data-vault-form>
+      <div class="list-bar">
+        <div class="list-query">
           <input type="search" name="ticket" aria-label="Search tickets or items" placeholder="Search tickets or items" class="form-control" value="{{ ticket }}">
+          {% include "components/list_toolbar.html#submit" %}
         </div>
-        <details class="directory-filters"><summary><i class="bi bi-funnel" aria-hidden="true"></i>Filters</summary>
-          <div class="d-flex flex-wrap gap-2 mt-3 align-items-end">
+        {% include "components/list_toolbar.html#ordering" with sort_options=stock_orders selected_order=request.GET.sort %}
+      </div>
+      <details class="list-filters">
+        {% include "components/list_toolbar.html#toggle" %}
+        <div class="list-options">
             <label>Stock<select name="stock" class="form-select">
               <option value="all">All held ({{ stock_totals.held }})</option>
               <option value="paid" {% if request.GET.stock == 'paid' %}selected{% endif %}>Paid and held ({{ stock_totals.paid }})</option>
@@ -29,17 +33,11 @@
               {% for box in boxes %}<option {% if request.GET.box == box.code %}selected{% endif %} value="{{ box.code }}">{{ box.code }}</option>{% endfor %}
             </select></label>
             <button class="btn btn-primary">Apply filters</button>
-            <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:vault_packets' request.workspace.slug %}">Clear all</a>
-          </div>
-          <p class="small mt-2">Paid and held uses confirmed zero current balances. Check the loan before any handover.</p>
-        </details>
-        <label class="directory-sort"><i class="bi bi-arrow-down-up" aria-hidden="true"></i>Sort<select name="sort" data-vault-sort>
-          <option value="">Ticket number</option>
-          <option value="location" {% if request.GET.sort == 'location' %}selected{% endif %}>Location</option>
-          <option value="item" {% if request.GET.sort == 'item' %}selected{% endif %}>Article name</option>
-        </select></label>
-      </div>
-      <p class="small text-muted">{{ stock_page.paginator.count }} packet{{ stock_page.paginator.count|pluralize }} &middot; {% if request.GET.stock == 'paid' %}Paid and held{% elif request.GET.stock == 'unplaced' %}No location{% else %}All held{% endif %} &middot; {% if request.GET.box %}{{ request.GET.box }} &middot; {% endif %}{% if request.GET.sort == 'location' %}Location{% elif request.GET.sort == 'item' %}Article name{% else %}Ticket number{% endif %} {% if request.GET %}<a href="{% url 'workspace_loans:vault_packets' request.workspace.slug %}">Clear all</a>{% endif %}</p>
+        </div>
+        <p class="small mt-2">Paid and held uses confirmed zero current balances. Check the loan before any handover.</p>
+      </details>
+      {% include "components/list_toolbar.html#reset" with reset=vault_url %}
+      <p class="small text-muted">{{ stock_page.paginator.count }} packet{{ stock_page.paginator.count|pluralize }} &middot; {% if request.GET.stock == 'paid' %}Paid and held{% elif request.GET.stock == 'unplaced' %}No location{% else %}All held{% endif %} &middot; {% if request.GET.box %}{{ request.GET.box }} &middot; {% endif %}{% if request.GET.sort == 'location' %}Location{% elif request.GET.sort == 'item' %}Article name{% else %}Ticket number{% endif %}</p>
     </form>
     <form method="post">{% csrf_token %}
     <div class="table-responsive card">

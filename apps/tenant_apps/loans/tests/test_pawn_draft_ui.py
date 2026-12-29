@@ -809,6 +809,10 @@ class PawnDraftUiTests(WorkspaceTestCase):
         found = self.client.get(url, {"q": " 9876543210 ", "state": ""})
         self.assertEqual(list(found.context["loans"]), [loan])
         self.assertContains(found, "Principal at entry")
+        invalid = self.client.get(url, {"state": "UNKNOWN"})
+        message = invalid.context["loan_filter"].form.errors["state"][0]
+        self.assertContains(invalid, message, count=1)
+        self.assertContains(invalid, 'href="#id_state" data-filter-error')
         for query, field in [
             ({"state": "UNKNOWN"}, "state"),
             ({"license": "99999999"}, "license"),
@@ -871,11 +875,7 @@ class PawnDraftUiTests(WorkspaceTestCase):
             self.assertContains(response, "कोई मेल खाता ऋण नहीं मिला")
             if not headers:
                 self.assertContains(response, "ऋण खोजें")
-                self.assertContains(
-                    response,
-                    '<summary><i class="bi bi-funnel" aria-hidden="true"></i>फ़िल्टर</summary>',
-                    html=True,
-                )
+                self.assertContains(response, "अधिक फ़िल्टर")
 
     def test_detail_navigates_to_adjacent_loans_in_the_same_series(self):
         license, series = self._configured_setup()

@@ -85,6 +85,13 @@ def browser(pages, records, prefix, responses=None, after_capture=None):
                         route.fulfill(body=response, content_type="text/html")
                 elif url.path in assets:
                     route.fulfill(path=str(assets[url.path]))
+                elif url.hostname == "review.test" and url.path.startswith("/static/"):
+                    # Icon fonts are referenced from CSS rather than the HTML.
+                    asset = finders.find(url.path.removeprefix("/static/"))
+                    if asset:
+                        route.fulfill(path=asset)
+                    else:
+                        route.abort()
                 elif name in bootstrap:
                     route.fulfill(
                         path=str(bootstrap[name]),

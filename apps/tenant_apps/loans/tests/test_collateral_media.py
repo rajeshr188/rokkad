@@ -1049,6 +1049,12 @@ class PawnCollateralMediaTests(WorkspaceTestCase):
             "workspace_loans:pawn_physical_verification_list", args=[self.tenant.slug]
         )
         storage = reverse("workspace_loans:vault_packets", args=[self.tenant.slug])
+        for url, order in ((listing, "oldest"), (storage, "location")):
+            with self.subTest(order=order):
+                ordered = self.client.get(url, {"sort": order})
+                self.assertContains(ordered, 'id="list-sort" name="sort"', count=1)
+                self.assertContains(ordered, f'value="{order}" selected')
+                self.assertContains(ordered, 'class="list-reset ', count=1)
         self.assertNotContains(
             self.client.get(listing), "Place or move selected packets"
         )

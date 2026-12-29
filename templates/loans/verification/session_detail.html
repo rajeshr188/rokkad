@@ -59,10 +59,10 @@
         hx-get="{{ request.path }}" hx-target="#packet-list" hx-swap="outerHTML" hx-sync="this:replace"
         hx-trigger="submit, input changed delay:350ms from:#packet-lookup">
     <input type="hidden" name="show" value="{{ mode }}">
-    <div class="directory-search">
-      <button aria-label="Find packet"><i class="bi bi-upc-scan" aria-hidden="true"></i></button>
+    <div class="list-tools mb-0"><div class="list-bar pe-0"><div class="list-query">
+      <button class="btn" type="submit" aria-label="Find packet"><i class="bi bi-upc-scan" aria-hidden="true"></i></button>
       <input type="search" id="packet-lookup" name="lookup" maxlength="500" class="form-control" aria-label="Search loan or scan packet" placeholder="Search loan or scan packet" autocomplete="off" value="{{ lookup }}" {% if not form.errors and not request.GET.item and not request.GET.ticket and not request.GET.location and not request.POST %}autofocus{% endif %}>
-    </div>
+    </div></div></div>
     <p class="small mb-0 mt-2">A sealed packet check confirms presence only. Found confirms its recorded location.</p>
   </form>
   {% endif %}

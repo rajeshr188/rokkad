@@ -1,11 +1,29 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Counter integration - 29 December 2026
+
+PR 92 uses the shared list toolbar for Loans, Parties, Releases,
+Collateral and verification sessions. Vault storage uses the same controls
+with its ticket and location filters. Keep the existing vault stock links,
+blind-count restrictions, payout calculation and scoped borrower actions.
+The Hindi action uses the translated More filters label. Hardware scanner
+and spoken screen reader checks remain outstanding.
+
+The 216-test run exposed a 65 px Party toolbar. The sort caption now
+sits outside the controls. All 16 focused reruns passed, as did all 73
+JavaScript tests. Four local browser journeys passed after updating the
+payout action locator. They cover first-time setup and ticket issuance,
+desktop and mobile issue through payment and release, and dashboard search.
+The backup checks used test data. Linux passed 73 checks and skipped the
+age integration test, which passed separately on Windows. Verify an actual
+protected backup and restore before release.
 
 ## Counter and vault integration review - 28 December 2026
 
@@ -72,9 +90,30 @@ vault, overdue, cashbook, reports, business profile, preferences and setup.
 This covers initial states only. Verify spoken screen reader output, crowded
 lists and physical phone use before treating this as full accessibility coverage.
 
+## Shared list controls - 29 December 2026
+
+Loan, Party, Khata, reference and platform lists share search, filter
+and reset controls. Each view retains its own fields, query rules, export
+permissions and links. There is no Jewellery app dependency. Loan filter
+errors keep their links in the results and appear once. Keyboard focus on
+the results heading no longer moves the rows when a user selects a loan.
+
+The first 255-test run exposed a missed checkbox click after paging at
+1024 px. Both offline browser checks passed after the fix, including
+selection at 390, 1024 and 1365 px. The fixture now serves the local icon
+font. Separate runs passed 93 directory and related checks, 72 JavaScript
+tests and 67 restore and owner-copy tests. These are local test results.
+Keep the protected restore and media comparison on the release checklist.
+
 ## Loan unification review - 28 December 2026
 
-Reconciled the 25 December candidate with the PR 90 lending changes.
+The [production receipt](https://github.com/rajeshr188/rokkad/pull/89)
+merged as `6c49b348`. The [lending changes](https://github.com/rajeshr188/rokkad/pull/90)
+merged as `ba09ddb0` and [loan unification](https://github.com/rajeshr188/rokkad/pull/91)
+as `b11604c4`. Both code PRs passed all 11 applicable checks. Each merged
+tree matched its tested head. The last verified deployment remains PR 88.
+No live reconciliation, migration or worker change accompanied these merges.
+
 All and Closed default to admitted loans
 across the list and export. Needs review retains unresolved claims. The
 explicit combined filter supports reconciliation. Imported closed positions
@@ -91,6 +130,17 @@ No data conversion, financial changes or deployment. Reconcile separately
 after a current read-only inventory and independent evidence review.
 
 ## Lending consolidation on 28 December 2026
+
+### Upgrade check on 29 December
+
+The ordinary migration preflight on schema 0142 reported `tenancy.E011`
+because the registry looked for the renamed schedule table too early.
+The table now enters the Workspace RLS check at migration 0144. The
+populated regression runs the database check before and after the rename.
+Keep migration checks enabled and rehearse on a protected copy with media
+before deploying. This correction introduces no new migration.
+
+### Original consolidation
 
 Checkpoint 95af0d0e on work/lending-consolidation includes the changes below.
 The integration branch also includes the PR 89 release receipt.
@@ -125,8 +175,7 @@ schedule test now reverses and reapplies only migration 0099 inside a
 rolled-back PostgreSQL transaction, preserving the restricted-role check
 without reversing 0144. All three passed together locally.
 
-No deployment or live data changes. Review the scoped branch against updated
-main before integration. Rehearse both migrations on a protected copy with
+Rehearse both migrations on a protected copy with
 matching media before release. Keep the matching earlier image for native
 recovery and pause all writers during the forward-only conversion.
 

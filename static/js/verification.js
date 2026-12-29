@@ -1,5 +1,5 @@
 (() => {
-  document.querySelectorAll('[data-vault-sort]').forEach(select => {
+  document.querySelectorAll('[data-vault-form] .list-order select').forEach(select => {
     select.addEventListener('change', () => select.form.requestSubmit());
   });
 
