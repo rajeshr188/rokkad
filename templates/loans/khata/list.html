@@ -17,7 +17,9 @@
     <div class="col-sm-6 col-xl-3"><div class="card card-body h-100"><div class="small text-muted mb-2">Interest overdue</div><strong class="fs-5 mt-auto">INR {{ totals.overdue_interest|indian_money }}</strong></div></div>
   </div>{% endif %}
 </section>
-<form method="get" class="card card-body mb-3" data-khata-register-filter><div class="row g-2 align-items-end">{{ form.non_field_errors }}{% for field in form %}{% if field.is_hidden %}{{ field }}{{ field.errors }}{% else %}<div class="col-sm-6 col-lg-3">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}<div class="col-sm-6 col-lg-3"><button class="btn btn-primary" type="submit">Filter</button> <a href="{% url 'workspace_loans:khata_list' request.workspace.slug %}" class="btn btn-outline-secondary">Reset</a></div></div></form>
+<form method="get" data-khata-register-filter class="list-tools">
+  {% include "components/list_toolbar.html" with filters=form search=form.q apply_label="Filter" %}
+</form>
 <section class="card mb-3" aria-labelledby="register-results-heading" data-khata-register-results>
 <div class="card-header bg-transparent d-flex flex-wrap justify-content-between align-items-center gap-2 py-3"><h2 class="h6 mb-0" id="register-results-heading">Khata accounts <span class="badge text-bg-light ms-1">{{ total_count }}</span></h2><span class="small text-muted">{% if total_count %}Showing {{ page.start_index }}&ndash;{{ page.end_index }} of {{ total_count }} matching accounts{% else %}No matching accounts{% endif %}</span></div>
 <div class="table-responsive"><table class="table align-middle mb-0" style="min-width:900px"><thead><tr><th>Khata / borrower</th><th>Opened / state</th><th>Series</th><th>Agreed limit (INR)<div class="small fw-normal text-muted">Borrowing limit, not principal debt</div></th><th>Actual principal outstanding (INR)</th><th>Accrued unpaid interest (INR)</th><th>Items awaiting handover</th></tr></thead><tbody>

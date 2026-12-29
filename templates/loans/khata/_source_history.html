@@ -11,12 +11,10 @@
   </section>
   {% endif %}
   <p class="small text-muted mt-3">Filter recorded events without changing account balances. Dates are business dates; sequence breaks ties on the same day. Corrections remain visible as separate audit events.</p>
-  <form method="get" action="{% url 'workspace_loans:khata_detail' request.workspace.slug account.pk %}#source-history" class="row g-2 align-items-end mb-3">
-    <input type="hidden" name="section" value="history">
-    {{ history_form.non_field_errors }}
-    {% for field in history_form %}<div class="col-sm-6 col-lg-4">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
-    <div class="col-12"><button class="btn btn-primary" type="submit">Filter events</button> <a class="btn btn-outline-secondary" href="?section=history#source-history">Reset history filters</a></div>
-  </form>
+  <form method="get" action="{% url 'workspace_loans:khata_detail' request.workspace.slug account.pk %}#source-history" class="list-tools">
+  <input type="hidden" name="section" value="history">
+  {% include "components/list_toolbar.html" with filters=history_form search=history_form.q apply_label="Filter events" reset="?section=history#source-history" %}
+</form>
   <p class="small">{{ history_page.paginator.count }} matching event{{ history_page.paginator.count|pluralize }}{% if history_page.paginator.count %}; showing {{ history_page.start_index }}&ndash;{{ history_page.end_index }}{% endif %}.</p>
   <div class="table-responsive" tabindex="0" aria-label="Source history table; scroll horizontally for all columns"><table class="table align-middle" style="min-width:760px"><thead><tr><th>Business date / recorded</th><th>Event</th><th>Amount (INR)</th><th>Interest component (INR)</th><th>Related sources</th></tr></thead><tbody>
     {% for op in history_page %}<tr id="operation-{{ op.pk }}">

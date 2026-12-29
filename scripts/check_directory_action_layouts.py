@@ -54,7 +54,10 @@ class DirectorySelectionLayouts(fixtures.DirectoryActionTests):
             )
         url = reverse("workspace_loans:pawn_loan_list", args=[self.tenant.slug])
         pages, records = {}, {}
-        layouts.read(self, self.client, url, "loan-selection", pages, records)
+        # Exercise All statuses explicitly. A bare register defaults to Active.
+        layouts.read(
+            self, self.client, url + "?state=", "loan-selection", pages, records
+        )
         # Resolve query-only links from the offline alias to the real list path.
         pages["loan-selection"] = (
             pages["loan-selection"]
@@ -69,7 +72,10 @@ class DirectorySelectionLayouts(fixtures.DirectoryActionTests):
             ("amounts", {"amounts": "1"}),
         ):
             response = self.client.get(
-                url, query, HTTP_HX_REQUEST="true", HTTP_HX_TARGET="loan-results"
+                url,
+                {"state": "", **query},
+                HTTP_HX_REQUEST="true",
+                HTTP_HX_TARGET="loan-results",
             )
             self.assertEqual(response.status_code, 200)
             fragments[label] = response.content.decode()
@@ -108,6 +114,11 @@ class DirectorySelectionLayouts(fixtures.DirectoryActionTests):
         )
 
     def exercise(self, page, width, label, record):
+        self.assertTrue(
+            page.evaluate(
+                """async () => (await document.fonts.load('16px "bootstrap-icons"')).length > 0"""
+            )
+        )
         current = page.locator('[aria-label="Loan quick views"] [aria-current="page"]')
         self.assertEqual(current.count(), 1)
         self.assertFalse(page.locator("#loan-selection-form").is_visible())
@@ -212,6 +223,23 @@ class DirectorySelectionLayouts(fixtures.DirectoryActionTests):
         self.assertEqual(len(payload), 3)
         self.assertEqual(len(set(payload)), 3)
         page.locator("[data-selection-clear]").click()
+        page.locator("[data-selection-page]").click()
+        # Bulk settlement accepts a whole page. Group actions retain the 20-loan cap.
+        self.assertEqual(page.locator("[data-loan-select]:checked").count(), 25)
+        self.assertTrue(
+            page.locator('[data-selected-action][value="settle"]').is_enabled()
+        )
+        self.assertTrue(
+            page.locator('[data-selected-action][value="labels"]').is_disabled()
+        )
+        self.assertTrue(
+            page.locator('[data-selected-action][value="close"]').is_disabled()
+        )
+        page.locator("[data-selection-clear]").click()
+        # Exercise the lower selection limit as well, using the rendered group limit.
+        page.locator("#loan-results").evaluate(
+            "el => el.dataset.selectionMax = el.dataset.groupMax"
+        )
         page.locator("[data-selection-page]").click()
         self.assertEqual(page.locator("[data-loan-select]:checked").count(), 20)
         self.assertIn(
