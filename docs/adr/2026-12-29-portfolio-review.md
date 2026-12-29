@@ -25,6 +25,13 @@ processing. A page read is only a screening decision. A change after the
 read belongs to the next observation. Do not advance an assessment date
 or create notification intent on a read.
 
+Treat the move between full coverage and a positive shortfall as material.
+Use the coverage calculation's exact deficit, since a stored LTV ratio can
+round to one. Record the two observed conditions on the LTV band event.
+If the band stays the same, record the crossing in one risk event. Neither
+the size of an existing deficit nor an unavailable value proves a crossing.
+Restored full coverage alone need not clear a policy breach.
+
 Keep one initial assessment. Even a performing loan needs a prior policy
 and condition to distinguish first observation from a later breach or
 change of policy. The immutable event has a mandatory protected reference

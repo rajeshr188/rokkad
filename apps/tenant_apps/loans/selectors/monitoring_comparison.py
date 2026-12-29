@@ -145,6 +145,7 @@ def open_alert_profile(workspace_id, day):
                             "DELINQUENCY_CURED",
                         ),
                         "LTV_BREACH": (
+                            "COLLATERAL_SHORTFALL_CHANGED",
                             "LTV_BREACH_ENTERED",
                             "LTV_CRITICAL_ENTERED",
                             "LTV_CRITICAL_CURED",

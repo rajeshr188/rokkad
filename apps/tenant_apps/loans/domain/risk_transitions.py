@@ -64,6 +64,13 @@ def detect_risk_transitions(old, new):
             transitions.append(RiskTransition(entered if now else exited, was, now))
     old_ltv, new_ltv = _ltv_rank(old), _ltv_rank(new)
     if new_ltv is not None:
+        # Band transitions already carry both coverage observations.
+        if (
+            old_ltv == new_ltv
+            and old.get("shortfall") is not None
+            and new.get("shortfall") is not None
+        ):
+            _changed(transitions, "COLLATERAL_SHORTFALL_CHANGED", old, new, "shortfall")
         for rank, flag in ((1, "LTV_WARNING"), (2, "LTV_BREACH"), (3, "LTV_CRITICAL")):
             if new_ltv == rank and old_ltv != rank:
                 transitions.append(RiskTransition(flag + "_ENTERED", False, True))

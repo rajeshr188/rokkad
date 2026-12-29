@@ -2,6 +2,7 @@ import hashlib
 import json
 from datetime import date
 from dataclasses import dataclass, replace
+from decimal import Decimal
 
 from django.db import connection, transaction
 from django.db.models import Count, F, Max, Q
@@ -15,6 +16,9 @@ from apps.tenant_apps.loans.models import (
     LoanRiskSnapshot,
     PawnLoan,
     current_tenant_workspace_id,
+)
+from apps.tenant_apps.loans.selectors.assessment_evidence import (
+    snapshot_coverage_usable,
 )
 from apps.tenant_apps.loans.selectors.collateral_valuation import (
     get_pawn_loan_collateral_valuation,
@@ -450,6 +454,11 @@ def _projection(snapshot):
         "flags": tuple(snapshot.flags or ()),
         "assessment_fingerprint": snapshot.assessment_fingerprint,
         "ltv_ratio": snapshot.ltv_ratio,
+        "shortfall": (
+            Decimal(str(snapshot.source_provenance["coverage"]["shortfall"])) > 0
+            if snapshot_coverage_usable(snapshot)
+            else None
+        ),
     }
 
 
@@ -482,6 +491,14 @@ def _persist_transitions(snapshot, old, new):
             separators=(",", ":"),
         )
         trigger = hashlib.sha256(material.encode()).hexdigest()
+        metadata = {
+            "projection_status": snapshot.status,
+            "previous_event_id": previous_event_id,
+        }
+        if transition.event_type.startswith("LTV_"):
+            metadata.update(
+                old_shortfall=old["shortfall"], new_shortfall=new["shortfall"]
+            )
         event, _ = LoanRiskEvent.objects.get_or_create(
             workspace_id=snapshot.workspace_id,
             loan_id=snapshot.loan_id,
@@ -495,10 +512,7 @@ def _persist_transitions(snapshot, old, new):
                 "old_fingerprint": old_fp,
                 "new_fingerprint": new_fp,
                 "policy_identity": snapshot.policy_identity,
-                "metadata": {
-                    "projection_status": snapshot.status,
-                    "previous_event_id": previous_event_id,
-                },
+                "metadata": metadata,
             },
         )
         transitions_and_events.append((transition, event))

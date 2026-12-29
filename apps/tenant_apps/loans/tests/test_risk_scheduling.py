@@ -156,6 +156,11 @@ class RiskSchedulingTests(TransactionTestCase):
                 alert.refresh_from_db()
                 self.assertEqual(alert.status, "RESOLVED")
                 self.assertTrue(alert.resolved_by_event_id)
+                self.assertFalse(
+                    loan.risk_events.filter(
+                        event_type="COLLATERAL_SHORTFALL_CHANGED"
+                    ).exists()
+                )
                 self.assertFalse(PawnLoanNotice.objects.exists())
 
     def test_review_skips_small_price_change_and_rechecks_after_interruption(self):
@@ -232,8 +237,37 @@ class RiskSchedulingTests(TransactionTestCase):
                 loan.risk_alerts.filter(alert_kind="LTV_BREACH", status="OPEN").count(),
                 1,
             )
+            entry = loan.risk_events.get(event_type="LTV_CRITICAL_ENTERED")
+            self.assertIs(entry.metadata["old_shortfall"], False)
+            self.assertIs(entry.metadata["new_shortfall"], True)
+
+    def test_review_records_shortfall_crossings_within_one_critical_alert(self):
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+        # One gram secures 925. Equality clears the deficit, not the LTV breach.
+        for price in (1000, 900, 925, 950):
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                Rate.objects.create(
+                    rate_source=self.source, buying_rate=price, selling_rate=1050
+                )
+            self.assertFalse(self.run_pass(review_portfolio=True)["errors"])
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            alert = loan.risk_alerts.get()
+            self.assertEqual((alert.status, alert.severity), ("OPEN", "CRITICAL"))
+            self.assertEqual(alert.source_event.event_type, "ASSESSMENT_INITIALIZED")
             self.assertEqual(
-                loan.risk_events.filter(event_type="LTV_CRITICAL_ENTERED").count(), 1
+                list(
+                    loan.risk_events.filter(event_type="COLLATERAL_SHORTFALL_CHANGED")
+                    .order_by("pk")
+                    .values_list("old_value", "new_value")
+                ),
+                [
+                    ({"value": False}, {"value": True}),
+                    ({"value": True}, {"value": False}),
+                ],
             )
 
     def test_scheduled_evidence_is_due_before_midnight(self):

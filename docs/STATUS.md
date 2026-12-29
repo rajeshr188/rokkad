@@ -45,6 +45,10 @@ cannot read its receipt. Local tests covered the exact 900-second limit
 and a 901-second scan over two Workspaces. Missing starts still require
 independent host observation.
 
+When collateral crosses full coverage within one LTV band, the locked
+writer now records that change without replacing the staff alert. Unknown
+coverage cannot establish recovery. This uses the existing event table.
+
 Form E and summary jobs share the restricted session claim. Workbook cleanup
 and candidate selection share one transaction. All 74 offline Linux backup
 checks passed. The candidate warns when the verified generation exceeds four
