@@ -45,6 +45,19 @@ class ContactTests(ReleaseBatchFixture):
         self.assertFalse(self.send("withdraw")["allowed"])
         self.assertTrue(self.send("start", recipient="yes", confirm="yes")["error"])
 
+    def test_profile_uses_latest_follow_up_state(self):
+        url = reverse(
+            "workspace_slug_party_detail", args=[self.tenant.slug, self.party.pk]
+        )
+        for days in (1, 3):
+            due = timezone.localdate() + timedelta(days=days)
+            self.assertTrue(self.send("schedule", follow_up=due)["saved"])
+            profile = self.client.get(url)
+            self.assertContains(profile, "Next follow-up")
+            self.assertContains(profile, f'datetime="{due.isoformat()}"')
+        self.assertTrue(self.send("done")["saved"])
+        self.assertNotContains(self.client.get(url), "Next follow-up")
+
     def test_call_and_dates(self):
         today = timezone.localdate()
         self.assertEqual(self.send("start", mode="call")["launch"], "tel:+919876543210")

@@ -43,7 +43,7 @@
         </select>
       </div>
     </div>
-    <details class="list-filters">
+    <details class="list-filters" {% if role_key or status or request.GET.communication or request.GET.overdue %}open{% endif %}>
       {% include "components/list_toolbar.html#toggle" %}
       <div class="list-options">
         {% if can_contact %}<div><label class="form-label" for="party-communication">Communication</label>
@@ -69,6 +69,7 @@
     </details>
     {% include "components/list_toolbar.html#reset" %}
   </form>
+  <span class="list-caption d-block text-end small text-body-secondary"></span>
   {% include "components/search_feedback.html#feedback" with prefix="party" only %}
   {% partialdef results inline %}
   {% uses_single_loan_entry request.workspace as single_loan_entry %}

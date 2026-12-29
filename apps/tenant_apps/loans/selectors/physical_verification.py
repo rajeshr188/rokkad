@@ -237,3 +237,41 @@ def packet_counts(session, rows=None):
         )
     )
     return dict(totals)
+
+
+def packet_page(expected, mode, number):
+    """Group only visible frozen articles. A partial check still needs attention."""
+    from django.db.models import F, Min
+
+    groups = (
+        expected.filter(packet_number__isnull=False)
+        .values("collateral_item__loan_id", "packet_number")
+        .annotate(
+            anchor=(
+                Min("pk", filter=Q(observation__isnull=True))
+                if mode == "pending"
+                else Min("pk")
+            ),
+            articles=Count("pk"),
+            checked=Count("observation"),
+            issues=Count(
+                "pk", filter=Q(observation__classification__in=["MISSING", "MISPLACED"])
+            ),
+        )
+        .order_by("collateral_item__loan_id", "packet_number")
+    )
+    if mode == "found":
+        groups = groups.filter(checked=F("articles"), issues=0)
+    elif mode == "issues":
+        groups = groups.filter(issues__gt=0)
+    else:
+        groups = groups.filter(checked__lt=F("articles"))
+    page = Paginator(groups, 25).get_page(number)
+    anchors = expected.select_related(
+        "collateral_item__loan__series",
+        "collateral_item__loan__license",
+        "expected_location",
+    ).in_bulk([group["anchor"] for group in page])
+    for group in page:
+        group["item"] = anchors.get(group["anchor"])
+    return page

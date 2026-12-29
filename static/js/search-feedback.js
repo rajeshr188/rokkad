@@ -40,4 +40,14 @@
     finish(event.detail.target);
     if (event.detail.failed) element(prefix + '-search-error').hidden = false;
   });
+
+  // Mirror the native sort choice below the compact toolbar.
+  function showOrder(select) {
+    const caption = select.closest('.loan-directory, .party-directory')?.querySelector('.list-caption');
+    if (caption) caption.textContent = select.selectedOptions[0]?.textContent.trim() || '';
+  }
+  document.querySelectorAll('.list-order select').forEach(showOrder);
+  document.addEventListener('change', event => {
+    if (event.target.matches('.list-order select')) showOrder(event.target);
+  });
 })();

@@ -6,15 +6,21 @@
 body{max-width:74rem;margin:2rem auto;padding:0 1rem;font:15px/1.5 system-ui;color:#183344}
 table{border-collapse:collapse;width:100%;font-size:.9em}th,td{text-align:left;vertical-align:top;border-bottom:1px solid #ccd7de;padding:.55rem;overflow-wrap:anywhere}
 small{display:block}strong{color:#00664a}tr{break-inside:avoid}h2{break-after:avoid}
+@media screen and (max-width:40rem){
+table,tbody,tr,td{display:block}thead{position:absolute;clip-path:inset(50%)}
+tr{border:1px solid #c8d5ce;border-radius:8px;margin:.8rem 0}
+td:before{display:block;color:#465954;font-size:.8rem;font-weight:bold}
+td:nth-child(1):before{content:"Record"}td:nth-child(2):before{content:"Ticket and article"}td:nth-child(3):before{content:"Expected / observed"}td:nth-child(4):before{content:"Result"}td:nth-child(5):before{content:"Auditor"}
+}
 @media print{nav{display:none}body{font-size:10pt;margin:0;padding:0}}
 </style></head><body>
-<nav><a href="?">Back to count</a> &middot; <a href="?report=download">Download signed record</a> &middot; Use Print to save a PDF</nav>
+<main><nav aria-label="Report actions"><a href="?">Back to count</a> &middot; <a href="?report=download">Download signed record</a> &middot; Use Print to save a PDF</nav>
 <h1>{{ report.business }} &middot; Vault reconciliation</h1>
 <p>{{ report.scope }} &middot; {{ report.session }}<br>Started {{ report.started }}{% if report.policy.blind %} &middot; Blind count{% endif %}</p>
 {% if restored %}<p>Restored evidence from original workspace {{ report.workspace }}. Identifiers and operators below belong to the original signed count.</p>{% endif %}
 <p><strong>Application signature verified</strong><br>Approved by {{ report.owner }} on {{ report.approved }}</p>
 <small>Signed record SHA-256 &middot; <code style="overflow-wrap:anywhere">{{ fingerprint }}</code></small>
-<nav>
+<nav aria-label="Verify copy">
   <p><label>Check a saved signed record on this device <input type="file" id="signed-copy" data-fingerprint="{{ fingerprint }}"></label></p>
   <p role="status" id="copy-result"></p>
 </nav>
@@ -33,4 +39,4 @@ small{display:block}strong{color:#00664a}tr{break-inside:avoid}h2{break-after:av
 {% if report.events %}<h2>Review history</h2>{% for event in report.events %}
 <p>{{ event.at }} &middot; {{ event.name }} &middot; {% if event.kind == "reveal" %}Ended blind counting{% elif event.kind == "assign" %}Assigned #{{ event.observation }} to {{ event.reviewer_name }}{% elif event.kind == "waive" %}Recount unavailable #{{ event.observation }} &middot; {{ event.notes }}{% else %}Recount #{{ event.observation }} &middot; {{ event.result }} {{ event.location }} &middot; {{ event.notes }}{% endif %}</p>
 {% endfor %}{% endif %}
-</body></html>
+</main></body></html>

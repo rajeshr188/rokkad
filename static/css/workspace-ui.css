@@ -283,6 +283,10 @@ body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: 
   #settlements input[type=checkbox] { width: 20px; height: 20px; }
 }
 
+#loan-details .select2-selection__placeholder {
+  color: var(--bs-secondary-color);
+}
+
 /* Keep the ticket, borrower and register legible on narrow settlement forms. */
 #settlement-picker .select2-selection__choice {
   max-width: calc(100% - 0.75rem);
@@ -299,3 +303,68 @@ body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: 
 .contact-panel :is(label,select,input,.row > *) { min-width:0; }
 .contact-panel .btn { min-height:42px; }
 .contact-panel [type="checkbox"] { width:1.1rem; height:1.1rem; vertical-align:middle; }
+
+/* Shared emphasis for daily work, borrower reminders and monetary reviews. */
+.counter-panel {
+  background: var(--rk-accent-bg);
+  border: 1px solid var(--rk-border);
+  border-radius: var(--bs-border-radius-lg);
+  padding: .875rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.counter-links {
+  display: flex;
+  gap: .375rem;
+  flex-wrap: wrap;
+}
+.counter-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .375rem .625rem;
+  min-height: 44px;
+  border: 1px solid var(--rk-control-border);
+  border-radius: var(--bs-border-radius);
+  background: var(--rk-surface);
+  color: var(--rk-link);
+  font-size: .875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.counter-links a:hover, .counter-links a:focus-visible {
+  text-decoration: underline;
+  border-color: currentColor;
+}
+@media (max-width: 575px) {
+  .borrower-tabs .nav-link { padding-inline: .5rem; min-height: 44px; }
+}
+
+.vault-resume { padding: 1.4rem; border-radius: 14px; background: var(--rk-accent-bg); border: 1px solid var(--rk-border); }
+.vault-progress { display: block; width: 100%; height: 1rem; margin: .5rem 0; accent-color: var(--rk-link); }
+.vault-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr auto; gap: 1rem; align-items: center; padding: 1rem; overflow-wrap: anywhere; }
+.vault-row + .vault-row { border-top: 1px solid var(--rk-border); }
+.vault-actions { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem; }
+.vault-actions details[open] { max-width: 15rem; }
+.vault-actions label { display: block; margin-bottom: .5rem; }
+.vault-confirm { max-width: min(28rem,94vw); color: var(--rk-text); background: var(--rk-surface); border: 1px solid var(--rk-border); border-radius: 14px; padding: 1.5rem; }
+.vault-confirm::backdrop { background: rgb(8 38 35 / 60%); }
+.vault-tab { padding: .65rem .35rem; text-decoration: none; }
+.vault-tab[aria-current] { border-bottom: 3px solid currentColor; font-weight: 700; }
+@media (max-width: 767px) {
+  .vault-row { grid-template-columns: 1fr 1fr; gap: .7rem; padding: .9rem; }
+  .vault-actions { grid-column: 1/-1; }
+  .vault-actions > * { flex: 1; }
+  .vault-actions details[open] { flex-basis: 100%; max-width: none; }
+  .vault-actions .btn { width: 100%; min-height: 44px; }
+  .vault-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .vault-table, .vault-table tbody, .vault-table tr, .vault-table td { display: block; width: 100%; }
+  .vault-table tr { padding: .7rem; border-bottom: 1px solid var(--rk-border); }
+  .vault-table tr td { border: 0; padding: .25rem; overflow-wrap: anywhere; }
+}
+
+#count:has(> summary.btn), .vault-actions details { padding: 0; border: none; }
+#count > summary.btn, .vault-actions details > summary.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: 0; }
+#packet-lookup { min-height: 50px; outline: none; box-shadow: none; }
+.vault-resume { overflow-wrap: anywhere; }
+.vault-row .btn, .vault-resume .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }

@@ -102,7 +102,7 @@ function initPawnDraftAmounts() {
     clearTimeout(timer);
     controller?.abort();
     if (!complete) {
-      status('incomplete', 'Incomplete · enter the series, loan date, weights, purity, principal and any required appraisal.');
+      status('incomplete', 'Complete the loan and collateral details to see amounts.');
       return;
     }
     status('calculating', 'Calculating…');

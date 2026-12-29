@@ -3,7 +3,7 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import (
     get_object_or_404,
@@ -38,6 +38,8 @@ from apps.tenant_apps.loans.models import (
 )
 from apps.tenant_apps.loans.selectors.physical_verification import (
     get_physical_verification_detail,
+    packet_counts,
+    packet_page,
     vault_stock,
 )
 from apps.tenant_apps.loans.services import (
@@ -264,7 +266,7 @@ def pawn_storage_location_scan(request, public_id):
 
 
 @loans_owner_required
-def pawn_physical_verification_list(request):
+def vault_packets(request):
     from ..services.storage_operations import (
         packet_token,
         update_packets,
@@ -300,13 +302,89 @@ def pawn_physical_verification_list(request):
                 )
                 messages.success(request, "Packet details saved.")
                 return redirect(
-                    "workspace_loans:pawn_physical_verification_list",
+                    "workspace_loans:vault_packets",
                     workspace_slug=request.loans_workspace.slug,
                 )
         except (ValueError, ValidationError, PawnStorageError) as exc:
             messages.error(request, str(exc))
+    ticket = request.GET.get("ticket", "").strip()
+    totals, stock = vault_stock(request.loans_workspace, group=request.GET.get("stock"))
+    if ticket:
+        stock = stock.filter(
+            Q(loan__loan_number__icontains=ticket) | Q(description__icontains=ticket)
+        )
+    if request.GET.get("box"):
+        stock = stock.filter(current_storage_location__code=request.GET["box"])
+    selected = request.GET.get("loan", "")
+    if selected:
+        stock = (
+            stock.filter(loan_id=int(selected))
+            if selected.isdecimal() and len(selected) < 19
+            else stock.none()
+        )
+    # Page the packet keys first. Joining loan, licence, series and storage
+    # before DISTINCT makes counting the whole vault needlessly expensive.
+    order = {"location": "current_storage_location__code", "item": "description"}.get(
+        request.GET.get("sort"), "loan__loan_number"
+    )
+    representatives = (
+        stock.order_by("loan_id", "packet_number", "pk")
+        .distinct("loan_id", "packet_number")
+        .values_list("pk", flat=True)
+    )
+    ordered = stock.filter(pk__in=representatives).order_by(
+        order, "loan_id", "packet_number", "pk"
+    )
+    page = Paginator(ordered, 25).get_page(request.GET.get("stock_page"))
+    packets = {(item.loan_id, item.packet_number): item for item in page}
+    for item in packets.values():
+        item.articles = []
+    for article in (
+        PawnCollateralItem.objects.filter(
+            workspace=request.loans_workspace,
+            loan_id__in={key[0] for key in packets},
+            custody_state="IN_VAULT",
+        )
+        .select_related("current_storage_location")
+        .order_by("pk")
+    ):
+        packet = packets.get((article.loan_id, article.packet_number))
+        if packet:
+            packet.articles.append(article)
+    for item in packets.values():
+        item.token = packet_token(item.articles)
+    return render(
+        request,
+        "loans/verification/storage.html",
+        {
+            "boxes": PawnStorageLocation.objects.filter(
+                workspace=request.loans_workspace,
+                is_active=True,
+                level__in=["BOX", "SLOT"],
+            ).order_by("code"),
+            "stock_totals": totals,
+            "stock_page": page,
+            "stock_orders": {
+                "": "Ticket number",
+                "location": "Location",
+                "item": "Article name",
+            },
+            "transfer": transfer,
+            "selected": selected,
+            "ticket": ticket,
+        },
+    )
+
+
+@loans_owner_required
+def pawn_physical_verification_list(request):
+    # Preserve existing loan placement links and forms from before the split.
+    if request.POST.get("operation") or any(
+        key in request.GET for key in ("stock", "loan", "stock_page", "ticket")
+    ):
+        return vault_packets(request)
     form = PawnPhysicalVerificationStartForm(
-        None if operation else request.POST or None, workspace=request.loans_workspace
+        request.POST or None, workspace=request.loans_workspace
     )
     if request.method == "POST" and form.is_valid():
         try:
@@ -357,70 +435,38 @@ def pawn_physical_verification_list(request):
         queryset=sessions,
         workspace=request.loans_workspace,
     )
-    page_obj = Paginator(session_filter.qs, 50).get_page(request.GET.get("page"))
-    ticket = request.GET.get("ticket", "").strip()
-    totals, stock = vault_stock(
-        request.loans_workspace, group=request.GET.get("stock"), ticket=ticket
-    )
-    selected = request.GET.get("loan", "")
-    if selected:
-        stock = (
-            stock.filter(loan_id=int(selected))
-            if selected.isdecimal() and len(selected) < 19
-            else stock.none()
-        )
-    # Page the packet keys first. Joining loan, licence, series and storage
-    # before DISTINCT makes counting the whole vault needlessly expensive.
-    representatives = (
-        stock.order_by("loan_id", "packet_number", "pk")
-        .distinct("loan_id", "packet_number")
-        .values_list("pk", flat=True)
-    )
-    page = Paginator(representatives, 25).get_page(request.GET.get("stock_page"))
-    page.object_list = list(
-        stock.filter(pk__in=list(page.object_list)).order_by(
-            "loan_id", "packet_number", "pk"
-        )
-    )
-    packets = {(item.loan_id, item.packet_number): item for item in page}
-    for item in packets.values():
-        item.articles = []
-    for article in (
-        PawnCollateralItem.objects.filter(
-            workspace=request.loans_workspace,
-            loan_id__in={key[0] for key in packets},
-            custody_state="IN_VAULT",
-        )
-        .select_related("current_storage_location")
-        .order_by("pk")
-    ):
-        packet = packets.get((article.loan_id, article.packet_number))
-        if packet:
-            packet.articles.append(article)
-    for item in packets.values():
-        item.token = packet_token(item.articles)
+    active = sessions.filter(status="OPEN").first()
+    filtered = session_filter.qs
+    if request.GET.get("sort") == "oldest":
+        filtered = filtered.order_by("started_at", "pk")
+    page_obj = Paginator(filtered, 50).get_page(request.GET.get("page"))
     return render(
         request,
         "loans/verification/session_list.html",
         {
             "form": form,
             "session_filter": session_filter,
-            "stock_totals": totals,
-            "stock_page": page,
-            "transfer": transfer,
-            "selected": selected,
-            "ticket": ticket,
+            "session_orders": {"": "Newest first", "oldest": "Oldest first"},
             "sessions": page_obj.object_list,
             "page_obj": page_obj,
+            "active": active,
+            "progress": _packet_progress(active) if active else {},
         },
     )
 
 
-def _scan_packets(request, rows):
+def _packet_progress(session, rows=None):
+    counts = packet_counts(session, rows)
+    counts["checked"] = counts.get("expected", 0) - counts.get("pending", 0)
+    return counts
+
+
+def _scan_packets(request, rows, code=None):
     from urllib.parse import urlsplit
     from django.urls import Resolver404, resolve
 
-    code = request.POST.get("scan", "").strip()
+    if code is None:
+        code = request.POST.get("scan", "").strip()
     items = PawnCollateralItem.objects.filter(
         workspace=request.loans_workspace, custody_state="IN_VAULT"
     ).select_related("loan__license", "loan__series", "current_storage_location")
@@ -510,7 +556,7 @@ def pawn_physical_verification_detail(request, pk):
         session = sessions.filter(pk=pk).first()
         if session is None:
             raise PermissionDenied
-    from ..selectors.physical_verification import count_contributions, packet_counts
+    from ..selectors.physical_verification import count_contributions
     from ..services.physical_verification import (
         assigned_expectations,
         can_count,
@@ -556,6 +602,46 @@ def pawn_physical_verification_detail(request, pk):
                 "contributions": count_contributions(session, rows),
             }
         )
+
+    packet_context = {}
+    if not blind and session.status == "OPEN":
+        search = request.GET.get("lookup", "").strip()[:500]
+        expected = session.expectations.all() if owner else rows
+        if search.startswith(("/", "https://", "http://")):
+            try:
+                matches = _scan_packets(request, rows, search)
+            except ValueError:
+                matches = []
+            if matches:
+                matched = Q()
+                for match in matches:
+                    matched |= Q(
+                        collateral_item__loan_id=match.loan_id,
+                        packet_number=match.packet_number,
+                    )
+                expected = expected.filter(matched)
+            else:
+                expected = expected.none()
+        elif search:
+            expected = expected.filter(loan_number_snapshot__icontains=search)
+        mode = request.GET.get("show", "pending")
+        if mode not in ("pending", "found", "issues"):
+            mode = "pending"
+        packet_context = {
+            "packets": packet_page(expected, mode, request.GET.get("packets")),
+            "mode": mode,
+            "lookup": search,
+        }
+        if (
+            request.method == "GET"
+            and request.headers.get("HX-Target") == "packet-list"
+        ):
+            packet_context["locations"] = PawnStorageLocation.objects.filter(
+                workspace=request.loans_workspace,
+                is_active=True,
+                level__in=["BOX", "SLOT"],
+            ).order_by("code")
+            return render(request, "loans/verification/_packets.html", packet_context)
 
     choices = []
     scanning = request.method == "POST" and "scan" in request.POST
@@ -705,7 +791,8 @@ def pawn_physical_verification_detail(request, pk):
                 else []
             ),
             "count_link": request.build_absolute_uri(request.path),
-            "packet_counts": packet_counts(session, rows),
+            **packet_context,
+            "packet_counts": _packet_progress(session, rows),
             "choices": choices,
             "locations": form.fields["observed_location"].queryset,
         },

@@ -345,10 +345,10 @@ def _party_detail_context(
         ("overview", _("Overview")),
         ("loans", _("Loans")),
         ("kyc", _("Identity and documents")),
-        ("contacts", _("Contacts")),
-        ("addresses", _("Addresses")),
     )
     borrower_other_sections = (
+        ("contacts", _("Contacts")),
+        ("addresses", _("Addresses")),
         ("roles", _("Roles")),
         ("relationships", _("Relationships")),
         ("transactions", _("Transactions")),
@@ -399,12 +399,23 @@ def _party_detail_context(
 
 
 def _render_party_detail(request, party, **kwargs):
+    communications = timeline(party) if owner(request) else []
+    # The newest scheduling or completion event supersedes earlier reminders.
+    next_contact = next(
+        (
+            item.follow_up
+            for item in communications
+            if item.outcome in ("schedule", "done")
+        ),
+        None,
+    )
     return render(
         request,
         "party/detail.html",
         {
             **_party_detail_context(request, party, **kwargs),
-            "communications": timeline(party) if owner(request) else [],
+            "communications": communications,
+            "next_contact": next_contact,
         },
     )
 

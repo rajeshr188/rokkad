@@ -2,6 +2,15 @@ function initPawnBorrowerOutstanding() {
   const select = document.getElementById('id_borrower') || document.getElementById('id_borrower_id');
   const panel = document.getElementById('borrower-outstanding');
   if (!select || !panel) return;
+  // Select2 replaces the labelled native select with a separate focus target.
+  if (window.jQuery) window.jQuery(() => {
+    const rendered = document.getElementById('select2-' + select.id + '-container');
+    const label = select.labels?.[0];
+    if (!rendered || !label) return;
+    label.id ||= select.id + '-label';
+    rendered.setAttribute('aria-labelledby', label.id);
+    rendered.closest('[role="combobox"]')?.setAttribute('aria-labelledby', label.id + ' ' + rendered.id);
+  });
   let sequence = 0, controller;
   async function refresh() {
     const key = ++sequence;

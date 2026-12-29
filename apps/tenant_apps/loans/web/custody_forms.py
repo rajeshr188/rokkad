@@ -216,7 +216,10 @@ class PawnPhysicalVerificationObservationForm(forms.Form):
 
 class PawnPhysicalVerificationResolutionForm(forms.Form):
     outcome = forms.ChoiceField(
-        choices=PawnPhysicalVerificationResolution.Outcome.choices
+        choices=[
+            ("", "Choose an outcome"),
+            *PawnPhysicalVerificationResolution.Outcome.choices,
+        ]
     )
     reason = forms.CharField(max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
     current_market_value = forms.DecimalField(
