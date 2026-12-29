@@ -4,16 +4,29 @@
 {% block workspace_content %}
 {% include "loans/setup/_navigation.html" %}
 <div class="app-heading">
-  <div><a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_operations_console' request.workspace.slug %}">&larr; Operations console</a><h1 class="h3 mt-2 mb-1">Loan health</h1><p class="text-muted mb-0">Totals and risk filters use saved assessments. While a refresh is pending, supported loans show live figures in the table. Viewing them leaves the assessment and alerts unchanged.</p></div>
+  <div><a class="small text-decoration-none" href="{% url 'workspace_loans:pawn_operations_console' request.workspace.slug %}">&larr; Operations console</a><h1 class="h3 mt-2 mb-1">Loan health</h1><p class="text-muted mb-0">Financial totals use live balances where supported and current saved evidence for other loans. Filters and alerts use saved assessments. Viewing this page leaves them unchanged.</p></div>
   <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_risk_guide' request.workspace.slug %}">Loan monitoring guide</a><form method="post" action="{% url 'workspace_loans:pawn_risk_refresh_batch' request.workspace.slug %}" hx-post="{% url 'workspace_loans:pawn_risk_refresh_batch' request.workspace.slug %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Refresh up to 50 due assessments</button></form></div>
 </div>
 <a class="btn btn-outline-primary mb-3" href="{% url 'workspace_loans:live_rate_impact' request.workspace.slug %}"><i class="bi bi-graph-up me-1" aria-hidden="true"></i>Live rate impact</a>
 <div class="row g-3 mb-4">
   <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Active loans</div><div class="h3 mb-0">{{ summary.loan_count }}</div><div>{{ summary.current_count }} assessed for today</div></div></div></div>
-  <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Exposure from current saved assessments</div><div class="h3 mb-0">{% if summary.total_exposure != None %}{{ summary.total_exposure|indian_money }}{% else %}Unavailable{% endif %}</div><div class="small">Overdue: {% if summary.total_overdue != None %}{{ summary.total_overdue|indian_money }}{% else %}Unavailable{% endif %}{% if not summary.totals_complete %}<br>Based on entered records. Provisional: {{ summary.provisional_count }} · Unavailable: {{ summary.unavailable_count }}.{% endif %}</div></div></div></div>
-  <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Needs assessment</div><div>Unassessed: {{ summary.unassessed_count }}</div><div>Outdated: {{ summary.stale_count }}</div><div>Failed: {{ summary.error_count }}</div></div></div></div>
-  <div class="col-md-3"><div class="card h-100"><div class="card-body"><div class="small text-muted">Unknown collateral coverage</div><div class="h3 mb-0">{{ summary.unknown_coverage_count }}</div><div class="small">Among today's assessments; review missing or old evidence.</div></div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body">
+    <div class="small text-muted">Known exposure</div>
+    <div class="h3 mb-0">{% if health.economic_exposure != None %}{{ health.economic_exposure|indian_money }}{% else %}Unavailable{% endif %}</div>
+    <div>{{ health.financial_count }} of {{ health.loan_count }} loans &middot; {{ health.live_count }} live</div>
+  </div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body">
+    <div class="small text-muted">Known collateral value</div>
+    <div class="h3 mb-0">{% if health.collateral_value != None %}{{ health.collateral_value|indian_money }}{% else %}Unavailable{% endif %}</div>
+    <div>{{ health.coverage_count }} of {{ health.loan_count }} loans valued</div>
+  </div></div></div>
+  <div class="col-md-3"><div class="card h-100"><div class="card-body">
+    <div class="small text-muted">Collateral shortfall</div>
+    <div class="h3 mb-0">{% if health.full_shortfall != None %}{{ health.full_shortfall|indian_money }}{% else %}Unavailable{% endif %}</div>
+    <div>{{ health.undercovered_count }} undercovered &middot; {{ health.unknown_coverage_count }} unknown</div>
+  </div></div></div>
 </div>
+<p class="small">Saved assessments &middot; Unassessed: {{ summary.unassessed_count }} &middot; Outdated: {{ summary.stale_count }} &middot; Failed: {{ summary.error_count }}. Overdue from current saved assessments: {% if summary.total_overdue != None %}{{ summary.total_overdue|indian_money }}{% else %}Unavailable{% endif %}.</p>
 {% if summary.provisional_count %}<p class="small text-body-secondary">{{ summary.provisional_count }} assessed loan(s) have known unresolved activity or unsupported recorded positions. Resolve the specific issue before relying on the complete position; an absent optional book check alone does not block monitoring or servicing.</p>{% endif %}
 <p class="small text-body-secondary">Financial calculation: {{ summary.financial_count }} usable. Valuation: {{ summary.coverage_count }} usable. Assessment freshness, transaction coverage, valuation availability and calculation support are separate. Position coverage unavailable: {{ summary.transaction_unknown_count }}. Unknown valuation: {{ summary.unknown_coverage_count }} · Inconsistent calculation: {{ summary.inconsistent_calculation_count }} · Coverage uses accepted positions and recorded activity. Earlier unavailable receipts remain unavailable; book checks are separate optional assurance.</p>
 <h2 class="h5">Open operational risk alerts</h2>

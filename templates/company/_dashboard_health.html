@@ -18,6 +18,7 @@
 {% endif %}
 <div class="d-flex flex-wrap gap-2 mb-4" aria-label="Loan health actions">
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=shortfall">{% if health.coverage_count %}Review {{ health.undercovered_count|intcomma }} known collateral shortfall{{ health.undercovered_count|pluralize }}{% else %}Collateral shortfalls unavailable{% endif %}</a>
+<a class="btn btn-outline-primary" href="{% url 'workspace_loans:live_rate_impact' workspace.slug %}">Test a gold or silver price fall</a>
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=assessment">Review outdated or failed assessments</a>
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=evidence">Review valuation gaps</a>
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=transactions">Review represented positions</a>
@@ -45,7 +46,7 @@
 <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Loan / borrower</th><th>Assessment</th><th>Days past due</th><th>Next step</th></tr></thead>
 <tbody>{% for loan in risk_page %}<tr>
 <td><a href="{% counter_url 'workspace_slug_loan_detail' workspace_slug=workspace.slug pk=loan.pk from_page=True %}">{{ loan.display_reference }}</a><div class="small">{{ loan.borrower.display_name }}</div></td>
-<td>{{ loan.assessment_status|title }}</td>
+<td>{% if loan.dashboard_live %}Live{% elif loan.assessment_status == "CURRENT" %}Saved today{% else %}{{ loan.assessment_status|title }}{% endif %}</td>
 <td>{% if loan.dashboard_dpd != None %}{{ loan.dashboard_dpd }}{% else %}Unavailable{% endif %}</td>
 <td><a href="{% counter_url 'workspace_slug_loan_detail' workspace_slug=workspace.slug pk=loan.pk from_page=True %}">Review loan</a></td>
 </tr>{% empty %}<tr><td colspan="4" class="text-muted text-center py-4">No loans match this worklist. Other evidence checks may still need attention.</td></tr>{% endfor %}</tbody></table></div>

@@ -31,7 +31,9 @@ def calculate_delinquency(obligations, *, as_of_date, operational_grace_days=3):
     if any(row.principal < 0 or row.interest < 0 for row in obligations):
         raise ValueError("Unpaid obligation amounts cannot be negative.")
     unpaid = tuple(row for row in obligations if row.outstanding > 0)
-    due = sum((row.outstanding for row in unpaid if row.due_date <= as_of_date), Decimal("0"))
+    due = sum(
+        (row.outstanding for row in unpaid if row.due_date <= as_of_date), Decimal("0")
+    )
     overdue_rows = tuple(row for row in unpaid if row.due_date < as_of_date)
     overdue = sum((row.outstanding for row in overdue_rows), Decimal("0"))
     oldest = min((row.due_date for row in overdue_rows), default=None)
@@ -41,19 +43,26 @@ def calculate_delinquency(obligations, *, as_of_date, operational_grace_days=3):
         overdue=overdue,
         oldest_unpaid_due_date=oldest,
         days_past_due=dpd,
-        dpd_bucket=_dpd_bucket(dpd),
+        dpd_bucket=dpd_bucket(dpd),
         operational_grace_days=operational_grace_days,
-        escalation_eligible=bool(oldest and as_of_date > oldest + timedelta(days=operational_grace_days)),
+        escalation_eligible=bool(
+            oldest and as_of_date > oldest + timedelta(days=operational_grace_days)
+        ),
     )
 
 
-def _dpd_bucket(dpd):
-    if dpd <= 0:
-        return "CURRENT"
-    if dpd < 30:
-        return "DPD_1_29"
-    if dpd < 60:
-        return "DPD_30_59"
-    if dpd < 90:
-        return "DPD_60_89"
-    return "DPD_90_PLUS"
+DPD_BANDS = (
+    ("DPD_1_29", 1, 29),
+    ("DPD_30_59", 30, 59),
+    ("DPD_60_89", 60, 89),
+    ("DPD_90_PLUS", 90, None),
+)
+
+
+def dpd_bucket(days):
+    if days is None:
+        return None
+    for code, lower, _ in reversed(DPD_BANDS):
+        if days >= lower:
+            return code
+    return "CURRENT"

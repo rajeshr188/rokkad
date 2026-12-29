@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from apps.tenant_apps.loans.domain.delinquency import DelinquencyResult
+from apps.tenant_apps.loans.domain.delinquency import DelinquencyResult, dpd_bucket
 from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
 from apps.tenant_apps.loans.models import (
     PawnCollateralItem,
@@ -300,19 +300,7 @@ def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
             overdue=overdue,
             oldest_unpaid_due_date=maturity_date if overdue else None,
             days_past_due=days_past_due,
-            dpd_bucket=(
-                "CURRENT"
-                if days_past_due == 0
-                else (
-                    "DPD_1_29"
-                    if days_past_due < 30
-                    else (
-                        "DPD_30_59"
-                        if days_past_due < 60
-                        else "DPD_60_89" if days_past_due < 90 else "DPD_90_PLUS"
-                    )
-                )
-            ),
+            dpd_bucket=dpd_bucket(days_past_due),
             operational_grace_days=0,
             escalation_eligible=bool(overdue),
         ),

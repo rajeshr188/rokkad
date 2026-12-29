@@ -14,6 +14,11 @@ The [acceptance record](plans/phase-1a1.md) starts at verified main
 schema or deployment changes. Whole-host and independent recovery evidence
 are outstanding.
 
+The first financial and UI run passed 132 local PostgreSQL tests including
+the offline Chromium walkthrough. Loan health shares the overview's live
+totals. The single delinquency band definition also drives accepted
+positions, transitions, alert escalation and dashboard bands.
+
 ## Shared list controls - 29 December 2026
 
 Loan, Party, Khata, reference and platform lists share search, filter
