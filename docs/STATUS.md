@@ -15,12 +15,29 @@ and mobile navigation. The local review settings enable simplified
 lending only for Meera and its recovery copy. The ignored demo settings
 are separate from the tracked templates. No production settings changed.
 
-This checkout still uses the PR 88 lending base. Main at `090edba1`
-includes the PR 90 catalogue retirement and PR 91 loan unification.
-The integration and populated migration rehearsal remain separate.
-The combined run passed 123 tests. Three focused checks then passed on
-`60b2d3c3`, including the populated pawn-only directory and the statement
-heading. Owner acceptance and hosted CI remain open.
+The isolated Jewellery branch incorporates main through `090edba1`,
+including PRs 90 and 91. The [populated rehearsal](product-review/phase-1b/README.md#integrated-counter--29-december)
+found and fixed a preflight failure on schema 0142. The registry now
+checks the renamed schedule table from migration 0144. Both migrations
+ran with the normal checks enabled. All 177 Workspace tables have forced
+RLS. The comparison covered 2,911 protected rows and eight media files.
+The combined run passed 219 tests including the Chromium counter,
+mixed owner copy and historical migrations. A separate run passed 35
+directory, export and setup tests. Five directory JavaScript tests passed.
+Seven isolation and migration checks were rerun on the preflight fix
+and passed. These overlap the combined run.
+
+If main ships independently before this branch, carry the 0144 registry change
+and its preflight regression with that release. Unpatched main still
+expects the renamed table before applying the rename.
+
+The local demo has four active loans, two closed loans and 51 Jewellery
+documents. Chromium checked a partial payment, historical return, purchase,
+mobile sale, shared Party and filtered Excel files. A post-write restore
+matched 2,927 protected rows and eight files. New issue, payment and
+release also passed on that recovery copy. The removed product
+setup URL returns 404. Owner review, hosted CI and integration into main
+remain pending. No production changes.
 
 ## Jewellery decimal display
 
@@ -68,13 +85,102 @@ The [local Chromium counter review](product-review/phase-1b/README.md) now cover
 
 [Owner walkthrough and evidence](plans/jewellery-phase-1b.md), [design review](adr/2026-12-27-jewellery.md) and [acceptance register](plans/jewellery.csv) start from 6e7c4f7c. All 92 rules have scoped engineering examples. The 16 owner workflows remain open. B4–B6 local verification now covers mixed register and workbook reconciliation, reviewed 10,000-row opening stock, corrections, queued exports and combined recovery. The counter walkthrough includes exchange and partial approval return. Mixed copy tests reject a dangling stock origin and roll back interrupted apply. [Container measurements](implementation/jewellery-combined-workload.md) cover pawn and Jewellery together. The c7bcb696 image passed 309 targeted integration tests. The preceding bd2fc65c image passed 323 tests including migration rehearsals. Keep current capacity pending a whole-server trial. Owner acceptance, hosted checks, merge, deployment and enablement remain separate. No live changes.
 
-## Phase 1A closeout for owner review - 27 December 2026
+## Loan unification review - 28 December 2026
 
-Production and GitHub main were verified at f9aa2b90 (PR 87). The
-[local release candidate](plans/active.md#phase-1a-release-checkpoint)
-includes the New Loan lookup fix, counter form updates and outstanding
-release receipts. No deployment or production configuration change.
-Daily monitoring remains enabled. No Jewellery implementation.
+The [production receipt](https://github.com/rajeshr188/rokkad/pull/89)
+merged as `6c49b348`. The [lending changes](https://github.com/rajeshr188/rokkad/pull/90)
+merged as `ba09ddb0` and [loan unification](https://github.com/rajeshr188/rokkad/pull/91)
+as `b11604c4`. Both code PRs passed all 11 applicable checks. Each merged
+tree matched its tested head. The last verified deployment remains PR 88.
+No live reconciliation, migration or worker change accompanied these merges.
+
+All and Closed default to admitted loans
+across the list and export. Needs review retains unresolved claims. The
+explicit combined filter supports reconciliation. Imported closed positions
+use the current detail page with a read-only body. Each detail links to the
+same borrower history and authorized source versions linked at admission.
+
+The combined detail template needed a separate closing condition for the
+read-only body. After correction, 104 local Django tests and five directory
+JavaScript tests passed.
+
+The [identity audit](implementation/loan-identity-audit.md) requires a
+current schema. The older local rehearsal cannot establish live counts.
+No data conversion, financial changes or deployment. Reconcile separately
+after a current read-only inventory and independent evidence review.
+
+## Lending consolidation on 28 December 2026
+
+Checkpoint 95af0d0e on work/lending-consolidation includes the changes below.
+The integration branch also includes the PR 89 release receipt.
+[Lending rules](adr/2026-12-28-legacy-repayment-terms.md) own current setup.
+Removed five catalogue routes, product administration, the seed command
+and Workspace creation seeds. Legacy entry can review flexible repayment
+in Lending rules. Current issue and renewal do not require a schedule.
+
+- Migration 0143 freezes six repayment inputs on each bound loan. Servicing,
+  obligations and risk use the saved agreement. Unbound positions keep SQL
+  NULL. A populated rehearsal caught the JSON null default and stopped
+  before retirement. The corrected migration requests SQL NULL explicitly.
+- Migration 0144 retains identities and source metadata in one forced-RLS
+  schedule table. It refuses missing or unversioned sources and mismatched
+  agreements. Both old table names and both catalogue models are retired.
+  The lending-only main revision protects 169 models.
+- Local regression coverage includes setup, current issue, restricted
+  access, servicing, documents, historical imports, native recovery,
+  earlier signed Cloud copies and current owner copies. Published historical
+  field names and source identifiers remain for compatibility.
+
+The isolated populated 0142 to 0144 rehearsal passed on PostgreSQL with
+four schedule structures, active and retired terms, and an unbound position.
+It compared all original loan and schedule fields, checked provenance,
+confirmed both earlier tables were gone and verified forced RLS. Across
+the local runs 740 distinct tests passed, including focused reruns after
+fixes. This is cumulative evidence across changes, not a single CI run.
+
+PR 90 checks exposed three stale tests. Updated the completed payout
+fixture and the operational grace assertion to use saved terms. The risk
+schedule test now reverses and reapplies only migration 0099 inside a
+rolled-back PostgreSQL transaction, preserving the restricted-role check
+without reversing 0144. All three passed together locally.
+
+Rehearse both migrations on a protected copy with
+matching media before release. Keep the matching earlier image for native
+recovery and pause all writers during the forward-only conversion.
+
+## Phase 1A production release - 27 December 2026
+
+PR 88 is live at `6e7c4f7c439d96191edfa5790cb453c93b7c84dc`.
+The [release checkpoint](plans/active.md#phase-1a-release-checkpoint)
+covers New Loan lookup reuse and counter form changes. Daily monitoring
+remains enabled. No schema changes or Jewellery work shipped in PR 88.
+See [Phase 1A future work](plans/future-work.md#phase-1a-follow-up)
+for deferred risks and recommendations as of 28 December.
+
+- [Main CI](https://github.com/rajeshr188/rokkad/actions/runs/52084385463)
+  and [publication](https://github.com/rajeshr188/rokkad/actions/runs/52087256901)
+  passed. The verified host linux/amd64 image was
+  `sha256:07d80bf2f154ee1d6d340b29b6348f8e277308db354ad376d778ba04ab2a7e69`.
+- Maintenance ran from 12:51:13 to 13:25:55 UTC (2,081 seconds measured).
+  The encrypted checkpoint covered 32,699 media objects and a quiesced
+  database. Off-site verification and exact runtime recovery passed.
+  Inventory across 167 tables, sequence positions, RLS, restricted payoff
+  checks and static assets matched.
+- Web, monitoring and reports ran the accepted revision with zero restarts.
+  Nine timers resumed. Public and host HTTPS returned 200. Restricted
+  preflight passed with 170 forced RLS tables. Mail still flagged
+  `recent_bounced`.
+- The 08:00 UTC job timed out during publication readback. The 10:46 retry
+  verified publication but timed out during retention readback. With an
+  approved temporary 45-minute limit, the 12:05:41 and 13:00:34 service
+  runs completed at 12:20:13 and 13:25:51 UTC under normal retention.
+  Backup health was OK after reopening. The original 15-minute timeout
+  was restored and verified. The second run took 25 minutes 17 seconds.
+- Read-only form preparation took 2.326 s on PR 87 and 1.293 s on the
+  staged image. Early live PR 88 samples were 3.709 s and 2.316 s.
+  A same-process comparison on PR 88 measured 2.885 s without reuse and
+  1.412 s with reuse, with identical previews and 46 versus 34 queries.
+  These individual samples exclude end-to-end browser latency.
 
 ## New loan form investigation - 27 December 2026
 
@@ -86,17 +192,17 @@ to 0.891 s and 46 statements to 34. Readiness, defaults and previews
 matched. This excludes HTTP, middleware, full template rendering and
 browser time. The second run may have benefited from warm database pages.
 
-Local branch `work/new-loan-load-time` uses a fresh lookup per GET keyed
+PR 88 uses a fresh lookup per GET keyed
 by Workspace and licence. Saves and locked number allocation still read
 fresh claims. Selected chronological date validation keeps its own final
 availability check. No schema, production configuration or data changes.
 
 ## Lean cloud review - 27 December 2026
 
-**PR 87 is live with daily monitoring enabled.** The
+PR 87 preceded the PR 88 deployment above. The
 [production release](implementation/lean-cloud.md#production-release-on-27-december)
 reopened at 06:27:36 IST after 12 minutes 51 seconds of maintenance.
-Web, monitoring and reports run f9aa2b90. The post-release backup passed
+Web, monitoring and reports then ran f9aa2b90. The post-release backup passed
 both readbacks and applied the existing retention policy. All nine timers
 resumed. Public HTTPS and host preflight passed. Platform mail reported
 the same recent bounce alert before and after the release.

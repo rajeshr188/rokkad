@@ -1514,7 +1514,7 @@ Methods/properties: save (L81), delete (L87).
 
 ## LoanProduct
 
-[apps/tenant_apps/loans/models/products.py](../../apps/tenant_apps/loans/models/products.py), line 18. Bases: `models.Model`. ordering=('workspace_id', 'code')
+[apps/tenant_apps/loans/models/products.py](https://github.com/rajeshr188/rokkad/blob/6e7c4f7c439d96191edfa5790cb453c93b7c84dc/apps/tenant_apps/loans/models/products.py), line 18. Bases: `models.Model`. ordering=('workspace_id', 'code')
 
 | Field | Declaration (type, optionality, relation, deletion, default, precision) |
 | --- | --- |
@@ -1535,7 +1535,7 @@ Methods/properties: clean (L55), save (L61), __str__ (L65).
 
 ## LoanProductVersion
 
-[apps/tenant_apps/loans/models/products.py](../../apps/tenant_apps/loans/models/products.py), line 69. Bases: `WorkspaceOwnedModel`. ordering=('product_id', 'version')
+[apps/tenant_apps/loans/models/products.py](https://github.com/rajeshr188/rokkad/blob/6e7c4f7c439d96191edfa5790cb453c93b7c84dc/apps/tenant_apps/loans/models/products.py), line 69. Bases: `WorkspaceOwnedModel`. ordering=('product_id', 'version')
 
 | Field | Declaration (type, optionality, relation, deletion, default, precision) |
 | --- | --- |

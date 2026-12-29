@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [agents, context, architecture]
 related: [README.md, STATUS.md, constitution.md, plans/active.md]
 ---
@@ -17,6 +17,11 @@ retained evidence. The previous memory is available with
 `git show 38e8c535:docs/AGENT_MEMORY.md`.
 
 ## Current product direction
+
+- [Lending rules and historical schedules](adr/2026-12-28-legacy-repayment-terms.md)
+  govern loan setup. Current entry and renewal use saved pawn terms. Servicing
+  reads the agreement. Keep legacy identifiers for source evidence, exchange
+  profiles and legacy entry. Never seed or administer a product catalogue.
 
 - Rokkad Cloud is an owner-operated pawn register for counter work, servicing,
   documents, monitoring and usable Business Data exchange. Rokkad Local is

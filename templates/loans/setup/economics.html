@@ -13,6 +13,25 @@
   {% if show_current_defaults or setup_section == 'fees' %}<a class="nav-link{% if setup_section == 'fees' %} active{% endif %}"{% if setup_section == 'fees' %} aria-current="page"{% endif %} href="{% querystring section='fees' copy_economics=None %}">{% translate "Fees" %}</a>{% endif %}
   <a class="nav-link{% if setup_section == 'monitoring' %} active{% endif %}"{% if setup_section == 'monitoring' %} aria-current="page"{% endif %} href="{% querystring section='monitoring' copy_economics=None %}">{% if show_current_defaults %}{% translate "Existing loan monitoring" %}{% else %}{% translate "Monitoring" %}{% endif %}</a>
 </nav>
+{% if needs_repayment %}
+<section id="legacy-repayment" class="card card-body mb-3">
+  <h2 class="h5">Flexible repayment for legacy entry</h2>
+  <form method="post">
+    {% csrf_token %}{% include "components/setup/journey_fields.html" %}
+    <input type="hidden" name="action" value="legacy_repayment">
+    {% if repayment_draft %}
+      <p>Tenure {{ repayment_draft.minimum_tenor_months }} to {{ repayment_draft.maximum_tenor_months }} months.
+        Operational grace {{ repayment_draft.operational_grace_days }} days.
+        Available from {{ repayment_draft.available_from|default:"any date" }} until {{ repayment_draft.available_until|default:"any date" }}.
+        {{ repayment_draft.get_payment_frequency_display }} payments, {{ repayment_draft.get_extra_payment_rule_display }}.
+        Calculation rules {{ repayment_draft.calculation_contract_version }}.</p>
+      <button class="btn btn-primary" name="reviewed_id" value="{{ repayment_draft.pk }}">Enable for legacy entry</button>
+    {% else %}
+      <button class="btn btn-outline-primary">Prepare flexible terms for review</button>
+    {% endif %}
+  </form>
+</section>
+{% endif %}
 {% if scope_form and show_current_defaults %}
   {% include "loans/setup/_effective_rules.html" %}
 {% endif %}

@@ -161,7 +161,9 @@ class LoansWorkspaceRouteContractTests(TestCase):
         self.assertEqual(setup.wsgi_request.workspace, self.workspace_a)
         self.assertNotContains(setup, 'href="/loans/')
         self.assertContains(setup, 'aria-label="PawnLoan setup"')
-        self.assertContains(setup, f"/w/{self.workspace_a.slug}/loans/setup/products/")
+        self.assertNotContains(
+            setup, f"/w/{self.workspace_a.slug}/loans/setup/products/"
+        )
 
     def test_named_loan_pages_keep_local_navigation_scoped(self):
         for name, extra in [
@@ -578,7 +580,6 @@ class LoansWorkspaceRouteContractTests(TestCase):
         routes = (
             "pawn_economics_setup",
             "loan_workflow_settings",
-            "loan_product_list",
             "document_layout_list",
             "document_layout_create",
             "document_print_profile_list",

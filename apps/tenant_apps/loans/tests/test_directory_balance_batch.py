@@ -14,7 +14,7 @@ from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.selectors.accrual_evidence import load_pawn_accrual_evidence
 from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_position
 from apps.tenant_apps.loans.services import approve_pawn_loan, disburse_pawn_loan
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from apps.tenant_apps.party.models import Party
 from . import test_release_batches as native, test_continuation_admissions as admissions
 
@@ -41,8 +41,8 @@ class DirectoryBalanceBatchTests(WorkspaceTestCase):
         self.start_active_trial()
         self.client = self.make_workspace_client()
         self.client.force_login(self.owner)
-        self.product_version = _seed_default_loan_products()[0]
-        m.LoanProductVersion.objects.filter(pk=self.product_version.pk).update(
+        self.product_version = historical_schedules()[0]
+        m.LegacyRepaymentTerms.objects.filter(pk=self.product_version.pk).update(
             status="ACTIVE"
         )
         self.loans = []

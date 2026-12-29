@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.orgs.audit import AuditLog
+from ..owner_copy import _write as original_copy_writer
 from apps.tenancy.testing import WorkspaceClient, start_workspace_trial
 from apps.tenant_apps.loans import models as loans
 from apps.tenant_apps.loans.selectors.series_chronology import (
@@ -1105,6 +1106,70 @@ class HistoricalCopyTests(opening.OpeningImportFixture):
     restore = OwnerCopyTests.restore
 
     def test_historical_opening(self):
+        self.check_historical_opening(earlier=False)
+
+    def test_pre_consolidation_owner_copy(self):
+        self.check_historical_opening(earlier=True)
+
+    @staticmethod
+    def earlier_copy(archive, workspace):
+        """Write original v6 streams through the normal signed copy pipeline."""
+        import json
+        from io import BytesIO
+        from zipfile import ZipFile
+
+        original = BytesIO()
+        with ZipFile(original, "w") as current:
+            original_copy_writer(current, workspace)
+        with ZipFile(original) as current:
+            manifest = json.loads(current.read("manifest.json"))
+            counts = manifest["counts"]
+            headers, versions = {}, []
+            for line in current.read("LegacyRepaymentTerms.jsonl").splitlines():
+                version = json.loads(line)
+                header = {
+                    key: version.pop(key) for key in ("name", "code", "is_active")
+                }
+                source = version.pop("source_catalogue_id") or str(9000 + len(headers))
+                header.update(id=source, workspace_id=version["workspace_id"])
+                for key in (
+                    "created_at",
+                    "updated_at",
+                    "created_by_id",
+                    "updated_by_id",
+                ):
+                    header[key] = version.pop("source_" + key)
+                header["created_at"] = header["created_at"] or version["created_at"]
+                header["updated_at"] = header["updated_at"] or version["created_at"]
+                headers[source] = header
+                version["product_id"] = source
+                versions.append(version)
+            counts.pop("LegacyRepaymentTerms")
+            for label, rows in (
+                ("LoanProduct", headers.values()),
+                ("LoanProductVersion", versions),
+            ):
+                counts[label] = len(rows)
+                archive.writestr(
+                    label + ".jsonl", "".join(json.dumps(row) + "\n" for row in rows)
+                )
+            for name in current.namelist():
+                if name in ("manifest.json", "LegacyRepaymentTerms.jsonl"):
+                    continue
+                data = current.read(name)
+                if name == "PawnLoan.jsonl":
+                    rows = [json.loads(line) for line in data.splitlines()]
+                    for row in rows:
+                        row.pop("agreed_repayment_terms")
+                    data = "".join(json.dumps(row) + "\n" for row in rows)
+                archive.writestr(name, data)
+            archive.writestr("manifest.json", json.dumps(manifest))
+            return counts
+
+    def check_historical_opening(self, *, earlier):
+        from unittest.mock import patch
+        from .. import owner_copy
+
         with (
             TemporaryDirectory() as directory,
             self.settings(
@@ -1129,10 +1194,17 @@ class HistoricalCopyTests(opening.OpeningImportFixture):
                 before = get_pawn_loan_balance(
                     loans.PawnLoan.objects.get(), as_of_date=timezone.localdate()
                 )
-                data = self.export()
+                terms = loans.PawnLoan.objects.get().agreed_repayment_terms
+                with patch.object(
+                    owner_copy,
+                    "_write",
+                    self.earlier_copy if earlier else original_copy_writer,
+                ):
+                    data = self.export()
             with self.scoped(self.b):
                 self.restore(data)
                 loan = loans.PawnLoan.objects.get()
+                self.assertEqual(loan.agreed_repayment_terms, terms)
                 self.assertEqual(
                     get_pawn_loan_balance(
                         loan, as_of_date=timezone.localdate()

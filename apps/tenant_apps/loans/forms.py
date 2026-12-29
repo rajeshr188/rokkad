@@ -18,47 +18,14 @@ from apps.tenant_apps.loans.domain.agreed_interest import INTEREST_TERM_FIELDS
 from apps.tenant_apps.loans.models import (
     LoanLicense,
     LoanSeries,
-    LoanProductVersion,
+    LegacyRepaymentTerms,
     PawnCollateralItem,
 )
-from apps.tenant_apps.loans.services.product_catalog import (
-    active_product_versions,
+from apps.tenant_apps.loans.services.legacy_repayment import (
+    available_legacy_terms,
 )
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
-
-
-class LoanProductVersionDraftForm(forms.ModelForm):
-    class Meta:
-        model = LoanProductVersion
-        fields = (
-            "available_from",
-            "available_until",
-            "repayment_structure",
-            "amortisation_method",
-            "payment_frequency",
-            "minimum_tenor_months",
-            "maximum_tenor_months",
-            "operational_grace_days",
-            "extra_payment_rule",
-            "calculation_contract_version",
-        )
-        widgets = {
-            "available_from": forms.DateInput(attrs={"type": "date"}),
-            "available_until": forms.DateInput(attrs={"type": "date"}),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for field in self.fields.values():
-            field.widget.attrs.setdefault(
-                "class",
-                (
-                    "form-select"
-                    if isinstance(field.widget, forms.Select)
-                    else "form-control"
-                ),
-            )
 
 
 class LoanSeriesChoiceField(forms.ModelChoiceField):
@@ -112,8 +79,8 @@ class PawnDraftForm(forms.Form):
         ),
     )
     product_version = forms.ModelChoiceField(
-        label=_("Loan product"),
-        queryset=LoanProductVersion.objects.none(),
+        label=_("Repayment terms"),
+        queryset=LegacyRepaymentTerms.objects.none(),
     )
     loan_date = forms.DateField(
         label=_("Loan date"), widget=forms.DateInput(attrs={"type": "date"})
@@ -157,11 +124,9 @@ class PawnDraftForm(forms.Form):
             self.fields["series"].queryset = running_series(workspace)
             self.fields["series"].help_text += " Only running series are listed."
         if not current_entry:
-            self.fields["product_version"].queryset = (
-                active_product_versions(workspace.pk)
-                .select_related("product")
-                .order_by("product__name", "version")
-            )
+            self.fields["product_version"].queryset = available_legacy_terms(
+                workspace.pk
+            ).order_by("name", "version")
         if instance is not None:
             self.initial.update(
                 {
@@ -302,7 +267,7 @@ class PawnDraftForm(forms.Form):
             if len(candidates) == 1:
                 self.initial["product_version"] = candidates[0]
                 self.fields["product_version"].help_text = (
-                    "The only product available for this date is selected. Review its terms and tenure."
+                    "Only one schedule is available for this date. Review its terms and tenure."
                 )
         if selected_series is not None and "tenure_months" not in self.initial:
             tenure = self.entry_tenure(selected_series, loan_date)
@@ -496,7 +461,7 @@ class PawnDraftSplitForm(forms.Form):
     )
     series = forms.ModelChoiceField(queryset=LoanSeries.objects.none())
     product_version = forms.ModelChoiceField(
-        queryset=LoanProductVersion.objects.none(), label=_("Loan product")
+        queryset=LegacyRepaymentTerms.objects.none(), label=_("Repayment terms")
     )
     loan_date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     tenure_months = forms.IntegerField(min_value=1, initial=3)
@@ -543,9 +508,7 @@ class PawnDraftSplitForm(forms.Form):
         self.fields["series"].queryset = LoanSeries.objects.filter(
             license__workspace=workspace, is_active=True
         ).select_related("license")
-        self.fields["product_version"].queryset = active_product_versions(
-            workspace.pk
-        ).select_related("product")
+        self.fields["product_version"].queryset = available_legacy_terms(workspace.pk)
         if completed:
             details = completed.metadata["draft_split_out"]
             self.fields["series"].queryset = (
@@ -553,14 +516,12 @@ class PawnDraftSplitForm(forms.Form):
                 .filter(Q(is_active=True) | Q(pk=details["series_id"]))
                 .select_related("license")
             )
-            self.fields["product_version"].queryset = (
-                active_product_versions(workspace.pk)
-                | LoanProductVersion.objects.filter(
-                    workspace=workspace,
-                    product__workspace=workspace,
-                    pk=details["product_version_id"],
-                )
-            ).select_related("product")
+            self.fields["product_version"].queryset = available_legacy_terms(
+                workspace.pk
+            ) | LegacyRepaymentTerms.objects.filter(
+                workspace=workspace,
+                pk=details["product_version_id"],
+            )
         for field in (
             "retained_collateral",
             "series",
@@ -1192,7 +1153,7 @@ class PawnAuctionSurplusForm(forms.Form):
 
 class PawnRenewalForm(forms.Form):
     successor_product_version = forms.ModelChoiceField(
-        queryset=LoanProductVersion.objects.none(), label="New loan product"
+        queryset=LegacyRepaymentTerms.objects.none(), label="New repayment terms"
     )
     mode = forms.ChoiceField(
         choices=[
@@ -1235,7 +1196,7 @@ class PawnRenewalForm(forms.Form):
     def __init__(self, *args, workspace, opening=False, **kwargs):
         super().__init__(*args, **kwargs)
         if opening:
-            self.fields["successor_product_version"].queryset = active_product_versions(
+            self.fields["successor_product_version"].queryset = available_legacy_terms(
                 workspace.pk
             )
         else:

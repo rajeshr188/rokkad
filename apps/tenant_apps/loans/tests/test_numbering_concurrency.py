@@ -17,7 +17,7 @@ from apps.tenancy.context import workspace_context
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.services import pawn_drafts, pawn_lifecycle, loan_workflow
-from apps.tenant_apps.loans.services.product_catalog import _seed_default_loan_products
+from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from . import test_pawn_draft_ui as fixtures, test_draft_submissions as submissions
 
 
@@ -282,8 +282,8 @@ class NumberingConcurrencyTests(TransactionTestCase):
         self.addCleanup(self.clock.stop)
         with workspace_context(self.tenant.pk):
             self.party = Party.objects.create(display_name="Approval customer")
-            self.product_version = _seed_default_loan_products()[0]
-            m.LoanProductVersion.objects.filter(pk=self.product_version.pk).update(
+            self.product_version = historical_schedules()[0]
+            m.LegacyRepaymentTerms.objects.filter(pk=self.product_version.pk).update(
                 status="ACTIVE"
             )
             self.license, self.series = self._configured_setup()

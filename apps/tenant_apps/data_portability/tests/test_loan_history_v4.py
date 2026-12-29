@@ -171,11 +171,10 @@ class RecordedSourceHistoryFixture(PortabilityFixture):
             series = m.LoanSeries.objects.create(
                 license=licence, name="Historical", code="H"
             )
-            product = m.LoanProduct.objects.create(
-                workspace=self.a, code="H", name="Historical"
-            )
-            version = m.LoanProductVersion.objects.create(
-                product=product,
+            version = m.LegacyRepaymentTerms.objects.create(
+                workspace=self.a,
+                code="H",
+                name="Historical",
                 version=1,
                 status="RETIRED",
                 repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",
@@ -609,11 +608,10 @@ class RecordedSourceHistoryTests(RecordedSourceHistoryFixture):
             series = m.LoanSeries.objects.create(
                 license=licence, name="Historical", code="H"
             )
-            product = m.LoanProduct.objects.create(
-                workspace=self.b, code="H", name="Historical"
-            )
-            version = m.LoanProductVersion.objects.create(
-                product=product,
+            version = m.LegacyRepaymentTerms.objects.create(
+                workspace=self.b,
+                code="H",
+                name="Historical",
                 version=1,
                 status="RETIRED",
                 repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",

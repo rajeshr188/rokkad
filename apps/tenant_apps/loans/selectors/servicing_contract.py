@@ -102,14 +102,14 @@ def resolve_servicing_contract(loan, *, as_of_date):
         raise ServicingContractError(
             "This loan has an unsupported frozen interest policy version."
         )
-    product = getattr(loan, "product_version", None)
+    repayment = loan.agreed_repayment_terms or {}
     common = dict(
         original_date=loan.loan_date,
         policy_snapshot_id=loan.policy_snapshot_id,
         interest_method=getattr(policy, "interest_method", None),
         partial_month_method=getattr(policy, "partial_month_method", None),
-        repayment_structure=getattr(product, "repayment_structure", None),
-        amortisation_method=getattr(product, "amortisation_method", None),
+        repayment_structure=repayment.get("repayment_structure"),
+        amortisation_method=repayment.get("amortisation_method"),
     )
     if openings:
         from apps.tenant_apps.loans.services.opening_evidence import (

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-29
 tags: [jewellery, phase-1b, product-review]
 ---
 
@@ -10,6 +10,23 @@ tags: [jewellery, phase-1b, product-review]
 Use the local review login supplied separately. All names and references are fictional. The restored business is a second, independent workspace. Select **Meera Jewels Surat** to start. These figures describe the close of 27 December 2026. Subsequent saves or the passage of time can change counts and ageing. On a later date use **Through** for history and return to today for actions.
 
 [Audit and backlog](README.md) · [Actions and timings](measurements.csv) · [Tracker](../../plans/jewellery.csv)
+
+## Combined demo · 29 December
+
+1. In **Loans** search for Asha Mehta to find her silver anklets, then open
+   Devika Shah’s converted gold ticket. **New loan** should offer the Surat
+   register without a product step. Leave without saving.
+2. Open **Closed**. Compare Nitin’s SG-00004 release with SG-00027, Isha’s
+   historical return. The latter keeps missing amounts unknown. Export
+   Closed to Excel and compare both rows.
+3. In **Parties** open **Isha Rao → Loans**. Check SG-00002 for ₹37,500 of
+   principal after two payments. Use **Party statement** for the separate
+   Jewellery history. Inspect sale SRT-OUT-129 and its issued copy.
+4. In **Jewellery → Purchases** open SRT-IN-129. Confirm 7.44 g payable
+   to Aurora Bullion. The sold coin SRT-G129 should no longer be available.
+
+[Integrated evidence](README.md#integrated-counter--29-december) covers these
+examples. The remaining steps describe the earlier snapshot.
 
 ## 1. Check the business at a glance
 

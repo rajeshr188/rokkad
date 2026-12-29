@@ -34,6 +34,7 @@ RLS_MIGRATION_BY_APP = {
 }
 # Models introduced after their app's original RLS rollout have their own gate.
 RLS_MIGRATION_BY_MODEL = {
+    "loans.legacyrepaymentterms": "0144_consolidate_legacy_schedules",
     "loans.pawnlendingsettings": "0119_pawn_lending_settings",
     "loans.pawnloancurrentbalance": "0102_pawnloancurrentbalance",
     "loans.pawnloanpayment": "0103_pawnloanpayment",

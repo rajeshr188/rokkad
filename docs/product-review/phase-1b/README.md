@@ -13,13 +13,86 @@ tags: [jewellery, phase-1b, product-review]
 
 ## Combined navigation · 29 December
 
-These Chromium checks use the restricted local Meera workspace with simplified lending turned on. Earlier screenshots used the extended lending menu. The owner demo has sample trades but no active lending licence or pawn loans. The recorded PR 88 release is the comparison point. This review did not use a live production account.
+These Chromium checks use the restricted local Meera workspace with simplified lending turned on. Earlier screenshots used the extended lending menu. The first pass used PR 88 with sample trades and no pawn loans. The integrated demo below adds a synthetic Surat licence and gold and silver pledges. This review did not use a live production account.
 
 1. **P1 · switching counters.** On a phone, the [old Sale menu](evidence/navigation/01-sale-before.png) required a detour through [Workspace home](evidence/navigation/02-home-before.png). Opening the menu twice and choosing two destinations took four taps. Now open the [Sale menu](evidence/navigation/03-sale.png) and choose Loans. The [Loans menu](evidence/navigation/04-loans.png) has the same first four destinations in the same order. Escape returns focus to the opener. Checked 390 and 320 px.
 2. **P2 · location and shortcuts.** On desktop, [Stock](evidence/navigation/05-stock.png) to [Loans](evidence/navigation/06-loans-desktop.png) takes one click instead of two. The active Jewellery register is underlined. Pending work, Outstanding and Verification stay in Jewellery. The Loans screen retains Releases and Collateral. We also checked Home, Reference rates, loan setup and the return path to Jewellery.
 3. **P1 · shared identities.** The [old directory](evidence/navigation/07-directory-before.png) described suppliers as borrowers. [Parties](evidence/navigation/08-directory.png) now covers borrowers, buyers and suppliers for users with Jewellery access. Search for Aurora and open its [profile](evidence/navigation/09-profile.png). The Party statement action goes directly to the [filtered statement](evidence/navigation/10-statement.png). The name and code stay visible above the balances and in Chromium print media. Selecting the name returns to the same profile. No new Party type or data conversion is involved.
 
-The simplified menu hides Loan products on the PR 88 base. Its direct setup URL still works for authorized administrators here. [PR 90](https://github.com/rajeshr188/rokkad/pull/90) separately removed that catalogue and its routes on main. Repeat the setup check after integrating that change and [PR 91](https://github.com/rajeshr188/rokkad/pull/91). Physical devices, screen readers and owner sign-off remain open.
+## Integrated counter · 29 December
+
+This second pass uses the Jewellery branch with main through `090edba1`.
+[PR 90](https://github.com/rajeshr188/rokkad/pull/90) removed the catalogue.
+The former setup address now returns 404. New loan selects the eligible
+series without asking for a product. [PR 91](https://github.com/rajeshr188/rokkad/pull/91)
+brings earlier closures into the same directory. The shared compact search
+and filters still work. Chromium covered desktop and the 390 and 320 px
+menus, with the retail sale completed at 390 px.
+
+### Check the populated upgrade
+
+Before the upgrade we stopped demo writers and restored the original local
+PostgreSQL dump and matching media into a separate database and directory.
+We used ordinary services to add one disbursed loan linked to a schedule
+and four current loans, including a part payment and a completed release.
+A second dump restored that populated state for comparison.
+
+The first owner migration plan stopped at `tenancy.E011`. The registry
+expected the new table on the old schema. Registering its name at 0144
+allows the ordinary migration preflight and validates its policy after
+the rename. The populated regression now calls the database check on both
+sides of the migration. Keep the checks enabled.
+
+The owner applied 0143 and 0144 on the working copy. The follow-up migration
+check and model drift check passed. After translating the two catalogue
+tables to one, all 2,911 protected rows across the local database and eight
+media files matched the comparison restore. This includes all six repayment
+inputs on Devika Shah’s original loan and absent terms on the four current
+loans. The protected table count went from 178 to 177, including eight
+Jewellery tables. Both old catalogue tables were absent. The restricted
+runtime identity audit found five ordinary loans and no duplicate numbers
+in the series before the historical return.
+
+After the counter transactions, a fresh local dump and restore took
+15.3 seconds. All 2,927 protected rows and eight media files matched.
+Using the restricted application role on that independent restore, we
+rechecked the principal, earlier closure, separate trade balances and
+coin movements. On that recovery copy we also issued SG-00028 for
+₹27,000 without a product, received ₹3,000 principal and collected the
+remaining ₹24,540 including interest on release. The loan closed at zero.
+All Jewellery documents, positions and stock rows were unchanged. That
+extra exercise was rolled back. The timing above measures the small demo
+on this machine only.
+
+Keep the original database, media and compatible code together for a
+pre-write rollback. After new entries, recover with the current schema
+and matching media. Migration 0144 is forward only.
+
+### Check the shared customer
+
+Use the [owner walkthrough](journeys.md) in Meera Jewels Surat. The new
+examples are already saved. Inspect them without re-entering the amounts.
+
+- [Closed loans](evidence/navigation/11-closed.png) shows Nitin’s actual
+  release and Isha’s earlier return. The earlier return preserved unknown
+  original principal, created no payment or collateral and offered no new
+  collection or release. The Active, Closed and All statuses workbooks
+  contain four, two and six tickets respectively.
+- [Isha’s loan history](evidence/navigation/12-history.png) shows one active
+  ticket and one closed. A ₹2,500 instalment followed the earlier ₹5,000
+  payment. The ₹45,000 principal fell to ₹37,500. Interest of ₹900 is
+  separate. The loan workbook shows ₹38,400 total.
+- [Mobile sale](evidence/navigation/14-sale.png) records the 8 g 916 coin,
+  10% value addition at ₹7,500/g and ₹50 hallmarking. The ₹66,050 sale
+  removed the coin from available stock. The purchase from Aurora Bullion
+  at 93 touch still leaves 7.44 g payable. Isha’s pledged chain stays out
+  of trading stock.
+- [Isha’s Jewellery statement](evidence/navigation/13-statement.png) and
+  its Excel download show ₹1,23,300 receivable and ₹53,437.50 payable.
+  The ₹20,000 advance remains separate. Neither the pawn payment nor
+  the earlier return changed these figures.
+
+Owner review, physical devices, screen readers and hosted checks remain open.
 
 ## Follow-up · list controls and counter selection · 28 December
 

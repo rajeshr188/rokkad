@@ -112,9 +112,20 @@ def needs_version_two(workspace_id):
     return False
 
 
+# Profile 1 through 5 keep these two labels and the original version references.
+HEADER = "loans.LoanProduct"
+SCHEDULE = "loans.LoanProductVersion"
+
+
 def models(version=1):
     ROWS = schema(version)
-    result = {label: apps.get_model(label) for label in ROWS}
+    result = {
+        label: apps.get_model(
+            "loans.LegacyRepaymentTerms" if label == SCHEDULE else label
+        )
+        for label in ROWS
+        if label != HEADER
+    }
     for label, model in result.items():
         actual = {
             f.attname
@@ -125,6 +136,16 @@ def models(version=1):
                 and f.related_model._meta.app_label in {"auth", "accounts"}
             )
         }
+        if label == SCHEDULE:
+            actual -= {
+                "code",
+                "name",
+                "is_active",
+                "source_catalogue_id",
+                "source_created_at",
+                "source_updated_at",
+            }
+            actual.add("product_id")
         if version == 1 and label == "rates.Rate":
             actual.discard("portable_source")
         if version < 3 and label == "loans.LoanMonitoringPolicy":
@@ -162,6 +183,8 @@ def encode_row(label, obj, version=1):
     ROWS = schema(version)
     result = {}
     for key in ROWS[label]:
+        if label == SCHEDULE and key == "product_id":
+            continue
         value = getattr(obj, key)
         if isinstance(value, (Decimal, UUID)):
             value = str(value)
@@ -206,6 +229,11 @@ def validate_tables(tables, version=1):
             [row["id"] for row in tables[label]] == sorted(ids[label]),
             "Setup rows must retain source order.",
         )
+    require(
+        ids[HEADER] == {row["product_id"] for row in tables[SCHEDULE]}
+        and len({row["code"] for row in tables[HEADER]}) == len(ids[HEADER]),
+        "Legacy schedule identities are incomplete or ambiguous.",
+    )
     rate_sources = {row["id"]: row for row in tables["rates.RateSource"]}
     for label, fields in ROWS.items():
         for row in tables[label]:
@@ -245,6 +273,7 @@ def export_setup(*, workspace_id, actor, save_file, version=1):
     # Financial export authorization is checked by the package orchestrator.
     tables = {label: [] for label in ROWS}
     count = 0
+    headers = {}
     for label, model in models(version).items():
         for obj in (
             model.objects.filter(workspace_id=workspace_id).order_by("pk").iterator()
@@ -262,6 +291,28 @@ def export_setup(*, workspace_id, actor, save_file, version=1):
             count += 1
             require(count <= MAX_ROWS, "Business setup exceeds 50,000 rows.")
             row = encode_row(label, obj, version)
+            if label == SCHEDULE:
+                # Keys are local to the file. Use the first schedule per code.
+                if obj.code not in headers:
+                    headers[obj.code] = dict(
+                        id=obj.pk,
+                        code=obj.code,
+                        name=obj.name,
+                        is_active=obj.is_active,
+                        created_at=(
+                            obj.source_created_at or obj.created_at
+                        ).isoformat(),
+                        updated_at=(
+                            obj.source_updated_at or obj.created_at
+                        ).isoformat(),
+                    )
+                    tables[HEADER].append(headers[obj.code])
+                header = headers[obj.code]
+                require(
+                    (obj.name, obj.is_active) == (header["name"], header["is_active"]),
+                    "Earlier schedules with distinct source labels require full recovery.",
+                )
+                row["product_id"] = header["id"]
             if version == 1 and label == "rates.Rate":
                 require(
                     not obj.portable_source,
@@ -298,6 +349,7 @@ def restore_setup(
         "Wider setup requires its source namespace.",
     )
     refs, revisions = {}, []
+    headers = {row["id"]: row for row in tables[HEADER]}
 
     def finish_revisions():
         for revision, state in revisions:
@@ -328,6 +380,21 @@ def restore_setup(
                 if key == "id":
                     continue
                 value = scalar(row[key], spec)
+                if label == SCHEDULE and key == "product_id":
+                    header = headers[value]
+                    values.update(
+                        code=header["code"],
+                        name=header["name"],
+                        is_active=header["is_active"],
+                        source_catalogue_id=value,
+                        source_created_at=scalar(
+                            header["created_at"], ROWS[HEADER]["created_at"]
+                        ),
+                        source_updated_at=scalar(
+                            header["updated_at"], ROWS[HEADER]["updated_at"]
+                        ),
+                    )
+                    continue
                 if "related" in spec and value is not None:
                     require(
                         value in refs.get(spec["related"], {}),

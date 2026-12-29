@@ -351,11 +351,10 @@ class CompletedSourceMappingTests(WorkspaceTestCase):
         )
 
     def flexible_product(self):
-        product = m.LoanProduct.objects.create(
-            workspace=self.tenant, code="LC04", name="Flexible"
-        )
-        return m.LoanProductVersion.objects.create(
-            product=product,
+        return m.LegacyRepaymentTerms.objects.create(
+            workspace=self.tenant,
+            code="LC04",
+            name="Flexible",
             version=1,
             status="ACTIVE",
             repayment_structure="FLEXIBLE_PARTIAL_PAYMENT",

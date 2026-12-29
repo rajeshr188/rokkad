@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-09-09
+updated: 2026-12-28
 tags: [loans, operations, workspace, rls]
 related: [postgresql-runtime-role.md, action-permission-review.md, ../plans/project-hardening.md]
 ---
@@ -19,16 +19,11 @@ and do not replace the action checks on public application services. Keep runtim
 database credentials restricted to trusted operators. Do not expose shell commands
 through an HTTP endpoint or infer Owner authority from their lack of a user argument.
 
-## Seed draft products
+## Lending setup
 
-```sh
-python manage.py seed_default_loan_products --workspace-id 123
-```
-
-Requires an ACTIVE Workspace at entry. Creates the four default draft product
-versions idempotently through the existing internal bootstrap helper. Does not
-activate products or change saved loan terms. A failure rolls back the command's
-database work. Web-triggered product seeding still uses its actor-authorized service.
+Use Lending rules for new agreements. Current lending needs no catalogue
+bootstrap. In legacy entry, a setup administrator can prepare and review
+flexible repayment terms there when no terms are available.
 
 ## Inspect document evidence
 

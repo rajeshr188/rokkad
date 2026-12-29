@@ -1,0 +1,12 @@
+{% load counter_navigation %}
+{% if source_snapshots %}
+<details class="mb-3" id="source-snapshots">
+  <summary>Source documents ({{ source_snapshots|length }})</summary>
+  <ul class="mt-2">
+    {% for snapshot in source_snapshots %}
+      <li><a href="{% counter_url 'workspace_portability:archive_detail' request.workspace.slug snapshot.public_id %}">View source {{ forloop.counter }}</a> &middot; {{ snapshot.accepted_at|date:"d/m/Y H:i" }}
+        {% if snapshot.pk == loan.historical_import.archive_evidence_id %} &middot; Used for admission{% endif %}</li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}

@@ -21,7 +21,7 @@
 {% for record in batch.document.source_evidence.records %}{% if record.source.correction %}
 <p>Reviewed source correction for {{ record.source.external_id }}: {{ record.source.correction.field }} changed from {{ record.source.correction.original }} to {{ record.source.correction.corrected }}. Decision: {{ record.source.correction.decision }}. The original source value remains in the evidence.</p>
 {% endif %}{% endfor %}
-<p>Destination licence: {{ destination.licence.license_number|default:"Unavailable" }}; series: {{ destination.series.name|default:"Unavailable" }}; product: {{ destination.product.product.name|default:"Unavailable" }}, version {{ destination.product.version }}.</p>
+<p>Destination licence: {{ destination.licence.license_number|default:"Unavailable" }}; series: {{ destination.series.name|default:"Unavailable" }}; repayment terms: {{ destination.product.name|default:"Unavailable" }}, version {{ destination.product.version }}.</p>
 <p>Reviewed source licence number: {{ batch.document.opening.setup.source_license_number }}. Original tenure: {{ batch.document.opening.setup.tenure_months }} months.</p>
 {% if batch.document.opening.setup.legacy_license_evidence %}<p>Legacy licence reference: validity was not recorded. This grouping cannot authorize new lending. {{ batch.document.opening.setup.legacy_license_evidence }}</p>{% endif %}
 <table class="table"><thead><tr><th>Item</th><th>Metal</th><th>Gross / net weight</th><th>Purity</th><th>Principal</th><th>Monthly rate</th><th>Appraisal</th><th>Custody evidence</th></tr></thead><tbody>

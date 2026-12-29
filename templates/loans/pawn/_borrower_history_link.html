@@ -1,0 +1,2 @@
+{% load i18n %}
+<p class="small mb-3"><a href="{% url 'workspace_slug_party_detail' request.workspace.slug loan.borrower_id %}?tab=loans">{{ loan.borrower.display_name }} &middot; {% translate "Loan history" %}</a></p>

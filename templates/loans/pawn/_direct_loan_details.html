@@ -9,7 +9,7 @@
   {% else %}
   <div class="col-md-6">{% include "components/forms/accessible.html#field" with field=entry_fields.series %}{% if not loan %}<noscript><button class="btn btn-sm btn-outline-secondary" name="action" value="entry_change" formnovalidate>Apply register</button></noscript>{% endif %}{% include "loans/pawn/_entry_number.html" %}</div>
   {% if not current_state_entry %}<div class="col-md-6">
-    {% if direct_product_compact and not entry_fields.product.errors %}<details data-direct-product><summary class="small">Product: <strong>{{ direct_selected_product.product.name }}</strong> · Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=entry_fields.product %}</div></details>
+    {% if direct_product_compact and not entry_fields.product.errors %}<details data-direct-product><summary class="small">Repayment: <strong>{{ direct_selected_product.name }}</strong> · Change</summary><div class="mt-2">{% include "components/forms/accessible.html#field" with field=entry_fields.product %}</div></details>
     {% else %}{% include "components/forms/accessible.html#field" with field=entry_fields.product %}{% endif %}
   </div>{% endif %}
   {% endif %}

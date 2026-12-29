@@ -30,7 +30,6 @@ def _pawn_loan_for_workspace(request, pk):
             "created_by",
             "policy_snapshot",
         ).prefetch_related(
-            "product_version__product",
             "series__number_sequences",
             "collateral_items",
             "collateral_items__photos",

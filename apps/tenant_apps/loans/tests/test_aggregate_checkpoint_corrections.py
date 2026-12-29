@@ -557,11 +557,10 @@ class AggregateCheckpointCorrectionTests(OpeningImportFixture):
             series = m.LoanSeries.objects.create(
                 license=license, name="Original", code="AA"
             )
-            product = m.LoanProduct.objects.create(
-                workspace=target, name="Aggregate", code="AA"
-            )
-            version = m.LoanProductVersion.objects.create(
-                product=product,
+            version = m.LegacyRepaymentTerms.objects.create(
+                workspace=target,
+                name="Aggregate",
+                code="AA",
                 version=1,
                 status="RETIRED",
                 maximum_tenor_months=1200,

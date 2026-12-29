@@ -183,7 +183,7 @@ def correction_dependencies(loan):
             "This agreement needs a connected settlement review before its financial history can be corrected."
         )
     policy = loan.policy_snapshot if loan.policy_snapshot_id else None
-    product = loan.product_version
+    terms = loan.agreed_repayment_terms
     if (
         not policy
         or policy.policy_version not in (1, 2)
@@ -192,9 +192,9 @@ def correction_dependencies(loan):
         or policy.partial_month_method != "FULL_MONTH"
         or policy.rounding_method != "PER_ACCRUAL_PERIOD"
         or policy.currency_quantum.normalize() not in (Decimal("0.01"), Decimal("1"))
-        or product.repayment_structure
+        or terms["repayment_structure"]
         not in ("SINGLE_PAYMENT_BULLET", "FLEXIBLE_PARTIAL_PAYMENT")
-        or product.amortisation_method != "NONE"
+        or terms["amortisation_method"] != "NONE"
     ):
         blockers.append(
             "This saved agreement needs a supported monthly financial correction contract."
