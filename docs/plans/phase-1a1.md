@@ -17,6 +17,26 @@ Its run 52453225286 was skipped. PR 88 at 6e7c4f7c is the latest
 [documented deployment](../STATUS.md#phase-1a-production-release---27-december-2026).
 No fresh production inspection or deployment is implied.
 
+## Local staging package
+
+On 29 December 2026 the owner authorized local preparation only.
+The ignored file `outputs/phase-1a1-stage-f5f85e81.zip` contains the
+Linux amd64 image, manifest, existing verifier, checksums, local check
+record, offline owner review and instructions. SHA-256 of the ZIP is
+`347e229d93c6d4b11839c3c02936f5ecac2f960f9d22a6911049494ed2b4b765`.
+All eight members were read back and checked. Keep it private.
+
+The existing release_artifact tool built from the PR 97 commit using
+git archive. The included verifier checked the image graph and revision
+without a checkout. Docker Desktop ran the local build by immutable
+image ID with temporary PostgreSQL 16 on an isolated loopback network.
+Fresh migrations, runtime grants, restricted startup, static collection,
+a fictional Workspace, one bounded review with private receipt, an idle
+report pass and the sequential daily fallback succeeded. The temporary
+database stopped. This empty-book check establishes startup only. No
+independent restore, populated upgrade, host capacity or production
+artifact approval follows. Keep the 74 decisions unchanged.
+
 ## Hosted verification
 
 On 29 December the owner authorized the push and unmerged

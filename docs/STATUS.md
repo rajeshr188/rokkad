@@ -7,6 +7,13 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A.1 local staging package - 29 December 2026
+
+The owner limited staging to local preparation. The [package record](plans/phase-1a1.md#local-staging-package)
+identifies the Linux amd64 build from f5f85e81 and its offline checks.
+The archive and walkthrough stay outside Git. No host was provisioned,
+no data was transferred and no acceptance status changed.
+
 ## Phase 1A.1 hosted checks - 29 December 2026
 
 [PR 97](https://github.com/rajeshr188/rokkad/pull/97) is open and
