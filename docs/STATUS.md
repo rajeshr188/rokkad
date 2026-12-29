@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [status, release, housekeeping]
 ---
 
@@ -32,6 +32,17 @@ No data conversion, financial changes or deployment. Reconcile separately
 after a current read-only inventory and independent evidence review.
 
 ## Lending consolidation on 28 December 2026
+
+### Upgrade check on 29 December
+
+The ordinary migration preflight on schema 0142 reported `tenancy.E011`
+because the registry looked for the renamed schedule table too early.
+The table now enters the Workspace RLS check at migration 0144. The
+populated regression runs the database check before and after the rename.
+Keep migration checks enabled and rehearse on a protected copy with media
+before deploying. This correction introduces no new migration.
+
+### Original consolidation
 
 Checkpoint 95af0d0e on work/lending-consolidation includes the changes below.
 The integration branch also includes the PR 89 release receipt.
