@@ -477,11 +477,18 @@ class RiskEvidenceDatabaseTests(TransactionTestCase):
         return [*self.memberships, *alerts, notice, self.unassessed], loans, alerts
 
     def test_populated_upgrade_preserves_evidence_and_legacy_missing_cure(self):
-        sources, _, _ = self.historical_sources()
+        sources, loans, alerts = self.historical_sources()
         before, after = [("loans", "0068_compact_closed_position_evidence")], [
             ("loans", "0072_risk_evidence_guards")
         ]
         with historical_migration_database(self, before, sources) as (target, old_apps):
+            # Both scenarios start from the same populated schema. Roll back
+            # the invalid fixture before checking the real successful upgrade.
+            with transaction.atomic(using=target.alias):
+                self.assert_invalid_links_rejected(
+                    target, old_apps, loans, alerts, after
+                )
+                transaction.set_rollback(True, using=target.alias)
             names = (
                 "LoanRiskSnapshot",
                 "LoanRiskEvent",
@@ -521,72 +528,65 @@ class RiskEvidenceDatabaseTests(TransactionTestCase):
                 ):
                     cursor.execute("UPDATE loans_loanriskevent SET metadata='{}'")
 
-    def test_populated_upgrade_refuses_invalid_links_without_repair(self):
-        sources, loans, alerts = self.historical_sources()
-        before, after = [("loans", "0068_compact_closed_position_evidence")], [
-            ("loans", "0072_risk_evidence_guards")
-        ]
-        with historical_migration_database(self, before, sources) as (target, old_apps):
-            snapshot = old_apps.get_model("loans", "LoanRiskSnapshot")
-            event = old_apps.get_model("loans", "LoanRiskEvent")
-            alert = old_apps.get_model("loans", "LoanRiskAlert")
-            notice = old_apps.get_model("loans", "PawnLoanNotice")
-            a, b = [alert.objects.using(target.alias).get(pk=row.pk) for row in alerts]
-            source_a = event.objects.using(target.alias).get(pk=a.source_event_id)
-            source_b = event.objects.using(target.alias).get(pk=b.source_event_id)
-            snapshot.objects.using(target.alias).create(
-                workspace_id=self.workspace.pk,
-                loan_id=self.unassessed.pk,
-                as_of_date=self.a.today,
-                status="ERROR",
+    def assert_invalid_links_rejected(self, target, old_apps, loans, alerts, after):
+        snapshot = old_apps.get_model("loans", "LoanRiskSnapshot")
+        event = old_apps.get_model("loans", "LoanRiskEvent")
+        alert = old_apps.get_model("loans", "LoanRiskAlert")
+        notice = old_apps.get_model("loans", "PawnLoanNotice")
+        a, b = [alert.objects.using(target.alias).get(pk=row.pk) for row in alerts]
+        source_a = event.objects.using(target.alias).get(pk=a.source_event_id)
+        source_b = event.objects.using(target.alias).get(pk=b.source_event_id)
+        snapshot.objects.using(target.alias).create(
+            workspace_id=self.workspace.pk,
+            loan_id=self.unassessed.pk,
+            as_of_date=self.a.today,
+            status="ERROR",
+        )
+        event.objects.using(target.alias).create(
+            workspace_id=self.workspace.pk,
+            loan_id=loans[1].pk,
+            snapshot_id=source_a.snapshot_id,
+            event_type="INVALID_SCOPE",
+            as_of_date=self.a.today,
+            trigger_key=uuid4().hex,
+        )
+        alert.objects.using(target.alias).create(
+            workspace_id=self.workspace.pk,
+            loan_id=loans[1].pk,
+            source_event_id=source_a.pk,
+            alert_kind="MATURITY",
+            severity="HIGH",
+        )
+        alert.objects.using(target.alias).filter(pk=a.pk).update(
+            resolved_by_event_id=source_b.pk
+        )
+        notice.objects.using(target.alias).create(
+            workspace_id=self.workspace.pk,
+            loan_id=loans[1].pk,
+            source_risk_alert_id=a.pk,
+            source_risk_event_id=source_a.pk,
+            notice_kind="MATURITY_NOTICE",
+            channel="EMAIL",
+            request_key=uuid4().hex,
+            scheduled_for=timezone.now(),
+        )
+        report = upgrade.read_preflight(target)
+        self.assertEqual(
+            report["violations"], {name: 1 for name, _ in upgrade.REFERENCE_CHECKS}
+        )
+        retained = list(event.objects.using(target.alias).order_by("pk").values())
+        with self.assertRaisesMessage(RuntimeError, "explicit review before migration"):
+            MigrationExecutor(target).migrate(after)
+        self.assertEqual(
+            list(event.objects.using(target.alias).order_by("pk").values()),
+            retained,
+        )
+        with target.cursor() as cursor:
+            cursor.execute(
+                "SELECT count(*) FROM django_migrations WHERE app='loans' AND name='0072_risk_evidence_guards'"
             )
-            event.objects.using(target.alias).create(
-                workspace_id=self.workspace.pk,
-                loan_id=loans[1].pk,
-                snapshot_id=source_a.snapshot_id,
-                event_type="INVALID_SCOPE",
-                as_of_date=self.a.today,
-                trigger_key=uuid4().hex,
+            self.assertEqual(cursor.fetchone()[0], 0)
+            cursor.execute(
+                "SELECT count(*) FROM pg_trigger WHERE tgname='loans_risk_event_immutable_guard'"
             )
-            alert.objects.using(target.alias).create(
-                workspace_id=self.workspace.pk,
-                loan_id=loans[1].pk,
-                source_event_id=source_a.pk,
-                alert_kind="MATURITY",
-                severity="HIGH",
-            )
-            alert.objects.using(target.alias).filter(pk=a.pk).update(
-                resolved_by_event_id=source_b.pk
-            )
-            notice.objects.using(target.alias).create(
-                workspace_id=self.workspace.pk,
-                loan_id=loans[1].pk,
-                source_risk_alert_id=a.pk,
-                source_risk_event_id=source_a.pk,
-                notice_kind="MATURITY_NOTICE",
-                channel="EMAIL",
-                request_key=uuid4().hex,
-                scheduled_for=timezone.now(),
-            )
-            report = upgrade.read_preflight(target)
-            self.assertEqual(
-                report["violations"], {name: 1 for name, _ in upgrade.REFERENCE_CHECKS}
-            )
-            retained = list(event.objects.using(target.alias).order_by("pk").values())
-            with self.assertRaisesMessage(
-                RuntimeError, "explicit review before migration"
-            ):
-                MigrationExecutor(target).migrate(after)
-            self.assertEqual(
-                list(event.objects.using(target.alias).order_by("pk").values()),
-                retained,
-            )
-            with target.cursor() as cursor:
-                cursor.execute(
-                    "SELECT count(*) FROM django_migrations WHERE app='loans' AND name='0072_risk_evidence_guards'"
-                )
-                self.assertEqual(cursor.fetchone()[0], 0)
-                cursor.execute(
-                    "SELECT count(*) FROM pg_trigger WHERE tgname='loans_risk_event_immutable_guard'"
-                )
-                self.assertEqual(cursor.fetchone()[0], 0)
+            self.assertEqual(cursor.fetchone()[0], 0)

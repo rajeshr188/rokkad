@@ -5,7 +5,7 @@ import time
 
 from django.core.management.base import BaseCommand, CommandError
 from django.core.exceptions import PermissionDenied
-from django.db import close_old_connections, DatabaseError
+from django.db import close_old_connections, connection, DatabaseError
 from django.utils import timezone
 
 from apps.orgs.services.monitoring_scope import eligible_workspace_ids
@@ -41,6 +41,17 @@ class Command(BaseCommand):
         )
         parser.add_argument("--batch-size", type=int, default=100)
         parser.add_argument(
+            "--max-batches",
+            type=int,
+            default=1,
+            help="Bound material one-shot work per Workspace (1-100). Stop early on idle or failure.",
+        )
+        parser.add_argument(
+            "--material-changes",
+            action="store_true",
+            help="Use verified risk deadlines on explicitly selected Workspaces.",
+        )
+        parser.add_argument(
             "--defer-quiet",
             action="store_true",
             help="Pilot only on explicit Workspaces. Schedule matched quiet positions at the next known change.",
@@ -66,7 +77,18 @@ class Command(BaseCommand):
             raise CommandError(
                 "Repeat interval must be 60–86400 seconds and cannot use --as-of."
             )
+        limit = options["max_batches"]
+        if not 1 <= limit <= 100 or (
+            limit != 1 and (interval or not options["material_changes"])
+        ):
+            raise CommandError(
+                "Use 1-100 batches. Multiple batches require a material one-shot run."
+            )
         automatic = options["eligible_workspaces"]
+        if options["material_changes"] and (automatic or options["defer_quiet"]):
+            raise CommandError(
+                "Material scheduling requires explicit Workspace IDs and no quiet pilot."
+            )
         if options["defer_quiet"] and automatic:
             raise CommandError("Quiet scheduling requires explicit Workspace IDs.")
         supplied_ids = options["workspace_id"]
@@ -119,10 +141,22 @@ class Command(BaseCommand):
                 for workspace_id in workspace_ids:
                     close_old_connections()
                     try:
-                        result = self._run_batch(
-                            {**options, "workspace_id": workspace_id}
+                        turn = {**options, "workspace_id": workspace_id}
+                        result = (
+                            self._material_turn(turn)
+                            if options["material_changes"]
+                            else self._run_batch(turn)
                         )
-                        progress = progress or result["current"] > 0
+                        if result is None:
+                            # A competing turn has its own receipt. Do not
+                            # report this invocation as a successful refresh.
+                            failures += 1
+                            continue
+                        progress = (
+                            progress
+                            or result["current"] > 0
+                            or result.get("screened", 0) > 0
+                        )
                         failures += len(result["errors"])
                     except CommandError as exc:
                         failures += 1
@@ -138,6 +172,10 @@ class Command(BaseCommand):
                 record_pass("monitoring", scopes=list(workspace_ids), errors=failures)
                 time.sleep(busy if progress else interval)
         except KeyboardInterrupt:
+            if not interval and options["material_changes"]:
+                raise CommandError(
+                    "Material turn interrupted. Check outstanding work and retry."
+                ) from None
             self.stdout.write("Monitoring stopped.")
         finally:
             if handles_termination:
@@ -146,6 +184,38 @@ class Command(BaseCommand):
     @staticmethod
     def _stop(signum, frame):
         raise KeyboardInterrupt
+
+    def _material_turn(self, options):
+        # Session lock spans independent per-loan commits. Process loss
+        # releases it. Never hold a transaction across a worker turn.
+        workspace = options["workspace_id"]
+        key = [f"rokkad:material-monitoring:{workspace}"]
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(hashtextextended(%s, 0))", key)
+            if not cursor.fetchone()[0]:
+                self.stdout.write(f"workspace={workspace} skipped=overlap")
+                return None
+        try:
+            for number in range(1, options["max_batches"] + 1):
+                result = self._run_batch(options)
+                if result["errors"]:
+                    reason = "failure"
+                    break
+                if not result["selected"]:
+                    reason = "idle"
+                    break
+            else:
+                reason = "limit"
+            if options["max_batches"] > 1:
+                self.stdout.write(
+                    f"workspace={workspace} batches={number} stopped={reason}"
+                )
+            return result
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SELECT pg_advisory_unlock(hashtextextended(%s, 0))", key
+                )
 
     def _run_batch(self, options):
         started = time.monotonic()
@@ -159,6 +229,7 @@ class Command(BaseCommand):
                 batch_size=options["batch_size"],
                 reconcile=reconcile,
                 defer_quiet=options.get("defer_quiet", False),
+                material=options.get("material_changes", False),
             )
         except (RiskSnapshotRefreshError, DatabaseError, PermissionDenied) as exc:
             raise CommandError(str(exc)) from exc
@@ -169,6 +240,7 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 f"workspace={options['workspace_id']} selected={result['selected']} current={result['current']} errors={len(result['errors'])} as_of={assessment_date} elapsed_seconds={time.monotonic() - started:.3f}"
+                + (f" screened={result['screened']}" if result.get("screened") else "")
             )
         )
         for row in result["errors"]:

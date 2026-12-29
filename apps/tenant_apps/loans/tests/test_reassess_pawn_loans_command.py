@@ -22,6 +22,12 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
             call_command(
                 "reassess_pawn_loans", eligible_workspaces=True, defer_quiet=True
             )
+        for options in (
+            dict(eligible_workspaces=True),
+            dict(workspace_id=[5], defer_quiet=True),
+        ):
+            with self.assertRaises(CommandError):
+                call_command("reassess_pawn_loans", material_changes=True, **options)
         run.assert_not_called()
         for enabled in (False, True):
             call_command(
@@ -31,6 +37,65 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
                 **({"defer_quiet": True} if enabled else {}),
             )
             self.assertEqual(run.call_args.kwargs["defer_quiet"], enabled)
+
+    @patch(MODULE + "connection")
+    @patch(MODULE + "reassess_pawn_loans_pass", side_effect=KeyboardInterrupt)
+    def test_material_overlap_and_interruption_release_only_held_lock(self, run, db):
+        cursor = db.cursor.return_value.__enter__.return_value
+        cursor.fetchone.side_effect = [(False,), (True,)]
+        output = StringIO()
+        options = dict(workspace_id=[5], material_changes=True, stdout=output)
+        with self.assertRaises(CommandError):
+            call_command("reassess_pawn_loans", **options)
+        self.assertIn("skipped=overlap", output.getvalue())
+        run.assert_not_called()
+        self.assertEqual(cursor.execute.call_count, 1)
+        with self.assertRaisesMessage(CommandError, "interrupted"):
+            call_command("reassess_pawn_loans", **options)
+        run.assert_called_once()
+        self.assertEqual(cursor.execute.call_count, 3)
+        acquire, release = cursor.execute.call_args_list[-2:]
+        self.assertIn("pg_try_advisory_lock", acquire.args[0])
+        self.assertIn("pg_advisory_unlock", release.args[0])
+        self.assertEqual(acquire.args[1], release.args[1])
+        self.assertEqual(acquire.args[1], ["rokkad:material-monitoring:5"])
+
+    @patch(MODULE + "connection")
+    @patch(MODULE + "reassess_pawn_loans_pass")
+    def test_material_drain_bounds_and_early_exit(self, run, db):
+        cursor = db.cursor.return_value.__enter__.return_value
+        cursor.fetchone.return_value = (True,)
+        for responses, reason in (
+            ([SUCCESS, SUCCESS], "limit"),
+            ([EMPTY], "idle"),
+            ([dict(selected=1, current=0, screened=1, errors=[]), EMPTY], "idle"),
+            (
+                [dict(selected=1, current=0, errors=[dict(loan_id=2, error="retry")])],
+                "failure",
+            ),
+        ):
+            run.reset_mock()
+            run.side_effect = responses
+            output = StringIO()
+            options = dict(
+                workspace_id=[5],
+                material_changes=True,
+                max_batches=2,
+                stdout=output,
+                stderr=StringIO(),
+            )
+            if reason == "failure":
+                with self.assertRaises(CommandError):
+                    call_command("reassess_pawn_loans", **options)
+            else:
+                call_command("reassess_pawn_loans", **options)
+            self.assertEqual(run.call_count, len(responses))
+            self.assertIn(f"stopped={reason}", output.getvalue())
+            self.assertEqual(
+                [c.kwargs["reconcile"] for c in run.call_args_list],
+                [True, False][: len(responses)],
+            )
+        self.assertEqual(cursor.execute.call_count, 8)
 
     def test_scope_is_mandatory_and_exclusive(self):
         for opts in ({}, {"workspace_id": [5], "eligible_workspaces": True}):
@@ -107,6 +172,10 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
             {"busy_seconds": 0},
             {"busy_seconds": 61},
             {"batch_size": 1001},
+            {"max_batches": 0},
+            {"max_batches": 101, "material_changes": True},
+            {"max_batches": 2},
+            {"max_batches": 2, "material_changes": True, "repeat_seconds": 300},
         ):
             with self.assertRaises(CommandError):
                 call_command("reassess_pawn_loans", workspace_id=5, **options)
@@ -152,6 +221,7 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
             batch_size=50,
             reconcile=True,
             defer_quiet=False,
+            material=False,
         )
 
     @patch(MODULE + "reassess_pawn_loans_pass", return_value=EMPTY)

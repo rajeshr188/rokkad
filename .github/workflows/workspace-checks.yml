@@ -230,6 +230,7 @@ jobs:
             browser_tests=(
               scripts.check_loan_detail_layouts.NativeLayouts.test_browser
               scripts.check_loan_detail_layouts.ImportedLayouts.test_browser
+              scripts.check_monitoring_evidence_layouts.MonitoringEvidenceLayouts.test_browser
             )
           fi
           # Fresh job-local clone. Fail on an existing target, never reuse another run.

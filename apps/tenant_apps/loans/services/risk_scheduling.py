@@ -13,16 +13,18 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import JSONObject
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
-    LoanRiskAlert,
     LoanRiskSnapshot,
     PawnLoan,
     current_tenant_workspace_id,
 )
-from apps.tenant_apps.loans.selectors.risk_portfolio import current_snapshot_filter
+from apps.tenant_apps.loans.selectors.risk_portfolio import (
+    RATE_CHANGED,
+    current_snapshot_filter,
+    deferred_snapshots,
+)
 
 RECONCILE_SECONDS = 300
 RETRY_MINUTES = (5, 15, 60)
@@ -52,6 +54,10 @@ def invalidate_risk_snapshots(queryset, *, message):
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
         raise ValueError("Monitoring invalidation requires an active Workspace.")
+    # A later quote must never hide a pending servicing or policy change.
+    preserve = Q(status="ERROR")
+    if message == RATE_CHANGED:
+        preserve |= Q(status="STALE")
     now = timezone.now()
     return queryset.filter(workspace_id=workspace_id).update(
         # Repeated writes still take the same row-lock fence; they must not
@@ -64,7 +70,7 @@ def invalidate_risk_snapshots(queryset, *, message):
         failure_count=0,
         status=Case(When(status="ERROR", then=Value("ERROR")), default=Value("STALE")),
         error_message=Case(
-            When(status="ERROR", then=F("error_message")),
+            When(preserve, then=F("error_message")),
             default=Value(message),
             output_field=TextField(),
         ),
@@ -107,7 +113,9 @@ def scheduled_loan_ids(*, workspace_id, as_of_date, batch_size):
     return missing + tuple(due.values_list("loan_id", flat=True)[:remaining])
 
 
-def reconcile_risk_schedule(*, workspace_id, as_of_date, batch_size, defer_quiet=False):
+def reconcile_risk_schedule(
+    *, workspace_id, as_of_date, batch_size, defer_quiet=False, material=False
+):
     """Repair missed/older invalidation hints without bypassing ERROR backoff."""
     _require_workspace(workspace_id, as_of_date, batch_size)
     now = timezone.now()
@@ -121,25 +129,12 @@ def reconcile_risk_schedule(*, workspace_id, as_of_date, batch_size, defer_quiet
         .filter(_not_current(workspace_id, as_of_date))
         .order_by("pk")
     )
-    if defer_quiet:
+    if defer_quiet or material:
         # Only the exact deadline saved after parity checks can cross midnight.
         # A changed hint, expired quote, contract change or new alert cancels it.
-        intentional = LoanRiskSnapshot.objects.filter(
-            current_snapshot_filter(F("as_of_date")),
-            workspace_id=workspace_id,
-            pk=OuterRef("pk"),
-            as_of_date__lt=as_of_date,
-            as_of_date__gte=as_of_date - timedelta(days=7),
-            failure_count=0,
-            flags=[],
-            severity="LOW",
-            action_hint="NONE",
-            source_provenance__contains=JSONObject(quiet_until_v1=F("refresh_due_at")),
-        ).exclude(
-            loan_id__in=LoanRiskAlert.objects.filter(
-                workspace_id=workspace_id, status=LoanRiskAlert.Status.OPEN
-            ).values("loan_id")
-        )
+        intentional = deferred_snapshots(
+            workspace_id, as_of_date, now, material=material
+        ).filter(pk=OuterRef("pk"))
         rows = rows.filter(~Exists(intentional))
     # Lock only the bounded repair rows. SKIP LOCKED avoids competing refreshes;
     # no writer can install ERROR/backoff between this check and the UPDATE.

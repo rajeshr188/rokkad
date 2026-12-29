@@ -1085,6 +1085,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(source.state, "CLOSED")
         self.assertEqual(source.current_balance.total_due, 0)
         self.assertEqual(successor.current_balance.total_due, 590)
+        self.assert_live_exposure(source, None)
+        self.assert_live_exposure(successor, 590)
         self.assertEqual(successor.series_id, series.pk)
         self.assertEqual(successor.sequence_number, 51)
         self.assertEqual(successor.loan_number, "RN-00051")
@@ -1644,6 +1646,26 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             loan.refresh_from_db()
             self.assertEqual(loan.agreed_interest_terms["interest_basis"], expected)
 
+    def assert_live_exposure(self, loan, expected):
+        from apps.tenant_apps.loans.selectors.live_risk import live_risk
+        from apps.tenant_apps.loans.selectors.rate_impact import projected_positions
+
+        rows, errors = live_risk([loan.pk])
+        self.assertFalse(errors)
+        projected, compatibility = projected_positions(
+            PawnLoan.objects.filter(pk=loan.pk, state="ACTIVE"), today=self.today
+        )
+        self.assertFalse(compatibility)
+        self.assertFalse(LoanRiskSnapshot.objects.filter(loan=loan).exists())
+        if expected is None:
+            self.assertFalse(rows)
+            self.assertFalse(projected)
+            return
+        self.assertEqual(rows[loan.pk].exposure, expected)
+        self.assertEqual(projected[loan.pk].recorded_due, expected)
+        self.assertEqual(projected[loan.pk].ltv, rows[loan.pk].collateral.ltv.ltv_ratio)
+        return projected[loan.pk].collateral
+
     def test_product_free_partial_payment_has_one_recorded_position(self):
         from dataclasses import replace
         from django.db import connection
@@ -1659,6 +1681,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         loan = originate_current_state_loan(
             replace(self.command(), product_version_id=None), actor=self.actor
         )
+        self.assert_live_exposure(loan, 500)
         record_current_state_payment(
             loan.pk,
             actor=self.actor,
@@ -1666,6 +1689,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             principal_paid=100,
             expected_revision=1,
         )
+        # This payment recognized the first period. Only accepted interest
+        # joins the remaining principal in live exposure.
+        loan.current_balance.refresh_from_db()
+        self.assertEqual(loan.current_balance.interest_outstanding, 10)
+        self.assert_live_exposure(loan, 410)
         with CaptureQueriesContext(connection) as queries:
             position = get_current_loan_position(loan.pk, as_of_date=self.today)
             self.assertEqual(position.principal_outstanding, Decimal("400"))
@@ -2579,6 +2607,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         result.loan.refresh_from_db()
         balance.refresh_from_db()
         self.assertEqual(result.loan.state, "CLOSED")
+        self.assert_live_exposure(result.loan, None)
         self.assertEqual(balance.total_due, 0)
         self.assertEqual(
             balance.source_fingerprint, balance.accepted_fingerprint(result.loan.state)
@@ -3108,6 +3137,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(corrected.revision, 2)
         position = get_current_loan_position(loan.pk, as_of_date=self.today)
         self.assertEqual(position.recorded_total_due, 490)
+        self.assertEqual(self.assert_live_exposure(loan, 490), Decimal("3000"))
         loan.refresh_from_db()
         self.assertEqual(loan.principal_amount, 600)
         self.assertEqual(loan.monthly_interest_rate, Decimal("1.500000"))
@@ -3145,6 +3175,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             purity_percentage="91.6000",
             appraised_value="1200.00",
         )
+        self.assertEqual(self.assert_live_exposure(loan, 490), Decimal("4946.40"))
         self.assertEqual(corrected_item.description, "Gold chain corrected")
         self.assertEqual(corrected_item.net_weight, Decimal("1.8000"))
         self.assertEqual(
