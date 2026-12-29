@@ -23,7 +23,7 @@
   <div class="col-md-3"><div class="card h-100"><div class="card-body">
     <div class="small text-muted">Collateral shortfall</div>
     <div class="h3 mb-0">{% if health.full_shortfall != None %}{{ health.full_shortfall|indian_money }}{% else %}Unavailable{% endif %}</div>
-    <div>{{ health.undercovered_count }} undercovered &middot; {{ health.unknown_coverage_count }} unknown</div>
+    <div>{{ health.undercovered_count }} undercovered &middot; {{ health.unvalued_count }} without a valuation</div>
   </div></div></div>
 </div>
 <p class="small">Saved assessments &middot; Unassessed: {{ summary.unassessed_count }} &middot; Outdated: {{ summary.stale_count }} &middot; Failed: {{ summary.error_count }}. Overdue from current saved assessments: {% if summary.total_overdue != None %}{{ summary.total_overdue|indian_money }}{% else %}Unavailable{% endif %}.</p>

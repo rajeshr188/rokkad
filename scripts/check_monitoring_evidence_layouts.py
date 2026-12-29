@@ -79,6 +79,21 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
             '<link rel="stylesheet" href="https://layout.test/bootstrap.min.css"></head>'
             '<body><main class="container py-4">' + fragment + "</main></body></html>"
         )
+        from apps.tenant_apps.rates.models import Rate
+
+        silver = MonitoringOperationsTests.current_monitoring_loan(self, "SILVER-43")
+        item = silver.collateral_items.get()
+        item.metal = "SILVER"
+        item.save(update_fields=["metal"])
+        Rate.objects.create(
+            rate_source=self.source,
+            metal=Rate.Metal.SILVER,
+            buying_rate=110,
+            selling_rate=120,
+        )
+        shock = RequestFactory().get("/", {"decline": "20", "metal": "SILVER"})
+        shock.user, shock.workspace = self.actor, self.tenant
+        pages["silver"] = live_rate_impact(shock).content.decode()
         assets = {}
         for html in pages.values():
             for asset in re.findall(r'["\'](/static/[^"\']+)', html):
@@ -99,6 +114,10 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
                     route.fulfill(body=pages[name], content_type="text/html")
                 elif url.path in assets:
                     route.fulfill(path=str(assets[url.path]))
+                elif url.path.startswith(
+                    "/static/vendor/bootstrap-icons-1.13.2/fonts/"
+                ):
+                    route.fulfill(path=finders.find(url.path.removeprefix("/static/")))
                 elif name in bootstrap:
                     route.fulfill(
                         path=str(bootstrap[name]),
@@ -129,16 +148,24 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
                         "review": "Current recording practice",
                         "dashboard": "Independent completeness checks",
                     }
-                    if state == "shock":
+                    if state in ("shock", "silver"):
+                        metal, ticket = (
+                            ("GOLD", "COUNTER-42")
+                            if state == "shock"
+                            else ("SILVER", "SILVER-43")
+                        )
+                        self.assertTrue(
+                            page.get_by_text(
+                                f"Trial {metal}", exact=False
+                            ).first.is_visible()
+                        )
                         self.assertTrue(
                             page.get_by_role(
                                 "heading", name="Live rate impact", exact=True
                             ).is_visible()
                         )
                         self.assertTrue(
-                            page.get_by_text(
-                                "COUNTER-42", exact=False
-                            ).first.is_visible()
+                            page.get_by_text(ticket, exact=False).first.is_visible()
                         )
                         self.assertTrue(
                             page.get_by_text(
@@ -156,6 +183,11 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
                         )
                         self.assertTrue(
                             page.get_by_text("1 undercovered", exact=False).is_visible()
+                        )
+                        self.assertTrue(
+                            page.get_by_text(
+                                "1 without a valuation", exact=False
+                            ).is_visible()
                         )
                         self.assertTrue(
                             page.get_by_text(

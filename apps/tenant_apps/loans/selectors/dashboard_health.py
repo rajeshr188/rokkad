@@ -271,6 +271,8 @@ def _dashboard_health(workspace):
     totals["freshness_complete"] = totals["current_count"] == totals["loan_count"]
     totals["calculation_complete"] = totals["financial_count"] == totals["loan_count"]
     totals["valuation_complete"] = totals["coverage_count"] == totals["loan_count"]
+    # Include loans with no usable observation as well as unknown valuations.
+    totals["unvalued_count"] = totals["loan_count"] - totals["coverage_count"]
     totals["transaction_unknown_count"] = (
         totals["current_count"]
         - totals["transaction_count"]

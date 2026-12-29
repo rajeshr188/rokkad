@@ -29,6 +29,10 @@ ALERTS = {
     "timer_off": ("Failed", "Schedule inactive"),
     "timeout": ("Failed", "Timeout"),
     "failed": ("Failed", "Last run failed"),
+    "review_late": (
+        "Failed",
+        "Portfolio review overdue. Check the schedule and retry.",
+    ),
     "backup_check": ("Attention", "Backup verification needs review"),
     "running": ("Running", "Check again after completion"),
     "disabled": ("Attention", "Sending disabled"),

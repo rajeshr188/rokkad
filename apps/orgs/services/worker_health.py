@@ -1,4 +1,4 @@
-"""Best-effort, container-local receipts. Never fail a lending worker on telemetry."""
+"""Best-effort resident receipts and a required record for scheduled reviews."""
 
 import json
 import logging
@@ -15,18 +15,25 @@ from apps.orgs.services.monitoring_scope import eligible_workspace_ids
 from apps.tenancy.context import workspace_context
 
 logger = logging.getLogger(__name__)
+REVIEW_RECEIPT = Path("/var/lib/rokkad-review/last.json")
 
 
 def record_pass(name, **values):
+    review = "review_started" in values
     if os.environ.get("ROKKAD_HEALTH_RECEIPTS") != "1":
         return
+    target = REVIEW_RECEIPT if review else Path(f"/tmp/rokkad-{name}.json")
     try:
         if name == "reports":
             values = queue_counts(values["scopes"])
-        with tempfile.NamedTemporaryFile(mode="w", dir="/tmp", delete=False) as f:
+        with tempfile.NamedTemporaryFile(
+            mode="w", dir=target.parent, delete=False
+        ) as f:
             json.dump(dict(at=int(time.time()), **values), f)
-        Path(f.name).replace(f"/tmp/rokkad-{name}.json")
+        Path(f.name).replace(target)
     except Exception:
+        if review:
+            raise
         logger.warning("Could not record %s worker health", name)
 
 

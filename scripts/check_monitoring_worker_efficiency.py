@@ -532,11 +532,20 @@ class WorkerEfficiency(TransactionTestCase):
                                 selling_rate=price + 200,
                                 effective_at=instant,
                             )
+                            if after_gap and age == 3:
+                                Rate.objects.create(
+                                    rate_source=self.source,
+                                    metal=Rate.Metal.SILVER,
+                                    buying_rate=6000,
+                                    selling_rate=6200,
+                                    effective_at=instant,
+                                )
                     metrics = dict(
                         mode=mode,
                         size=size,
                         day=age,
                         price=price,
+                        silver=6000 if after_gap and age == 3 else None,
                         screened=0,
                         sql=0,
                         writes=0,
@@ -579,6 +588,34 @@ class WorkerEfficiency(TransactionTestCase):
                     start = perf_counter()
                     cpu = process_time()
                     with connection.execute_wrapper(count):
+                        if (
+                            after_gap
+                            and age == 3
+                            and price
+                            and mode == "review"
+                            and size > 100
+                        ):
+                            from apps.tenant_apps.loans.services import risk_jobs
+
+                            refresh = risk_jobs._refresh
+
+                            def interrupt(*args, **kwargs):
+                                committed = refresh(*args, **kwargs)
+                                self.assertFalse(committed["errors"])
+                                metrics["before_restart"] = committed["current"]
+                                raise KeyboardInterrupt
+
+                            with (
+                                patch.object(risk_jobs, "_refresh", interrupt),
+                                self.assertRaises(KeyboardInterrupt),
+                            ):
+                                reassess_pawn_loans_pass(
+                                    workspace_id=workspace,
+                                    as_of_date=timezone.localdate(),
+                                    batch_size=100,
+                                    review_portfolio=True,
+                                )
+                            metrics["restart_s"] = round(perf_counter() - start, 3)
                         for turn in range(size // 100 + 3):
                             result = reassess_pawn_loans_pass(
                                 workspace_id=workspace,
@@ -592,6 +629,9 @@ class WorkerEfficiency(TransactionTestCase):
                                 self.assertEqual(result["reviewed"], size)
                                 self.assertFalse(result["skipped"])
                                 metrics["screened"] = size - result["selected"]
+                                if "before_restart" in metrics:
+                                    metrics["refreshed"] += metrics["before_restart"]
+                                    metrics["screened"] -= metrics["before_restart"]
                             if not result["selected"]:
                                 break
                             metrics["refreshed"] += result["current"]

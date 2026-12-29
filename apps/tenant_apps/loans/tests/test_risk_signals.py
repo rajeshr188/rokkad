@@ -22,6 +22,10 @@ class RiskSignalScopeTests(SimpleTestCase):
         for today in (date(2026, 8, 12), date(2026, 8, 13), date(2026, 8, 14)):
             with (
                 self.subTest(today=today),
+                patch.object(
+                    risk_signals, "current_tenant_workspace_id", return_value=7
+                ),
+                patch.object(risk_signals.Company.objects, "select_for_update") as lock,
                 patch.object(risk_signals.timezone, "localdate", return_value=today),
                 patch.object(risk_signals, "_advance_later_hints") as advance,
                 patch(
@@ -37,6 +41,8 @@ class RiskSignalScopeTests(SimpleTestCase):
                 snapshots.filter.return_value = queryset
                 queryset.filter.return_value = queryset
                 risk_signals._mark_rate_change(Rate, rate)
+                lock.assert_called_once_with(no_key=True)
+                lock.return_value.only.return_value.get.assert_called_once_with(pk=7)
                 filtered.assert_called_once_with(workspace_id=7, loan__state="ACTIVE")
                 query = snapshots.filter.call_args.args[0]
                 self.assertIn(("loan__collateral_items__metal", "GOLD"), query.children)

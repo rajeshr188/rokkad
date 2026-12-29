@@ -38,6 +38,7 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
                 **({"review_portfolio": True} if enabled else {}),
             )
             self.assertEqual(run.call_args.kwargs["review_portfolio"], enabled)
+            self.assertEqual(run.call_args.kwargs["reconcile"], not enabled)
         run.return_value = dict(EMPTY, reviewed=1, skipped=1)
         with patch(MODULE + "record_pass") as receipt, self.assertRaises(CommandError):
             call_command(
@@ -68,6 +69,7 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
                 call_command("reassess_pawn_loans", **options)
         self.assertEqual(receipt.call_count, 2)
         self.assertEqual(receipt.call_args.kwargs["scopes"], [5, 6])
+        self.assertEqual(receipt.call_args.kwargs["errors"], 1)
 
     def test_scope_is_mandatory_and_exclusive(self):
         for opts in ({}, {"workspace_id": [5], "eligible_workspaces": True}):

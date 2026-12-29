@@ -7,6 +7,30 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A.1 local integration - 29 December 2026
+
+The owner accepted periodic portfolio review as the direction. Local
+merge 18780cdb combines c342c28f and verified main b56a345e. Read the
+[integrated handover](plans/phase-1a1.md#integrated-local-handover) and
+[74 criteria](implementation/phase-1a1-completion-audit.md#acceptance-matrix).
+The branch remains local. Keep PR 93 and the production recovery anchors.
+
+The review reads the previous conditions, skips daily schedule repair
+and reports through an optional persistent receipt and the existing
+host collector. Missing or failed service work must stay visible.
+Rate and policy invalidation now waits for a concurrent first publication.
+Loan health counts all eligible loans without valuation evidence.
+The first 9,000 publications exceeded 15 minutes under local test load.
+Keep the daily launcher and report worker until a host pilot is approved.
+Full direct PDFs remain available by owner decision. At 4,000 loans,
+rendering alone took 12.938 seconds. Measure counter delays under load.
+
+The twice-daily backup schedule still fails the four-hour requirement.
+Linux offline tests passed 62 backup and 12 off-site retention checks.
+Production-derived data, host capacity and independent retrieval, hosted
+checks, owner acceptance and operational authorization remain open.
+No production change, push or release.
+
 ## Counter integration - 29 December 2026
 
 PR 92 uses the shared list toolbar for Loans, Parties, Releases,

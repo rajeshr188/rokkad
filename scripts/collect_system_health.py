@@ -167,17 +167,66 @@ def collect(root, mail_path):
     monitor = worker("monitoring")
 
     def coverage():
-        if not monitor:
-            return ["unavailable"]
-        observed = count(monitor.get("review_started", monitor["at"]))
-        if observed > count(monitor["at"]):
+        # A pilot may own only part of the book. Its single systemd unit
+        # serializes starts. A healthy resident cannot mask a missed pilot.
+        scopes, errors, observed = set(), 0, int(time.time())
+        running = False
+        review_path = os.environ.get("ROKKAD_REVIEW_RECEIPT")
+        if review_path:
+            state = unit("portfolio-review")
+            if state[0] not in ("ok", "running"):
+                return state
+            try:
+                # The host reads a file from a writable container mount.
+                with open(
+                    review_path,
+                    "rb",
+                    opener=lambda path, flags: os.open(
+                        path,
+                        flags
+                        | getattr(os, "O_NOFOLLOW", 0)
+                        | getattr(os, "O_NONBLOCK", 0),
+                    ),
+                ) as stream:
+                    raw = stream.read(8193)
+                if len(raw) > 8192:
+                    return ["failed"]
+                review = json.loads(raw)
+            except READ_ERRORS:
+                return ["failed"]
+            started, finished = count(review["review_started"]), count(review["at"])
+            if not started <= finished <= observed or finished - started > 900:
+                return ["failed"]
+            running = state[0] == "running"
+            # Allow a minute of dispatch jitter on the five-minute timer.
+            # A running scan cannot renew coverage before it finishes.
+            if observed - started > (900 if running else 360):
+                return ["review_late"]
+            if not running and not 0 <= state[1] - finished <= 60:
+                return ["failed"]
+            scopes.update(map(count, review["scopes"]))
+            if not scopes:
+                return ["failed"]
+            errors = count(review["errors"])
+            observed = started
+        if monitor:
+            stamp = count(monitor.get("review_started", monitor["at"]))
+            if not stamp <= count(monitor["at"]) <= time.time():
+                return ["unavailable"]
+            daily = set(map(count, monitor["scopes"]))
+            if scopes & daily:
+                return ["failed"]
+            scopes.update(daily)
+            errors += count(monitor["errors"])
+            observed = min(observed, stamp)
+        elif not review_path:
             return ["unavailable"]
         if not reports or not 0 <= time.time() - count(reports["at"]) <= 240:
             return ["coverage", observed]
-        missing = set(map(count, reports["active"])) - set(
-            map(count, monitor["scopes"])
-        )
-        return ["pass", observed, len(missing), count(monitor["errors"])]
+        missing = set(map(count, reports["active"])) - scopes
+        if running and not missing and not errors and time.time() - observed <= 720:
+            return ["running"]
+        return ["pass", observed, len(missing), errors]
 
     def queue(name):
         if not reports:

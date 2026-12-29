@@ -15,9 +15,12 @@ queue, monitoring table or backup stage disappeared. The largest benefit
 requires a pilot that has never run under the target host scheduler.
 
 Read this alongside the [acceptance record](../plans/phase-1a1.md),
-[proposed decision](../adr/2026-12-29-portfolio-review.md) and
+[accepted local decision](../adr/2026-12-29-portfolio-review.md) and
 [earlier host observations](lean-cloud.md). The audit distinguishes
-the frozen implementation from corrections made after it. All new
+the frozen implementation from corrections made after it. The tables
+through the regression comparison describe their named revisions. Use
+the [integrated handover](../plans/phase-1a1.md#integrated-local-handover)
+and the updated matrix below for the current decision. All new
 measurements used fictional data locally. No live infrastructure inspection.
 
 | Decision | Finding |
@@ -639,9 +642,8 @@ claimed. Neither hosted CI nor a full production stack ran.
 ## Acceptance matrix
 
 Scope is local unless the row specifies a host or production. PASS requires
-positive evidence. FAIL records a contradicted requirement. NOT IMPLEMENTED
-means the capability or proof is absent. BLOCKED needs external access or
-a decision. RETAINED WITH JUSTIFICATION identifies a present dependency,
+positive evidence. FAIL records an unmet criterion. BLOCKED needs
+external access, a decision or a subsequent approved release step. RETAINED WITH JUSTIFICATION identifies a present dependency,
 without granting permanent exemption. Contract numbers refer to the
 anti-overengineering contract. Test names refer to the loans tests unless
 otherwise noted. The earlier [test and measurement record](../plans/phase-1a1.md#verification-runs)
@@ -656,9 +658,9 @@ gives individual runs and limits.
 | 6, 9. Current operating baseline | BLOCKED | Only historical host samples and receipts. Capture current memory, connections, disk, job age and backup duration on approved infrastructure. |
 | 2. Accepted facts and derived measures | PASS | current_position, domain/ltv, live_risk and gold trace separate accepted exposure from unaccepted payoff. |
 | 1–3. Why prior state exists | RETAINED WITH JUSTIFICATION | Event snapshot FK and previous policy, flags and bands are needed. Alerts alone miss non-actionable warnings. Keep protected links. |
-| 2–3. Proof of minimal full snapshot content | NOT IMPLEMENTED | Full V14 row still created. Document field consumers and test a narrower ordinary record only if compatible. An anchor alone does not justify all fields. No schema deletion authorized. |
+| 2–3. Proof of minimal full snapshot content | RETAINED WITH JUSTIFICATION | [All fields and consumers](../adr/2026-12-29-portfolio-review.md#minimum-state-and-compatibility). Pilot selects 11 named columns and the PK. Existing V14 publication remains complete for fallback, evidence and dated readers. No narrower persisted format or schema change. |
 | 1, 3. One publication path and release rollback | PASS | Same locked refresh, no competing new daemon, explicit one-shot restriction and documented rollback. Operational exclusion of the daily writer requires pilot setup. |
-| 1, 10. Final architectural choice | BLOCKED | ADR remains proposed. Owner must accept residual storage and scheduling costs after reviewing the evidence. |
+| 1, 10. Final architectural choice | PASS | Owner selected periodic review. ADR records the compatibility minimum, single writer and retirement boundary. Timers, SLA and release approval are separate. |
 
 ### M2 — financial calculation
 
@@ -669,7 +671,7 @@ gives individual runs and limits.
 | 2. Missing or disputed inputs | PASS | test_monitoring_work_views, test_monitoring_completeness and risk_scheduling expiry case. Unknown does not prove a cure or safe valuation. |
 | 2. Overview, health totals and directories | PASS | dashboard_health, directory_metrics, compare_batch and stopped-worker samples at 1,000 / 4,000 / 9,000. Supported coverage matched. |
 | 2. Collateral report, shock and ranked reads | PASS | owner_reports collateral_exposure, rate_impact, directory_metrics and test_owner_reports. Source check and fictional samples support these paths. |
-| 2. Every filter, page, borrower and metal export under worker stoppage | NOT IMPLEMENTED | No exhaustive like-for-like cross-surface result. Compare ordered identities, exclusions and amounts across every page of a mixed book. Saved work filters remain explicitly operational. |
+| 2. Every filter, page, borrower and metal export under worker stoppage | PASS | [Local probe scope](../plans/phase-1a1.md#owner-review-and-evidence-boundaries) covers the active risk filters, pages, both LTV directions, borrower maxima, mixed metals, unavailable values and matching Excel amounts. Empty archive filters do not certify historical imports. Real population remains a separate gate. |
 | 2. Historical and appraisal dependence | RETAINED WITH JUSTIFICATION | risk_portfolio, assessment_evidence, exposure and test_monitoring_valuation_basis require dated sources. Never substitute today's quote for historical proof. |
 
 ### M3 — observation, alerts, history and communication
@@ -678,18 +680,18 @@ gives individual runs and limits.
 | --- | --- | --- |
 | 3. Bounded whole-book review | PASS | risk_jobs._review, explicit scope checks, upper ID, keyset traversal, bounded errors and skipped count. |
 | 3. Unchanged accepted loan and unchanged open alert in pilot | PASS | test_risk_scheduling and immediate 4,000 / 9,000 repeats. No date-only publication for an eligible unchanged position. |
-| 3. Eliminate daily writes in normal launch path | FAIL | start_monitoring and successful_due_at still select daily work. Keep daily until a timed, observable pilot proves safe replacement. |
+| 3. Eliminate daily writes in normal launch path | FAIL | start_monitoring still launches daily. Deliberate temporary fallback pending measured host acceptance. Retire successful due hints and their repair with the last daily scope. |
 | 3. Quiet and material deadline proofs | PASS | No active proof keys, forecast writer or material turn in C. No historical deletion. |
 | 3. Retry hints, reconciliation and source invalidation | RETAINED WITH JUSTIFICATION | risk_scheduling, risk_signals and test_monitoring_concurrency. Required for default worker and stale evidence fencing. Source write volume remains. |
 | 3. Material transitions and identities | PASS | DPD, performance, maturity, LTV, policy, unknown evidence, failure recovery and shortfall cases in test_risk_transitions, test_risk_alerts, test_risk_integrity_recovery and test_risk_scheduling. |
 | 3. Reversals between observations | PASS | Owner selected current condition. Committed dip and reversal survived. No invented historical event. |
 | 3. Settlement history and owner action | RETAINED WITH JUSTIFICATION | Gold trace and close/reopen test. Inactive alerts are excluded from active work. Corrected census prevents collection guidance. Confirm handling before any conversion of old rows. |
 | 3. Authorization and duplicate communication | PASS | test_risk_communication_readiness, test_risk_evidence_guards and test_current_state_origination. Existing consent and evidence requirements remain. Review creates no notices. |
-| 3. Correct basic operator diagnostic at C | FAIL | Existing test_read_only_command_requires_explicit_context_and_reports_without_refresh reproduced KeyError. Use the corrected local revision. |
+| 3. Correct basic operator diagnostic on current candidate | PASS | The failure at 454ad6f2 is preserved above. c342c28f removed the stale keys. test_read_only_command_requires_explicit_context_and_reports_without_refresh exercises the default output. |
 | 3. Default status and inactive/unknown guidance after audit | PASS | Existing default-command, close/reopen and quote-expiry tests passed with corrected output. |
 | 3, 6. Failure, lock, retry and overrun signaling | PASS | test_reassess_pawn_loans_command and test_risk_scheduling cover access denial, interrupted claim, backoff and deadline boundary. |
-| 3, 6. Durable missed-start detection for one-shot review | NOT IMPLEMENTED | Container-local receipts cannot prove absent dispatch. Retain a host-readable receipt and test a missing run before replacing the resident. |
-| 3, 9. Ten-minute starts plus five minutes under shock | FAIL | 553.771 s at 9,000 after gap. Prevent unmeasured rollout. Repeat with immediate catch-up and both metals repriced. |
+| 3, 6. Durable missed-start detection for one-shot review | PASS | worker_health, collect_system_health, test_scheduled_receipt_requires_writable_host_mount and test_review_timer_cannot_be_masked_by_daily_health. Persistent receipt, separate service status, missing and 360/361 s cases tested locally. Actual timer dispatch remains a host gate. |
+| 3, 9. Ten-minute starts plus five minutes under shock | FAIL | Original 553.771 s catch-up exceeds 300 s. Use five-minute rehearsal starts on an established book and immediate restart. Initialization and exceptional drainage need separate owner-approved limits. |
 | 3, 9. Ordinary commit-to-alert delay within 15 minutes | BLOCKED | One scan time excludes dispatch. On Linux measure source commit to last alert and oldest unreviewed condition across Workspaces. |
 | 3, 9. Recovery after prolonged interruption | PASS | Three-calendar-day fictional gap, linked cures and zero-write repeats. Host restart and worst-case bound remain outside this result. |
 | 3. Real open-alert validity, age and required actions | BLOCKED | Aggregate command exists. Use only an authorized isolated copy, reconcile stale and inactive groups with live facts and owner expectations. |
@@ -702,17 +704,17 @@ gives individual runs and limits.
 | 4. Physical queue consolidation | RETAINED WITH JUSTIFICATION | Three stores have distinct artifact, digest and transactional import lifecycles. No migration benefit demonstrated. |
 | 4. Private results and interruption | PASS | test_pledge_book_reports, test_loan_report_jobs and workbook tests exercise role, scope, revocation, expiry, corruption, cleanup and failed claims. |
 | 4. Idle cost and local monthly latency | PASS | 37 to 27 idle SQL. Restricted monthly plan replay and post-fix scale checks met the local 30 s gate. |
-| 4. All large direct exports and acceptable wait | NOT IMPLEMENTED | Probe remaining unbounded interactive exports with realistic selection sizes and record limits. Queue warning alone gives no business deadline. |
+| 4. All large direct exports and acceptable wait | BLOCKED | [Direct probes](../plans/phase-1a1.md#large-direct-exports). Full PDF retained by owner. A 4,000-row PDF took 12.938 s to render. Directory Excel took 17.564 s at 9,000. Cannot guarantee counter responsiveness without web contention tests. |
 | 4, 6. Necessity of a permanently warm report worker | BLOCKED | Warm startup advantage measured. Agree maximum pickup/completion time and compare scheduled versus resident under contention. |
 | 5. Independent capture, encrypted off-site verification and retention | RETAINED WITH JUSTIFICATION | Existing lock, catalogue, hashes, age, readback, completion marker and coverage policy. Offline regressions preserve guardrails. |
 | 5. Failed, skipped or stale verification visible | PASS | test_backup_health and apps/orgs/test_system_health check failure and generation age. No credit for fresh retries of old points. |
-| 5. Reduced backup CPU, transfer, memory or storage | NOT IMPLEMENTED | Capture and retention unchanged. Measure existing staged and streaming paths on the host before claiming any savings. |
+| 5. Reduced backup CPU, transfer, memory or storage | RETAINED WITH JUSTIFICATION | Existing lock, compressed dump, encrypted off-site verification and retention remain intact. No measured reduction. Owner retained the approach pending a combined Linux cycle and cost evidence. |
 | 5, 9. Verified recovery point within four hours | FAIL | Installed cadence in release evidence is too sparse. Verify a shorter interval including retry margin and media freshness before authorizing a change. |
 | 5. Local restore and Linux offline checks | PASS | 74 checks and 1,000-loan restored database with forced RLS. No credit for independent whole-system retrieval. |
 | 5, 9. Independent restore within two hours | BLOCKED | Missing approved off-site dataset, separate key access, matching image, configuration and private media. Restore and reconcile under timed isolation. |
 | 5. WAL or extra continuous service | RETAINED WITH JUSTIFICATION | Keep the existing dump approach for rehearsal. No evidence yet requiring continuous archiving. Reassess only if measured full cycles fail. |
 | 6. No global lock or extra resident service | PASS | Compose unchanged. Separate loan, job and backup locks. Local overlap exercised concurrent payments, export, review and capture. |
-| 6. Coordinated peaks and workload staggering | NOT IMPLEMENTED | Existing limits remained. No verified collision policy for maintenance, heavy reports and backup. Use host measurements before setting offsets. |
+| 6. Coordinated peaks and workload staggering | BLOCKED | No verified offset or collision policy. Capture memory, CPU and queues during joint backups, review and heavy reports before changing schedules. |
 | 6, 9. Permanent process savings | BLOCKED | Two resident roles remain. Measure full-stack steady and peak cost with and without each, preserving reliability and alert visibility. |
 
 ### M5 — repository, tests and CI
@@ -726,9 +728,9 @@ gives individual runs and limits.
 | 8. Remove redundant setup and obsolete cases | PASS | Reused ReportWorkerCase, one populated schema for both outcomes, retired forecast tests. See before/after coverage map. |
 | 8. Lowest appropriate level and real boundaries | PASS | test_delinquency, test_ltv, test_risk_transitions and test_risk_alerts for pure decisions. PostgreSQL tests remain for RLS, immutable references, source rollback, advisory locks and upgrade refusal. |
 | 8. Whole-suite occurrence accounting | PASS | Four independent discovery plans above. Balanced by existing duration estimates. No hidden skip credited as passing. |
-| 8. Overall CI speed and provisional 30% monitoring target | BLOCKED | A local module comparison cannot establish repeatable CI savings. Run comparable hosted jobs at the integrated head. Record runner minutes, wall time, retries and shard skew. |
+| 8. Overall CI speed and provisional 30% monitoring target | BLOCKED | Integrated loan regression is local. No hosted candidate. Compare like monitoring jobs, setup, runner minutes, retries, critical path and shard skew on the approved exact head. |
 | 8. Separate expensive rehearsals | PASS | Opt-in scripts/check_monitoring_worker_efficiency.py and check_owner_report_performance.py remain separate from routine CI. Release evidence must still be collected. |
-| 8. Exact-revision browser, security and release gates | BLOCKED | No candidate PR. After authorization use a non-draft PR, require applicable jobs and inspect the result gate. |
+| 8. Exact-revision browser, security and release gates | BLOCKED | Local integration only. No push or candidate PR. On authorization use a non-draft PR, require all applicable jobs and inspect the result gate. |
 
 ### M6 — integrated acceptance and stopping rule
 
@@ -737,8 +739,8 @@ gives individual runs and limits.
 | 2, 9. Fictional scale and material identity | PASS | 1,000 / 4,000 / 9,000 exercises, two licences and mixed metals. Three-way parity was measured at 4,000. Variants were not all exercised at every size. |
 | 2, 9. Current issue, partial payment, confirmation, release | PASS | SQL trace above, test_current_state_origination and test_monitoring_completeness. Loan closure retains distinct history. |
 | 2, 9. Renewal, correction, custody, history and exchange | PASS | Existing origination, correction, LTV, restored history, workbook and owner-copy runs in acceptance record. Coverage spans several local revisions. |
-| 3, 9. RLS, concurrent sources and interruption | PASS | Restricted monitoring_operations, monitoring_concurrency, risk_evidence_guards, signal rollback and report claim tests. No production-derived data used. |
-| 9. Final mixed-book verification at release revision | NOT IMPLEMENTED | Repeat the critical scenarios at the integrated revision with simultaneous gold and silver changes and an interrupted scan. Earlier timings do not certify that build. |
+| 3, 9. RLS, concurrent sources and interruption | PASS | Restricted monitoring_operations, monitoring_concurrency, risk_evidence_guards and signal rollback. The added direct-rate case failed before the signal lock and passed after it. Two concurrent scans, repricing and 20 payments converged to 133 matching alerts. No production-derived data used. |
+| 9. Final mixed-book verification at release revision | BLOCKED | Both metals, three days and interruption were exercised locally after integrating main. Recheck at the exact approved release revision under host load. The large sample predates the direct-save lock correction. |
 | 9. Representative multi-Workspace workload | BLOCKED | Multiple scopes were tested separately. Need approved representative mix of real action histories, borrowers and appraisal sources before generalization. |
 | 9. Local interactive thresholds | PASS | Stopped-worker 9,000 sample lookup / payment / Dashboard / Loan health P95 0.672 / 0.038 / 1.045 / 1.837 s. Twenty observations each. Payment was service time. |
 | 9. Combined host latency | BLOCKED | Historical contention missed some UX targets. On isolated 2 GB Linux repeat including redirects, lookup under 1 s and counter, Dashboard and Loan health under 2 s at P95. |
@@ -758,12 +760,10 @@ unavailable under the local-only and fictional-data instructions. That
 does not certify architectural completion. The default diagnostic defect
 also shows why passing subsets must not close a release gate.
 
-1. **Local engineering.** Keep the audit fixes. Before any one-shot
-   activation, use the existing host receipt and failure checks to detect
-   a missing dispatch and isolate daily writers. Do not introduce a
-   second scheduler. Use the field dependencies above to assess any
-   proposed removal against a populated copy. Retain current
-   compatibility if savings cannot justify the migration risk.
+1. **Local engineering.** The field review, durable pilot receipt and
+   collector changes are in the integrated handover. Keep the V14
+   contract. Rehearse service isolation, coverage, failure and return to
+   daily processing before changing any live execution.
 2. **Local verification.** At the final integrated revision repeat
    cross-screen comparisons, large mixed-metal repricing, failures and
    representative direct exports. Recheck the actual candidate after
@@ -776,12 +776,11 @@ also shows why passing subsets must not close a release gate.
    traffic and recovery. Test shorter backup cadence, service timeout,
    retry margin, cold start and missed scheduling there. A separate
    1 GB comparison is secondary.
-5. **Hosted CI.** On permission refresh cached main, review intervening
-   commits, integrate on the task branch under the owner's Git direction,
+5. **Hosted CI.** Main through b56a345e is integrated locally. On
+   authorization refresh main, reconcile any intervening changes,
    rerun relevant tests and open an unmerged non-draft PR. Verify the
    exact revision and compare like jobs. No current push or PR.
-6. **Owner acceptance.** Decide whether the proven pilot benefits justify
-   retained first evidence and an interim daily fallback. Agree shock,
+6. **Owner acceptance.** The direction is accepted. Agree shock,
    restart and report deadlines. Confirm treatment of inactive history
    and perform the owner walkthrough.
 7. **Production authorization.** Separate decisions for merge, data

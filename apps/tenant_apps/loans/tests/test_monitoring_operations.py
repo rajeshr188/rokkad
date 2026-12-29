@@ -992,6 +992,8 @@ class MonitoringOperationsTests(TransactionTestCase):
 
         delay = timedelta(days=3 if previous == "future" else 0)
         sources = ("rate",) if previous == "transition" else ("rate", "policy")
+        if previous == "missing":
+            sources += ("direct-rate",)
         for source in sources:
             with self.subTest(source=source):
                 with workspace_context(self.tenant.pk):
@@ -1072,7 +1074,7 @@ class MonitoringOperationsTests(TransactionTestCase):
                                         effective_at=timezone.now() + delay,
                                     ),
                                 )
-                            elif source == "rate":
+                            elif source in ("rate", "direct-rate"):
                                 Rate.objects.create(
                                     rate_source=self.source,
                                     buying_rate=3400,

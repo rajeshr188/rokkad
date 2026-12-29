@@ -5,6 +5,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+from apps.orgs.models import Company
 from apps.tenant_apps.rates.models import Rate
 from .models import (
     CollateralAppraisal,
@@ -76,15 +77,24 @@ def _advance_later_hints(queryset, day):
     ).update(refresh_due_at=deadline)
 
 
+def _active_snapshots(workspace_id):
+    # A first observation can still be invisible to the invalidating UPDATE.
+    # Serialize even direct saves with risk_snapshots._lock_for_publication.
+    if workspace_id is None or workspace_id != current_tenant_workspace_id():
+        raise ValueError("Monitoring invalidation requires the matching Workspace.")
+    Company.objects.select_for_update(no_key=True).only("pk").get(pk=workspace_id)
+    return LoanRiskSnapshot.objects.filter(
+        workspace_id=workspace_id, loan__state="ACTIVE"
+    )
+
+
 @receiver(
     post_save,
     sender=LoanMonitoringPolicy,
     dispatch_uid="loans-risk-stale-monitoring-policy",
 )
 def _mark_policy_scope(sender, instance, **kwargs):
-    queryset = LoanRiskSnapshot.objects.filter(
-        workspace_id=instance.workspace_id, loan__state="ACTIVE"
-    )
+    queryset = _active_snapshots(instance.workspace_id)
     if instance.license_id:
         queryset = queryset.filter(loan__license_id=instance.license_id)
     # A worker holding yesterday's row can publish today's assessment after
@@ -118,9 +128,7 @@ def _mark_rate_change(sender, instance, **kwargs):
         return
     scope = Q()
     today = timezone.localdate()
-    snapshots = LoanRiskSnapshot.objects.filter(
-        workspace_id=instance.workspace_id, loan__state="ACTIVE"
-    )
+    snapshots = _active_snapshots(instance.workspace_id)
     for metal, effective_date in sorted(signatures):
         affected = Q(loan__collateral_items__metal=metal)
         # Keep the rollover lock even when the visible row predates the rate.

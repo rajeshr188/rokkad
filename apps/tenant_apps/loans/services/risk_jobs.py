@@ -143,7 +143,19 @@ def _exceptions(workspace_id, day, batch):
                 source_risk_alert__isnull=False,
             ).values("loan_id")
         )
-        .defer("source_provenance", "explanations", "error_message")
+        .only(
+            "loan_id",
+            "status",
+            "exposure",
+            "collateral_value",
+            "ltv_ratio",
+            "days_past_due",
+            "policy_identity",
+            "performance_class",
+            "severity",
+            "action_hint",
+            "flags",
+        )
     )
     alerts = defaultdict(dict)
     for pk, kind, severity in LoanRiskAlert.objects.filter(

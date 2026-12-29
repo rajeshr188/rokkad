@@ -140,7 +140,7 @@ class Command(BaseCommand):
                     record_pass(
                         "monitoring",
                         scopes=list(workspace_ids),
-                        errors=failures,
+                        errors=failures + int(late),
                         review_started=started,
                     )
                     if late:
@@ -172,7 +172,9 @@ class Command(BaseCommand):
         started = time.monotonic()
         assessment_date = options["as_of"] or timezone.localdate()
         last = getattr(self, "_last_reconcile", {}).get(options["workspace_id"])
-        reconcile = last is None or started - last >= RECONCILE_SECONDS
+        reconcile = not options.get("review_portfolio") and (
+            last is None or started - last >= RECONCILE_SECONDS
+        )
         try:
             result = reassess_pawn_loans_pass(
                 workspace_id=options["workspace_id"],

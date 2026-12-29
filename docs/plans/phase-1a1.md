@@ -12,10 +12,192 @@ The [completion audit](../implementation/phase-1a1-completion-audit.md)
 separates inherited work from phase changes, records a default command
 failure at 454ad6f2 and supersedes the earlier architectural assessment.
 Use its criterion-level matrix for sign-off.
-Main was verified remotely at 3c403bf8. Draft PR 93 remains at 25873c99.
+The phase started on main at 3c403bf8. Main was fetched again at b56a345e. Draft PR 93 remains at 25873c99.
 Its run 52453225286 was skipped. PR 88 at 6e7c4f7c is the latest
 [documented deployment](../STATUS.md#phase-1a-production-release---27-december-2026).
 No fresh production inspection or deployment is implied.
+
+## Integrated local handover
+
+**Decision on 29 December 2026.** Accept the portfolio-review direction.
+Keep deployment on hold. The owner authorized local integration, fictional
+data and complete direct PDFs. No authorization for a production-derived
+copy, external rehearsal, push, hosted CI, merge to main or operational
+changes. PR 93 remains the comparison only. No new PR exists.
+
+Local merge 18780cdb combines c342c28f with verified main b56a345e,
+including the counter and vault changes. The audit still compares PR 88,
+PR 93 and frozen 454ad6f2. The [updated 74 criteria](../implementation/phase-1a1-completion-audit.md#acceptance-matrix)
+are the decision record. The sections from M0 onward retain the earlier
+experiments and their original conditions.
+
+~~~text
+Counter -> authorized Django requests -> scoped PostgreSQL
+    balances + dates + custody + policy + quotes -> live risk, lists, trials
+    history and appraisal evidence -> dated compatibility reads
+    source saves -> invalidate affected evidence inside the transaction
+                        |
+daily resident OR bounded review, exclusive by Workspace
+    -> screen -> lock and recheck exceptions -> V14 row + events + alerts
+    -> separate consent, evidence, approval and delivery checks for notices
+    -> host health collector <- timer status and private review receipt
+Reports -> direct reads and downloads OR one restricted resident
+    -> Form E files | summary results | Business Data workbooks
+Host backup timer -> compressed capture -> encrypted upload -> verified readback
+    + private media + matching image and configuration -> independent restore
+~~~
+
+### What changed after integration
+
+- The [field review](../adr/2026-12-29-portfolio-review.md#minimum-state-and-compatibility)
+  distinguishes the comparison inputs from the full compatibility record.
+  The pilot selects only 11 named snapshot fields and the PK. It bypasses
+  the command's daily reconciliation bookkeeping. Currentness still guards
+  saved reads, exception claims and communication. There is no new schema,
+  worker, queue, algorithm, migration or infrastructure dependency.
+- An overlap probe exposed a first-publication race. Pausing after the
+  last source check and saving a quote directly in another transaction
+  left one CURRENT row disagreeing with live risk. The ordinary authorized
+  quote service and workbook import already lock the Workspace. The
+  shared rate and policy signal now takes the same NO KEY UPDATE lock
+  before selecting affected rows, including for direct model saves.
+  One extra lock query per applicable source save protects the first
+  publication. Subsequent invalidation remains set-based. Retain the
+  lock order and the worker's nonblocking first claim. The existing
+  restricted concurrency test now includes the direct rate writer.
+- An optional operator path tells the existing collector to expect the
+  bounded review. A missing receipt cannot fall back to a healthy daily
+  report. [Host procedure](../flows/platform-console.md#bounded-portfolio-review-rehearsal)
+  covers a new start, failure, missed dispatch, recovery and reversal.
+  Test doubles supply unit status locally. The installed production
+  configuration is unchanged. The five-minute test interval reduces
+  maximum wait by 300 seconds relative to the original proposal.
+  Startup plus a complete ordinary scan must fit the other 600 seconds.
+  Do not overlap scans or assume the timer replays missed work. Require
+  an immediate review on recovery and a follow-up scan for commits
+  behind its cursor. Continue servicing through per-loan commits and
+  skipped locked loans. Retry every error or skip. A source moving and
+  reversing between observations can still escape detection.
+- The full operational V14 contract remains necessary for now. Replacing
+  complete initial evidence with a partial row would break saved readers
+  and the daily fallback. Once the last pilot scope is accepted, remove
+  daily dispatch, repair and successful due hints together, with rollback
+  through the prior compatible release. Keep evidence expiry, failed-work
+  retry and source fencing. No destructive cleanup follows automatically.
+
+### Local observation and counter evidence
+
+Fictional PostgreSQL, Python 3.14, restricted review role. The extended
+`WorkerEfficiency.test_review_after_gap` uses both licences, mixed items,
+an appraisal case and a simultaneous shock to both metal rates after
+three calendar days. The very high silver quote intentionally forces
+crossings. It is a stress input. Interrupt after one 100-loan page,
+restart immediately from the beginning and compare against live facts,
+initial work IDs, confirmed resolution links and notice counts.
+
+At 1,000, initial publication took 68.137 s. A small gold move refreshed
+one compatibility loan in 0.518 s. The disrupted shock took 69.416 s
+including the first 5.859 s before restart, with 866 critical LTV cures,
+100 new delinquency events and no notices. Repeat took 0.471 s, with
+no writes. The first version counted refreshes only after restart.
+The larger run counts both portions. A nonzero count of past daily
+hints is expected and does not measure unresolved pilot exceptions.
+
+The 1,000 and 9,000 tests began before the direct-save fix. In the
+post-fix 125-loan test, 87 publications committed before interruption,
+108 in total. The shock took 14.448 seconds, with 107 LTV cures and
+zero repeat writes. A separate 80-loan race used two simultaneous scans,
+20 principal payments and one direct repricing. The two scans reported
+37 and 38 skips and 2 and 5 errors respectively. These counts overlap.
+Immediate retry selected three loans, completed all three and left
+zero selections on repeat. All 79 live positions and all 133 open alerts
+matched. One compatibility loan remained separate. No notice was created.
+Payment service P95 was 0.082 seconds. An earlier run using record_quote
+also converged. This exercises claim recovery, without simulating dispatch
+or permitting competing services in a pilot.
+
+### Large direct exports
+
+The owner kept complete PDFs after reviewing the timings. No new cap,
+delivery migration or queue. A single busy web worker can delay other
+users. The [earlier host study](../implementation/lean-cloud.md) recorded
+one web worker. The following is local Python time during other test
+activity. It excludes authentication, network and browser download.
+High-water memory includes the test runner and earlier formats.
+
+| Active loans | Coverage selection | CSV render | Excel render | PDF render | LTV-ranked directory Excel, end to end |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 0.194 s | 0.015 s | 0.308 s | 2.638 s | 1.811 s |
+| 4,000 | 0.405 s | 0.111 s | 1.060 s | 12.938 s | 7.315 s |
+| 9,000 | 0.618 s | 0.101 s | 1.950 s | Unmeasured | 17.564 s |
+
+Reproduction used WorkerEfficiency.seed_current with mixed items,
+a second series, half as many fictional borrowers, gold 3,000 and
+silver 110, plus one compatibility record. After ANALYZE, use
+get_owner_report with export enabled, _owner_dataset and
+render_report_dataset in sequence. Use export_loan_directory on active
+ordinary loans sorted by descending LTV. Peak at 4,000 rose from 212.0
+MiB after Excel to 341.9 MiB after PDF. At 9,000 the process reached
+298.2 MiB without the large PDFs. At that size borrower concentration
+selected 4,501 rows in 2.417 s and Excel took 0.750 s. Upcoming maturities
+selected 900 in 3.489 s and PDF took 1.633 s. Interest ageing enforced
+its existing 1,000 limit and rendered 1,000 rows to PDF in 2.867 s.
+Cash and exception fixtures had no activity, so they provide no volume
+proof. Existing queues and their claim and expiration boundaries remain
+as described in M4. Warm pickup is a reason to keep the report resident
+pending the combined host comparison. No idle wake-up reduction claimed.
+
+### Owner review and evidence boundaries
+
+The offline Chromium walkthrough at 390 and 1365 px checked live and
+saved detail, Loan health, visible overdue days and shortfall, missing
+support and separate 20% gold and silver trials. A misleading count
+showed zero unknown when one loan lacked a usable assessment. The
+shortfall card now counts every unvalued eligible loan. The separate
+prepared report and platform fixtures verified waiting, ready, expiry,
+download, fresh and overdue recovery points and Workspace-owner denial
+of platform health. Owner comprehension and acceptable waits remain open.
+
+With monitoring stopped, 122 accepted loans over two licences and one
+historical case exercised 18 LTV order, metal and performance combinations.
+For each combination every 25-row page matched the ordered loan IDs and
+LTV percentages in the complete Excel download. The unfiltered set had
+122 accepted tickets, gold 81 and silver 52, including 11 mixed tickets
+in both. A separate 246-loan accepted fixture plus one compatibility
+record checked the highest per-borrower LTV and matching Excel ordering
+for 124 parties on three pages. Eleven further selections checked ticket,
+licence, series, borrower ID and search, both date limits, bronze and
+combined, historical and review records. The latter two and bronze had
+no matches. No snapshot was generated. Real
+portfolio prevalence and historical exceptions remain unverified.
+
+### Next authorized steps required for release
+
+1. Obtain access to an isolated, approved representative copy and perform
+   the aggregate alert census. Reconcile validity, age, new versus existing
+   work, inactive history, appraisals and owner action without contacting
+   borrowers or publishing private rows.
+2. On isolated 2 GB Linux with about 50 GB disk, measure the entire stack
+   and timer including cold startup, missed starts, single-service
+   exclusion, first publication, both-metal repricing, restart, concurrent
+   payments, large direct exports, queued jobs and backups. Enforce the
+   M6 latency and headroom gates below. Verify across Workspaces. The 1 GB
+   comparison is optional. No local evidence supports downsizing.
+3. Rehearse encrypted generation, remote publication, independent readback
+   and guarded retention. Start near three hours only if successful time,
+   delay and a failed attempt plus retry fit in 60 minutes. A 45-minute
+   failure plus 15-minute delay leaves no retry time. If necessary test
+   two-hour starts with up to 10 minutes dispatch, 45 minutes failed
+   attempt, 10 minutes retry delay and 45 minutes success. That envelope
+   leaves 10 minutes before four hours, subject to matching media and
+   runtime coverage. Measure costs before adoption. Restore from separate
+   off-site access and keys within two hours through reconciliation.
+4. On separate authorization refresh main, review the exact candidate,
+   push and open a non-draft unmerged PR. Record every applicable check,
+   setup and elapsed time. Obtain owner acceptance of service limits,
+   recovery and the Chromium walkthrough. Follow the [release and rollback
+   sequence](#release-sequence-and-recovery). No merge to main, pilot,
+   production timer, retention, worker or deployment change is authorized.
 
 ## M0 and M1 inventory
 
@@ -408,6 +590,10 @@ proofs and a second scheduling pass. No new table or runtime dependency.
 | Publication, encryption and retention | Backup pipeline, publication, health and retention | Linux run includes age round trip, wrong key, tampering and multipart interruption. Check age at 14,400 and 14,401 s. Include stream and console checks in CI. |
 | Communication boundaries | risk_communication_readiness and immutable notice links | Retained. Manual approval and current evidence remain required. No send in review or screen. |
 | Owner flows | Existing detail browser job | Add monitored screens to the same Chromium install and test database. Keep scale and restore rehearsals as named release runs. |
+| Dispatch and exclusive coverage | Container receipts | test_system_health adds private receipt failure, absent start, conflicting scope, age, retry and independent service state. The command tests distinguish daily repair from portfolio review. |
+| First publication under a price change | Worker lock tests for service writers | test_monitoring_operations also pauses a direct rate save after the final fingerprint. test_risk_signals preserves applicable scope and rollover checks. |
+| Mixed collateral recovery | Single metal move after a gap | The opt-in review rehearsal changes both metals, interrupts after a committed page, then checks live facts, stable alerts, confirmed cures and a write-free repeat. |
+| Valuation gaps and price trials | Gold browser fixture | check_monitoring_evidence_layouts adds the unvalued-loan count and silver trial without another browser install. |
 
 The [baseline main run](https://github.com/rajeshr188/rokkad/actions/runs/52457668564)
 took 18 min 18 s from creation to final update. Eleven successful jobs,
@@ -476,12 +662,13 @@ Do not add those peaks or infer host capacity from this smoke test.
    rankings and rates. Compare source and alert identities read-only.
 4. Only after authorization isolate one Workspace from all daily writers.
    Run the explicit review with the restricted role. Avoid two writers.
-   Test ten-minute starts on an established book, allowing five minutes
-   for dispatch and scan. The 9,000-loan shock exceeded that allowance.
+   Rehearse five-minute starts on an established book, allowing ten
+   minutes for dispatch and scan. The previous ten-minute launch plan
+   left five minutes, less than the earlier 9,000-loan shock.
    Record start, finish, oldest pending exception and alert commit lag.
-   Keep a persistent host-visible receipt for the exercise. The current
-   collector reads a named container, so an ephemeral container alone
-   cannot provide that receipt. The existing 12-minute stale warning is
+   Configure the persistent host-visible review receipt and compare
+   it with service state. The resident container check alone cannot
+   prove ephemeral dispatch. The existing 12-minute stale warning is
    conservative. A one-shot failure, missing receipt or skipped claim
    requires investigation and a repeat. A long interruption or price shock
    needs a separate measured bound before wider adoption.
