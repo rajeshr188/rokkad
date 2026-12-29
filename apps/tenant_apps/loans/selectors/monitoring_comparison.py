@@ -236,9 +236,14 @@ def open_alert_profile(workspace_id, day):
     )
     from apps.tenant_apps.loans.services.risk_alerts import recommended_alert_action
 
-    return [
-        dict(
-            zip(fields, key), owner_action=recommended_alert_action(key[0]), count=value
-        )
-        for key, value in sorted(groups.items())
-    ]
+    profile = []
+    for key, count in sorted(groups.items()):
+        group = dict(zip(fields, key, strict=True), count=count)
+        if group["saved_evidence"] == "inactive_review":
+            action = "Reconcile inactive loan history. Do not contact the borrower."
+        elif group["saved_evidence"] != "supported":
+            action = "Check current evidence before acting on this alert."
+        else:
+            action = recommended_alert_action(group["kind"])
+        profile.append(dict(group, owner_action=action))
+    return profile

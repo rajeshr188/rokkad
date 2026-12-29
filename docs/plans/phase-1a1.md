@@ -8,6 +8,10 @@ tags: [monitoring, reports, backup, acceptance]
 # Phase 1A.1 implementation and acceptance
 
 This is the single tracker for the [portfolio review decision](../adr/2026-12-29-portfolio-review.md).
+The [completion audit](../implementation/phase-1a1-completion-audit.md)
+separates inherited work from phase changes, records a default command
+failure at 454ad6f2 and supersedes the earlier architectural assessment.
+Use its criterion-level matrix for sign-off.
 Main was verified remotely at 3c403bf8. Draft PR 93 remains at 25873c99.
 Its run 52453225286 was skipped. PR 88 at 6e7c4f7c is the latest
 [documented deployment](../STATUS.md#phase-1a-production-release---27-december-2026).
@@ -409,8 +413,9 @@ The [baseline main run](https://github.com/rajeshr188/rokkad/actions/runs/524576
 took 18 min 18 s from creation to final update. Eleven successful jobs,
 one skipped documentation job. Loan shards took 16:59, 15:02 and 14:33.
 Portability took 16:10. Keep conservative selection and required jobs.
-Local candidate discovery verified 3,332 loan cases assigned exactly once
-across 1,019, 1,117 and 1,196 cases. Estimated times are not measurements.
+An intermediate discovery found 3,332 loan cases. Repeating discovery on
+454ad6f2 found 3,334 across 1,018, 1,122 and 1,194 cases. Estimated times
+are not measurements.
 The owner requested a local checkpoint, so hosted improvement remains
 unmeasured. Do not claim a 30% CI saving.
 

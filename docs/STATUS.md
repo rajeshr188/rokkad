@@ -24,6 +24,19 @@ Keep the protected restore and media comparison on the release checklist.
 
 ## Phase 1A.1 review - 29 December 2026
 
+The [architectural audit](implementation/phase-1a1-completion-audit.md)
+compares PR 88, PR 93, integrated main and the frozen 454ad6f2 checkpoint.
+The daily launcher, three report queues, two resident workers and full
+first observation remain. The post-checkpoint change restores the default
+monitoring status command, removes an unused full-book rebuild and directs
+inactive or unsupported alert groups to evidence review. Preserve alert
+history. Architectural sign-off and release are both open.
+
+The audit reruns passed 137 monitoring and related tests and 76 directory
+and reporting tests. Five matching module names took 315.631 seconds on
+the PR 88 source and 191.304 seconds at 454ad6f2. Most of the difference
+came from reusing a populated migration fixture. Hosted savings are unproven.
+
 The [acceptance record](plans/phase-1a1.md) starts at verified main
 3c403bf8. Keep 25873c99 as a benchmark. No production, recovery policy,
 schema or deployment changes. Whole-host and independent recovery evidence

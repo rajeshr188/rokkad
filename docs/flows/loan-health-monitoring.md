@@ -78,7 +78,10 @@ current saved record. A zero difference count alone cannot clear exclusions. Rea
 
 Use `--alert-profile` separately for an aggregate census of open work
 by age, severity, latest material event, saved support and outstanding
-notice deadline. Review dated evidence before taking action. The
+notice deadline. Count inactive loan history separately. A closed loan
+can retain an open alert record without appearing in active staff work.
+Do not contact a borrower from the census. Check missing, uncertain or
+dated evidence before acting. The
 [portfolio review candidate](../plans/phase-1a1.md) retires the experimental
 quiet-night forecast. An old observation remains old.
 

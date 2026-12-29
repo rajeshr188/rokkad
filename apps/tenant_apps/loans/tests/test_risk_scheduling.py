@@ -78,7 +78,10 @@ class RiskSchedulingTests(TransactionTestCase):
         self,
     ):
         from apps.tenant_apps.loans.models import PawnLoanNotice
-        from apps.tenant_apps.loans.selectors.monitoring_comparison import compare_batch
+        from apps.tenant_apps.loans.selectors.monitoring_comparison import (
+            compare_batch,
+            open_alert_profile,
+        )
 
         with workspace_context(self.tenant.pk):
             self.restrict()
@@ -143,6 +146,16 @@ class RiskSchedulingTests(TransactionTestCase):
                 )
                 alert.refresh_from_db()
                 self.assertEqual(alert.status, "OPEN")
+                unknown = [
+                    group
+                    for group in open_alert_profile(
+                        self.tenant.pk, timezone.localdate()
+                    )
+                    if group["saved_evidence"] == "coverage_unknown"
+                ]
+                self.assertTrue(unknown)
+                for group in unknown:
+                    self.assertIn("Check current evidence", group["owner_action"])
                 Rate.objects.create(
                     rate_source=self.source,
                     buying_rate=3000,

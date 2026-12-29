@@ -289,24 +289,6 @@ def _financial_evidence(exposure):
     }
 
 
-def rebuild_current_risk_snapshots(*, as_of_date: date, loan_ids=None):
-    require_current_assessment_date(as_of_date)
-    workspace_id = current_tenant_workspace_id()
-    queryset = PawnLoan.objects.filter(
-        workspace_id=workspace_id, state=PawnLoanState.ACTIVE.value
-    ).order_by("pk")
-    if loan_ids is not None:
-        queryset = queryset.filter(pk__in=loan_ids)
-    results = {"current": 0, "errors": []}
-    for loan_id in queryset.values_list("pk", flat=True).iterator():
-        try:
-            refresh_loan_risk_snapshot(loan_id, as_of_date=as_of_date)
-            results["current"] += 1
-        except RiskSnapshotRefreshError as exc:
-            results["errors"].append({"loan_id": loan_id, "error": str(exc)})
-    return results
-
-
 def reassess_pawn_loans_batch(
     *,
     workspace_id: int,
