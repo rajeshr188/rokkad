@@ -1079,6 +1079,10 @@ in 0.168-0.273 s for each quiet night. Expiry took 2.959 s.
 
 ### Quiet worker pilot
 
+This historical pilot and its forecast counters were retired on the
+[portfolio review branch](../plans/phase-1a1.md). The following measurements
+and procedures describe the earlier experiment only.
+
 The current `test_indexed_midnights` uses the worker to publish deadlines
 and enables startup reconciliation at every midnight. For an isolated
 pilot, add `--defer-quiet` to `reassess_pawn_loans` with an explicit

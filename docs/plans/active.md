@@ -69,7 +69,7 @@ of the local evidence copies. Preserve the recovery checkout and release refs.
 - Keep Phase 1B Jewellery on `work/jewellery-phase-1b` at `dac2c758`.
   It is independent of this integration.
 - Review [Phase 1A.1 monitoring](https://github.com/rajeshr188/rokkad/pull/93)
-  separately. Retain the earlier
+  as a preserved benchmark. Retain the earlier
   selective experiment at `807f2bc6`. Keep daily monitoring active.
 - Review [counter and vault changes](https://github.com/rajeshr188/rokkad/pull/92)
   separately from `ux/rokkad-landing` and `docs/counter-studies-20261225`.

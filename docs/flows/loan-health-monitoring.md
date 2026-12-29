@@ -60,7 +60,7 @@ assessment**. A **Live position** shows the accepted exposure, days past
 due and available collateral coverage for that loan. An old price can
 leave coverage unknown. Review disputed interest before using a balance.
 An outdated or failed saved assessment stays visible until refreshed.
-The figures in the cards and severity filters still use saved assessments.
+The cards include live accepted figures. Severity filters and alerts use saved evidence.
 Looking at a live position never approves a reminder.
 
 ## Operator comparison on an isolated copy
@@ -76,14 +76,11 @@ the directory and dashboard with the full calculation, even without a
 current saved record. A zero difference count alone cannot clear exclusions. Read the
 [rollout gates](../implementation/lean-cloud.md) before scheduling changes.
 
-The optional comparison reports `quiet_at_midnight` for unflagged matches
-with no open alert or known next-day change. The sum of consecutive
-midnights before the first known change on each qualifying loan is
-`quiet_loan_nights`. Two loans with three quiet nights each contribute
-two to the first count and six to the second. Exclude historical, unsupported,
-unmatched and already at-risk loans from this estimate. An intervening
-payment, rate, policy or custody change can invalidate it. Never use this
-count to mark a saved assessment current or to authorize communication.
+Use `--alert-profile` separately for an aggregate census of open work
+by age, severity, latest material event, saved support and outstanding
+notice deadline. Review dated evidence before taking action. The
+[portfolio review candidate](../plans/phase-1a1.md) retires the experimental
+quiet-night forecast. An old observation remains old.
 
 ## Update daily buying prices
 

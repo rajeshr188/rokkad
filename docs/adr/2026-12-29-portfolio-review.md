@@ -35,12 +35,12 @@ incompatible loans, failed assessments and existing notice evidence.
 Keep today's evidence requirement for explicit communication review.
 The date of the last recorded observation can legitimately be old.
 
-Evaluate observations within 15 minutes during normal operation. This is
-provisional. An outage or a move and reversal between observations can
+The owner selected current-condition review within 15 minutes during normal
+operation on 29 December 2026. Flag missed reviews. An outage or a move and reversal between observations can
 hide an intermediate condition in either architecture. Retain quote,
 payment and correction histories. They cannot establish every intervening
 combination of custody, debt, policy and evidence. Never backdate a cure.
-Require owner agreement on this limitation and measured delay before pilot.
+Measure worst-case repricing and restart delays separately before pilot.
 After interruption repeat the scan, checking failures and skipped claims.
 Preserve previous events, work identities and contact receipts.
 

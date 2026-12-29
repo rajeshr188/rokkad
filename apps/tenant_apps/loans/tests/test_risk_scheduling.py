@@ -74,116 +74,143 @@ class RiskSchedulingTests(TransactionTestCase):
             self.assertEqual(self.run_pass()["current"], 1)
             self.assertEqual(self.snapshot().as_of_date, self.today + timedelta(days=1))
 
-    def test_quiet_comparison_skips_busy_workspace_and_rejects_wrong_scope(self):
-        from apps.orgs.models import Company
+    def test_review_preserves_open_alert_through_rollover_and_unknown_then_recovers(
+        self,
+    ):
+        from apps.tenant_apps.loans.models import PawnLoanNotice
         from apps.tenant_apps.loans.selectors.monitoring_comparison import compare_batch
-        from apps.tenant_apps.loans.services.risk_jobs import _schedule_quiet
 
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+            with self.assertRaises(ValueError):
+                compare_batch(self.tenant.pk + 1, (loan.pk,), self.today)
+        with self.assertRaisesMessage(
+            risk_snapshots.RiskSnapshotRefreshError, "restricted runtime"
+        ):
+            reassess_pawn_loans_pass(
+                workspace_id=self.tenant.pk,
+                as_of_date=self.today,
+                review_portfolio=True,
+            )
+        result = self.run_pass(review_portfolio=True)
+        self.assertEqual((result["reviewed"], result["current"]), (2, 2), result)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            initial = LoanRiskSnapshot.objects.get(loan=loan)
+            alert = loan.risk_alerts.get(alert_kind="LTV_BREACH", status="OPEN")
+            events = loan.risk_events.count()
+        from apps.tenant_apps.loans.management.commands.monitoring_status import (
+            compare_live,
+        )
+
+        with connection.cursor() as cursor:
+            cursor.execute(f"SET ROLE {self.role}")
+            try:
+                profile = compare_live(self.tenant.pk, alerts=True)
+                self.assertEqual(
+                    sum(
+                        group["count"]
+                        for group in profile
+                        if group["kind"] == "LTV_BREACH"
+                        and group["saved_evidence"] == "supported"
+                    ),
+                    1,
+                )
+            finally:
+                cursor.execute("RESET ROLE")
+        tomorrow = next_midnight(self.today)
+        with patch("django.utils.timezone.now", return_value=tomorrow):
+            # Only the retained appraisal fixture needs its daily check.
+            self.assertEqual(self.run_pass(review_portfolio=True)["current"], 1)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                self.assertEqual(loan.risk_events.count(), events)
+                self.assertEqual(
+                    LoanRiskSnapshot.objects.get(loan=loan).assessed_at,
+                    initial.assessed_at,
+                )
+        expired = tomorrow + timedelta(days=self.policy.rate_freshness_days)
+        with patch("django.utils.timezone.now", return_value=expired):
+            self.assertFalse(self.run_pass(review_portfolio=True)["errors"])
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                self.assertIn(
+                    "VALUATION_UNKNOWN", LoanRiskSnapshot.objects.get(loan=loan).flags
+                )
+                alert.refresh_from_db()
+                self.assertEqual(alert.status, "OPEN")
+                Rate.objects.create(
+                    rate_source=self.source,
+                    buying_rate=3000,
+                    selling_rate=3200,
+                    effective_at=expired,
+                )
+            self.assertFalse(self.run_pass(review_portfolio=True)["errors"])
+            self.assertEqual(self.run_pass(review_portfolio=True)["selected"], 0)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                alert.refresh_from_db()
+                self.assertEqual(alert.status, "RESOLVED")
+                self.assertTrue(alert.resolved_by_event_id)
+                self.assertFalse(PawnLoanNotice.objects.exists())
+
+    def test_review_skips_small_price_change_and_rechecks_after_interruption(self):
         with workspace_context(self.tenant.pk):
             self.restrict()
             loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
             Rate.objects.create(
                 rate_source=self.source, buying_rate=3000, selling_rate=3200
             )
-            risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
-            with self.assertRaises(ValueError):
-                compare_batch(self.tenant.pk + 1, (loan.pk,), self.today)
-
-        def schedule():
-            try:
-                with workspace_context(self.tenant.pk):
-                    self.restrict()
-                    _schedule_quiet(self.tenant.pk, self.today, [loan.pk])
-            finally:
-                connections.close_all()
-
+        self.assertEqual(self.run_pass(review_portfolio=True)["current"], 2)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3010, selling_rate=3200
+            )
+        self.assertEqual(self.run_pass(review_portfolio=True)["current"], 1)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            self.assertEqual(LoanRiskSnapshot.objects.get(loan=loan).status, "STALE")
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
         with (
             ThreadPoolExecutor(max_workers=1) as pool,
             workspace_context(self.tenant.pk),
         ):
             self.restrict()
-            Company.objects.select_for_update(no_key=True).get(pk=self.tenant.pk)
-            pool.submit(schedule).result(timeout=8)
-            row = LoanRiskSnapshot.objects.get(loan=loan)
-            self.assertEqual(row.refresh_due_at, next_midnight(self.today))
-            self.assertNotIn("quiet_until_v1", row.source_provenance)
+            type(loan).objects.select_for_update().get(pk=loan.pk)
 
-    def test_quiet_restart_reconciles_changed_hints_notices_and_rollback(self):
-        with workspace_context(self.tenant.pk):
-            self.restrict()
-            loans = [
-                fixtures.MonitoringOperationsTests.current_monitoring_loan(
-                    self, f"PLAN-{i}"
-                )
-                for i in range(3)
-            ]
-            Rate.objects.create(
-                rate_source=self.source, buying_rate=3000, selling_rate=3200
-            )
-        self.assertEqual(self.run_pass(defer_quiet=True)["current"], 4)
-        tomorrow = next_midnight(self.today)
-        with workspace_context(self.tenant.pk):
-            self.restrict()
-            rows = LoanRiskSnapshot.objects.filter(loan__in=loans)
-            self.assertEqual(rows.filter(refresh_due_at__gt=tomorrow).count(), 3)
-            rows.filter(loan=loans[0]).update(
-                refresh_due_at=tomorrow + timedelta(days=10)
-            )
-            LoanRiskAlert.objects.create(
-                workspace=self.tenant,
-                loan=loans[1],
-                source_event=loans[1].risk_events.get(
-                    event_type="ASSESSMENT_INITIALIZED"
-                ),
-                alert_kind=LoanRiskAlert.Kind.MATURITY,
-                severity="HIGH",
-                message="Review",
-                recommended_action="Review",
-            )
-        with patch("django.utils.timezone.now", return_value=tomorrow):
-            self.assertEqual(self.run_pass(defer_quiet=True)["current"], 3)
-            with workspace_context(self.tenant.pk):
-                self.restrict()
-                self.assertEqual(rows.get(as_of_date=self.today).loan_id, loans[2].pk)
-            self.assertEqual(self.run_pass()["current"], 1)
-            self.assertEqual(self.run_pass()["current"], 0)
+            def locked():
+                try:
+                    return self.run_pass(review_portfolio=True)
+                finally:
+                    connections.close_all()
 
-    def test_quiet_repricing_produces_immediate_alert_and_keeps_daily_follow_up(self):
+            result = pool.submit(locked).result(timeout=20)
+            self.assertEqual(result["skipped"], 1)
+            self.assertFalse(loan.risk_alerts.exists())
+        with patch(
+            "apps.tenant_apps.loans.services.risk_jobs._refresh",
+            side_effect=KeyboardInterrupt,
+        ):
+            with self.assertRaises(KeyboardInterrupt):
+                self.run_pass(review_portfolio=True)
+        self.assertEqual(self.run_pass(review_portfolio=True)["current"], 1)
+        self.assertEqual(self.run_pass(review_portfolio=True)["current"], 0)
         with workspace_context(self.tenant.pk):
             self.restrict()
-            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
-            Rate.objects.create(
-                rate_source=self.source, buying_rate=3000, selling_rate=3200
-            )
-        self.assertEqual(self.run_pass(defer_quiet=True)["current"], 2)
-        instant = next_midnight(self.today) + timedelta(hours=1)
-        with patch("django.utils.timezone.now", return_value=instant):
-            self.assertEqual(self.run_pass(defer_quiet=True)["current"], 1)
-            with workspace_context(self.tenant.pk):
-                self.restrict()
-                Rate.objects.create(
-                    rate_source=self.source,
-                    buying_rate=500,
-                    selling_rate=550,
-                    effective_at=instant,
-                )
             self.assertEqual(
-                self.run_pass(defer_quiet=True, reconcile=False)["current"], 2
+                loan.risk_alerts.filter(alert_kind="LTV_BREACH", status="OPEN").count(),
+                1,
             )
-            with workspace_context(self.tenant.pk):
-                self.restrict()
-                row = LoanRiskSnapshot.objects.get(loan=loan)
-                self.assertIn("LTV_CRITICAL", row.flags)
-                self.assertEqual(
-                    row.refresh_due_at, next_midnight(timezone.localdate())
-                )
-                self.assertNotIn("quiet_until_v1", row.source_provenance)
-                self.assertEqual(
-                    loan.risk_alerts.filter(
-                        alert_kind="LTV_BREACH", status="OPEN"
-                    ).count(),
-                    1,
-                )
+            self.assertEqual(
+                loan.risk_events.filter(event_type="LTV_CRITICAL_ENTERED").count(), 1
+            )
 
     def test_scheduled_evidence_is_due_before_midnight(self):
         instant = timezone.now()

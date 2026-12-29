@@ -41,9 +41,9 @@ class Command(BaseCommand):
         )
         parser.add_argument("--batch-size", type=int, default=100)
         parser.add_argument(
-            "--defer-quiet",
+            "--review-portfolio",
             action="store_true",
-            help="Pilot only on explicit Workspaces. Schedule matched quiet positions at the next known change.",
+            help="Pilot only on explicit Workspaces. Review the active book once in bounded pages.",
         )
         parser.add_argument(
             "--repeat-seconds",
@@ -67,8 +67,8 @@ class Command(BaseCommand):
                 "Repeat interval must be 60–86400 seconds and cannot use --as-of."
             )
         automatic = options["eligible_workspaces"]
-        if options["defer_quiet"] and automatic:
-            raise CommandError("Quiet scheduling requires explicit Workspace IDs.")
+        if options["review_portfolio"] and (automatic or interval):
+            raise CommandError("Portfolio review requires an explicit one-shot scope.")
         supplied_ids = options["workspace_id"]
         if automatic == (supplied_ids is not None):
             raise CommandError("Choose either --eligible-workspaces or --workspace-id.")
@@ -104,6 +104,7 @@ class Command(BaseCommand):
         handles_termination = threading.current_thread() is threading.main_thread()
         if handles_termination:
             previous_handler = signal.signal(signal.SIGTERM, self._stop)
+        started = int(time.time())
         try:
             while True:
                 if automatic:
@@ -123,12 +124,21 @@ class Command(BaseCommand):
                             {**options, "workspace_id": workspace_id}
                         )
                         progress = progress or result["current"] > 0
-                        failures += len(result["errors"])
+                        failures += result.get(
+                            "error_count", len(result["errors"])
+                        ) + result.get("skipped", 0)
                     except CommandError as exc:
                         failures += 1
                         self.stderr.write(f"workspace={workspace_id} {exc}")
                     finally:
                         close_old_connections()
+                if options["review_portfolio"]:
+                    record_pass(
+                        "monitoring",
+                        scopes=list(workspace_ids),
+                        errors=failures,
+                        review_started=started,
+                    )
                 if not interval:
                     if failures:
                         raise CommandError(
@@ -138,6 +148,8 @@ class Command(BaseCommand):
                 record_pass("monitoring", scopes=list(workspace_ids), errors=failures)
                 time.sleep(busy if progress else interval)
         except KeyboardInterrupt:
+            if options["review_portfolio"]:
+                raise CommandError("Portfolio review interrupted. Repeat the scan.")
             self.stdout.write("Monitoring stopped.")
         finally:
             if handles_termination:
@@ -158,7 +170,7 @@ class Command(BaseCommand):
                 as_of_date=assessment_date,
                 batch_size=options["batch_size"],
                 reconcile=reconcile,
-                defer_quiet=options.get("defer_quiet", False),
+                review_portfolio=options.get("review_portfolio", False),
             )
         except (RiskSnapshotRefreshError, DatabaseError, PermissionDenied) as exc:
             raise CommandError(str(exc)) from exc
@@ -168,9 +180,13 @@ class Command(BaseCommand):
             self._last_reconcile[options["workspace_id"]] = started
         self.stdout.write(
             self.style.SUCCESS(
-                f"workspace={options['workspace_id']} selected={result['selected']} current={result['current']} errors={len(result['errors'])} as_of={assessment_date} elapsed_seconds={time.monotonic() - started:.3f}"
+                f"workspace={options['workspace_id']} selected={result['selected']} current={result['current']} errors={result.get('error_count',len(result['errors']))} as_of={assessment_date} elapsed_seconds={time.monotonic() - started:.3f}"
             )
         )
+        if "reviewed" in result:
+            self.stdout.write(
+                f"reviewed={result['reviewed']} skipped={result['skipped']}"
+            )
         for row in result["errors"]:
             self.stderr.write(
                 f"workspace={options['workspace_id']} loan={row['loan_id']} error={row['error']}"

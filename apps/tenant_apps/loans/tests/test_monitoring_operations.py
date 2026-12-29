@@ -179,7 +179,6 @@ class MonitoringOperationsTests(TransactionTestCase):
                 result = compare()
                 self.assertEqual(result["coverage_matched"], 1, result)
                 self.assertEqual(result["no_current_snapshot"], 1)
-                self.assertEqual(result["quiet_at_midnight"], 0)
                 with workspace_context(self.tenant.pk):
                     Rate.objects.create(
                         rate_source=self.source, buying_rate=800, selling_rate=820
@@ -192,7 +191,6 @@ class MonitoringOperationsTests(TransactionTestCase):
                 self.assertEqual(result["matched"], 1, result)
                 self.assertEqual(result["coverage_matched"], 1)
                 self.assertEqual(result["coverage_different"], 0)
-                self.assertEqual(result["quiet_at_midnight"], 0)
                 with workspace_context(self.tenant.pk):
                     Rate.objects.create(
                         rate_source=self.source, buying_rate=3000, selling_rate=3200
@@ -201,10 +199,6 @@ class MonitoringOperationsTests(TransactionTestCase):
                         loan.pk, as_of_date=self.today
                     )
                 result = compare()
-                self.assertEqual(result["quiet_at_midnight"], 1, result)
-                self.assertEqual(
-                    result["quiet_loan_nights"], self.policy.rate_freshness_days
-                )
                 with patch.object(
                     monitoring_comparison,
                     "projected_positions",
@@ -212,7 +206,6 @@ class MonitoringOperationsTests(TransactionTestCase):
                 ):
                     mismatch = compare()
                 self.assertEqual(mismatch["coverage_different"], 1)
-                self.assertEqual(mismatch["quiet_at_midnight"], 0)
                 self.assertEqual(mismatch["matched"], 1)
                 with patch.object(
                     monitoring_comparison, "get_loan_coverage", return_value={}
@@ -220,36 +213,15 @@ class MonitoringOperationsTests(TransactionTestCase):
                     mismatch = compare()
                 self.assertEqual(mismatch["coverage_different"], 1)
                 self.assertEqual(mismatch["matched"], 1)
-                self.assertEqual(mismatch["quiet_at_midnight"], 0)
-                # An outstanding earlier notice must remain eligible for review
-                # even if today's position has no measured risk flags.
-                from apps.tenant_apps.loans.models import LoanRiskAlert
-
-                with workspace_context(self.tenant.pk):
-                    LoanRiskAlert.objects.create(
-                        workspace=self.tenant,
-                        loan=loan,
-                        source_event=loan.risk_events.get(
-                            event_type="ASSESSMENT_INITIALIZED"
-                        ),
-                        alert_kind=LoanRiskAlert.Kind.MATURITY,
-                        severity="HIGH",
-                        message="Pending synthetic review",
-                        recommended_action="Review outstanding notice",
-                    )
-                guarded = compare()
-                self.assertEqual(guarded["matched"], 1)
-                self.assertEqual(guarded["quiet_at_midnight"], 0)
             finally:
                 cursor.execute("RESET ROLE")
 
-    def test_rollover_forecast_matches_daily_refresh_through_quote_expiry(self):
+    def test_live_and_daily_match_through_quote_expiry(self):
         from datetime import timedelta
         from django.utils import timezone
         from apps.tenant_apps.loans.models import LoanRiskEvent
         from apps.tenant_apps.loans.selectors.live_risk import (
             live_risk,
-            quiet_midnights,
         )
         from apps.tenant_apps.loans.services.risk_scheduling import next_midnight
 
@@ -281,7 +253,6 @@ class MonitoringOperationsTests(TransactionTestCase):
                 )
                 remaining = self.policy.rate_freshness_days - age
                 expected = {loan.pk: remaining} if remaining else {}
-                self.assertEqual(quiet_midnights(rows, day=day), expected)
                 self.assertEqual(events.count(), initial_count)
                 instant = next_midnight(day) + timedelta(seconds=1)
             day += timedelta(days=1)
@@ -310,7 +281,6 @@ class MonitoringOperationsTests(TransactionTestCase):
         from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
         from apps.tenant_apps.loans.selectors.live_risk import (
             live_risk,
-            quiet_midnights,
         )
         from apps.tenant_apps.loans.services.risk_scheduling import next_midnight
         from .test_monitoring_valuation_basis import MonitoringValuationTests
@@ -331,7 +301,6 @@ class MonitoringOperationsTests(TransactionTestCase):
             risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
             rows, _ = live_risk([loan.pk])
             self.assertFalse(rows[loan.pk].assessment.flags)
-            self.assertEqual(quiet_midnights(rows, day=self.today), {})
             with patch(
                 "django.utils.timezone.now", return_value=next_midnight(self.today)
             ):
@@ -345,10 +314,6 @@ class MonitoringOperationsTests(TransactionTestCase):
             )
             risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
             rows, _ = live_risk([loan.pk])
-            self.assertEqual(
-                quiet_midnights(rows, day=self.today),
-                {loan.pk: self.policy.rate_freshness_days},
-            )
             Rate.objects.create(
                 rate_source=self.source,
                 buying_rate=500,
@@ -358,18 +323,16 @@ class MonitoringOperationsTests(TransactionTestCase):
             risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
             rows, _ = live_risk([loan.pk])
             self.assertFalse(rows[loan.pk].assessment.flags)
-            self.assertEqual(quiet_midnights(rows, day=self.today), {})
             with patch(
                 "django.utils.timezone.now", return_value=next_midnight(self.today)
             ):
                 after, _ = live_risk([loan.pk])
                 self.assertIn("LTV_CRITICAL", after[loan.pk].assessment.flags)
 
-    def test_rollover_keeps_tomorrows_policy_change_due(self):
+    def test_tomorrows_appraisal_policy_leaves_live_metal_scope(self):
         from datetime import timedelta
         from apps.tenant_apps.loans.selectors.live_risk import (
             live_risk,
-            quiet_midnights,
         )
         from .test_monitoring_valuation_basis import MonitoringValuationTests
 
@@ -381,10 +344,6 @@ class MonitoringOperationsTests(TransactionTestCase):
             )
             risk_snapshots.refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
             rows, _ = live_risk([loan.pk])
-            self.assertEqual(
-                quiet_midnights(rows, day=self.today),
-                {loan.pk: self.policy.rate_freshness_days},
-            )
             create_loan_monitoring_policy(
                 workspace=self.tenant,
                 actor=self.actor,
@@ -394,63 +353,14 @@ class MonitoringOperationsTests(TransactionTestCase):
                     valuation_basis="LATEST_APPRAISAL",
                 ),
             )
-            self.assertEqual(quiet_midnights(rows, day=self.today), {})
+            from apps.tenant_apps.loans.services.risk_scheduling import next_midnight
 
-    def test_forecast_ends_at_earliest_price_policy_or_maturity_boundary(self):
-        from datetime import timedelta
-        from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
-        from apps.tenant_apps.loans.selectors.live_risk import (
-            live_risk,
-            quiet_midnights,
-        )
-        from apps.tenant_apps.loans.services.risk_scheduling import next_midnight
-        from .test_monitoring_valuation_basis import MonitoringValuationTests
-
-        with workspace_context(self.tenant.pk):
-            self.restrict()
-            loan = self.current_monitoring_loan()
-            Rate.objects.create(
-                rate_source=self.source, buying_rate=3000, selling_rate=3200
-            )
-            Rate.objects.create(
-                rate_source=self.source,
-                buying_rate=500,
-                selling_rate=550,
-                effective_at=next_midnight(self.today + timedelta(days=5))
-                + timedelta(hours=4),
-            )
-
-            def forecast():
-                risk_snapshots.refresh_loan_risk_snapshot(
-                    loan.pk, as_of_date=self.today
-                )
-                rows, errors = live_risk([loan.pk])
-                self.assertFalse(errors)
-                return quiet_midnights(rows, day=self.today)
-
-            self.assertEqual(forecast(), {loan.pk: 5})
-            for case, expected in (("start", 4), ("end", 3), ("warning", 2)):
-                with self.subTest(case=case), transaction.atomic():
-                    changes = {}
-                    if case == "start":
-                        changes["effective_from"] = self.today + timedelta(days=5)
-                    elif case == "end":
-                        changes.update(
-                            license=loan.license,
-                            supersedes=None,
-                            effective_until=self.today + timedelta(days=3),
-                        )
-                    else:
-                        changes["maturity_warning_days"] = (
-                            add_calendar_months(self.today, 6) - self.today
-                        ).days - 3
-                    create_loan_monitoring_policy(
-                        workspace=self.tenant,
-                        actor=self.actor,
-                        **MonitoringValuationTests.data(self, **changes),
-                    )
-                    self.assertEqual(forecast(), {loan.pk: expected})
-                    transaction.set_rollback(True)
+            self.assertIn(loan.pk, rows)
+            with patch(
+                "django.utils.timezone.now", return_value=next_midnight(self.today)
+            ):
+                _, errors = live_risk([loan.pk])
+                self.assertEqual(errors[loan.pk], "APPRAISAL_REQUIRED")
 
     def test_future_writes_bring_forward_only_later_monitoring_deadlines(self):
         from datetime import timedelta
