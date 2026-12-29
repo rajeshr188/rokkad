@@ -634,6 +634,210 @@ class Counter(CounterCase):
                 )
             self.assertEqual(self.balance(), 20000)
 
+    def test_metal_position_by_title_and_day(self):
+        from .reports import report, prepare, workbook
+        from openpyxl import load_workbook
+        from io import BytesIO
+
+        with self.scoped():
+            prior = self.today - timedelta(days=2)
+            self.buy(net=100, purity=1000, tracking="weight", day=prior)
+            self.save(
+                "inward", description="Supplier ring", metal="gold", net=10, purity=916
+            )
+            self.save("outward", stock=Stock.objects.get(owner="ours").pk, net=20)
+            self.save(
+                "receive",
+                tenders=[
+                    dict(
+                        unit="gold",
+                        net=5,
+                        qty=5,
+                        purity=1000,
+                        description="Advance",
+                        advance=True,
+                    )
+                ],
+            )
+            item = self.metal(50, purity=1000)
+            self.save(
+                "sale",
+                stock=Stock.objects.get(origin=item).pk,
+                method="touch",
+                touch="100.5",
+                unfixed=True,
+            )
+            for side, qty, rate in [("pay", 30, 9200), ("receive", 20, 9300)]:
+                self.save(
+                    "fix",
+                    side=side,
+                    unit="gold",
+                    qty=qty,
+                    rate=rate,
+                    basis="fine",
+                    per=1,
+                )
+            self.save(
+                "pay",
+                tenders=[
+                    dict(
+                        unit="gold",
+                        net=20,
+                        qty=20,
+                        stock=Stock.objects.get(owner="ours", net=80).pk,
+                    )
+                ],
+            )
+            self.save(
+                "receive",
+                tenders=[
+                    dict(
+                        unit="gold",
+                        net=20,
+                        qty=20,
+                        purity=1000,
+                        description="Fine receipt",
+                    )
+                ],
+            )
+            prepared = prepare(self.a, "exposure", {})
+            summary = prepared[-1]
+            self.assertEqual(summary["totals"][1], ("gold", "10.25", "0", "10.25"))
+            gold, silver = summary["metal_position"]
+            self.assertEqual(
+                [gold[k] for k in ("here", "away", "trade", "credits", "total")],
+                ["85", "20", "10.25", "-5", "110.25"],
+            )
+            self.assertEqual(silver["total"], "0")
+            history = report(self.a, "exposure", prior, {})[-1]
+            self.assertEqual(history["metal_position"][0]["total"], "100")
+            self.assertNotIn(
+                "metal_position",
+                report(self.a, "exposure", self.today, {"party": self.p})[-1],
+            )
+            book = load_workbook(
+                BytesIO(workbook("exposure", prepared).content), read_only=True
+            )
+            self.assertTrue(
+                any("110.25" in str(row) for sheet in book for row in sheet.values)
+            )
+            book.close()
+            self.buy(net=1)
+            self.assertIsNone(
+                prepare(self.a, "exposure", {})[-1]["metal_position"][0]["total"]
+            )
+
+    def test_review_correct_and_retry_payment_last_allocation_first(self):
+        from .slips import submit, issue
+        from .reports import report
+
+        with self.scoped():
+            yesterday = self.today - timedelta(days=1)
+            for i, amt in enumerate((30000, 18000, 2000)):
+                self.buy(reference=f"B-{i}", amount=amt, day=yesterday, due=yesterday)
+            payment = self.save(
+                "pay", day=yesterday, tenders=[dict(unit="INR", qty=50000)]
+            )
+            t = Tender.objects.get(document=payment)
+            data = dict(
+                kind="correct",
+                day=self.today,
+                source=payment.pk,
+                tender=t.pk,
+                qty=45000,
+                note="Verified bank transfer",
+            )
+            key = uuid4()
+            review = submit(self.a, self.actor, key, data)
+            self.assertEqual(self.balance(), 0)
+            self.assertIn("B-2", str(review["rows"]))
+            self.assertIn("B-1", str(review["rows"]))
+            self.assertNotIn("B-0", str(review["rows"]))
+            change = submit(self.a, self.actor, key, data, review["token"])
+            self.assertEqual(
+                change, submit(self.a, self.actor, key, data, review["token"])
+            )
+            self.assertEqual(
+                list(
+                    Position.objects.order_by("pk").values_list("remaining", flat=True)
+                ),
+                [0, 3000, 2000],
+            )
+            self.assertEqual(
+                list(
+                    Allocation.objects.order_by("pk").values_list("amount", flat=True)
+                ),
+                [30000, 15000],
+            )
+            self.assertEqual(Tender.objects.get().accepted, 45000)
+            self.assertEqual(Tender.objects.get().value, 45000)
+            self.assertEqual(Tender.objects.get().document.day, yesterday)
+            for day in (yesterday, self.today):
+                summary = report(self.a, "statement", day, {"party": self.p})[-1]
+                self.assertEqual(summary["totals"][0][2], "5000")
+            self.assertEqual(summary["due_summary"][0]["overdue"], 5000)
+            for invalid in ({"qty": 48001}, {"qty": 42000, "note": ""}, {"qty": 0}):
+                with self.assertRaises(ValidationError):
+                    self.save(**(data | invalid))
+            key = uuid4()
+            data.update(qty=47000)
+            token = submit(self.a, self.actor, key, data)["token"]
+            self.save(**(data | dict(qty=46000)))
+            with self.assertRaises(ValidationError):
+                submit(self.a, self.actor, key, data, token)
+            self.assertEqual(self.balance(), 4000)
+            issue(self.a, self.actor, payment.pk)
+            with self.assertRaises(ValidationError):
+                self.save(**data)
+
+    def test_receipt_correction_keeps_actual_metal_and_rejects_advance(self):
+        with self.scoped():
+            self.buy()
+            self.save("sale", stock=Stock.objects.get().pk, amount=50000)
+            receipt = self.save(
+                "receive",
+                tenders=[
+                    dict(unit="INR", qty=40000),
+                    dict(
+                        unit="gold",
+                        net=1,
+                        purity=1000,
+                        qty=1,
+                        description="Bar",
+                        rate=10000,
+                        basis="fine",
+                        per=1,
+                    ),
+                ],
+            )
+            cash = Tender.objects.get(unit="INR")
+            metal = Tender.objects.get(unit="gold")
+            self.save(
+                "correct",
+                source=receipt.pk,
+                tender=cash.pk,
+                qty=35000,
+                note="Bank confirmation",
+            )
+            self.assertEqual(self.balance(side="receive"), 5000)
+            self.assertEqual(Stock.objects.get(owner="ours").fine, 1)
+            with self.assertRaises(ValidationError):
+                self.save(
+                    "correct", source=receipt.pk, tender=metal.pk, qty=2, note="Weight"
+                )
+            extra = self.save(
+                "receive", tenders=[dict(unit="INR", qty=6000, excess=True)]
+            )
+            with self.assertRaises(ValidationError):
+                self.save(
+                    "correct",
+                    source=extra.pk,
+                    tender=Tender.objects.get(document=extra).pk,
+                    qty=3000,
+                    note="Excess",
+                )
+            self.assertEqual(self.balance(nature="advance"), 1000)
+
     def test_JA26_reconcile_by_unit_party_and_date(self):
         from .reports import report, overview
 
@@ -1017,7 +1221,6 @@ class Concurrency(RaceCase):
             base, kind="pay", tenders=[dict(unit="gold", stock=stock_id, qty=2)]
         )
         for requests in [(sale, sale), (fix, fix), (dict(fix, qty=2), metal_pay)]:
-
             self.assert_one_wins(*requests)
         with workspace_context(w.pk):
             self.assertEqual(Position.objects.get(unit="gold").remaining, 0)

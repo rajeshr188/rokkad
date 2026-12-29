@@ -288,6 +288,79 @@ def count(doc, row):
     obs.save()
 
 
+def adjust_payment(doc, tender, revised):
+    """Restate the original INR tender. There is no new receipt or refund."""
+    check(
+        tender.unit == "INR"
+        and tender.value == tender.accepted
+        and not tender.stock_id,
+        "Correct physical metal through a reviewed stock movement.",
+    )
+    source = doc.source
+    # Lock balances in the same order as settlement. The source lock serializes
+    # corrections, and allocation PK order preserves the actual sequence used.
+    rows = list(
+        Allocation.objects.filter(tender=tender, document=source)
+        .select_related("position__document")
+        .select_for_update(of=("position",))
+        .order_by("position__document__day", "position_id", "pk")
+    )
+    check(
+        rows and sum(a.amount for a in rows) == tender.accepted,
+        "This payment includes an advance. Review the advance and its use before correcting the amount.",
+    )
+    check(
+        all(
+            a.position.unit == "INR"
+            and a.position.nature == "trade"
+            and a.position.side == source.side
+            and a.position.party_id == source.party_id
+            for a in rows
+        ),
+        "Only allocations to this party’s INR trade bills can be corrected.",
+    )
+    lines = [a.position.line_id for a in rows if a.position.line_id]
+    check(
+        not Position.objects.filter(line_id__in=lines, nature="credit").exists()
+        and not Allocation.objects.filter(
+            position_id__in=[a.position_id for a in rows], document__kind="return"
+        ).exists(),
+        "Review the linked return or credit before changing this settlement.",
+    )
+    difference = revised - tender.accepted
+    changes = []
+    for a in sorted(rows, key=lambda item: item.pk, reverse=True):
+        if not difference:
+            break
+        p = a.position
+        delta = max(difference, -a.amount)
+        check(
+            delta <= p.remaining and p.remaining - delta <= p.original,
+            "The increase exceeds the last bill’s open balance. Review the bills before correcting.",
+        )
+        changes.append(
+            dict(
+                source=str(p.document.key),
+                bill=str(p.document),
+                allocated_before=str(a.amount),
+                allocated_after=str(a.amount + delta),
+                open_before=str(p.remaining),
+                open_after=str(p.remaining - delta),
+            )
+        )
+        p.remaining -= delta
+        p.save(update_fields=["remaining"])
+        a.amount += delta
+        if a.amount:
+            a.save(update_fields=["amount"])
+        else:
+            # The correction preserves the removed share and source reference.
+            a.delete()
+        difference -= delta
+    check(not difference, "The payment could not be fully reconciled.")
+    return changes
+
+
 def correct(doc, row):
     source = doc.source
     check(
@@ -304,7 +377,11 @@ def correct(doc, row):
         "Review the original record for this action.",
     )
     check(
-        not source.issued and (not source.source_id or not source.source.issued),
+        not source.issued
+        and (
+            not source.source_id
+            or not Document.objects.select_for_update().get(pk=source.source_id).issued
+        ),
         "Issued evidence is protected. Review the issued slip and later transactions.",
     )
     if row.get("tender"):
@@ -312,20 +389,33 @@ def correct(doc, row):
         tender = Tender.objects.select_for_update().get(
             document=source, pk=row["tender"]
         )
-        method = row.get("payment_method", "").strip()
+        method = row.get("payment_method", "").strip() or tender.method
+        revised = amount(row["qty"], "INR") if row.get("qty") else tender.accepted
+        note = row.get("note", "").strip()
         check(
-            method and method != tender.method,
-            "Enter the corrected method or reference.",
+            len(method) <= 80, "Use at most 80 characters for the method and reference."
         )
+        check(
+            method != tender.method or revised != tender.accepted,
+            "Enter a different amount, method or reference.",
+        )
+        before = dict(method=tender.method, amount=str(tender.accepted))
+        after = dict(method=method, amount=str(revised))
+        changes = []
+        if revised != tender.accepted:
+            check(note, "Explain why the recorded amount needs correcting.")
+            changes = adjust_payment(doc, tender, revised)
+            tender.accepted = tender.value = revised
         doc.evidence = dict(
-            before={"method": tender.method},
-            after={"method": method},
+            before=before,
+            after=after,
             unit=tender.unit,
-            accepted=str(tender.accepted),
-            note=row.get("note", ""),
+            accepted=before["amount"],
+            note=note,
+            bills=changes,
         )
         tender.method = method
-        tender.save(update_fields=["method"])
+        tender.save(update_fields=["method", "accepted", "value"])
         doc.save(update_fields=["evidence"])
         return
     positions = Position.objects.select_for_update().filter(document=source)

@@ -25,7 +25,7 @@
 {% if p.unit != 'INR' %}<a href="{% url 'jewellery:entry' w.slug 'fix' %}?party={{ p.party_id }}&target={{ p.pk }}&unit={{ p.unit }}&side={{ p.side }}">Fix rate</a>{% endif %}
 <a href="{% url 'jewellery:entry' w.slug 'offset' %}?party={{ p.party_id }}&credit={{ p.pk }}">Apply credit</a>
 {% if not doc.issued %}<a href="{% url 'jewellery:entry' w.slug 'correct' %}?source={{ doc.pk }}&position={{ p.pk }}">Correct amount</a>{% endif %}{% endif %}</div>{% endfor %}
-{% if not doc.issued %}{% for t in tenders %}<p><a href="{% url 'jewellery:entry' w.slug 'correct' %}?source={{ doc.pk }}&tender={{ t.pk }}">Correct method or reference · {{ t.accepted|jvalue }} {{ t.unit }}</a></p>{% endfor %}{% endif %}
+{% if not doc.issued %}{% for t in tenders %}<p><a href="{% url 'jewellery:entry' w.slug 'correct' %}?source={{ doc.pk }}&tender={{ t.pk }}">{% if t.unit == "INR" %}Correct settlement{% else %}Correct method or reference{% endif %} · {{ t.accepted|jvalue }} {{ t.unit }}</a></p>{% endfor %}{% endif %}
 {% for a in uses %}<p><a href="{% url 'jewellery:detail' w.slug a.document_id %}">{{ a.document }}</a> · {{ a.document.day }} · {{ a.amount|jvalue }} {{ a.position.unit }}</p>{% endfor %}
 {% for d in children %}<p><a href="{% url 'jewellery:detail' w.slug d.pk %}">{{ d }}</a> · {{ d.day }} · {{ d.name }}</p>{% endfor %}</div>
 {% endblock %}

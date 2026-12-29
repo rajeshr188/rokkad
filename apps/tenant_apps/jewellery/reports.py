@@ -11,6 +11,7 @@ from django.db.models import (
     When,
     CharField,
     Count,
+    Min,
     F,
     Q,
     OuterRef,
@@ -59,7 +60,8 @@ OPEN = ("pay", "receive", "dues", "exposure")
 _DECIMAL_FIELDS = frozenset(
     "amount accepted agreed fixed_INR remaining balance left quantity original "
     "open_before agreed_return reduction credit INR gold silver base adjustment "
-    "net gross deduction purity touch va chargeable rate per grade factor".split()
+    "net gross deduction purity touch va chargeable rate per grade factor "
+    "allocated_before allocated_after open_after".split()
 )
 
 
@@ -80,7 +82,7 @@ def display(x, field=None):
     if isinstance(x, dict):
         return (
             " · ".join(
-                f"{k.replace('_',' ')} {display(v, k)}"
+                f"{k.replace('_', ' ')} {display(v, k)}"
                 for k, v in x.items()
                 if v not in (None, "", [])
             )
@@ -138,6 +140,19 @@ def stock_query(w):
     )
 
 
+def stock_on(w, day):
+    if day == timezone.localdate():
+        return stock_query(w)
+    latest = StockChange.objects.filter(
+        workspace=w, day__lte=day, stock=OuterRef("stock")
+    ).order_by("-day", "-pk")
+    return (
+        StockChange.objects.filter(workspace=w, pk=Subquery(latest.values("pk")[:1]))
+        .filter(Q(after__here=True) | Q(after__owner="ours") | ~Q(after__pending=None))
+        .select_related("document")
+    )
+
+
 def stock_totals(stock):
     if stock.model is StockChange:
         # Apply the same totals to frozen measurements, never the live stock row.
@@ -165,6 +180,41 @@ def stock_totals(stock):
             available=Sum("net", filter=Q(owner="ours", here=True, pending=None)),
         )
         .order_by("metal", "group", "owner", "here")
+    )
+
+
+def metal_position(w, day, trade, credits, unit):
+    """Keep shop stock, off-site title and contractual balances distinct."""
+    groups = list(stock_totals(stock_on(w, day)))
+    for (metal, _, _, net), (_, _, _, credit) in zip(trade, credits, strict=True):
+        if metal == "INR" or (unit and metal != unit):
+            continue
+        owned = [r for r in groups if r["metal"] == metal and r["owner"] == "ours"]
+        here, away = (
+            sum((r["fine"] or 0) for r in owned if r["here"] == local)
+            for local in (True, False)
+        )
+        unknown = sum(r["unknown"] for r in owned)
+        uncertain = any(r["owner"] == "unknown" and r["metal"] == metal for r in groups)
+        yield dict(
+            metal=metal,
+            here=display(here),
+            away=display(away),
+            trade=net,
+            credits=credit,
+            unknown=unknown,
+            uncertain=uncertain,
+            total=None
+            if unknown or uncertain
+            else display(here + away + Decimal(net) + Decimal(credit)),
+        )
+
+
+def open_differences(qs, day):
+    return (
+        qs.filter(observed__isnull=False)
+        .filter(Q(resolution=None) | Q(resolution__day__gt=day))
+        .exclude(observed__observed_day__gt=str(day))
     )
 
 
@@ -225,7 +275,19 @@ def statement(w, docs, day, party, start, summary):
     balances = positions(w, day)
     if party:
         balances = balances.filter(party_id=party)
-    summary["totals"] = totals(balances.filter(nature="trade"))
+    trade = balances.filter(nature="trade")
+    summary["totals"] = totals(trade)
+    if party:
+        summary["due_summary"] = list(
+            trade.filter(balance__gt=0)
+            .values("unit", "side")
+            .annotate(
+                overdue=Sum("balance", filter=Q(due__lt=day)),
+                upcoming=Min("due", filter=Q(due__gte=day)),
+                undated=Count("pk", filter=Q(due=None)),
+            )
+            .order_by("unit", "side")
+        )
     summary["credits"] = totals(balances.exclude(nature="trade"))
     if start:
         previous = positions(w, date.fromisoformat(start) - timedelta(days=1))
@@ -250,6 +312,7 @@ def statement(w, docs, day, party, start, summary):
                 direction="side",
                 unit="unit",
                 nature="nature",
+                due="due",
                 amount=Cast("original", output_field=CharField()),
             ),
             applied=allocations(w, day, document=OuterRef("pk")),
@@ -335,6 +398,15 @@ def report(w, name, day, params):
                 if day == timezone.localdate():
                     summary["unknown_bills"] = unknown.count()
         if name == "exposure":
+            if not (party or q or params.get("queue") or start):
+                credits = totals(qs.exclude(nature="trade").exclude(unit="INR"))
+                summary["differences"] = open_differences(
+                    Observation.objects.filter(workspace=w, document__day__lte=day), day
+                ).count()
+            else:
+                summary["scope_note"] = (
+                    "Filtered obligations only. Clear filters for the whole business metal position."
+                )
             qs = qs.exclude(unit="INR").filter(nature="trade")
         if params.get("unit"):
             qs = qs.filter(unit=params["unit"])
@@ -347,6 +419,10 @@ def report(w, name, day, params):
         summary["totals"] = totals(qs.filter(nature="trade"))
         summary["credits"] = totals(qs.exclude(nature="trade"))
 
+        if name == "exposure" and "differences" in summary:
+            summary["metal_position"] = list(
+                metal_position(w, day, summary["totals"], credits, params.get("unit"))
+            )
         if name == "exposure" and day == timezone.localdate():
             from apps.tenant_apps.rates.facade import get_current_workspace_quotes
             from .pricing import money
@@ -405,20 +481,7 @@ def report(w, name, day, params):
     if name in ("stock", "custody", "pending"):
         history = day != timezone.localdate()
         if history:
-            latest = StockChange.objects.filter(
-                workspace=w, day__lte=day, stock=OuterRef("stock")
-            ).order_by("-day", "-pk")
-            qs = (
-                StockChange.objects.filter(
-                    workspace=w, pk=Subquery(latest.values("pk")[:1])
-                )
-                .filter(
-                    Q(after__here=True)
-                    | Q(after__owner="ours")
-                    | ~Q(after__pending=None)
-                )
-                .select_related("document")
-            )
+            qs = stock_on(w, day)
             if params.get("here") in ("0", "1"):
                 qs = qs.filter(after__here=params["here"] == "1")
             if params.get("queue") or params.get("side"):
@@ -440,7 +503,7 @@ def report(w, name, day, params):
             if name == "pending":
                 qs = qs.exclude(after__pending=None)
         else:
-            qs = stock_query(w).select_related("pending", "holder", "origin")
+            qs = stock_on(w, day).select_related("pending", "holder", "origin")
             prefix = ""
             if name == "pending":
                 qs = qs.filter(pending__isnull=False)
@@ -492,7 +555,9 @@ def report(w, name, day, params):
                     else (
                         "handover"
                         if pending in ("sale", "purchase", "awaiting")
-                        else "bill" if pending else ""
+                        else "bill"
+                        if pending
+                        else ""
                     )
                 )
                 defaults = dict(stock=s.pk, source=doc.pk)
@@ -735,11 +800,7 @@ def report(w, name, day, params):
         if params.get("source"):
             qs = qs.filter(document_id=params["source"])
         if params.get("queue") == "differences":
-            qs = (
-                qs.filter(observed__isnull=False)
-                .filter(Q(resolution=None) | Q(resolution__day__gt=day))
-                .exclude(observed__observed_day__gt=str(day))
-            )
+            qs = open_differences(qs, day)
 
         if day != timezone.localdate():
             qs = qs.exclude(stock=None, observed__observed_day__gt=str(day))
@@ -755,7 +816,9 @@ def report(w, name, day, params):
                 else (
                     "Changed"
                     if o.stock and o.expected["version"] != o.stock.version
-                    else "Review" if o.observed else "Count"
+                    else "Review"
+                    if o.observed
+                    else "Count"
                 )
             )
             return (
@@ -956,9 +1019,55 @@ def workbook(name, prepared, *, queued=False):
     for k in ("trade", "returns", "ageing", "physical"):
         for record in summary.get(k, []):
             totals_rows.append([k.title(), display(record)])
+    if "metal_position" in summary:
+        totals_rows.append(["Unresolved stock differences", summary["differences"]])
+        totals_rows.append(
+            [
+                "Fine grams",
+                "Owned here (known)",
+                "Owned away (known)",
+                "Trade net",
+                "Credits net",
+                "Net position",
+                "Unknown weight or purity",
+                "Uncertain ownership",
+            ]
+        )
+        for r in summary["metal_position"]:
+            totals_rows.append(
+                [
+                    r["metal"],
+                    r["here"],
+                    r["away"],
+                    r["trade"],
+                    r["credits"],
+                    r["total"] or "Incomplete",
+                    r["unknown"],
+                    "Yes" if r["uncertain"] else "No",
+                ]
+            )
+    if summary.get("due_summary"):
+        totals_rows.append(
+            ["Unit", "Direction", "Overdue", "Next due", "Undated items"]
+        )
+        for r in summary["due_summary"]:
+            totals_rows.append(
+                [
+                    r["unit"],
+                    r["side"],
+                    display(r["overdue"] or 0),
+                    display(r["upcoming"]),
+                    r["undated"],
+                ]
+            )
     if summary.get("indications"):
         totals_rows.append(
-            ["Indicative only", "INR per fine gram (buy)", "Effective", "Net INR"]
+            [
+                "Indicative trade obligations only",
+                "INR per fine gram (buy)",
+                "Effective",
+                "Net INR",
+            ]
         )
         totals_rows.extend(summary["indications"])
     if summary.get("return_value"):

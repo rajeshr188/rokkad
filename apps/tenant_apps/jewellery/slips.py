@@ -96,11 +96,16 @@ def receipt(doc):
                 if old != value:
                     show(
                         field.replace("_", " ").capitalize(),
-                        display(old),
-                        "→",
-                        display(value),
-                        evidence["after"].get("unit"),
+                        f"{display(old)} → {display(value)}",
+                        evidence["after"].get("unit")
+                        or (evidence.get("unit") if field == "amount" else ""),
                     )
+            for part in evidence.get("bills", []):
+                show(
+                    part["bill"],
+                    f"Applied ₹{display(part['allocated_before'], 'amount')} → ₹{display(part['allocated_after'], 'amount')}",
+                    f"Outstanding ₹{display(part['open_before'], 'amount')} → ₹{display(part['open_after'], 'amount')}",
+                )
             continue
         show(
             d.kind.replace("_", " ").title(),
@@ -117,9 +122,9 @@ def receipt(doc):
         show(
             m["description"],
             m["tag"],
-            f'{display(m["pieces"])} pcs',
-            f'{display(m["net"])} g net',
-            f'{display(m["purity"])} ‰',
+            f"{display(m['pieces'])} pcs",
+            f"{display(m['net'])} g net",
+            f"{display(m['purity'])} ‰",
             m["metal"],
             trade_terms(t.terms),
         )
@@ -137,12 +142,12 @@ def receipt(doc):
             r["tag"],
             r["metal"],
             r["group"],
-            f'{display(r["pieces"])} pcs',
-            f'{display(r["net"])} g',
+            f"{display(r['pieces'])} pcs",
+            f"{display(r['net'])} g",
             r["owner"],
             "Here" if r["here"] else "Away",
             r["place"],
-            f'v{r["version"]}',
+            f"v{r['version']}",
         )
     for t in (
         Tender.objects.filter(document__in=docs)
@@ -154,7 +159,7 @@ def receipt(doc):
             "Actual " + t.document.side,
             t.method,
             (
-                f'{measured["net"]} g at {display(measured["purity"])} ‰'
+                f"{measured['net']} g at {display(measured['purity'])} ‰"
                 if measured
                 else ""
             ),

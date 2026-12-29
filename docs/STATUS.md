@@ -7,6 +7,18 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Jewellery trading review
+
+The [trading walkthrough](product-review/phase-1b/README.md#trading-refinements)
+covers the separate fine-metal position, dated Party bills and corrections to
+unissued INR settlements. Reductions reopen the last allocation first.
+Karigar work is deferred. There are no new tables, migrations or accounting
+entries. The local 63-test run passed, including Chromium, the Jewellery
+suite, exception workflows, owner copy and registry checks. The synthetic
+replay is independent of the missing original lab
+workbook. Its 21 checks, owner review, device trials, whole-host sizing,
+integration with current main and hosted checks remain open.
+
 ## Combined navigation with simplified lending
 
 The [29 December review](product-review/phase-1b/README.md) checks the
@@ -27,9 +39,9 @@ directory, export and setup tests. Five directory JavaScript tests passed.
 Seven isolation and migration checks were rerun on the preflight fix
 and passed. These overlap the combined run.
 
-If main ships independently before this branch, carry the 0144 registry change
-and its preflight regression with that release. Unpatched main still
-expects the renamed table before applying the rename.
+Main at `b56a345e` includes the registry fix through PR 95. The next
+integration rehearsal must reconcile the shared toolbar and loan counter
+changes with the isolated branch and rerun the populated upgrade.
 
 The local demo has four active loans, two closed loans and 51 Jewellery
 documents. Chromium checked a partial payment, historical return, purchase,

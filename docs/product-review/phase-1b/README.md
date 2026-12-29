@@ -11,6 +11,69 @@ tags: [jewellery, phase-1b, product-review]
 
 [Walk the business](journeys.md) · [37 journey measurements](measurements.csv) · [17 register measurements](registers.csv) · [Acceptance tracker](../../plans/jewellery.csv) · [Architecture](../../adr/2026-12-27-jewellery.md)
 
+## Trading refinements
+
+Review the following in a synthetic workspace. Physical printing, scanning
+and final acceptance remain with the owner.
+
+1. **P1 · correcting a settlement (J64).** Previously the settlement link
+   changed only the method or reference. Open an unissued payment or receipt,
+   select **Correct settlement**, enter the actual positive amount and reason,
+   then **Review**. The [preview](evidence/navigation/15-payment-review.png)
+   shows ₹5,000 reduced to ₹4,500 and the bill reopening from ₹10,000 to
+   ₹10,500. Confirm once and check the Party statement. A repeat submission
+   cannot apply it twice. A stale preview requires another review.
+   For ₹30,000 + ₹18,000 + ₹2,000 allocated in that order, correcting
+   ₹50,000 to ₹45,000 reopens ₹2,000 on the last bill and ₹3,000 on the
+   preceding one. The first stays closed. Increases are capped at the open
+   amount of the last remaining allocation. Issued slips, advances, returns,
+   credits and physical metal require separate review. The original date
+   carries the corrected payment in historical totals. The dated correction
+   retains the earlier amount and affected allocations.
+2. **P2 · collection and payment decisions (JR03).** Open a Party statement.
+   Check overdue amounts, next due dates and the number of undated items
+   by unit and direction. Follow **View bills and due dates** in one click
+   to the same Party and cut-off. Open the bill to settle or fix. Check the
+   same summary in Excel. A missing date never implies overdue.
+3. **P1 · distinguishing stock from obligations (JR10).** Open
+   [Metal exposure on a phone](evidence/navigation/16-metal-position.png).
+   Previously only unfixed trade was shown. Trace the separate fine-gram
+   position to owned stock here and away, trade receivable less payable
+   and the net of metal advances and credits. Check the discrepancy link.
+   Supplier stock and pledges are excluded. Missing owned measurements or
+   uncertain ownership suppress the combined figure for that metal. A Party
+   or text search shows only matching trade obligations. A reference price
+   applies only to unfixed trade. Recheck a past day and download Excel.
+
+### Independent trading example
+
+The local replay used opening Excel rows for 100 g fine gold, 1,000 g fine
+silver, ₹400,000 payable and ₹500,000 receivable. It used the available
+J01–08 and J13–18 examples. For the missing silver detail we assumed a
+500 g fine purchase at ₹55,000 and a 200 g sale at ₹22,500.
+
+| Checkpoint | Expected and observed |
+| --- | --- |
+| Buy 100 g for ₹900,000 and sell for ₹904,500 on credit | 100 g remains and no payment occurs |
+| Buy 50 g at 100 touch and sell at 100.5 touch | Pay 50 g and receive 50.25 g |
+| Fix 30 g at ₹9,200 and 20 g at ₹9,300 respectively | Pay 20 g and receive 30.25 g, still 100 g on hand |
+| Deliver and receive 20 g each | 100 g owned plus 10.25 g receivable gives 110.25 g |
+| Pay ₹400,000, ₹500,000 and ₹276,000 and collect ₹500,000, ₹400,000 and ₹186,000 | ₹400,000 payable and ₹504,500 receivable |
+| Include the synthetic silver trades | 1,300 g silver, ₹455,000 payable and ₹527,000 receivable |
+
+These figures do not certify the original workbook's 21 checks. Replay
+those separately when the source file is available.
+
+### Payment evidence
+
+Count each actual INR tender once against its Workspace and source document.
+Preserve its day, direction, Party, amount and recorded method or reference.
+Leave an unknown method blank. Splits across bills, rate fixing, applying
+an earlier advance, correcting the same tender and the INR equivalent of
+metal create no additional money movement. A later integration must account
+for identifier remapping on restore. No payment feed, cashbook or karigar
+workflow was added.
+
 ## Combined navigation · 29 December
 
 These Chromium checks use the restricted local Meera workspace with simplified lending turned on. Earlier screenshots used the extended lending menu. The first pass used PR 88 with sample trades and no pawn loans. The integrated demo below adds a synthetic Surat licence and gold and silver pledges. This review did not use a live production account.

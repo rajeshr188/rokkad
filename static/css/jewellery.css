@@ -20,6 +20,7 @@
 .jewels .wide {grid-column:1/-1}
 .jewels #jentry>details {padding:.7rem 0;border-bottom:1px solid var(--bs-border-color)}
 .jewels .table td {min-width:6rem;max-width:25rem;overflow-wrap:anywhere}
+.jewels .jtotals td {min-width:0;font-variant-numeric:tabular-nums}
 .jewels .table th {white-space:nowrap}
 .jewels [hidden] {display:none!important}
 .jewels a:focus-visible,.jewels summary:focus-visible,.jewels #review:focus-visible {outline:2px solid var(--bs-primary);outline-offset:3px}

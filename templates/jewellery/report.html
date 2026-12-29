@@ -35,9 +35,35 @@
 <div class="jbar no-print">{% if results.paginator.count > 2000 %}<form method="post" action="{% url 'workspace_portability:simple_business_export' w.slug %}?{{ query }}">{% csrf_token %}<button name="jewellery_report" value="{{ name }}" class="btn btn-link">Prepare Excel</button></form>{% else %}<a href="?xlsx=1&{{ query }}">Download Excel</a>{% endif %}<button type="button" data-print class="btn btn-link">Print page</button>
 {% if name == 'stock' %}<a href="{% url 'jewellery:entry' w.slug 'count' %}">Start verification</a>{% elif name == 'opening' %}<a href="{% url 'jewellery:template' w.slug %}?saved=1">Original opening Excel</a>{% endif %}</div>
 {% if scope_note %}<p>{{ scope_note }}</p>{% endif %}{% if brought %}<h2>Opening outstanding</h2>{% include "jewellery/totals.html" with totals=brought %}<h2>Opening credits</h2>{% include "jewellery/totals.html" with totals=prior_credit %}{% endif %}
-{% if totals %}<h2>{% if name == 'opening' %}Corrected opening obligations{% else %}Outstanding{% endif %}</h2>{% include "jewellery/totals.html" %}{% if name != "exposure" %}<h2>Advances and credits</h2>{% include "jewellery/totals.html" with totals=credits %}{% endif %}{% endif %}
+{% if metal_position %}
+<h2>Net metal position · fine grams</h2>
+<div class="jcolumns">
+{% for m in metal_position %}
+<article>
+  <div class="jrow"><strong>{{ m.metal|capfirst }}</strong><strong>{% if m.total == None %}Incomplete{% else %}{{ m.total }} g{% endif %}</strong></div>
+  <a class="jrow" href="{% url 'jewellery:register' w.slug 'stock' %}?day={{ day|date:'Y-m-d' }}&amp;metal={{ m.metal }}&amp;owner=ours&amp;here=1">Owned here · known <b>{{ m.here }}</b></a>
+  <a class="jrow" href="{% url 'jewellery:register' w.slug 'stock' %}?day={{ day|date:'Y-m-d' }}&amp;metal={{ m.metal }}&amp;owner=ours&amp;here=0">Owned away · known <b>{{ m.away }}</b></a>
+  <div class="jrow">Unfixed trade · net <b>{{ m.trade }}</b></div>
+  <a class="jrow" href="{% url 'jewellery:register' w.slug 'dues' %}?day={{ day|date:'Y-m-d' }}&amp;unit={{ m.metal }}&amp;queue=credits">Advances and credits · net <b>{{ m.credits }}</b></a>
+  {% if m.unknown or m.uncertain %}<p>{% if m.unknown %}Missing weight or purity on {{ m.unknown }} owned stock record{{ m.unknown|pluralize }}. {% endif %}{% if m.uncertain %}<a href="{% url 'jewellery:register' w.slug 'stock' %}?day={{ day|date:'Y-m-d' }}&amp;metal={{ m.metal }}&amp;owner=unknown">Check ownership</a>{% endif %}</p>{% endif %}
+</article>
+{% endfor %}
+</div>
+<p>Owned stock plus metal to receive less metal to pay. Excludes third-party goods and pledges.</p>
+<a href="{% url 'jewellery:register' w.slug 'count' %}?day={{ day|date:'Y-m-d' }}&amp;queue=differences">Unresolved stock differences across the business · {{ differences }}</a>
+{% endif %}
+{% if due_summary %}
+<div class="jrow"><h2>Open bills</h2><a href="{% url 'jewellery:register' w.slug 'dues' %}?party={{ statement_party.pk }}&amp;day={{ day|date:'Y-m-d' }}&amp;queue=trade">View bills and due dates</a></div>
+{% for r in due_summary %}
+<p><strong>{{ r.side|capfirst }} · {{ r.unit|capfirst }}</strong>
+{% if r.overdue %} · <a href="{% url 'jewellery:register' w.slug r.side %}?party={{ statement_party.pk }}&amp;day={{ day|date:'Y-m-d' }}&amp;unit={{ r.unit }}&amp;queue=overdue">Overdue {{ r.overdue|jvalue }}</a>{% endif %}
+{% if r.upcoming %} · Next due {{ r.upcoming|date:"d M Y" }}{% endif %}
+{% if r.undated %} · {{ r.undated }} without a due date{% endif %}</p>
+{% endfor %}
+{% endif %}
+{% if totals %}<h2>{% if name == 'opening' %}Corrected opening obligations{% elif name == 'exposure' %}Unfixed trade obligations · receive less pay{% else %}Outstanding{% endif %}</h2>{% include "jewellery/totals.html" %}{% if name != "exposure" %}<h2>Advances and credits</h2>{% include "jewellery/totals.html" with totals=credits %}{% endif %}{% endif %}
 {% for t in trade %}<p>{{ t.measurement__metal|capfirst }} · ₹{{ t.INR|jvalue }} agreed · {{ t.unfixed|jvalue }} fine g unfixed</p>{% endfor %}
-{% for metal,rate,when,value in indications %}<p>Indicative {{ metal }} exposure ₹{{ value }} · pure metal buying reference ₹{{ rate }}/g at {{ when }}. Agreed balances are unchanged.</p>{% endfor %}
+{% for metal,rate,when,value in indications %}<p>Indicative {{ metal }} trade exposure ₹{{ value }} · pure metal buying reference ₹{{ rate }}/g at {{ when }}. Agreed balances are unchanged.</p>{% endfor %}
 {% if physical %}<details><summary>{% if name == "opening" %}Corrected opening stock{% else %}Physical stock totals{% endif %}</summary>{% include "jewellery/physical.html" with groups=physical %}</details>{% endif %}
 {% if unknown_bills %}<p>{{ unknown_bills }} unbilled stock entries have unknown consideration. <a href="{% url 'jewellery:register' w.slug 'pending' %}?queue=unbilled&side={{ name }}&party={{ request.GET.party }}">Review pending bills</a></p>{% endif %}
 {% if returns %}<h2>Returns in this period</h2>
@@ -45,9 +71,9 @@
 {% for unit,reduced,credit in return_value %}<p>{{ unit }} · {{ reduced }} open amount reduced · {{ credit }} credited</p>{% endfor %}{% endif %}
 {% if ageing %}<h2>Ageing by due date</h2><div class="table-responsive"><table class="table"><thead><tr><th>Unit</th><th>Direction</th><th>Overdue days</th><th>Items</th><th>Outstanding</th></tr></thead><tbody>{% for r in ageing %}<tr><td>{{ r.unit }}</td><td>{{ r.side }}</td><td>{{ r.bucket }}</td><td>{{ r.count }}</td><td>{{ r.amount|jvalue }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
 <p><span{% if name == 'stock' %} id="stock-results-title"{% endif %}>{{ results.paginator.count }} record{{ results.paginator.count|pluralize }}</span> through {{ day|date:"j M Y" }}. Actual dates include later entries. — means unknown or inapplicable.</p>
-<div class="table-responsive jregister"><table class="table table-hover"><thead><tr>{% for h in headers %}<th>{{ h }}</th>{% if forloop.first %}<th class="no-print">Actions</th>{% endif %}{% endfor %}</tr></thead><tbody>
-{% for doc,cells,action,defaults,label,can_fix in rows %}<tr>{% for heading,cell in cells %}<td data-heading="{{ heading }}"{% if heading in secondary %} class="jmore"{% endif %}>{% if forloop.first %}<a href="{% url 'jewellery:detail' w.slug doc.pk %}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>
-{% if forloop.first %}<td class="no-print jactions">{% if label %}<a href="{% url 'jewellery:label' w.slug label %}">Label</a> · {% endif %}{% if action %}<a href="{% url 'jewellery:entry' w.slug action %}?{{ defaults }}">{% if action == "bill" %}Accept and bill{% elif action == "handover" %}Record handover{% else %}{{ action|capfirst }}{% endif %}</a>{% if can_fix %} · <a href="{% url 'jewellery:entry' w.slug 'fix' %}?{{ defaults }}&amp;side={{ action }}">Fix rate</a>{% endif %}{% if action == "sale" %} · <a href="{% url 'jewellery:entry' w.slug 'place' %}?{{ defaults }}">Place</a> · <a href="{% url 'jewellery:entry' w.slug 'split' %}?{{ defaults }}">Split</a>{% endif %}{% endif %}</td>{% endif %}{% endfor %}</tr>
+<div class="table-responsive jregister"><table class="table table-hover"><thead><tr>{% for h in headers %}<th>{{ h }}</th>{% if forloop.first and name != "statement" %}<th class="no-print">Actions</th>{% endif %}{% endfor %}</tr></thead><tbody>
+{% for doc,cells,action,defaults,label,can_fix in rows %}<tr>{% for heading,cell in cells %}<td data-heading="{{ heading }}"{% if heading in secondary %} class="jmore"{% endif %}>{% if forloop.first %}<a href="{% url 'jewellery:detail' w.slug doc.pk %}">{{ cell }}</a>{% elif name == 'statement' and cell|length > 95 %}<details><summary>View {{ heading|lower }}</summary>{{ cell }}</details>{% else %}{{ cell }}{% endif %}</td>
+{% if forloop.first and name != "statement" %}<td class="no-print jactions">{% if label %}<a href="{% url 'jewellery:label' w.slug label %}">Label</a> · {% endif %}{% if action %}<a href="{% url 'jewellery:entry' w.slug action %}?{{ defaults }}">{% if action == "bill" %}Accept and bill{% elif action == "handover" %}Record handover{% else %}{{ action|capfirst }}{% endif %}</a>{% if can_fix %} · <a href="{% url 'jewellery:entry' w.slug 'fix' %}?{{ defaults }}&amp;side={{ action }}">Fix rate</a>{% endif %}{% if action == "sale" %} · <a href="{% url 'jewellery:entry' w.slug 'place' %}?{{ defaults }}">Place</a> · <a href="{% url 'jewellery:entry' w.slug 'split' %}?{{ defaults }}">Split</a>{% endif %}{% endif %}</td>{% endif %}{% endfor %}</tr>
 {% empty %}<tr><td colspan="8">No matching records</td></tr>{% endfor %}</tbody></table></div>
 <div class="jbar">{% if results.has_previous %}<a href="?{{ query }}&page={{ results.previous_page_number }}">Previous</a>{% endif %}Page {{ results.number }} of {{ results.paginator.num_pages }}{% if results.has_next %}<a href="?{{ query }}&page={{ results.next_page_number }}">Next</a>{% endif %}</div>
 {% if name == 'stock' %}</section>{% endif %}
