@@ -17,6 +17,96 @@ Its run 52453225286 was skipped. PR 88 at 6e7c4f7c is the latest
 [documented deployment](../STATUS.md#phase-1a-production-release---27-december-2026).
 No fresh production inspection or deployment is implied.
 
+## Review publication cost
+
+The local follow-up to PR 97 uses the [checked position](../adr/2026-12-29-reuse-reviewed-position.md)
+for eligible metal loans. The review uses one read-only database view per
+page. After comparing conditions, it reads source histories only for loans
+that need publication. The same source checks run again with the loan and
+observation locked. A changed input sends that loan to the ordinary reader.
+The alert writer inserts a loan's transition events together, with separate
+identities and the same previous-event link. No schema or launcher change.
+
+The initial profile used the existing restricted
+`scripts.check_monitoring_worker_efficiency.WorkerEfficiency.test_review_after_gap`
+with `MONITORING_MODE=review` and `MONITORING_SIZE=125`, plus a local SQL
+counter. Across the four steps and test verification, 234 publications
+incurred 468 history reads and 532 event existence reads before the 532
+event inserts. The profile counts include fixture and verification work.
+Use the measured review intervals below for the comparison.
+
+This is a service test on fictional loans and local PostgreSQL. It includes
+a three-day gap, changes to both metals, interruption after a committed page
+and restart from the beginning. It excludes the timer, launcher, source
+invalidation, a real process restart and concurrent counter requests. The
+process memory peak includes fixtures and any database setup. Counts of
+affected rows and write statements describe different costs. A multi-row
+insert preserves each event. The immediate repeat can still read due hints
+for unchanged loans without a material change to record.
+
+| 125-loan profile | Saved | SQL | Write statements | Rows | CPU s | Elapsed s | Last alert s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original catch-up | 108 | 7,628 | 657 | 657 | 5.906 | 9.065 | 9.064 |
+| Revised catch-up | 108 | 2,585 | 359 | 657 | 2.031 | 3.494 | 3.494 |
+| Original repeat | 0 | 53 | 0 | 0 | 0.062 | 0.074 | None |
+| Revised repeat | 0 | 56 | 0 | 0 | 0.062 | 0.100 | None |
+
+An intermediate 9,000-loan run collected source histories before screening
+the page. Catch-up took 241.755 s with 177,023 SQL statements. The repeat
+used 2,530 statements. The final page transaction defers history reads
+until the comparison identifies rows requiring a save. This retains a
+consistent basis for the final comparison even if a payment commits
+during screening. The 125-loan repeat went from 66 statements in the
+intermediate version to 56. Both made zero writes.
+
+### Final local 9,000-loan comparison
+
+| Review step | Saved | SQL | Write statements | Rows | CPU s | Elapsed s | Last alert s | Peak MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initialize | 9,000 | 215,054 | 32,097 | 32,097 | 157.609 | 267.971 | 267.970 | 292.1 |
+| Small gold move | 1 | 2,168 | 2 | 2 | 2.703 | 3.974 | None | 305.5 |
+| Earlier shock and restart | 7,800 | 545,855 | 47,995 | 47,995 | 609.406 | 939.824 | 939.822 | 376.8 |
+| Revised shock and restart | 7,800 | 177,288 | 26,098 | 47,995 | 120.859 | 204.423 | 204.422 | 320.6 |
+| Earlier repeat | 0 | 1,901 | 0 | 0 | 2.672 | 4.002 | None | 378.7 |
+| Revised repeat | 0 | 2,080 | 0 | 0 | 1.938 | 2.823 | None | 320.6 |
+
+The 9,000 due hints at restart included 1,200 positions with no material
+change. The first alert committed at 0.235 s. The interruption came at
+2.279 s after 87 saves. All four stages matched the earlier event and
+alert counts by kind, affected rows, backlog hints and assessment counts.
+The shock recorded 7,799 critical LTV recoveries, 900 delinquency entries
+and 2,699 DPD band changes. There were 3,599 overdue and 3,599 maturity
+alerts still open. Supported live comparisons, alert identities, linked
+recoveries and the zero-notice check passed.
+
+SQL fell 67.5% and write statements fell 45.6% for the shock. The repeat
+cost 179 more SQL statements, including the bounded read transactions.
+CPU, elapsed time and peak memory describe these runs only. The old run
+shared PostgreSQL with regression tests. The final catch-up ran after the
+other tests completed. Neither result predicts whole-server latency.
+The 300 s service budget passed locally with 95.577 s to spare. Retest
+with actual timer wait, process startup, source writes, representative
+Workspaces and simultaneous counter activity on the approved host.
+
+The final local checks used three disjoint groups of 161, 21 and 5 tests
+under Django test settings. All 187 passed. This includes work and alert
+visibility, retry, competing writers, restricted roles, populated upgrades,
+event immutability, notice eligibility and dispatch, live screens and exports.
+Payment between screening and claim reduced debt from 925 to 225 and
+avoided a false alert. A corrected quote prevented a false recovery.
+Crossing a scheduled quote boundary after inserting events rolled back
+the observation and all associated work. The retry used the new price.
+Simulated prices and a mismatched Workspace could not publish. The
+ordinary and reviewed evidence matched in the fixed-time parity test.
+The earlier 51-case run overlaps these checks. No full CI rerun is implied.
+
+This change removes duplicate calculations at runtime. The temporary
+coexistence of review and daily selection still has a maintenance cost.
+The three application files grew by 146 net lines over ba782f40. No
+additional process, table, cache, configuration or queue was introduced.
+Keep the daily launcher and the separate report worker until the integrated
+host, recovery, representative data and owner checks pass.
+
 ## Local whole-VM rehearsal
 
 **Decision on 29 December 2026 — hold release.** The architecture direction
@@ -282,7 +372,7 @@ validated schema and startup restrictions, ran three Chromium cases,
 built the image and checked its runtime and static assets. Image retention
 is a separate main-only step. No deployable artifact is claimed.
 
-**Current matrix** — 43 PASS, 4 FAIL, 17 BLOCKED and 10 RETAINED WITH
+**Matrix at hosted verification** — 43 PASS, 4 FAIL, 17 BLOCKED and 10 RETAINED WITH
 JUSTIFICATION. The two M5 changes cover the measured CI improvement and
 applicable PR checks. The provisional 30% target was missed against PR 92.
 The original local counts and experiment reports below are historical.

@@ -16,7 +16,7 @@ from apps.tenant_apps.loans.models import LoanRiskSnapshot, LoanRiskAlert
 from apps.tenant_apps.loans.selectors.monitoring_readiness import (
     get_monitoring_readiness,
 )
-from apps.tenant_apps.loans.services import risk_snapshots
+from apps.tenant_apps.loans.services import risk_jobs, risk_snapshots
 from apps.tenant_apps.loans.services.risk_jobs import reassess_pawn_loans_pass
 from apps.tenant_apps.loans.services.risk_scheduling import (
     invalidate_risk_snapshots,
@@ -253,6 +253,196 @@ class RiskSchedulingTests(TransactionTestCase):
             entry = loan.risk_events.get(event_type="LTV_CRITICAL_ENTERED")
             self.assertIs(entry.metadata["old_shortfall"], False)
             self.assertIs(entry.metadata["new_shortfall"], True)
+
+    def test_review_reuses_live_position_with_full_daily_evidence(self):
+        self.assertEqual(self.run_pass()["current"], 1)
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+        # The appraisal fixture still needs its own detailed refresh.
+        with patch("django.utils.timezone.now", return_value=timezone.now()):
+            with patch.object(
+                risk_snapshots,
+                "refresh_loan_risk_snapshot",
+                wraps=risk_snapshots.refresh_loan_risk_snapshot,
+            ) as detailed:
+                result = self.run_pass(review_portfolio=True)
+                self.assertEqual(result["current"], 2, result)
+                detailed.assert_called_once_with(self.loan.pk, as_of_date=self.today)
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                reviewed = LoanRiskSnapshot.objects.get(loan=loan)
+                alert = loan.risk_alerts.get(status="OPEN")
+                with patch.object(
+                    risk_snapshots, "reusable_metal_valuation", return_value=None
+                ):
+                    ordinary = risk_snapshots.refresh_loan_risk_snapshot(
+                        loan.pk, as_of_date=self.today
+                    )
+                self.assertEqual(model_to_dict(reviewed), model_to_dict(ordinary))
+                self.assertEqual(loan.risk_alerts.get(status="OPEN").pk, alert.pk)
+                self.assertEqual(loan.risk_events.count(), 1)
+
+    def test_simulated_quote_cannot_become_persisted_evidence(self):
+        from decimal import Decimal
+        from apps.tenant_apps.loans.selectors.live_risk import live_risk
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+            sources = risk_snapshots._source_fingerprint(
+                loan.pk, self.tenant.pk, self.today
+            )
+            rows, errors = live_risk([loan.pk], trial_rates={"GOLD": Decimal("500")})
+            self.assertFalse(errors)
+            self.assertEqual(rows[loan.pk].assessment.severity, "CRITICAL")
+            prepared = (sources, rows[loan.pk])
+            with self.assertRaises(risk_snapshots.RiskSnapshotRefreshError):
+                risk_snapshots._publish_review(
+                    self.tenant.pk + 1, self.today, loan.pk, prepared
+                )
+            self.assertIsNone(
+                risk_snapshots._publish_review(
+                    self.tenant.pk, self.today, loan.pk, prepared
+                )
+            )
+            self.assertFalse(LoanRiskSnapshot.objects.filter(loan=loan).exists())
+            self.assertFalse(loan.risk_events.exists())
+            self.assertFalse(loan.risk_alerts.exists())
+
+    def test_new_rate_after_page_read_cannot_clear_existing_alert(self):
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+        self.assertFalse(self.run_pass(review_portfolio=True)["errors"])
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            alert = loan.risk_alerts.get(status="OPEN")
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=3000, selling_rate=3200
+            )
+
+        refresh = risk_jobs._refresh
+
+        def correct_then_claim(*args, **kwargs):
+            self.assertIn(loan.pk, kwargs["prepared"])
+            with workspace_context(self.tenant.pk):
+                Rate.objects.create(
+                    rate_source=self.source, buying_rate=450, selling_rate=550
+                )
+            return refresh(*args, **kwargs)
+
+        with patch.object(risk_jobs, "_refresh", side_effect=correct_then_claim):
+            self.assertFalse(self.run_pass(review_portfolio=True)["errors"])
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            self.assertEqual(
+                LoanRiskSnapshot.objects.get(loan=loan).collateral_value, 450
+            )
+            self.assertEqual(loan.risk_alerts.get(status="OPEN").pk, alert.pk)
+            self.assertFalse(
+                loan.risk_events.filter(event_type="LTV_CRITICAL_CURED").exists()
+            )
+
+    def test_payment_between_review_and_claim_recalculates_only_changed_loan(self):
+        from apps.tenant_apps.loans.services.current_state_payments import (
+            record_current_state_payment,
+        )
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            make = fixtures.MonitoringOperationsTests.current_monitoring_loan
+            paid = make(self, "PAID")
+            other = make(self, "OTHER")
+            Rate.objects.create(
+                rate_source=self.source, buying_rate=500, selling_rate=550
+            )
+        refresh = risk_jobs._refresh
+
+        def pay_then_claim(*args, **kwargs):
+            with workspace_context(self.tenant.pk):
+                record_current_state_payment(
+                    paid.pk,
+                    actor=self.actor,
+                    payment_date=self.today,
+                    principal_paid=700,
+                    expected_revision=paid.current_balance.revision,
+                    recognize_interest=False,
+                )
+            return refresh(*args, **kwargs)
+
+        with (
+            patch.object(risk_jobs, "_refresh", side_effect=pay_then_claim),
+            patch.object(
+                risk_snapshots,
+                "refresh_loan_risk_snapshot",
+                wraps=risk_snapshots.refresh_loan_risk_snapshot,
+            ) as detailed,
+        ):
+            result = self.run_pass(review_portfolio=True)
+            self.assertEqual(result["current"], 3, result)
+            self.assertEqual(
+                [call.args[0] for call in detailed.call_args_list],
+                [self.loan.pk, paid.pk],
+            )
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            self.assertEqual(LoanRiskSnapshot.objects.get(loan=paid).exposure, 225)
+            self.assertFalse(paid.risk_alerts.exists())
+            self.assertEqual(other.risk_alerts.get().severity, "CRITICAL")
+
+    def test_review_rolls_back_alert_and_evidence_when_scheduled_price_arrives(self):
+        instant = timezone.now().replace(hour=10, minute=0)
+        future = instant + timedelta(hours=1)
+        with patch("django.utils.timezone.now", return_value=instant) as clock:
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                loan = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+                for at, value in ((instant, 500), (future, 3000)):
+                    clock.return_value = (
+                        instant - timedelta(minutes=1) if at == instant else instant
+                    )
+                    Rate.objects.create(
+                        rate_source=self.source,
+                        buying_rate=value,
+                        selling_rate=value + 100,
+                        effective_at=at,
+                    )
+            persist = risk_snapshots._persist_transitions
+
+            def cross_boundary(snapshot, *args):
+                persist(snapshot, *args)
+                if snapshot.loan_id == loan.pk:
+                    clock.return_value = future
+
+            with patch.object(
+                risk_snapshots, "_persist_transitions", side_effect=cross_boundary
+            ):
+                result = self.run_pass(review_portfolio=True)
+            self.assertEqual(
+                [error["loan_id"] for error in result["errors"]], [loan.pk]
+            )
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                self.assertFalse(LoanRiskSnapshot.objects.filter(loan=loan).exists())
+                self.assertFalse(loan.risk_events.exists())
+                self.assertFalse(loan.risk_alerts.exists())
+            self.assertFalse(self.run_pass(review_portfolio=True)["errors"])
+            with workspace_context(self.tenant.pk):
+                self.restrict()
+                self.assertEqual(
+                    LoanRiskSnapshot.objects.get(loan=loan).collateral_value, 3000
+                )
+                self.assertFalse(loan.risk_alerts.exists())
 
     def test_review_records_shortfall_crossings_within_one_critical_alert(self):
         with workspace_context(self.tenant.pk):

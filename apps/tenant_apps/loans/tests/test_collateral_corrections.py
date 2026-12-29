@@ -83,7 +83,7 @@ class CollateralCorrectionTests(AdmissionFixture):
                 )
                 log, review, _ = self.correct(loan, facts)
                 self.assertEqual(
-                    _history_markers(loan.pk, loan.workspace_id)[
+                    _history_markers((loan.pk,), loan.workspace_id)[loan.pk][
                         "collateral_corrections"
                     ],
                     {"count": 1, "max_pk": log.pk},
@@ -505,7 +505,7 @@ class CollateralCorrectionTests(AdmissionFixture):
                 item.refresh_from_db()
                 item.save(update_fields=["custody_state"])
                 amount = preview_pawn_loan_full_release(loan.pk).minimum_settlement
-                result = release_pawn_loan_in_full(
+                release_pawn_loan_in_full(
                     loan.pk,
                     settlement_amount=amount,
                     request_key="Correct then close " + str(loan.pk),

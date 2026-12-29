@@ -1,7 +1,7 @@
 """Worker-only bounded refresh with one committed Workspace context per loan."""
 
 from collections import defaultdict
-from django.db import connection
+from django.db import connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -23,6 +23,8 @@ from .risk_scheduling import scheduled_loan_ids, reconcile_risk_schedule
 from .risk_snapshots import (
     RiskSnapshotRefreshError,
     _pending_loans,
+    _publish_review,
+    _source_fingerprints,
     _require_active_workspace,
     reassess_pawn_loans_batch,
     require_current_assessment_date,
@@ -64,9 +66,23 @@ def reassess_pawn_loans_pass(
     return _refresh(workspace_id, as_of_date, candidates, scheduled=True)
 
 
-def _refresh(workspace_id, as_of_date, candidates, *, scheduled):
+def _refresh(workspace_id, as_of_date, candidates, *, scheduled, prepared=None):
     result = {"selected": 0, "current": 0, "errors": []}
     for loan_id in candidates:
+        if prepared and loan_id in prepared:
+            try:
+                with workspace_context(workspace_id):
+                    changed = _publish_review(
+                        workspace_id, as_of_date, loan_id, prepared[loan_id]
+                    )
+                if changed is not None:
+                    result["selected"] += changed
+                    result["current"] += changed
+                    continue
+            except RiskSnapshotRefreshError as exc:
+                result["selected"] += 1
+                result["errors"].append({"loan_id": loan_id, "error": str(exc)})
+                continue
         with workspace_context(workspace_id):
             row = reassess_pawn_loans_batch(
                 workspace_id=workspace_id,
@@ -113,6 +129,7 @@ def _exceptions(workspace_id, day, batch):
         .order_by("pk")
         .values_list(
             "pk",
+            "risk_snapshot__pk",
             Q(
                 risk_snapshot__status="ERROR",
                 risk_snapshot__refresh_due_at__gt=timezone.now(),
@@ -120,14 +137,14 @@ def _exceptions(workspace_id, day, batch):
         )
     )
     # A failed assessment still needs attention while waiting for its retry.
-    pending = tuple(pk for pk, waiting in rows if not waiting)
+    pending = tuple(pk for pk, _, waiting in rows if not waiting)
     deferred = len(rows) - len(pending)
     if not pending:
-        return (), deferred
+        return (), deferred, {}
     try:
         live, _ = live_risk(pending)
     except LoanRiskAssessmentError:
-        return pending, deferred
+        return pending, deferred, {}
     saved = (
         LoanRiskSnapshot.objects.filter(
             workspace_id=workspace_id,
@@ -162,12 +179,26 @@ def _exceptions(workspace_id, day, batch):
         workspace_id=workspace_id, loan_id__in=live, status="OPEN"
     ).values_list("loan_id", "alert_kind", "severity"):
         alerts[pk][kind] = severity
+    # Missing observations have no linked alert. Failed, incompatible and
+    # notice-linked rows must still pass through the detailed reader.
+    eligible = {pk for pk, snapshot_id, _ in rows if snapshot_id is None}
+    eligible.update(row.loan_id for row in saved)
     unchanged = {
         row.loan_id
         for row in saved
         if _unchanged(row, live[row.loan_id], alerts[row.loan_id])
     }
-    return tuple(pk for pk in pending if pk not in unchanged), deferred
+    candidates = tuple(pk for pk in pending if pk not in unchanged)
+    # The live metal selector deliberately omits appraisal history. Keep the
+    # full evidence reader for loans where that history must be preserved.
+    to_save = [pk for pk in candidates if pk in eligible and pk in live]
+    before = _source_fingerprints(to_save, workspace_id, day) if to_save else {}
+    prepared = {
+        pk: (sources, live[pk])
+        for pk, sources in before.items()
+        if sources.valuation is not None
+    }
+    return candidates, deferred, prepared
 
 
 def _review(workspace_id, day, batch_size):
@@ -185,18 +216,27 @@ def _review(workspace_id, day, batch_size):
     )
     last = 0
     while last < end:
-        with workspace_context(workspace_id):
-            _require_active_workspace(workspace_id)
-            require_current_assessment_date(day)
-            batch = tuple(
-                loans.filter(pk__gt=last, pk__lte=end)
-                .order_by("pk")
-                .values_list("pk", flat=True)[:batch_size]
-            )
-            if not batch:
-                break
-            candidates, deferred = _exceptions(workspace_id, day, batch)
-        row = _refresh(workspace_id, day, candidates, scheduled=False)
+        # Read each page at one instant so only changed positions need
+        # source fingerprints. Release the read before claiming any loan.
+        with transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY"
+                )
+            with workspace_context(workspace_id):
+                _require_active_workspace(workspace_id)
+                require_current_assessment_date(day)
+                batch = tuple(
+                    loans.filter(pk__gt=last, pk__lte=end)
+                    .order_by("pk")
+                    .values_list("pk", flat=True)[:batch_size]
+                )
+                if not batch:
+                    break
+                candidates, deferred, prepared = _exceptions(workspace_id, day, batch)
+        row = _refresh(
+            workspace_id, day, candidates, scheduled=False, prepared=prepared
+        )
         result["reviewed"] += len(batch)
         result["skipped"] += deferred + len(candidates) - row["selected"]
         result["selected"] += row["selected"]

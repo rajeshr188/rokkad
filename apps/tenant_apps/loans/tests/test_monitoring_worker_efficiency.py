@@ -141,12 +141,15 @@ class MonitoringWorkerEfficiencyTests(TransactionTestCase):
             self.assertGreater(expected["events"]["count"], 0)
             with self.assertNumQueries(1):
                 self.assertEqual(
-                    risk_snapshots._history_markers(loan.pk, self.tenant.pk), expected
+                    risk_snapshots._history_markers((loan.pk,), self.tenant.pk)[
+                        loan.pk
+                    ],
+                    expected,
                 )
             with self.assertRaises(ValueError):
-                risk_snapshots._history_markers(loan.pk, self.tenant.pk + 1)
+                risk_snapshots._history_markers((loan.pk,), self.tenant.pk + 1)
         with self.assertRaises(ValueError):
-            risk_snapshots._history_markers(loan.pk, self.tenant.pk)
+            risk_snapshots._history_markers((loan.pk,), self.tenant.pk)
 
     def test_fingerprint_reuses_one_scoped_loan_read_and_still_changes_with_sources(
         self,

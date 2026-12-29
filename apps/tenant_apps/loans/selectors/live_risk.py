@@ -24,7 +24,11 @@ from .collateral_valuation import (
     valuation_from_observation,
     value_observation,
 )
-from .current_position import CurrentLoanPositionError, position_from_accepted_balance
+from .current_position import (
+    CurrentLoanPosition,
+    CurrentLoanPositionError,
+    position_from_accepted_balance,
+)
 from .assessment_evidence import (
     snapshot_coverage_usable,
     snapshot_financial_usable,
@@ -42,10 +46,18 @@ from .risk import classify_position
 @dataclass(frozen=True)
 class LiveRisk:
     revision: int
-    exposure: Decimal
-    days_past_due: int
+    position: CurrentLoanPosition
     collateral: PawnLoanCollateralValuation
     assessment: PawnLoanRiskAssessment
+    simulated: bool
+
+    @property
+    def exposure(self):
+        return self.position.total_economic_exposure
+
+    @property
+    def days_past_due(self):
+        return self.position.days_past_due
 
 
 def live_risk(loan_ids, *, trial_rates=None):
@@ -183,10 +195,10 @@ def live_risk(loan_ids, *, trial_rates=None):
         collateral = valuation_from_observation(observed, position.exposure)
         results[loan.pk] = LiveRisk(
             loan.current_balance.revision,
-            position.total_economic_exposure,
-            position.days_past_due,
+            position,
             collateral,
             classify_position(position, collateral, policy),
+            simulated=bool(trial_rates),
         )
     finished = timezone.now()
     if timezone.localdate(finished) != day or any(

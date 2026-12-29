@@ -24,7 +24,8 @@ pages. Compare live DPD band, maturity and other flags, performance, action,
 severity, policy, exposure and shortfall condition with the last observation.
 Write through the existing locked writer on exceptions. An incomplete read
 cannot close work. Recheck committed evidence under the same locks as daily
-processing. A page read is only a screening decision. A change after the
+processing. The [checked position](2026-12-29-reuse-reviewed-position.md)
+can supply the calculation after its inputs pass this recheck. A change after the
 read belongs to the next observation. Do not advance an assessment date
 or create notification intent on a read.
 

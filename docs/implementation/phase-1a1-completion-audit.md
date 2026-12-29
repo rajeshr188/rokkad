@@ -232,6 +232,10 @@ and [risk_portfolio](../../apps/tenant_apps/loans/selectors/risk_portfolio.py).
   prior risk-notice links and retryable errors fall through to the
   [locked writer](../../apps/tenant_apps/loans/services/risk_snapshots.py).
   Notice exclusion is conservative and includes historical links.
+  The [local writer update](../adr/2026-12-29-reuse-reviewed-position.md)
+  reuses eligible calculated positions after verifying their inputs and
+  inserts each loan's new events together. The [measurements](../plans/phase-1a1.md#review-publication-cost)
+  apply to the local working tree only.
 - **Unchanged eligible loan** — the next date can change DPD inside a band.
   The scan may read it but leaves the old values and date alone, including
   an unchanged open alert. A stale or dated row can remain pending.
@@ -644,9 +648,11 @@ claimed. These checks preceded hosted CI. A full host rehearsal is outstanding.
 
 ## Acceptance matrix
 
-After the local Linux trial, 43 criteria pass within the stated scope,
-10 are retained with justification, 5 fail and 16 remain blocked.
-The existing combined latency criterion moved from BLOCKED to FAIL.
+After the local writer change, 43 criteria pass within the stated scope,
+10 are retained with justification, 4 fail and 17 remain blocked.
+The local Linux trial failed the combined latency criterion. The revised
+service passed the catch-up budget locally. End-to-end scheduled shock
+timing moves from FAIL to BLOCKED pending a representative host run.
 PASS includes local or hosted evidence as specified. BLOCKED means
 validation or approval is outstanding, including the optional 1 GB
 comparison. The [release decision](../plans/phase-1a1.md#operational-decision)
@@ -702,7 +708,7 @@ gives individual runs and limits.
 | 3. Default status and inactive/unknown guidance after audit | PASS | Existing default-command, close/reopen and quote-expiry tests passed with corrected output. |
 | 3, 6. Failure, lock, retry and overrun signaling | PASS | test_reassess_pawn_loans_command and test_risk_scheduling cover access denial, interrupted claim, backoff and deadline boundary. |
 | 3, 6. Durable missed-start detection for one-shot review | PASS | worker_health, collect_system_health, test_scheduled_receipt_requires_writable_host_mount and test_review_timer_cannot_be_masked_by_daily_health. Persistent receipt, separate service status, missing and 360/361 s cases tested locally. Actual timer dispatch remains a host gate. |
-| 3, 9. Ten-minute starts plus five minutes under shock | FAIL | Original 553.771 s catch-up exceeds 300 s. Both-metal restart took 939.824 s under concurrent test load. Five-minute starts alone cannot guarantee exceptional recovery. Measure and agree separate limits. |
+| 3, 9. Ten-minute starts plus five minutes under shock | BLOCKED | [Revised local catch-up](../plans/phase-1a1.md#final-local-9000-loan-comparison) took 204.423 s after an injected interruption. The previous 939.824 s run had competing tests. Verify the actual trigger, process restart, source writes and alert visibility on a representative loaded host. |
 | 3, 9. Ordinary commit-to-alert delay within 15 minutes | BLOCKED | First automatic Linux sample took 222.67 s through last alert creation including timer wait. Verify actual commit visibility, missed triggers and oldest unreviewed condition across representative Workspaces. |
 | 3, 9. Recovery after prolonged interruption | PASS | Three-calendar-day fictional gap, linked cures and zero-write repeats. Host restart and worst-case bound remain outside this result. |
 | 3. Real open-alert validity, age and required actions | BLOCKED | Aggregate command exists. Use only an authorized isolated copy, reconcile stale and inactive groups with live facts and owner expectations. |
@@ -734,7 +740,7 @@ gives individual runs and limits.
 | --- | --- | --- |
 | 7. Full inventory and attributable removals | PASS | Frozen diff and file breakdown, including inherited changes and command/service counts. No invented queue or schema reduction. |
 | 7. Less complexity than B | PASS | One fewer scheduling mode, no material proof and 375 fewer lines in the specified modules at C. |
-| 7. Reduced production footprint versus A | FAIL | No reduction in workers or report stores. Application Python grew by 232 lines versus b56a345e. The [current inventory](../plans/phase-1a1.md#footprint-at-the-local-candidate) includes pilot safety overhead. |
+| 7. Reduced production footprint versus A | FAIL | No reduction in workers or report stores. Application Python grew by 232 lines versus b56a345e at PR 97, with another 146 net lines locally. The [candidate inventory](../plans/phase-1a1.md#footprint-at-the-local-candidate) includes pilot safety overhead. |
 | 7. Historical paths and release anchors | RETAINED WITH JUSTIFICATION | Existing appraisal, scheduling, recovery, migration and evidence paths have consumers. Keep B as a comparison ref. No destructive cleanup. |
 | 8. Remove redundant setup and obsolete cases | PASS | Reused ReportWorkerCase, one populated schema for both outcomes, retired forecast tests. See before/after coverage map. |
 | 8. Lowest appropriate level and real boundaries | PASS | test_delinquency, test_ltv, test_risk_transitions and test_risk_alerts for pure decisions. PostgreSQL tests remain for RLS, immutable references, source rollback, advisory locks and upgrade refusal. |

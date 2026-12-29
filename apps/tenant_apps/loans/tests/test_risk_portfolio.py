@@ -90,6 +90,7 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
             new_value="MEDIUM",
         )
         snapshot = SimpleNamespace(
+            pk=7,
             workspace_id=5,
             loan_id=8,
             as_of_date=date(2026, 8, 13),
@@ -97,7 +98,6 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
             status="CURRENT",
         )
         manager = MagicMock()
-        manager.get_or_create.return_value = (SimpleNamespace(), False)
         manager.filter.return_value.order_by.return_value.values_list.return_value.first.return_value = (
             9
         )
@@ -121,8 +121,8 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
                     {"assessment_fingerprint": "new"},
                 )
 
-        first = manager.get_or_create.call_args_list[0].kwargs["trigger_key"]
-        second = manager.get_or_create.call_args_list[1].kwargs["trigger_key"]
+        first = manager.bulk_create.call_args_list[0].args[0][0].trigger_key
+        second = manager.bulk_create.call_args_list[1].args[0][0].trigger_key
         self.assertEqual(first, second)
 
     def test_snapshot_values_preserve_selector_authority_and_provenance(self):

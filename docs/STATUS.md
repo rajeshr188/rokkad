@@ -7,6 +7,22 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A.1 checked risk publication - 29 December 2026
+
+The [local writer change](adr/2026-12-29-reuse-reviewed-position.md)
+reuses eligible live calculations after a locked source check. The
+[9,000-loan rehearsal](plans/phase-1a1.md#final-local-9000-loan-comparison)
+completed interrupted catch-up in 204.423 s with 177,288 SQL statements,
+26,098 write statements and the same 47,995 affected rows. The repeat
+took 2.823 s with no writes. The earlier run had different concurrent load.
+All 187 focused tests passed. No hosted rerun, merge or deployment.
+
+Keep the current launcher, report worker and 2 GB host. The [matrix](implementation/phase-1a1-completion-audit.md#acceptance-matrix)
+has 43 pass, 10 retained, 4 fail and 17 blocked. Verify actual scheduled
+recovery and lookup latency on a representative host, the four-hour
+recovery point and independent restore before rollout. No production
+access, infrastructure changes or Jewellery edits.
+
 ## Phase 1A.1 isolated Linux comparison - 29 December 2026
 
 The [local VM trial](plans/phase-1a1.md#local-whole-vm-rehearsal) used

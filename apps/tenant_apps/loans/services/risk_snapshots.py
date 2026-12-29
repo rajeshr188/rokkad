@@ -39,6 +39,7 @@ from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
 from apps.tenant_apps.loans.selectors.risk_portfolio import (
     SNAPSHOT_CONTRACT,
     current_snapshot_filter,
+    snapshot_is_current,
 )
 from apps.orgs.models import Company
 from .risk_valuation import collateral_valuation_provenance, reusable_metal_valuation
@@ -126,7 +127,6 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
                 delinquency=delinquency,
             )
         exposure = current_position.exposure
-        delinquency = current_position.delinquency
         collateral = reusable_metal_valuation(
             workspace_id=workspace_id,
             exposure=exposure,
@@ -159,53 +159,95 @@ def refresh_loan_risk_snapshot(loan_id: int, *, as_of_date: date):
                 "Loan is no longer active; assessment discarded."
             )
         snapshot = _lock_for_publication(loan)
-        old_projection = _projection(snapshot)
         after = _source_fingerprint(loan_id, workspace_id, as_of_date)
         if before != after:
             raise RiskSnapshotRefreshError(
                 "Source evidence changed during assessment; retry refresh."
             )
-        values = _snapshot_values(
-            workspace_id=workspace_id,
-            as_of_date=as_of_date,
-            exposure=exposure,
-            delinquency=delinquency,
-            collateral=collateral,
-            assessment=assessment,
-            input_fingerprint=after.assessment,
-            assessed_at=timezone.now(),
+        return _publish(loan, snapshot, current_position, collateral, assessment, after)
+
+
+def _publish_review(workspace_id, day, loan_id, prepared):
+    """Claim one loan. Never publish a page result across changed inputs."""
+    if workspace_id != current_tenant_workspace_id():
+        raise RiskSnapshotRefreshError("Review requires the active Workspace.")
+    _require_active_workspace(workspace_id)
+    require_current_assessment_date(day)
+    loan = (
+        PawnLoan.objects.select_for_update(skip_locked=True)
+        .filter(workspace_id=workspace_id, pk=loan_id, state="ACTIVE")
+        .only("workspace_id")
+        .first()
+    )
+    if loan is None:
+        return 0
+    snapshot = _lock_for_publication(loan)
+    if snapshot_is_current(snapshot, day):
+        return 0
+    before, live = prepared
+    deadline = live.collateral.next_evidence_at
+    if (
+        not live.simulated
+        and live.position.as_of_date == day
+        and (deadline is None or deadline > timezone.now())
+        and before == _source_fingerprint(loan_id, workspace_id, day)
+    ):
+        _publish(
+            loan, snapshot, live.position, live.collateral, live.assessment, before
         )
-        if (
-            after.valuation is not None
-            and collateral.eligible_collateral_value
-            and values["source_provenance"]["valuation"]["method"]
-            == ValuationMethod.CALCULATED_METAL_VALUE
-        ):
-            values["source_provenance"]["valuation_source"] = {
-                "key": after.valuation,
-                "amount": str(collateral.eligible_collateral_value),
-            }
-        if current_position.financial_inputs is not None:
-            values["source_provenance"][
-                "transactions"
-            ] = current_position.financial_inputs.transaction_coverage.evidence()
-        if snapshot is None:
-            snapshot = LoanRiskSnapshot.objects.create(loan=loan, **values)
-        else:
-            for key, value in values.items():
-                setattr(snapshot, key, value)
-            snapshot.save()
-        _persist_transitions(snapshot, old_projection, _projection(snapshot))
-        # Crossing a time boundary rolls back the projection and its transitions.
-        require_current_assessment_date(as_of_date)
-        if (
-            collateral.next_evidence_at is not None
-            and collateral.next_evidence_at <= timezone.now()
-        ):
-            raise RiskSnapshotRefreshError(
-                "Scheduled valuation evidence became effective during assessment; retry refresh."
-            )
-        return snapshot
+        return 1
+    return None  # Reclaim and recalculate from current evidence.
+
+
+def _publish(loan, snapshot, current_position, collateral, assessment, after):
+    """Caller holds the loan and publication locks through the final time check."""
+    workspace_id = loan.workspace_id
+    as_of_date = current_position.as_of_date
+    current_position.require(loan.pk, as_of_date)
+    old_projection = _projection(snapshot)
+    exposure = current_position.exposure
+    delinquency = current_position.delinquency
+    values = _snapshot_values(
+        workspace_id=workspace_id,
+        as_of_date=as_of_date,
+        exposure=exposure,
+        delinquency=delinquency,
+        collateral=collateral,
+        assessment=assessment,
+        input_fingerprint=after.assessment,
+        assessed_at=timezone.now(),
+    )
+    if (
+        after.valuation is not None
+        and collateral.eligible_collateral_value
+        and values["source_provenance"]["valuation"]["method"]
+        == ValuationMethod.CALCULATED_METAL_VALUE
+    ):
+        values["source_provenance"]["valuation_source"] = {
+            "key": after.valuation,
+            "amount": str(collateral.eligible_collateral_value),
+        }
+    if current_position.financial_inputs is not None:
+        values["source_provenance"][
+            "transactions"
+        ] = current_position.financial_inputs.transaction_coverage.evidence()
+    if snapshot is None:
+        snapshot = LoanRiskSnapshot.objects.create(loan=loan, **values)
+    else:
+        for key, value in values.items():
+            setattr(snapshot, key, value)
+        snapshot.save()
+    _persist_transitions(snapshot, old_projection, _projection(snapshot))
+    # Crossing a time boundary rolls back the projection and its transitions.
+    require_current_assessment_date(as_of_date)
+    if (
+        collateral.next_evidence_at is not None
+        and collateral.next_evidence_at <= timezone.now()
+    ):
+        raise RiskSnapshotRefreshError(
+            "Scheduled valuation evidence became effective during assessment; retry refresh."
+        )
+    return snapshot
 
 
 def _snapshot_values(
@@ -352,13 +394,14 @@ def _pending_loans(
 
 
 def _require_active_workspace(workspace_id):
-    if not Company.objects.filter(
+    workspace = Company.objects.filter(
         pk=workspace_id, lifecycle_state=Company.LifecycleState.ACTIVE
-    ).exists():
+    ).first()
+    if workspace is None:
         raise RiskSnapshotRefreshError("Risk refresh requires an ACTIVE Workspace.")
     from apps.subscriptions.access_policy import require_business_write
 
-    require_business_write(Company.objects.get(pk=workspace_id))
+    require_business_write(workspace)
 
 
 def _record_error(
@@ -456,8 +499,9 @@ def _persist_transitions(snapshot, old, new):
         .values_list("pk", flat=True)
         .first()
     )
-    transitions_and_events = []
-    for transition in detect_risk_transitions(old, new):
+    transitions = detect_risk_transitions(old, new)
+    events = []
+    for transition in transitions:
         material = json.dumps(
             {
                 "type": transition.event_type,
@@ -481,26 +525,29 @@ def _persist_transitions(snapshot, old, new):
             metadata.update(
                 old_shortfall=old["shortfall"], new_shortfall=new["shortfall"]
             )
-        event, _ = LoanRiskEvent.objects.get_or_create(
-            workspace_id=snapshot.workspace_id,
-            loan_id=snapshot.loan_id,
-            trigger_key=trigger,
-            defaults={
-                "snapshot": snapshot,
-                "event_type": transition.event_type,
-                "as_of_date": snapshot.as_of_date,
-                "old_value": {"value": transition.old_value},
-                "new_value": {"value": transition.new_value},
-                "old_fingerprint": old_fp,
-                "new_fingerprint": new_fp,
-                "policy_identity": snapshot.policy_identity,
-                "metadata": metadata,
-            },
+        events.append(
+            LoanRiskEvent(
+                workspace_id=snapshot.workspace_id,
+                loan_id=snapshot.loan_id,
+                trigger_key=trigger,
+                snapshot_id=snapshot.pk,
+                event_type=transition.event_type,
+                as_of_date=snapshot.as_of_date,
+                old_value={"value": transition.old_value},
+                new_value={"value": transition.new_value},
+                old_fingerprint=old_fp,
+                new_fingerprint=new_fp,
+                policy_identity=snapshot.policy_identity,
+                metadata=metadata,
+            )
         )
-        transitions_and_events.append((transition, event))
+    # The loan lock serializes the chain. Every key includes the last committed
+    # event ID. A retry sees either the new projection or the rolled-back chain.
+    # PostgreSQL returns the new IDs in input order for the alert links.
+    LoanRiskEvent.objects.bulk_create(events)
     from apps.tenant_apps.loans.services.risk_alerts import sync_risk_alerts
 
-    sync_risk_alerts(snapshot, transitions_and_events)
+    sync_risk_alerts(snapshot, zip(transitions, events, strict=True))
 
 
 @dataclass(frozen=True)
@@ -515,13 +562,12 @@ def _fingerprint(payload):
     ).hexdigest()
 
 
-def _history_markers(loan_id, workspace_id):
-    """Count each evidence history independently in one read under forced RLS."""
+def _history_markers(loan_ids, workspace_id):
+    """Read independent histories without multiplying related rows."""
     if workspace_id is None or workspace_id != current_tenant_workspace_id():
         raise ValueError("Monitoring history requires the active Workspace.")
-    # A join would multiply evidence rows. Only fixed model metadata supplies
-    # identifiers. Every branch binds the same Workspace and loan explicitly.
     parts, params = [], []
+    markers = {pk: {} for pk in loan_ids}
     for name, relation in (
         ("collateral_corrections", PawnLoan.change_log),
         ("transaction_reviews", PawnLoan.transaction_reviews),
@@ -532,93 +578,131 @@ def _history_markers(loan_id, workspace_id):
         ("schedule_changes", PawnLoan.repayment_schedule_changes),
     ):
         table = connection.ops.quote_name(relation.rel.related_model._meta.db_table)
-        query = f"SELECT %s::text, COUNT(*), MAX(id) FROM {table} WHERE workspace_id = %s AND loan_id = %s"
-        params.extend((name, workspace_id, loan_id))
+        query = f"SELECT loan_id, %s::text, COUNT(*), MAX(id) FROM {table} WHERE workspace_id = %s AND loan_id = ANY(%s)"
+        params.extend((name, workspace_id, list(markers)))
         if name == "collateral_corrections":
             query += " AND event_kind = %s"
             params.append("COLLATERAL_CORRECTED")
-        parts.append(query)
-    markers = {}
+        else:
+            for row in markers.values():
+                row[name] = {"count": 0, "max_pk": None}
+        parts.append(query + " GROUP BY loan_id")
     with connection.cursor() as cursor:
         cursor.execute(" UNION ALL ".join(parts), params)
-        for name, count, max_pk in cursor.fetchall():
-            if name != "collateral_corrections" or count:
-                markers[name] = {"count": count, "max_pk": max_pk}
+        for pk, name, count, max_pk in cursor.fetchall():
+            markers[pk][name] = {"count": count, "max_pk": max_pk}
     return markers
 
 
 def _source_fingerprint(loan_id, workspace_id, as_of_date):
-    loan = (
-        PawnLoan.objects.filter(pk=loan_id, workspace_id=workspace_id)
-        .values(
-            "pk",
-            "state",
-            "loan_date",
-            "tenure_months",
-            "product_version_id",
-            "license_id",
-            "updated_at",
-            "policy_snapshot_id",
-        )
-        .get()
-    )
-    payload = {
-        "as_of": as_of_date.isoformat(),
-        "loan": {k: str(v) for k, v in loan.items()},
-    }
-    from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+    return _source_fingerprints((loan_id,), workspace_id, as_of_date)[loan_id]
 
-    balance = (
-        PawnLoanCurrentBalance.objects.filter(
-            workspace_id=workspace_id,
-            loan_id=loan_id,
-            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
-        )
-        .values_list("revision", "source_fingerprint")
-        .first()
+
+def _source_fingerprints(loan_ids, workspace_id, as_of_date):
+    """Use the same evidence for a review page and its locked rechecks."""
+    from apps.tenant_apps.loans.models import (
+        CollateralAppraisal,
+        LoanMonitoringPolicy,
     )
-    if balance is not None:
-        payload["accepted_balance"] = balance
-    payload.update(_history_markers(loan_id, workspace_id))
-    item_model = PawnLoan.collateral_items.rel.related_model
-    item_queryset = item_model.objects.filter(loan_id=loan_id)
-    payload["items"] = list(
-        item_queryset.order_by("pk").values_list(
-            "pk",
-            "metal",
-            "net_weight",
-            "purity_percentage",
-            "custody_state",
-            "updated_at",
-        )
-    )
-    from apps.tenant_apps.loans.models import CollateralAppraisal, LoanMonitoringPolicy
     from apps.tenant_apps.rates.models import Rate
+    from .physical_verification import unresolved_physical_verification_item_ids
 
-    payload["appraisals"] = CollateralAppraisal.objects.filter(
-        collateral_item__loan_id=loan_id,
-        effective_at__date__lte=as_of_date,
-        status=CollateralAppraisal.Status.APPROVED,
-    ).aggregate(count=Count("pk"), max_pk=Max("pk"))
-    payload["policies"] = list(
+    histories = _history_markers(loan_ids, workspace_id)
+    loans = PawnLoan.objects.filter(pk__in=histories, workspace_id=workspace_id).values(
+        "pk",
+        "state",
+        "loan_date",
+        "tenure_months",
+        "product_version_id",
+        "license_id",
+        "updated_at",
+        "policy_snapshot_id",
+        "principal_amount",
+        "current_balance__source",
+        "current_balance__revision",
+        "current_balance__source_fingerprint",
+        "current_balance__interest_review_required",
+        "current_balance__position_date",
+        "current_balance__principal_outstanding",
+        "current_balance__interest_outstanding",
+        "current_balance__fees_outstanding",
+    )
+    payloads = {}
+    for loan in loans:
+        pk = loan["pk"]
+        payload = histories[pk]
+        payload.update(
+            as_of=as_of_date.isoformat(),
+            loan=loan,
+            items=[],
+            appraisals={"count": 0, "max_pk": None},
+        )
+        payloads[pk] = payload
+    item_model = PawnLoan.collateral_items.rel.related_model
+    items = item_model.objects.filter(workspace_id=workspace_id, loan_id__in=payloads)
+    item_loans = {}
+    for pk, *item in items.order_by("pk").values_list(
+        "loan_id",
+        "pk",
+        "metal",
+        "net_weight",
+        "purity_percentage",
+        "custody_state",
+        "updated_at",
+    ):
+        payloads[pk]["items"].append(item)
+        item_loans[item[0]] = pk
+    for item_id in unresolved_physical_verification_item_ids(item_loans):
+        payloads[item_loans[item_id]].setdefault("blocked", []).append(item_id)
+    for pk, count, last in (
+        CollateralAppraisal.objects.filter(
+            workspace_id=workspace_id,
+            collateral_item__loan_id__in=payloads,
+            effective_at__date__lte=as_of_date,
+            status=CollateralAppraisal.Status.APPROVED,
+        )
+        .order_by()
+        .values_list("collateral_item__loan_id")
+        .annotate(Count("pk"), Max("pk"))
+    ):
+        payloads[pk]["appraisals"] = {"count": count, "max_pk": last}
+    scopes = {row["loan"]["license_id"] for row in payloads.values()}
+    policies = list(
         LoanMonitoringPolicy.objects.filter(
             workspace_id=workspace_id,
             effective_from__lte=as_of_date,
         )
-        .filter(Q(license_id=loan["license_id"]) | Q(license_id__isnull=True))
+        .filter(Q(license_id__in=scopes) | Q(license_id__isnull=True))
         .filter(Q(effective_until__isnull=True) | Q(effective_until__gte=as_of_date))
         .order_by("pk")
-        .values_list("pk", flat=True)
+        .values_list("license_id", "pk")
     )
     rate_metals = {
         "GOLD": Rate.Metal.GOLD,
         "SILVER": Rate.Metal.SILVER,
         "BRONZE": Rate.Metal.BRONZE,
     }
-    applicable_metals = {
-        rate_metals[metal] for _, metal, *_ in payload["items"] if metal in rate_metals
-    }
-    payload["rates"] = (
+    rates = {}
+    result = {}
+    for pk, payload in payloads.items():
+        scope = payload["loan"]["license_id"]
+        payload["policies"] = [
+            policy for license_id, policy in policies if license_id in (None, scope)
+        ]
+        metals = frozenset(
+            rate_metals[item[1]] for item in payload["items"] if item[1] in rate_metals
+        )
+        if metals not in rates:
+            rates[metals] = _rate_markers(workspace_id, as_of_date, metals)
+        payload["rates"] = rates[metals]
+        result[pk] = _fingerprints(workspace_id, pk, payload)
+    return result
+
+
+def _rate_markers(workspace_id, as_of_date, applicable_metals):
+    from apps.tenant_apps.rates.models import Rate
+
+    return (
         Rate.objects.filter(workspace_id=workspace_id)
         .filter(
             Q(
@@ -636,8 +720,18 @@ def _source_fingerprint(loan_id, workspace_id, as_of_date):
         )
         .aggregate(count=Count("pk"), max_pk=Max("pk"), latest=Max("timestamp"))
     )
+
+
+def _fingerprints(workspace_id, loan_id, payload):
+    from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+
+    loan = payload["loan"]
     valuation = None
-    if balance is not None and not payload["appraisals"]["count"]:
+    if (
+        loan["current_balance__source"] == PawnLoanCurrentBalance.Source.CURRENT_STATE
+        and not payload["appraisals"]["count"]
+        and not payload.get("blocked")
+    ):
         valuation = _fingerprint(
             {
                 "version": "calculated-metal/1",
