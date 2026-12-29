@@ -82,6 +82,16 @@ notice deadline. Review dated evidence before taking action. The
 [portfolio review candidate](../plans/phase-1a1.md) retires the experimental
 quiet-night forecast. An old observation remains old.
 
+For an isolated rehearsal only, run the restricted command
+`reassess_pawn_loans --workspace-id ID --review-portfolio` once with
+no daily writer for that Workspace. Check the exit status, elapsed time,
+errors and skipped count. A scan that exceeds 15 minutes across the
+selected Workspaces finishes its work and exits with an error. A retry
+preserves committed observations. Check the previous completed scan's
+start time separately. A quick run after an outage cannot certify that
+the preceding interval met the target. Keep the daily deployment until
+the host can independently detect and report a missed start.
+
 ## Update daily buying prices
 
 Select **Update prices** in the buying-price strip at the top of the Workspace.

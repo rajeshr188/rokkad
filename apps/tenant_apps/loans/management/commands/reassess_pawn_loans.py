@@ -105,6 +105,7 @@ class Command(BaseCommand):
         if handles_termination:
             previous_handler = signal.signal(signal.SIGTERM, self._stop)
         started = int(time.time())
+        review_clock = time.monotonic()
         try:
             while True:
                 if automatic:
@@ -133,12 +134,20 @@ class Command(BaseCommand):
                     finally:
                         close_old_connections()
                 if options["review_portfolio"]:
+                    # Finish the book even after a deadline miss. A slow catch-up
+                    # must not hide the delay or discard committed observations.
+                    late = time.monotonic() - review_clock > 15 * 60
                     record_pass(
                         "monitoring",
                         scopes=list(workspace_ids),
                         errors=failures,
                         review_started=started,
                     )
+                    if late:
+                        raise CommandError(
+                            "Portfolio review exceeded 15 minutes. Check missed "
+                            f"observations and repeat the scan. Failed or skipped: {failures}."
+                        )
                 if not interval:
                     if failures:
                         raise CommandError(

@@ -40,6 +40,11 @@ two midnight crossings and repricing. The owner selected current-condition
 reviews within 15 minutes, with missed scans flagged. Keep normal deployment
 on daily monitoring. The pilot has no production activation.
 
+The pilot finishes a slow scan and signals an overrun even if the host
+cannot read its receipt. Local tests covered the exact 900-second limit
+and a 901-second scan over two Workspaces. Missing starts still require
+independent host observation.
+
 Form E and summary jobs share the restricted session claim. Workbook cleanup
 and candidate selection share one transaction. All 74 offline Linux backup
 checks passed. The candidate warns when the verified generation exceeds four

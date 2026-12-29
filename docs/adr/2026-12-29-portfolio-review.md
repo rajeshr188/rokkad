@@ -36,8 +36,11 @@ Keep today's evidence requirement for explicit communication review.
 The date of the last recorded observation can legitimately be old.
 
 The owner selected current-condition review within 15 minutes during normal
-operation on 29 December 2026. Flag missed reviews. An outage or a move and reversal between observations can
-hide an intermediate condition in either architecture. Retain quote,
+operation on 29 December 2026. Flag missed reviews. A scan taking longer
+than 15 minutes completes with a nonzero command status. Detect missing
+starts and late dispatch independently from completed scan receipts.
+An outage or a move and reversal between observations can hide an
+intermediate condition in either architecture. Retain quote,
 payment and correction histories. They cannot establish every intervening
 combination of custody, debt, policy and evidence. Never backdate a cure.
 Measure worst-case repricing and restart delays separately before pilot.

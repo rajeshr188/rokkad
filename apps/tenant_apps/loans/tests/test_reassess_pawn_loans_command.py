@@ -49,6 +49,26 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
         self.assertEqual(receipt.call_args.kwargs["errors"], 1)
         self.assertIn("review_started", receipt.call_args.kwargs)
 
+    @patch(MODULE + "record_pass")
+    @patch(MODULE + "reassess_pawn_loans_pass")
+    def test_review_flags_late_completion_across_workspaces(self, run, receipt):
+        elapsed = 0
+        durations = iter((450, 450, 450, 451))
+
+        def review(**kwargs):
+            nonlocal elapsed
+            elapsed += next(durations)
+            return dict(SUCCESS, reviewed=2, skipped=0)
+
+        run.side_effect = review
+        options = dict(workspace_id=[5, 6], review_portfolio=True, stdout=StringIO())
+        with patch(MODULE + "time.monotonic", side_effect=lambda: elapsed):
+            call_command("reassess_pawn_loans", **options)
+            with self.assertRaisesMessage(CommandError, "exceeded 15 minutes"):
+                call_command("reassess_pawn_loans", **options)
+        self.assertEqual(receipt.call_count, 2)
+        self.assertEqual(receipt.call_args.kwargs["scopes"], [5, 6])
+
     def test_scope_is_mandatory_and_exclusive(self):
         for opts in ({}, {"workspace_id": [5], "eligible_workspaces": True}):
             with self.assertRaises(CommandError):
