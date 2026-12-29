@@ -401,7 +401,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             )
             expect(page.locator('[name="payout_review"]')).not_to_have_value("")
             expect(page.locator('[name="confirmed"]')).to_have_count(0)
-            page.get_by_role("button", name="Save Loan", exact=True).click()
+            page.get_by_role(
+                "button", name="Save Loan & record payout", exact=True
+            ).click()
             ticket = page.get_by_role("link", name="Print loan ticket")
             expect(ticket).to_be_visible()
             capture("05-first-issued-loan")
@@ -1268,7 +1270,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                     page.get_by_role("navigation", name="Loan entry sections")
                 ).to_have_count(0)
                 expect(
-                    page.get_by_role("button", name="Save Loan", exact=True)
+                    page.get_by_role(
+                        "button", name="Save Loan & record payout", exact=True
+                    )
                 ).to_be_visible()
                 loans_link = page.locator(
                     "#sidebarOffcanvas a.workspace-nav-link"
@@ -1295,7 +1299,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
                 expect(page.locator('[name="payout_review"]')).not_to_have_value("")
                 expect(page.locator('[name="confirmed"]')).to_have_count(0)
                 capture("01-review-payout")
-                page.get_by_role("button", name="Save Loan", exact=True).click()
+                page.get_by_role(
+                    "button", name="Save Loan & record payout", exact=True
+                ).click()
                 ticket = page.get_by_role("link", name="Print loan ticket")
                 expect(ticket).to_be_visible()
                 identity = page.locator(".record-identity-title")

@@ -78,11 +78,9 @@
 .app-section-nav a{color:var(--rk-link);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px;background:var(--rk-accent-bg)}
 .record-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:start;gap:24px}.record-grid>*{min-width:0}
 .record-context{position:sticky;top:20px}.record-facts{font-size:13px;margin:20px 0 0}.record-facts dt{font-weight:400;color:var(--rk-muted);margin-top:15px}.record-facts dd{font-weight:600;overflow-wrap:anywhere;margin-top:4px}
-.app-filter-panel{background:var(--rk-surface);padding:20px 15px;border:1px solid var(--rk-border);border-radius:10px;margin-left:0;margin-right:0}
 /* Loan directory: compact controls, aligned records and contextual batch actions. */
 .loan-directory .directory-heading{align-items:center;margin-bottom:12px;gap:12px}
 .loan-directory .directory-heading h1{margin:0}
-.loan-directory .app-filter-panel{padding:12px 14px;margin-bottom:12px}
 .loan-directory #loan-loading:not(.htmx-request){display:none}
 .directory-views{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
 .directory-results-toolbar,.directory-results-options{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -342,94 +340,6 @@ body:has(.loan-directory) .workspace-quick-actions { position: relative; inset: 
   .borrower-tabs .nav-link { padding-inline: .5rem; min-height: 44px; }
 }
 
-/* A shared search row with an in-flow disclosure for advanced filters. */
-.directory-toolbar {
-  --sort-width: 5rem;
-  --filter-width: 6rem;
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--filter-width) var(--sort-width);
-  column-gap: .4rem;
-  margin-block: .75rem .25rem;
-}
-.directory-search {
-  display: flex;
-  background: var(--rk-surface);
-  border: 1px solid var(--rk-control-border);
-  border-radius: var(--bs-border-radius);
-  min-width: 0;
-}
-.directory-search button {
-  background: none;
-  color: var(--rk-link);
-  border: none;
-  width: 44px;
-  flex: none;
-}
-.directory-search .form-control {
-  min-width: 0;
-  padding-inline: 0 .25rem;
-  border: none;
-  background: transparent;
-}
-.directory-toolbar .directory-filters {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.directory-toolbar .directory-filters > summary, .directory-sort {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .35rem;
-  border: 1px solid var(--rk-control-border);
-  border-radius: var(--bs-border-radius);
-  background: var(--rk-surface);
-  color: var(--rk-link);
-  font-weight: 600;
-  padding: 0;
-  height: 46px;
-  cursor: pointer;
-}
-.directory-toolbar .directory-filters > summary {
-  position: absolute;
-  margin: 0;
-  inset-block-start: 0;
-  inset-inline-end: calc(var(--sort-width) + .4rem);
-  width: var(--filter-width);
-  list-style: none;
-}
-.directory-filters > summary::-webkit-details-marker { display: none; }
-.directory-filters[open] > summary, .directory-sort:hover { background: var(--rk-accent-bg); }
-.directory-sort { position: relative; grid-column: 3; grid-row: 1; }
-.directory-sort select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.directory-sort:focus-within, .directory-search:focus-within {
-  outline: 3px solid var(--rk-focus);
-  outline-offset: 2px;
-}
-.directory-order { grid-column: 1 / -1; text-align: end; margin-top: .45rem; }
-.directory-order:empty { display: none; }
-@media (max-width: 575px) {
-  .directory-toolbar { --sort-width: 4rem; --filter-width: 4.75rem; font-size: .875rem; }
-  .directory-search button { width: 36px; }
-  .directory-search input::placeholder { font-size: .825rem; }
-}
-
-.directory-form + .htmx-indicator:not(.htmx-request) { position: absolute; pointer-events: none; }
-@media(max-width: 359px) {
-  .directory-toolbar { --sort-width: 3.25rem; --filter-width: 4rem; }
-  .directory-toolbar :is(.directory-sort, summary) i { display: none; }
-}
 .vault-resume { padding: 1.4rem; border-radius: 14px; background: var(--rk-accent-bg); border: 1px solid var(--rk-border); }
 .vault-progress { display: block; width: 100%; height: 1rem; margin: .5rem 0; accent-color: var(--rk-link); }
 .vault-row { display: grid; grid-template-columns: 1.25fr 1fr 1fr auto; gap: 1rem; align-items: center; padding: 1rem; overflow-wrap: anywhere; }

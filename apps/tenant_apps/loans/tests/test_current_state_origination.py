@@ -878,7 +878,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 {"q": "sample", "sort": "-borrower"},
                 headers={"HX-Request": "true"},
             )
-            self.assertContains(ordered, 'class="directory-toolbar"')
+            self.assertContains(ordered, 'class="list-tools"', count=1)
+            self.assertContains(ordered, 'id="list-sort" name="sort"', count=1)
             self.assertContains(ordered, 'value="-borrower" selected')
             self.assertContains(ordered, 'value="sample"')
             self.assertEqual(list(ordered.context["table"].order_by), ["-borrower"])

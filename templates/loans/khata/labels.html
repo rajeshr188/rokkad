@@ -7,9 +7,9 @@
 <h1 class="h3 mt-3">Khata collateral labels</h1>
 <p>{{ account.borrower.display_name }}</p>
 <p class="text-muted">100 &times; 60 mm. Print at actual size (100%). Labels show custody at issuance; scan the authenticated QR for current custody. Issuing a label does not move collateral or change debt.</p>
-<form method="get" class="row g-2 align-items-end mb-3" role="search">
-  <div class="col-sm-8"><label class="form-label" for="label-search">Find held collateral</label><input type="search" class="form-control" id="label-search" name="q" maxlength="120" value="{{ q }}" placeholder="Item number, UUID, description or storage reference"></div>
-  <div class="col-sm-4 d-flex gap-2"><button class="btn btn-outline-primary" type="submit">Search</button><a class="btn btn-outline-secondary" href="?">Clear</a></div>
+<form method="get" role="search" class="list-tools">
+  {% include "components/list_toolbar.html#simple" with id="label-search" label="Find held collateral" limit=120 value=q %}
+  {% include "components/list_toolbar.html#reset" %}
 </form>
 <form method="post" class="card card-body mb-3" data-label-form>{% csrf_token %}
   {{ form.request_key }}{{ form.request_key.errors }}{{ form.non_field_errors }}

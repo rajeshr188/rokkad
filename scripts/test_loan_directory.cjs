@@ -25,9 +25,9 @@ function harness(prefix = 'loan') {
   const caption = {textContent: ''};
   const sort = {
     selectedOptions: [{textContent: ' Latest first '}],
-    matches: selector => selector === '.directory-sort select',
-    closest: selector => selector === '.directory-toolbar' && {
-      querySelector: key => key === '.directory-order' ? caption : null,
+    matches: selector => selector === '.list-order select',
+    closest: selector => selector === '.loan-directory, .party-directory' && {
+      querySelector: key => key === '.list-caption' ? caption : null,
     },
   };
   const querySelectorAll = selector => sort.matches(selector) ? [sort] : [];

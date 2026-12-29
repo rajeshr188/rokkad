@@ -364,6 +364,11 @@ def vault_packets(request):
             ).order_by("code"),
             "stock_totals": totals,
             "stock_page": page,
+            "stock_orders": {
+                "": "Ticket number",
+                "location": "Location",
+                "item": "Article name",
+            },
             "transfer": transfer,
             "selected": selected,
             "ticket": ticket,
@@ -441,6 +446,7 @@ def pawn_physical_verification_list(request):
         {
             "form": form,
             "session_filter": session_filter,
+            "session_orders": {"": "Newest first", "oldest": "Oldest first"},
             "sessions": page_obj.object_list,
             "page_obj": page_obj,
             "active": active,

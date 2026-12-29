@@ -43,11 +43,11 @@
 
   // Mirror the native sort choice below the compact toolbar.
   function showOrder(select) {
-    const caption = select.closest('.directory-toolbar')?.querySelector('.directory-order');
+    const caption = select.closest('.loan-directory, .party-directory')?.querySelector('.list-caption');
     if (caption) caption.textContent = select.selectedOptions[0]?.textContent.trim() || '';
   }
-  document.querySelectorAll('.directory-sort select').forEach(showOrder);
+  document.querySelectorAll('.list-order select').forEach(showOrder);
   document.addEventListener('change', event => {
-    if (event.target.matches('.directory-sort select')) showOrder(event.target);
+    if (event.target.matches('.list-order select')) showOrder(event.target);
   });
 })();
