@@ -248,6 +248,8 @@ class RiskSchedulingTests(TransactionTestCase):
                     self.assertEqual(snapshot.refresh_due_at, expected)
                     calls = inputs.call_count
                     self.assertEqual(self.run_pass()["selected"], 0)
+                    review = self.run_pass(review_portfolio=True)
+                    self.assertEqual((review["selected"], review["skipped"]), (0, 1))
                     self.assertEqual(inputs.call_count, calls)
                     with workspace_context(self.tenant.pk):
                         self.restrict()

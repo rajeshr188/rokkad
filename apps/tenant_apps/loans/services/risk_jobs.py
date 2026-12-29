@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from django.db import connection
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain.delinquency import dpd_bucket
@@ -107,21 +108,26 @@ def _unchanged(saved, live, alerts):
 
 def _exceptions(workspace_id, day, batch):
     # Only the locked writer may change evidence or resolve an alert.
-    pending = tuple(
+    rows = list(
         _pending_loans(PawnLoan.objects, workspace_id, day, loan_ids=batch)
-        .exclude(
-            risk_snapshot__status="ERROR",
-            risk_snapshot__refresh_due_at__gt=timezone.now(),
-        )
         .order_by("pk")
-        .values_list("pk", flat=True)
+        .values_list(
+            "pk",
+            Q(
+                risk_snapshot__status="ERROR",
+                risk_snapshot__refresh_due_at__gt=timezone.now(),
+            ),
+        )
     )
+    # A failed assessment still needs attention while waiting for its retry.
+    pending = tuple(pk for pk, waiting in rows if not waiting)
+    deferred = len(rows) - len(pending)
     if not pending:
-        return ()
+        return (), deferred
     try:
         live, _ = live_risk(pending)
     except LoanRiskAssessmentError:
-        return pending
+        return pending, deferred
     saved = (
         LoanRiskSnapshot.objects.filter(
             workspace_id=workspace_id,
@@ -149,7 +155,7 @@ def _exceptions(workspace_id, day, batch):
         for row in saved
         if _unchanged(row, live[row.loan_id], alerts[row.loan_id])
     }
-    return tuple(pk for pk in pending if pk not in unchanged)
+    return tuple(pk for pk in pending if pk not in unchanged), deferred
 
 
 def _review(workspace_id, day, batch_size):
@@ -177,10 +183,10 @@ def _review(workspace_id, day, batch_size):
             )
             if not batch:
                 break
-            candidates = _exceptions(workspace_id, day, batch)
+            candidates, deferred = _exceptions(workspace_id, day, batch)
         row = _refresh(workspace_id, day, candidates, scheduled=False)
         result["reviewed"] += len(batch)
-        result["skipped"] += len(candidates) - row["selected"]
+        result["skipped"] += deferred + len(candidates) - row["selected"]
         result["selected"] += row["selected"]
         result["current"] += row["current"]
         result["error_count"] += len(row["errors"])
