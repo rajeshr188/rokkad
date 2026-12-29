@@ -8,6 +8,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 
 from apps.orgs.models import Company, Membership, Role
+from apps.tenancy.checks import check_workspace_rls
 from apps.tenancy.context import workspace_context
 from apps.tenancy.testing import historical_migration_database
 from apps.tenant_apps.party.models import Party
@@ -111,8 +112,12 @@ class RepaymentTermsMigrationTests(TransactionTestCase):
                 .order_by("pk")
                 .values()
             )
+            # The ordinary migrate command checks the current registry before
+            # the rename. A bare MigrationExecutor would miss that failure.
+            self.assertEqual(check_workspace_rls(None, databases=[target.alias]), [])
             executor = MigrationExecutor(target)
             executor.migrate(after)
+            self.assertEqual(check_workspace_rls(None, databases=[target.alias]), [])
             model = executor.loader.project_state(after).apps.get_model(
                 "loans", "PawnLoan"
             )
