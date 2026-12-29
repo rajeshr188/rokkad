@@ -7,6 +7,21 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Shared list controls - 29 December 2026
+
+Loan, Party, Khata, reference and platform lists share search, filter
+and reset controls. Each view retains its own fields, query rules, export
+permissions and links. There is no Jewellery app dependency. Loan filter
+errors keep their links in the results and appear once. Keyboard focus on
+the results heading no longer moves the rows when a user selects a loan.
+
+The first 255-test run exposed a missed checkbox click after paging at
+1024 px. Both offline browser checks passed after the fix, including
+selection at 390, 1024 and 1365 px. The fixture now serves the local icon
+font. Separate runs passed 93 directory and related checks, 72 JavaScript
+tests and 67 restore and owner-copy tests. These are local test results.
+Keep the protected restore and media comparison on the release checklist.
+
 ## Phase 1A.1 review - 29 December 2026
 
 The [acceptance record](plans/phase-1a1.md) starts at verified main
@@ -38,21 +53,6 @@ fictional loans with forced RLS on the loan table. The first 2,500-loan
 monthly report missed its latency gate. Faster repeats do not close it.
 The documented twice-daily schedule cannot meet a four-hour recovery
 point. Keep release acceptance open pending the linked matrix.
-
-## Shared list controls - 29 December 2026
-
-Loan, Party, Khata, reference and platform lists share search, filter
-and reset controls. Each view retains its own fields, query rules, export
-permissions and links. There is no Jewellery app dependency. Loan filter
-errors keep their links in the results and appear once. Keyboard focus on
-the results heading no longer moves the rows when a user selects a loan.
-
-The first 255-test run exposed a missed checkbox click after paging at
-1024 px. Both offline browser checks passed after the fix, including
-selection at 390, 1024 and 1365 px. The fixture now serves the local icon
-font. Separate runs passed 93 directory and related checks, 72 JavaScript
-tests and 67 restore and owner-copy tests. These are local test results.
-Keep the protected restore and media comparison on the release checklist.
 
 ## Loan unification review - 28 December 2026
 

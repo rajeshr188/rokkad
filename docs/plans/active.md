@@ -7,12 +7,6 @@ tags: [plans, housekeeping, release, simplification]
 
 # Active work
 
-## Phase 1A.1
-
-Use the [single acceptance record](phase-1a1.md) on
-`work/phase-1a1-simplification`. Preserve the draft PR 93 benchmark,
-independent Jewellery work and PR 88 recovery checkout.
-
 ## Lending consolidation
 
 [Lending and loan unification](../STATUS.md#loan-unification-review---28-december-2026)
@@ -22,6 +16,12 @@ on a protected populated copy with matching media. Verify backup completion
 under the configured timeout. Migration 0144 is forward only.
 Before reconciling source records, run the
 [read-only identity audit](../implementation/loan-identity-audit.md).
+
+## Phase 1A.1
+
+Use the [single acceptance record](phase-1a1.md) on
+`work/phase-1a1-simplification`. Preserve the draft PR 93 benchmark,
+independent Jewellery work and PR 88 recovery checkout.
 
 ## Phase 1A release checkpoint
 
@@ -69,7 +69,7 @@ of the local evidence copies. Preserve the recovery checkout and release refs.
 - Keep Phase 1B Jewellery on `work/jewellery-phase-1b` at `dac2c758`.
   It is independent of this integration.
 - Review [Phase 1A.1 monitoring](https://github.com/rajeshr188/rokkad/pull/93)
-  as a preserved benchmark. Retain the earlier
+  separately. Retain the earlier
   selective experiment at `807f2bc6`. Keep daily monitoring active.
 - Review [counter and vault changes](https://github.com/rajeshr188/rokkad/pull/92)
   separately from `ux/rokkad-landing` and `docs/counter-studies-20261225`.

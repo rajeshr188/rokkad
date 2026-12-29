@@ -356,8 +356,12 @@ Do not add those peaks or infer host capacity from this smoke test.
 `work/phase-1a1-simplification`. Local milestones are 3c92868f (audit
 and ADR), c081ef57 (live calculations), 92881217 (portfolio review),
 41adf877 (reports and backup health), c676bb74 (tests and CI) and
-c95a5ebd (retry visibility). The final documentation commit follows
-those changes. There is no candidate PR, hosted result, merge or deployment.
+c95a5ebd (retry visibility). The evidence checkpoint is 8acac01d.
+During testing the local main and cached origin/main advanced to b56a345e
+with the separate counter changes. This branch still starts at 3c403bf8.
+Recheck both sets of origination assertions on integration. No results
+here include that later main revision. There is no candidate PR, hosted
+result, merge or deployment.
 The owner requested local work with fictional data only. The ADR remains
 proposed. Keep the daily release and recovery anchors.
 
