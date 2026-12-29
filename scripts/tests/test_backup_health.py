@@ -122,7 +122,7 @@ class BackupHealthTests(unittest.TestCase):
         self.assertEqual(report["exit_code"], 2)
         self.assert_issue(report, "insufficient_publication_staging_space")
 
-    def test_four_hour_old_backup_is_healthy_until_the_next_scheduled_cycle(self):
+    def test_four_hour_boundary_warns_before_service_staleness(self):
         self.write_fixture(age=timedelta(hours=4))
         report = self.check()
         self.assertEqual(report["status"], "OK")
@@ -135,7 +135,7 @@ class BackupHealthTests(unittest.TestCase):
             ),
         )
         later = self.check(now=self.now + timedelta(seconds=1))
-        self.assertEqual(later["status"], "OK")
+        self.assertEqual(later["status"], "WARNING")
         self.assertTrue(later["applied_remote_point"]["over_four_hours"])
 
     def test_recent_receipt_or_new_local_file_cannot_reset_remote_data_age(self):
@@ -159,6 +159,7 @@ class BackupHealthTests(unittest.TestCase):
                 ).isoformat()
                 self.save()
                 self.assertNotIn("applied_remote_point", self.check())
+                self.assert_issue(self.check(), "invalid_remote_verification_order")
 
     def test_stale_and_future_local_or_remote_evidence_is_not_healthy(self):
         for age in (timedelta(minutes=301), timedelta(minutes=-6)):
@@ -166,7 +167,7 @@ class BackupHealthTests(unittest.TestCase):
                 self.write_fixture(age=age)
                 self.assert_issue(self.check(), "local_backup_stale_or_future")
         self.write_fixture(age=timedelta(minutes=300))
-        self.assertEqual(self.check()["exit_code"], 0)
+        self.assertEqual(self.check()["exit_code"], 1)
 
     def test_bad_local_metadata_and_missing_dump_fail_closed(self):
         for key, value in (

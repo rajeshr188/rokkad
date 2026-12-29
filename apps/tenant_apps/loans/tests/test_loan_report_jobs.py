@@ -1,23 +1,19 @@
 """Prepared report access, source parity, retry, expiry and forced RLS boundaries."""
 
-from contextlib import contextmanager
 from datetime import date, timedelta
 from decimal import Decimal
-from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import uuid4
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied
 from django.db import connection, DatabaseError, transaction
-from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.orgs.models import Company, Domain, Membership, Role
+from apps.orgs.models import Company, Membership, Role
 from apps.tenancy.context import workspace_context
 from apps.tenancy.testing import (
     WorkspaceClient,
@@ -27,71 +23,37 @@ from apps.tenancy.testing import (
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
 from apps.tenant_apps.loans.services import loan_report_jobs as jobs
-from . import test_pledge_book_compact as fixtures
+from .test_pledge_book_reports import ReportWorkerCase
 
 
-class LoanReportJobTests(TransactionTestCase):
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.role = "report_test_" + uuid4().hex
-        role = connection.ops.quote_name(cls.role)
-        with connection.cursor() as cursor:
-            cursor.execute(f"CREATE ROLE {role} NOLOGIN NOSUPERUSER NOBYPASSRLS")
-            cursor.execute(f"GRANT USAGE ON SCHEMA public TO {role}")
-            cursor.execute(
-                f"GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO {role}"
-            )
-            cursor.execute(
-                f"GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA public TO {role}"
-            )
-
-    @classmethod
-    def tearDownClass(cls):
-        with connection.cursor() as cursor:
-            cursor.execute("RESET ROLE")
-            role = connection.ops.quote_name(cls.role)
-            cursor.execute(f"DROP OWNED BY {role}")
-            cursor.execute(f"DROP ROLE {role}")
-        super().tearDownClass()
-
+class LoanReportJobTests(ReportWorkerCase):
     def setUp(self):
         super().setUp()
-        self.directory = TemporaryDirectory()
-        self.addCleanup(self.directory.cleanup)
-        self.configuration = override_settings(
-            MEDIA_ROOT=self.directory.name,
-            ALLOWED_HOSTS=[*settings.ALLOWED_HOSTS, "report.test.com"],
-        )
-        self.configuration.enable()
-        self.addCleanup(self.configuration.disable)
-        self.workspace = Company(schema_name="report-workspace")
-        fixtures.CompactPledgeBookTests.setup_tenant(self.workspace)
-        self.workspace.save()
-        Domain.objects.create(
-            tenant=self.workspace, domain="report.test.com", is_primary=True
-        )
-        self.fixture = fixtures.CompactPledgeBookTests()
-        self.fixture.tenant = self.workspace
-        with workspace_context(self.workspace.pk):
-            self.fixture.setUp()
-        self.actor = self.workspace.owner
         with workspace_context(self.workspace.pk):
             self.parameters = jobs.report_parameters(
                 section="monthly_business", as_of_date=self.fixture.today
             )
-        self.client = WorkspaceClient(self.workspace)
-        self.client.force_login(self.actor)
 
-    @contextmanager
-    def restricted(self):
-        with connection.cursor() as cursor:
-            cursor.execute("SET ROLE " + connection.ops.quote_name(self.role))
-        try:
-            yield
-        finally:
-            with connection.cursor() as cursor:
-                cursor.execute("RESET ROLE")
+    def test_idle_report_round_needs_no_claim_or_write(self):
+        from django.test.utils import CaptureQueriesContext
+        from apps.tenant_apps.loans.services.pledge_book_reports import (
+            process_report_pass,
+        )
+        from apps.tenant_apps.data_portability.simple_business_jobs import (
+            process_workbook_pass,
+        )
+
+        with self.restricted(), CaptureQueriesContext(connection) as queries:
+            for run in (
+                process_report_pass,
+                jobs.process_report_pass,
+                process_workbook_pass,
+            ):
+                self.assertFalse(run(workspace_id=self.workspace.pk))
+        for query in queries:
+            self.assertNotIn("pg_try_advisory_lock", query["sql"])
+            self.assertNotIn(query["sql"].split()[0], ("UPDATE", "INSERT", "DELETE"))
+        self.assertLessEqual(len(queries), 30)
 
     def request(
         self, *, key=None, actor=None, section="monthly_business", parameters=None

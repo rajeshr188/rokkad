@@ -35,9 +35,13 @@ recipient addresses, workspace IDs or backup paths.
 
 After four minutes without a collector update all checks become stale on refresh.
 Individual freshness limits are 12 minutes for monitoring, four for reports,
-15 for mail, five for WhatsApp, five hours for backups and 27 hours for inventory.
-The backup limit follows the four-hour target plus one hour of grace.
-The installed twice-daily timer cannot meet it. Align timer and host health
+15 for mail, five for WhatsApp, four hours for backups and 27 hours for inventory.
+Use the verified generation timestamp for backup age. Upgrade the host check
+and collector together. Earlier receipts without that timestamp require review.
+For a portfolio pilot the monitoring limit uses the start of the completed scan.
+The 12-minute warning leaves three minutes before the owner’s review limit.
+The documented twice-daily backup timer cannot meet the four-hour target.
+Align the backup timer and host health
 checks together at an approved rollout. See the [baseline](../implementation/lean-cloud.md).
 
 ### Host setup for the next approved release

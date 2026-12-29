@@ -88,6 +88,11 @@ class CurrentOwnerReportScale(current.CurrentStateOriginationTests):
                 [clone(balance, loan_id=loan.pk) for loan in loans]
             )
 
+        analyzed = os.environ.get("MONITORING_ANALYZE") == "1"
+        if analyzed:
+            with connection.cursor() as cursor:
+                cursor.execute("ANALYZE loans_pawnloan, loans_pawnloancurrentbalance")
+
         started = perf_counter()
         with CaptureQueriesContext(connection) as queries:
             report = get_owner_report(
@@ -108,6 +113,7 @@ class CurrentOwnerReportScale(current.CurrentStateOriginationTests):
                 dict(
                     seconds=round(elapsed, 3),
                     accepted_active_loans=count,
+                    analyzed=analyzed,
                     queries=len(queries),
                 )
             ),

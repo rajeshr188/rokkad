@@ -19,6 +19,18 @@ the offline Chromium walkthrough. Loan health shares the overview's live
 totals. The single delinquency band definition also drives accepted
 positions, transitions, alert escalation and dashboard bands.
 
+The explicit one-shot portfolio review replaces quiet scheduling on
+this branch. The 1,000-loan fictional run observed the small price change,
+two midnight crossings and repricing. The owner selected current-condition
+reviews within 15 minutes, with missed scans flagged. Keep normal deployment
+on daily monitoring. The pilot has no production activation.
+
+Form E and summary jobs share the restricted session claim. Workbook cleanup
+and candidate selection share one transaction. All 74 offline Linux backup
+checks passed. The candidate warns when the verified generation exceeds four
+hours. The installed schedule, retention and recovery controls are untouched.
+Keep the branch local as requested. No hosted candidate checks or PR.
+
 ## Shared list controls - 29 December 2026
 
 Loan, Party, Khata, reference and platform lists share search, filter

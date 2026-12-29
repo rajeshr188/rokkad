@@ -103,10 +103,14 @@ def backup(root):
     report = json.loads(result.stdout)
     if result.returncode or report["status"] != "OK":
         return ["backup_check"]
-    return [
-        "ok",
-        int(datetime.fromisoformat(report["latest_remote_evidence_at"]).timestamp()),
-    ]
+    # An upload/retention retry can freshly verify an old generation.
+    point = report.get("applied_remote_point")
+    if not isinstance(point, dict) or point.get("over_four_hours") is not False:
+        return ["backup_check"]
+    generated = datetime.fromisoformat(point["generated_at"])
+    if generated.tzinfo is None:
+        return ["backup_check"]
+    return ["ok", int(generated.timestamp())]
 
 
 def mail(path):
@@ -165,12 +169,15 @@ def collect(root, mail_path):
     def coverage():
         if not monitor:
             return ["unavailable"]
+        observed = count(monitor.get("review_started", monitor["at"]))
+        if observed > count(monitor["at"]):
+            return ["unavailable"]
         if not reports or not 0 <= time.time() - count(reports["at"]) <= 240:
-            return ["coverage", count(monitor["at"])]
+            return ["coverage", observed]
         missing = set(map(count, reports["active"])) - set(
             map(count, monitor["scopes"])
         )
-        return ["pass", count(monitor["at"]), len(missing), count(monitor["errors"])]
+        return ["pass", observed, len(missing), count(monitor["errors"])]
 
     def queue(name):
         if not reports:
