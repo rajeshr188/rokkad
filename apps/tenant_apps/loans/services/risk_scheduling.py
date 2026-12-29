@@ -21,6 +21,7 @@ from apps.tenant_apps.loans.models import (
     current_tenant_workspace_id,
 )
 from apps.tenant_apps.loans.selectors.risk_portfolio import (
+    RATE_CHANGED,
     current_snapshot_filter,
     deferred_snapshots,
 )
@@ -53,6 +54,10 @@ def invalidate_risk_snapshots(queryset, *, message):
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
         raise ValueError("Monitoring invalidation requires an active Workspace.")
+    # A later quote must never hide a pending servicing or policy change.
+    preserve = Q(status="ERROR")
+    if message == RATE_CHANGED:
+        preserve |= Q(status="STALE")
     now = timezone.now()
     return queryset.filter(workspace_id=workspace_id).update(
         # Repeated writes still take the same row-lock fence; they must not
@@ -65,7 +70,7 @@ def invalidate_risk_snapshots(queryset, *, message):
         failure_count=0,
         status=Case(When(status="ERROR", then=Value("ERROR")), default=Value("STALE")),
         error_message=Case(
-            When(status="ERROR", then=F("error_message")),
+            When(preserve, then=F("error_message")),
             default=Value(message),
             output_field=TextField(),
         ),

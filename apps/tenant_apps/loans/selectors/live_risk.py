@@ -275,6 +275,14 @@ def deferrable_midnights(matched, *, day, material):
             ).values("loan_id")
         )
     scopes = dict(loans.values_list("pk", "license_id"))
+    return safe_midnights(eligible, scopes, day=day)
+
+
+def safe_midnights(eligible, scopes, *, day):
+    """Earliest known change for scoped, parity-checked metal positions."""
+    workspace = current_tenant_workspace_id()
+    if workspace is None or day != timezone.localdate():
+        raise ValueError("Deadlines require today's active Workspace.")
     if not scopes:
         return {}
     # Even a retired licence override can expire and change the fallback.

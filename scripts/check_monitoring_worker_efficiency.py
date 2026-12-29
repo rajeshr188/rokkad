@@ -46,63 +46,6 @@ from apps.tenant_apps.loans.services.risk_scheduling import (
 from apps.tenant_apps.loans.tests import test_monitoring_operations as fixtures
 
 
-def _unchanged_low_risk(saved, row):
-    """Compare evidence, never give yesterday's assessment a new date."""
-    risk = row.assessment
-    valuation = row.collateral
-    if not (
-        snapshot_coverage_usable(saved)
-        and saved.exposure == row.exposure > 0
-        and saved.days_past_due == row.days_past_due == 0
-        and saved.days_to_maturity == risk.days_to_maturity + 1
-        and saved.policy_identity == risk.policy_identity
-        and saved.performance_class == risk.performance_class == "STANDARD"
-        and saved.severity == risk.severity == "LOW"
-        and saved.action_hint == risk.action_hint == "NONE"
-        and saved.flags == []
-        and not risk.flags
-        and valuation.ltv.ltv_ratio is not None
-        and saved.ltv_ratio
-        == valuation.ltv.ltv_ratio.quantize(
-            Decimal("0.00000001"), rounding=ROUND_HALF_UP
-        )
-        and saved.collateral_value == valuation.eligible_collateral_value
-        and valuation.items
-        and valuation.next_evidence_at is None
-    ):
-        return False
-    evidence = collateral_valuation_provenance(valuation)
-    # Compare the actual quote and item identities even for equal prices.
-    previous = saved.source_provenance
-    basis = previous.get("valuation")
-    if not isinstance(basis, dict) or not basis.get("evidence_at"):
-        return False
-    evidence["valuation"]["evidence_at"] = basis["evidence_at"]
-    return all(previous.get(key) == value for key, value in evidence.items())
-
-
-def _quiet_after_rollover(workspace, batch, day):
-    """Fictional rehearsal only. Re-read after rollover, without using a forecast."""
-    rows, _ = live_risk(batch)
-    yesterday = day - timedelta(days=1)
-    prior = LoanRiskSnapshot.objects.filter(
-        current_snapshot_filter(yesterday),
-        workspace_id=workspace,
-        loan_id__in=rows,
-        refresh_due_at=next_midnight(yesterday),
-        failure_count=0,
-    ).exclude(
-        loan_id__in=LoanRiskAlert.objects.filter(
-            workspace_id=workspace, loan_id__in=rows, status="OPEN"
-        ).values("loan_id")
-    )
-    return {
-        saved.loan_id
-        for saved in prior
-        if _unchanged_low_risk(saved, rows[saved.loan_id])
-    }
-
-
 @override_settings(
     STORAGES={
         "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
@@ -117,52 +60,12 @@ class WorkerEfficiency(TransactionTestCase):
     restrict = fixtures.MonitoringOperationsTests.restrict
     add_invalidation_rows = fixtures.MonitoringOperationsTests.add_invalidation_rows
 
-    def exception_pass(self, workspace):
-        """One bounded page at a time. Only the existing writer may emit events."""
-        self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
-        day = timezone.localdate()
-        last = refreshed = deferred = 0
-        started = perf_counter()
-        with CaptureQueriesContext(connection) as queries:
-            while True:
-                with workspace_context(workspace):
-                    batch = tuple(
-                        PawnLoan.objects.filter(
-                            workspace_id=workspace, state="ACTIVE", pk__gt=last
-                        )
-                        .order_by("pk")
-                        .values_list("pk", flat=True)[:10]
-                    )
-                    if not batch:
-                        break
-                    last = batch[-1]
-                    quiet = _quiet_after_rollover(workspace, batch, day)
-                    deferred += len(quiet)
-                for pk in batch:
-                    if pk in quiet:
-                        continue
-                    with workspace_context(workspace):
-                        result = risk_snapshots.reassess_pawn_loans_batch(
-                            workspace_id=workspace,
-                            as_of_date=day,
-                            batch_size=1,
-                            loan_ids=(pk,),
-                            scheduled_only=True,
-                        )
-                        self.assertFalse(result["errors"])
-                        refreshed += result["current"]
-        return dict(
-            refreshed=refreshed,
-            deferred=deferred,
-            seconds=round(perf_counter() - started, 3),
-            queries=len(queries),
-        )
-
-    def drain(self, expected, *, defer_quiet=False):
+    def drain(self, expected, *, defer_quiet=False, material=False, repair=False):
         from apps.tenant_apps.loans.services.risk_jobs import reassess_pawn_loans_pass
 
         workspace = self.tenant.pk
         total = 0
+        connection.queries_log.clear()
         started = perf_counter()
         with CaptureQueriesContext(connection) as queries:
             for _ in range(expected // 10 + 2):
@@ -170,7 +73,8 @@ class WorkerEfficiency(TransactionTestCase):
                     workspace_id=workspace,
                     as_of_date=timezone.localdate(),
                     batch_size=10,
-                    reconcile=total == 0,
+                    reconcile=repair or total == 0,
+                    material=material,
                     defer_quiet=defer_quiet,
                 )
                 self.assertFalse(check["errors"])
@@ -186,7 +90,7 @@ class WorkerEfficiency(TransactionTestCase):
         )
 
     def test_rollover(self):
-        """Compare the unchanged worker to a test-only exception pass."""
+        """Exercise actual material turns, daily repair and repricing after rollover."""
         from apps.tenant_apps.loans.management.commands.monitoring_status import (
             compare_live,
         )
@@ -226,7 +130,7 @@ class WorkerEfficiency(TransactionTestCase):
                 self.assertEqual(original, 32)
             midnight = next_midnight(self.today)
             with patch("django.utils.timezone.now", return_value=midnight):
-                rollover = self.drain(33)
+                rollover = self.drain(33, material=True)
                 with workspace_context(workspace):
                     self.assertEqual(events.count(), original)
                     self.assertFalse(alerts.exists())
@@ -235,14 +139,13 @@ class WorkerEfficiency(TransactionTestCase):
             # assessments stay visibly out of date. Do not modify their hints.
             midnight = next_midnight(timezone.localdate(midnight))
             with patch("django.utils.timezone.now", return_value=midnight):
-                exceptions = self.exception_pass(workspace)
-                self.assertEqual(exceptions["deferred"], 32, exceptions)
+                exceptions = self.drain(1, material=True)
                 self.assertEqual(exceptions["refreshed"], 1)
                 deferred = compare_live(workspace)
                 self.assertEqual(deferred["no_current_snapshot"], 32)
                 self.assertEqual(deferred["coverage_matched"], 32)
                 # An ordinary worker restart must still see every due row.
-                recovery = self.drain(32)
+                recovery = self.drain(32, repair=True)
                 self.assertEqual(compare_live(workspace)["matched"], 32)
                 with workspace_context(workspace):
                     self.assertEqual(events.count(), original)
@@ -250,10 +153,9 @@ class WorkerEfficiency(TransactionTestCase):
 
             midnight = next_midnight(timezone.localdate(midnight))
             with patch("django.utils.timezone.now", return_value=midnight):
-                repeat = self.exception_pass(workspace)
-                self.assertEqual(repeat["deferred"], 32, repeat)
-                self.assertEqual(repeat["refreshed"], 1)
-
+                repeat = self.drain(33, material=True)
+                self.drain(0, material=True)
+            midnight = next_midnight(timezone.localdate(midnight))
             # A new quote must also invalidate yesterday's assessments.
             # Keep the earliest due time and publish all 32 real alerts.
             with patch(
@@ -272,16 +174,15 @@ class WorkerEfficiency(TransactionTestCase):
                             loan_id__in=ids,
                             as_of_date=timezone.localdate() - timedelta(days=1),
                             status="STALE",
-                            refresh_due_at=midnight,
+                            refresh_due_at__lte=timezone.now(),
                         ).count(),
                         32,
                     )
                 stale = compare_live(workspace)
                 self.assertEqual(stale["quiet_at_midnight"], 0)
                 self.assertEqual(stale["no_current_snapshot"], 32)
-                repriced = self.exception_pass(workspace)
+                repriced = self.drain(33, material=True)
                 self.assertEqual(repriced["refreshed"], 33, repriced)
-                self.assertEqual(repriced["deferred"], 0)
                 self.drain(0)
                 critical = compare_live(workspace)
                 self.assertEqual(critical["quiet_at_midnight"], 0)
@@ -391,7 +292,7 @@ class WorkerEfficiency(TransactionTestCase):
         self.assertIn(db["HOST"], ("localhost", "127.0.0.1", "::1"))
         workspace = self.tenant.pk
         with workspace_context(workspace):
-            self.seed_current(0, 19, mixed=True)
+            self.seed_current(0, 34, mixed=True)
             Rate.objects.create(
                 rate_source=self.source, buying_rate=3000, selling_rate=3200
             )
@@ -403,7 +304,7 @@ class WorkerEfficiency(TransactionTestCase):
             PGOPTIONS="-c role=" + self.role.strip('"'),
         )
 
-        def run():
+        def run(limit=1):
             start = perf_counter()
             result = subprocess.run(
                 [
@@ -417,6 +318,8 @@ class WorkerEfficiency(TransactionTestCase):
                     "--material-changes",
                     "--batch-size",
                     "10",
+                    "--max-batches",
+                    str(limit),
                 ],
                 env=env,
                 check=False,
@@ -434,17 +337,20 @@ class WorkerEfficiency(TransactionTestCase):
                     refreshed=0,
                 )
             self.assertEqual(result.returncode, 0, "Isolated command failed")
-            line = next(
-                line
+            turns = [
+                dict(pair.split("=", 1) for pair in line.split())
                 for line in result.stdout.splitlines()
-                if line.startswith("workspace=")
-            )
-            fields = dict(pair.split("=", 1) for pair in line.split())
-            self.assertLessEqual(int(fields["selected"]), 10)
+                if " selected=" in line
+            ]
+            self.assertTrue(1 <= len(turns) <= limit)
+            self.assertTrue(all(int(row["selected"]) <= 10 for row in turns))
+            if limit > 1:
+                self.assertIn("stopped=idle", result.stdout)
             return dict(
                 wall=round(perf_counter() - start, 3),
-                pass_s=float(fields["elapsed_seconds"]),
-                refreshed=int(fields["current"]),
+                pass_s=round(sum(float(row["elapsed_seconds"]) for row in turns), 3),
+                refreshed=sum(int(row["current"]) for row in turns),
+                batches=len(turns),
             )
 
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -462,20 +368,17 @@ class WorkerEfficiency(TransactionTestCase):
                 )
 
             total = sum(row["refreshed"] for row in overlapping)
-            for _ in range(3):
-                turn = warm()
-                self.assertFalse(turn["errors"])
-                total += turn["current"]
-            self.assertEqual(total, 20)
+            drain = run(5)
+            self.assertEqual(total + drain["refreshed"], 35)
             with workspace_context(workspace):
-                self.assertEqual(LoanRiskSnapshot.objects.count(), 20)
+                self.assertEqual(LoanRiskSnapshot.objects.count(), 35)
                 from apps.tenant_apps.loans.models import LoanRiskEvent
 
                 self.assertEqual(
                     LoanRiskEvent.objects.filter(
                         event_type="ASSESSMENT_INITIALIZED"
                     ).count(),
-                    20,
+                    35,
                 )
             start = perf_counter()
             self.assertEqual(warm()["selected"], 0)
@@ -485,7 +388,12 @@ class WorkerEfficiency(TransactionTestCase):
             self.assertEqual(cold["refreshed"], 0)
             print(
                 json.dumps(
-                    dict(overlap=overlapping, warm_empty_s=empty, cold_empty=cold)
+                    dict(
+                        overlap=overlapping,
+                        drain=drain,
+                        warm_empty_s=empty,
+                        cold_empty=cold,
+                    )
                 ),
                 flush=True,
             )
@@ -646,11 +554,19 @@ class WorkerEfficiency(TransactionTestCase):
         self.assertIn(db["HOST"], ("127.0.0.1", "localhost"))
         self.assertTrue(db["NAME"].startswith("test_"))
         workspace = self.tenant.pk
+        size = int(os.environ.get("MONITORING_SIZE", "1000"))
+        self.assertIn(size, (1000, 4000, 9000))
         with workspace_context(workspace):
-            ids = self.seed_current(0, 999, mixed=True)
+            ids = self.seed_current(0, size - 1, mixed=True)
             Rate.objects.create(
                 rate_source=self.source, buying_rate=3000, selling_rate=3200
             )
+        analyzed = os.environ.get("MONITORING_ANALYZE") == "1"
+        if analyzed:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "ANALYZE loans_pawnloan, loans_pawnloancurrentbalance, loans_pawncollateralitem"
+                )
         start = Barrier(4, timeout=60)
 
         def backup():
@@ -716,15 +632,24 @@ class WorkerEfficiency(TransactionTestCase):
             finally:
                 connection.close()
 
+        def timed(kind):
+            begin = perf_counter()
+            value = backup() if kind == "backup" else work(kind)
+            return value, round(perf_counter() - begin, 3)
+
         begin = perf_counter()
         with ThreadPoolExecutor(max_workers=4) as pool:
-            archive = pool.submit(backup)
             jobs = {
-                kind: pool.submit(work, kind)
-                for kind in ("monitor", "export", "payment_p95_s")
+                kind: pool.submit(timed, kind)
+                for kind in ("backup", "monitor", "export", "payment_p95_s")
             }
-            metrics = {key: job.result() for key, job in jobs.items()}
-            dump = archive.result()
+            results = {kind: job.result() for kind, job in jobs.items()}
+            metrics = {
+                key: value for key, (value, _) in results.items() if key != "backup"
+            }
+            metrics["analyzed"] = analyzed
+            metrics["seconds"] = {key: elapsed for key, (_, elapsed) in results.items()}
+            dump = results["backup"][0]
             metrics.update(
                 archive_bytes=len(dump),
                 elapsed_s=round(perf_counter() - begin, 3),
@@ -747,7 +672,14 @@ class WorkerEfficiency(TransactionTestCase):
 
         pg("createdb", "-T", "template0", target)
         try:
-            pg("pg_restore", "--exit-on-error", "-d", target, data=dump)
+            pg(
+                "pg_restore",
+                "--single-transaction",
+                "--exit-on-error",
+                "-d",
+                target,
+                data=dump,
+            )
             result = pg(
                 "psql",
                 "-XAt",
@@ -757,8 +689,8 @@ class WorkerEfficiency(TransactionTestCase):
                 "SELECT count(*), bool_and(relforcerowsecurity) FROM loans_pawnloan "
                 "CROSS JOIN pg_class WHERE pg_class.oid='loans_pawnloan'::regclass",
             )
-            self.assertEqual(result.strip(), b"1000|t")
-            metrics["restored_loans"] = 1000
+            self.assertEqual(result.strip(), f"{size}|t".encode())
+            metrics["restored_loans"] = size
         finally:
             pg("dropdb", target)
         print(json.dumps(metrics), flush=True)
@@ -791,25 +723,39 @@ class WorkerEfficiency(TransactionTestCase):
             )
             cursor.execute(f"SET ROLE {self.role}")
         try:
-            for age in range(4):
+            from apps.tenant_apps.loans.models import LoanRiskEvent
+
+            steps = [(0, None), (1, None), (2, None), (3, 6000)]
+            if os.environ.get("MONITORING_SMALL_MOVE") == "1":
+                steps.insert(1, (0, 3010))
+            for age, price in steps:
                 instant = (
                     timezone.now()
                     if age == 0
                     else next_midnight(self.today + timedelta(days=age - 1))
                 )
                 with patch("django.utils.timezone.now", return_value=instant):
-                    if age == 3:
+                    with workspace_context(workspace):
+                        last_event = (
+                            LoanRiskEvent.objects.order_by("-pk")
+                            .values_list("pk", flat=True)
+                            .first()
+                            or 0
+                        )
+                    if price:
                         with workspace_context(workspace):
                             Rate.objects.create(
                                 rate_source=self.source,
-                                buying_rate=6000,
-                                selling_rate=6200,
+                                buying_rate=price,
+                                selling_rate=price + 200,
                                 effective_at=instant,
                             )
                     metrics = dict(
                         mode=mode,
                         size=size,
                         day=age,
+                        price=price,
+                        screened=0,
                         sql=0,
                         writes=0,
                         rows=0,
@@ -861,6 +807,7 @@ class WorkerEfficiency(TransactionTestCase):
                             if not result["selected"]:
                                 break
                             metrics["refreshed"] += result["current"]
+                            metrics["screened"] += result.get("screened", 0)
                             metrics["last_pass_s"] = round(perf_counter() - start, 3)
                         else:
                             self.fail("Backlog did not drain")
@@ -873,7 +820,6 @@ class WorkerEfficiency(TransactionTestCase):
                     self.assertEqual(audit["coverage_matched"], len(ids))
                     self.assertEqual(audit["different"], 0)
                     with workspace_context(workspace):
-                        from apps.tenant_apps.loans.models import LoanRiskEvent
                         from collections import Counter
                         from apps.tenant_apps.loans.services.risk_alerts import (
                             expected_open_alerts,
@@ -887,9 +833,9 @@ class WorkerEfficiency(TransactionTestCase):
                             )
                         )
                         metrics["events"] = Counter(
-                            LoanRiskEvent.objects.filter(
-                                as_of_date=timezone.localdate()
-                            ).values_list("event_type", flat=True)
+                            LoanRiskEvent.objects.filter(pk__gt=last_event).values_list(
+                                "event_type", flat=True
+                            )
                         )
                         expected = {}
                         for batch in batched(ids, 500):
@@ -905,10 +851,17 @@ class WorkerEfficiency(TransactionTestCase):
                                     saved.performance_class,
                                     fresh.assessment.performance_class,
                                 )
-                                self.assertEqual(
-                                    saved.collateral_value,
-                                    fresh.collateral.eligible_collateral_value,
-                                )
+                                if saved.status == "STALE":
+                                    self.assertEqual(mode, "material")
+                                    self.assertGreater(saved.refresh_due_at, instant)
+                                    self.assertIn(
+                                        "material_v1", saved.source_provenance
+                                    )
+                                else:
+                                    self.assertEqual(
+                                        saved.collateral_value,
+                                        fresh.collateral.eligible_collateral_value,
+                                    )
                                 expected.update(
                                     {
                                         (saved.loan_id, kind): severity
@@ -1020,6 +973,8 @@ class WorkerEfficiency(TransactionTestCase):
     def test_rollover_new_inputs(self):
         """A quiet forecast must not hide later amendments or a pending alert."""
         from apps.tenant_apps.loans.selectors.live_risk import quiet_midnights
+        from apps.tenant_apps.loans.selectors.risk_portfolio import deferred_snapshots
+        from apps.tenant_apps.loans.services.risk_jobs import _schedule_deadlines
         from apps.tenant_apps.loans.tests.test_monitoring_valuation_basis import (
             MonitoringValuationTests,
         )
@@ -1041,10 +996,17 @@ class WorkerEfficiency(TransactionTestCase):
                 quiet_midnights(rows, day=self.today),
                 {loan.pk: self.policy.rate_freshness_days},
             )
-            with patch("django.utils.timezone.now", return_value=midnight):
-                self.assertEqual(
-                    _quiet_after_rollover(workspace, batch, tomorrow), {loan.pk}
+            _schedule_deadlines(workspace, self.today, batch, material=True)
+
+            def deferred():
+                return set(
+                    deferred_snapshots(workspace, tomorrow, midnight, material=True)
+                    .filter(loan_id__in=batch)
+                    .values_list("loan_id", flat=True)
                 )
+
+            with patch("django.utils.timezone.now", return_value=midnight):
+                self.assertEqual(deferred(), {loan.pk})
             for case in ("same_price", "intraday", "policy", "notice"):
                 with self.subTest(case=case), transaction.atomic():
                     if case == "policy":
@@ -1082,9 +1044,7 @@ class WorkerEfficiency(TransactionTestCase):
                             fresh[loan.pk].collateral.ltv, rows[loan.pk].collateral.ltv
                         )
                         self.assertFalse(fresh[loan.pk].assessment.flags)
-                        self.assertEqual(
-                            _quiet_after_rollover(workspace, batch, tomorrow), set()
-                        )
+                        self.assertEqual(deferred(), set())
                     transaction.set_rollback(True)
 
     def test_live_risk(self):

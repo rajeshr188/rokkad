@@ -41,6 +41,12 @@ class Command(BaseCommand):
         )
         parser.add_argument("--batch-size", type=int, default=100)
         parser.add_argument(
+            "--max-batches",
+            type=int,
+            default=1,
+            help="Bound material one-shot work per Workspace (1-100). Stop early on idle or failure.",
+        )
+        parser.add_argument(
             "--material-changes",
             action="store_true",
             help="Use verified risk deadlines on explicitly selected Workspaces.",
@@ -70,6 +76,13 @@ class Command(BaseCommand):
         ):
             raise CommandError(
                 "Repeat interval must be 60–86400 seconds and cannot use --as-of."
+            )
+        limit = options["max_batches"]
+        if not 1 <= limit <= 100 or (
+            limit != 1 and (interval or not options["material_changes"])
+        ):
+            raise CommandError(
+                "Use 1-100 batches. Multiple batches require a material one-shot run."
             )
         automatic = options["eligible_workspaces"]
         if options["material_changes"] and (automatic or options["defer_quiet"]):
@@ -139,7 +152,11 @@ class Command(BaseCommand):
                             # report this invocation as a successful refresh.
                             failures += 1
                             continue
-                        progress = progress or result["current"] > 0
+                        progress = (
+                            progress
+                            or result["current"] > 0
+                            or result.get("screened", 0) > 0
+                        )
                         failures += len(result["errors"])
                     except CommandError as exc:
                         failures += 1
@@ -155,6 +172,10 @@ class Command(BaseCommand):
                 record_pass("monitoring", scopes=list(workspace_ids), errors=failures)
                 time.sleep(busy if progress else interval)
         except KeyboardInterrupt:
+            if not interval and options["material_changes"]:
+                raise CommandError(
+                    "Material turn interrupted. Check outstanding work and retry."
+                ) from None
             self.stdout.write("Monitoring stopped.")
         finally:
             if handles_termination:
@@ -175,7 +196,21 @@ class Command(BaseCommand):
                 self.stdout.write(f"workspace={workspace} skipped=overlap")
                 return None
         try:
-            return self._run_batch(options)
+            for number in range(1, options["max_batches"] + 1):
+                result = self._run_batch(options)
+                if result["errors"]:
+                    reason = "failure"
+                    break
+                if not result["selected"]:
+                    reason = "idle"
+                    break
+            else:
+                reason = "limit"
+            if options["max_batches"] > 1:
+                self.stdout.write(
+                    f"workspace={workspace} batches={number} stopped={reason}"
+                )
+            return result
         finally:
             with connection.cursor() as cursor:
                 cursor.execute(
@@ -205,6 +240,7 @@ class Command(BaseCommand):
         self.stdout.write(
             self.style.SUCCESS(
                 f"workspace={options['workspace_id']} selected={result['selected']} current={result['current']} errors={len(result['errors'])} as_of={assessment_date} elapsed_seconds={time.monotonic() - started:.3f}"
+                + (f" screened={result['screened']}" if result.get("screened") else "")
             )
         )
         for row in result["errors"]:

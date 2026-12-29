@@ -45,6 +45,7 @@ from .assessment_evidence import (
 )
 from .transaction_completeness import latest_transaction_review
 
+RATE_CHANGED = "Applicable valuation rate changed; reassessment required."
 SNAPSHOT_CONTRACT = "LOAN_RISK_SNAPSHOT_V14"
 EVIDENCE_DEADLINE_FORMAT = (
     r"^[0-9]{4}-[0-9]{2}-[0-9]{2}[T ]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]"
@@ -113,15 +114,30 @@ def with_open_alerts(rows, workspace_id):
     return rows.annotate(open_conditions=ArraySubquery(alerts))
 
 
+def rate_only_stale():
+    return Q(
+        status="STALE",
+        error_message=RATE_CHANGED,
+        source_provenance__calculation_contract=SNAPSHOT_CONTRACT,
+        source_provenance__valuation__next_evidence_at=None,
+        source_provenance__material_v1__isnull=False,
+    )
+
+
 def deferred_snapshots(workspace_id, as_of_date, now, *, material):
     """Only verified future deadlines can excuse a missing daily refresh."""
     if workspace_id is None or workspace_id != current_tenant_workspace_id():
         raise ValueError("Deferred assessments require the active Workspace.")
+    support = current_snapshot_filter(F("as_of_date")) & Q(as_of_date__lt=as_of_date)
+    if material:
+        # Repricing may confirm the same decision without refreshing V14.
+        # Only an exact, previously verified deadline can be resumed.
+        support |= rate_only_stale()
     rows = LoanRiskSnapshot.objects.filter(
-        current_snapshot_filter(F("as_of_date")),
+        support,
         workspace_id=workspace_id,
         refresh_due_at__gt=now,
-        as_of_date__lt=as_of_date,
+        as_of_date__lte=as_of_date,
         as_of_date__gte=as_of_date - timedelta(days=7),
         failure_count=0,
     )
