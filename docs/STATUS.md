@@ -49,6 +49,13 @@ When collateral crosses full coverage within one LTV band, the locked
 writer now records that change without replacing the staff alert. Unknown
 coverage cannot establish recovery. This uses the existing event table.
 
+Three fictional 4,000-loan runs agreed on open alerts by loan, kind and
+severity and on material event types after three missed days. At 9,000,
+the review took 5.791 seconds for a small gold move and 553.771 seconds
+for catch-up with repricing. The immediate repeat wrote nothing. The
+shock exceeded the five-minute allowance for ten-minute starts. Keep
+normal detection and recovery acceptance open.
+
 Form E and summary jobs share the restricted session claim. Workbook cleanup
 and candidate selection share one transaction. All 74 offline Linux backup
 checks passed. The candidate warns when the verified generation exceeds four

@@ -53,7 +53,7 @@ class WorkerEfficiency(TransactionTestCase):
     restrict = fixtures.MonitoringOperationsTests.restrict
     add_invalidation_rows = fixtures.MonitoringOperationsTests.add_invalidation_rows
 
-    def seed_current(self, start, stop, *, mixed, other=None):
+    def seed_current(self, start, stop, *, mixed, other=None, borrowers=()):
         from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
 
         ids = []
@@ -64,7 +64,11 @@ class WorkerEfficiency(TransactionTestCase):
                         workspace=self.tenant,
                         license=other.license if other and i % 2 else self.loan.license,
                         series=other if other and i % 2 else self.loan.series,
-                        borrower=self.loan.borrower,
+                        borrower=(
+                            borrowers[i % len(borrowers)]
+                            if borrowers
+                            else self.loan.borrower
+                        ),
                         product_version=self.loan.product_version,
                         state="ACTIVE",
                         loan_number=f"READ-{i}",
@@ -96,12 +100,30 @@ class WorkerEfficiency(TransactionTestCase):
                             1 if not mixed or i % 10 in (0, 1) else Decimal("0.25")
                         ),
                         purity_percentage=100,
-                        allocated_principal=1000,
+                        allocated_principal=500 if borrowers and i % 12 == 0 else 1000,
                         custody_state="IN_VAULT",
                     )
                     for i, loan in zip(batch, loans, strict=True)
                 ]
             )
+            if borrowers:
+                PawnCollateralItem.objects.bulk_create(
+                    [
+                        PawnCollateralItem(
+                            workspace=self.tenant,
+                            loan=loan,
+                            description="Synthetic silver",
+                            metal="SILVER",
+                            gross_weight=1,
+                            net_weight=1,
+                            purity_percentage=100,
+                            allocated_principal=500,
+                            custody_state="IN_VAULT",
+                        )
+                        for i, loan in zip(batch, loans, strict=True)
+                        if i % 12 == 0
+                    ]
+                )
             PawnLoanCurrentBalance.objects.bulk_create(
                 [
                     PawnLoanCurrentBalance(
@@ -120,8 +142,19 @@ class WorkerEfficiency(TransactionTestCase):
             ids.extend(loan.pk for loan in loans)
         return ids
 
-    def test_stopped_worker_scale(self):
+    def second_series(self):
         from apps.tenant_apps.loans.models import LoanLicense, LoanSeries
+
+        license = LoanLicense.objects.create(
+            workspace=self.tenant,
+            name="Second",
+            license_number="TEST-2",
+            issued_on=self.today - timedelta(days=365),
+            expires_on=self.today + timedelta(days=365),
+        )
+        return LoanSeries.objects.create(license=license, name="Second", code="B")
+
+    def test_stopped_worker_scale(self):
         from apps.tenant_apps.loans.selectors.dashboard_health import (
             get_dashboard_health_summary,
         )
@@ -135,14 +168,7 @@ class WorkerEfficiency(TransactionTestCase):
         self.assertTrue(connection.settings_dict["NAME"].startswith("test_"))
         workspace = self.tenant.pk
         with workspace_context(workspace):
-            license = LoanLicense.objects.create(
-                workspace=self.tenant,
-                name="Second",
-                license_number="TEST-2",
-                issued_on=self.today - timedelta(days=365),
-                expires_on=self.today + timedelta(days=365),
-            )
-            other = LoanSeries.objects.create(license=license, name="Second", code="B")
+            other = self.second_series()
             for metal, price in ((Rate.Metal.GOLD, 3000), (Rate.Metal.SILVER, 110)):
                 Rate.objects.create(
                     rate_source=self.source,
@@ -419,6 +445,13 @@ class WorkerEfficiency(TransactionTestCase):
 
     def test_mixed_midnights(self):
         """Run one mode in a fresh process for a comparable high-water mark."""
+        self.measure_reviews(after_gap=False)
+
+    def test_review_after_gap(self):
+        """An established two-licence book misses three days of observations."""
+        self.measure_reviews(after_gap=True)
+
+    def measure_reviews(self, *, after_gap):
         import os
         from time import process_time
         from apps.tenant_apps.loans.management.commands.monitoring_status import (
@@ -435,7 +468,31 @@ class WorkerEfficiency(TransactionTestCase):
         self.assertTrue(10 <= size <= 9000)
         workspace = self.tenant.pk
         with workspace_context(workspace):
-            ids = self.seed_current(0, size - 1, mixed=True)
+            borrowers, other = (), None
+            if after_gap:
+                from apps.tenant_apps.party.models import Party
+
+                other = self.second_series()
+                borrowers = Party.objects.bulk_create(
+                    [
+                        Party(
+                            workspace=self.tenant,
+                            party_code=f"PILOT-{i}",
+                            display_name=f"Fictional borrower {i}",
+                        )
+                        for i in range(size * 2 // 3)
+                    ],
+                    batch_size=250,
+                )
+                Rate.objects.create(
+                    rate_source=self.source,
+                    metal=Rate.Metal.SILVER,
+                    buying_rate=110,
+                    selling_rate=120,
+                )
+            ids = self.seed_current(
+                0, size - 1, mixed=True, other=other, borrowers=borrowers
+            )
             Rate.objects.create(
                 rate_source=self.source, buying_rate=3000, selling_rate=3200
             )
@@ -445,10 +502,12 @@ class WorkerEfficiency(TransactionTestCase):
             )
             cursor.execute(f"SET ROLE {self.role}")
         try:
-            from apps.tenant_apps.loans.models import LoanRiskEvent
+            from apps.tenant_apps.loans.models import LoanRiskEvent, PawnLoanNotice
 
             steps = [(0, None), (1, None), (2, None), (3, 6000)]
-            if os.environ.get("MONITORING_SMALL_MOVE") == "1":
+            if after_gap:
+                steps = [(0, None), (0, 3010), (3, 6000), (3, None)]
+            elif os.environ.get("MONITORING_SMALL_MOVE") == "1":
                 steps.insert(1, (0, 3010))
             previous_alerts = {}
             for age, price in steps:
@@ -529,17 +588,15 @@ class WorkerEfficiency(TransactionTestCase):
                                 review_portfolio=mode == "review",
                             )
                             self.assertFalse(result["errors"])
+                            if mode == "review":
+                                self.assertEqual(result["reviewed"], size)
+                                self.assertFalse(result["skipped"])
+                                metrics["screened"] = size - result["selected"]
                             if not result["selected"]:
                                 break
                             metrics["refreshed"] += result["current"]
-                            metrics["screened"] += (
-                                result.get("reviewed", 0) - result["selected"]
-                                if mode == "review"
-                                else 0
-                            )
                             metrics["last_pass_s"] = round(perf_counter() - start, 3)
                             if mode == "review":
-                                self.assertFalse(result["skipped"])
                                 break
                         else:
                             self.fail("Backlog did not drain")
@@ -554,6 +611,12 @@ class WorkerEfficiency(TransactionTestCase):
                             [lsn],
                         )
                         metrics["cluster_wal_bytes"] = int(cursor.fetchone()[0])
+                        cursor.execute(
+                            "SELECT pg_total_relation_size('loans_loanrisksnapshot'), "
+                            "pg_total_relation_size('loans_loanriskevent'), "
+                            "pg_total_relation_size('loans_loanriskalert')"
+                        )
+                        metrics["evidence_table_bytes"] = cursor.fetchone()
                     audit = compare_live(workspace)
                     self.assertEqual(audit["coverage_matched"], len(ids))
                     self.assertEqual(audit["different"], 0)
@@ -565,6 +628,7 @@ class WorkerEfficiency(TransactionTestCase):
 
                         rows = LoanRiskSnapshot.objects.filter(loan_id__in=ids)
                         self.assertEqual(rows.count(), len(ids))
+                        self.assertFalse(PawnLoanNotice.objects.exists())
                         metrics["alerts"] = Counter(
                             LoanRiskAlert.objects.filter(status="OPEN").values_list(
                                 "alert_kind", flat=True
@@ -636,6 +700,9 @@ class WorkerEfficiency(TransactionTestCase):
                             ),
                         )
                         previous_alerts = anchors
+                        if after_gap and age == 3 and not price:
+                            self.assertEqual(metrics["writes"], 0)
+                            self.assertFalse(metrics["events"])
                     print(json.dumps(metrics, sort_keys=True), flush=True)
         finally:
             with connection.cursor() as cursor:

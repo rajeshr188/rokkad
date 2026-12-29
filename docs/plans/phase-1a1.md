@@ -82,6 +82,15 @@ together. No new per-loan deadlines or deferral proofs. Full evidence
 is retained for the first observation because event links are mandatory
 and a previous policy and condition are needed even before a breach.
 
+The shortfall regression initially lost both transitions at a constant
+critical severity. On a debt of 925, collateral values of 1,000, 900,
+925 and 950 should record entry and exit once each. The common writer
+uses validated coverage evidence. A band change carries the shortfall
+indicators in event metadata. A crossing inside one band records
+`COLLATERAL_SHORTFALL_CHANGED` with the previous and new booleans.
+The original LTV alert stays open until the policy breach clears.
+Missing coverage cannot establish a shortfall cure. No historical backfill.
+
 Rate changes still mark old evidence stale inside the source transaction.
 A changed price without a change in condition can leave that evidence
 stale. Live financial reads reflect the quote. Saved status filters,
@@ -144,6 +153,90 @@ The test checks loan-level live classifications, alert severity, retained
 identities and linked resolutions. The price invalidation still leaves
 1,000 due hints after the small move. A scheduler based on that count
 would repeatedly visit unchanged loans. Use the scan outcome instead.
+
+### Three missed days on a mixed book
+
+Use `test_review_after_gap` on separate disposable databases, with
+MONITORING_SIZE=4000 or 9000 and MONITORING_MODE=daily or review. One
+Workspace per run, two licences and one retained appraisal case. The
+accepted loans rotate across 2,666 or 6,000 fictional borrowers, each
+with one or two loans. Every third accepted loan is silver only, every
+twelfth has both metals. The rest are gold only. Silver stays at 110.
+Observe gold at 3,000 and then 3,010. Advance the observation clock to
+midnight three calendar days later, change gold to 6,000 and repeat
+immediately. This simulates missed observations, not a real host outage.
+
+The large runs used the service before the additional shortfall evidence
+at 89c21858. The 100-loan repeat used that change. The daily and review
+runs use the same integrated service, with 100-loan batches. For 25873c99
+the local test copy passed `material=True` and checked that deferred
+evidence had a future deadline and material_v1 proof. No edits to that
+checkout. All processes shared a local PostgreSQL instance. Wall times
+include contention and exclude seeding, quote invalidation, independent
+audit, timer delay and startup. These are single observations.
+
+| 4,000 loans | Initialize s | Small move refreshes / s | Catch-up refreshes / s | Last alert commit s from restart | Repeat s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Daily | 410.328 | 2,667 / 262.168 | 4,000 / 391.325 | 391.231 | 0.832 |
+| PR 93 material | 421.609 | 268 / 36.636 | 2,667 / 290.964 | 290.780 | 3.313 |
+| Review | 409.390 | 1 / 2.763 | 2,667 / 274.452 | 274.451 | 2.203 |
+
+| 4,000 after initialization | SQL | DML statements / affected rows | Python CPU s | Wall s | Peak process MiB | Final evidence MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Daily | 395,662 | 22,531 / 22,531 | 429.188 | 654.325 | 309.3 | 33.02 |
+| PR 93 material | 196,942 | 15,942 / 21,465 | 210.656 | 330.913 | 291.1 | 30.24 |
+| Review | 179,897 | 15,333 / 15,333 | 184.437 | 279.418 | 271.2 | 35.02 |
+
+Peak includes test infrastructure and earlier steps. Final storage is
+allocated space for snapshot, event and alert tables including indexes
+and TOAST via pg_total_relation_size. Fewer writes did not reduce this
+allocation. Concurrent WAL includes the other databases. On repeat review
+read all 4,000 IDs and ran 851 statements against 12 in the other modes.
+It left 1,333 due hints for unchanged positions. Every repeat wrote zero
+rows and generated zero events.
+
+At all four steps the 4,000-loan runs matched on the multiset of open
+alerts by fixture ordinal, kind and severity, and new events by ordinal
+and type excluding technical STATUS_CHANGED. The local comparison used
+the accepted loan creation order and a separate key for the retained
+event stream. Open accepted-loan alerts stayed at 6,264 through the
+small move. Catch-up produced 7,198 material events including 2,133
+critical cures, 400 delinquency entries and 1,199 DPD band changes.
+The remaining 4,531 alerts comprised 1,333 critical LTV, 1,599 maturity
+and 1,599 delinquency. Within each run the harness checked live accepted
+amounts, classifications, alert and source IDs, linked resolutions and
+the absence of borrower notices. No raw traces are committed. This does
+not establish identical timestamps or historical event payloads.
+
+| 9,000 review | Refreshed | SQL | DML rows | CPU s | Wall s | Last alert commit s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initialize | 9,000 | 539,534 | 32,097 | 610.141 | 894.261 | 894.261 |
+| Small move | 1 | 1,994 | 2 | 4.000 | 5.791 | No alert write |
+| Three days and gold repricing | 6,000 | 400,623 | 34,495 | 362.609 | 553.771 | 553.722 |
+| Repeat | 0 | 1,901 | 0 | 2.422 | 3.735 | No alert write |
+
+The 9,000-loan test process peaked at 377.4 MiB. Initial open work on
+accepted loans was 14,097. Catch-up recorded 4,799 critical LTV cures,
+900 delinquency entries and 2,699 DPD band changes. It left 10,198 open
+alerts. These cases deliberately concentrate overdue and undersecured
+loans. Staff workload cannot be inferred from this distribution.
+
+**Timing limit.** The owner requires a normal review within 900 seconds.
+A ten-minute start interval leaves 300 seconds for dispatch and work.
+Only 5.739 seconds remained even with immediate dispatch for first
+publication at 9,000. Establish the baseline before enabling a pilot.
+The measured combined shock and catch-up exceeded the 300-second budget
+by 253.771 seconds. With a full ten-minute wait the last alert would
+arrive after 1,153.722 seconds plus startup. This is a scenario calculation,
+not observed dispatch latency. Three missed calendar days remain a gap.
+
+For rehearsal, require immediate catch-up on restart and measure through
+the final alert and a clean repeat. Test a 15-minute recovery budget from
+restart (553.771 + 3.735 seconds locally leaves 342.494 seconds for
+startup and contention). Flag the original missed reviews regardless.
+This is a proposed test limit, not an agreed exception. Repeat under load
+with both metals repriced and actual scheduling. Neither the combined
+shock nor a quiet scan proves a production upper bound.
 
 ### Financial reads with monitoring stopped
 
@@ -280,7 +373,7 @@ The test count below is named test methods in that scope, not executed cases.
 | PR 88 | 92 / 16,070 | 54 / 25,654 / 557 | 13 / 589 | 2 / 545 |
 | PR 93 | 92 / 16,677 | 54 / 27,068 / 568 | 13 / 589 | 2 / 565 |
 | Main | 92 / 16,074 | 54 / 25,949 / 557 | 13 / 589 | 2 / 545 |
-| Candidate | 92 / 16,284 | 54 / 26,325 / 557 | 13 / 589 | 2 / 571 |
+| Candidate | 92 / 16,315 | 54 / 26,446 / 560 | 13 / 589 | 2 / 571 |
 
 The net increase over main includes the restricted, aggregate-only alert
 census and clearer health and financial evidence. The census covers age,
@@ -378,7 +471,8 @@ Do not add those peaks or infer host capacity from this smoke test.
    rankings and rates. Compare source and alert identities read-only.
 4. Only after authorization isolate one Workspace from all daily writers.
    Run the explicit review with the restricted role. Avoid two writers.
-   Try ten-minute starts allowing five minutes for dispatch and scan.
+   Test ten-minute starts on an established book, allowing five minutes
+   for dispatch and scan. The 9,000-loan shock exceeded that allowance.
    Record start, finish, oldest pending exception and alert commit lag.
    Keep a persistent host-visible receipt for the exercise. The current
    collector reads a named container, so an ephemeral container alone
@@ -413,6 +507,8 @@ c95a5ebd (retry visibility). The initial evidence checkpoint is 8acac01d.
 The later quote test at deda3214 checks separate commits of a dip and
 reversal between scans. Both quotes survive without creating an alert
 or transition. The later observed dip produces exactly one critical event.
+The monthly statement change is 519c8c3c. The command deadline check is
+f8356080. The shortfall evidence change is 89c21858.
 During testing the local main and cached origin/main advanced to b56a345e
 with the separate counter changes. This branch still starts at 3c403bf8.
 Recheck both sets of origination assertions on integration. No results
@@ -448,13 +544,19 @@ treat them as one run of the final revision.
 | Separate cold command and download rehearsal | 1 | 26.982 |
 | Post-fix origination, corrections, LTV exceptions, owner reports and job safety | 184 | 537.878 |
 | Owner reports with unaccepted preview parity | 33 | 18.464 |
+| Review command deadline and system health | 21 | 0.193 |
+| Mixed 4,000 daily / material / review, separate test processes | 1 each | 1,097.880 / 785.342 / 722.350 |
+| Mixed 9,000 review, three-day catch-up and repeat | 1 | 1,516.057 |
+| Observed shortfall, lost lock, interruption and expired coverage | 3 | 39.949 |
+| After shortfall change, scheduling, alerts, transitions, integrity, evidence guards, communication readiness, monitoring operations and concurrency | 77 | 687.346 |
+| 100-loan gap and repeat after shortfall evidence change | 1 | 30.973 |
 
 The local candidate timing includes more tests and competing migration
 and restore activity. It does not show a runtime improvement. An early
 backup test incorrectly expected a warning at exact runtime start.
 Equality is valid. The test still rejects a generation one microsecond
 before startup. Backup health and CI script tests passed on repeat
-(54 in 4.784 s). Python quality checks covered 36 changed files.
+(54 in 4.784 s). Python quality checks covered 37 changed files.
 See the monthly statement follow-up for post-fix release measurements.
 
 ### Acceptance matrix
@@ -470,15 +572,17 @@ needed. No skipped, cancelled or missing run counts as a pass.
 | Bounded review, unchanged days and open work | Pass | Unchanged accepted positions avoided date-only publication. Initial, notice and compatibility assessments remain necessary for linked history and current communication evidence. |
 | Alerts, history and authorized communication | Pass | Tested progression, unknown evidence, confirmed cure, stable source links, concurrent writes, interruption and retry. The review creates no borrower notices. |
 | Restricted database and job safety | Pass | Focused forced RLS, lock, invalid migration, recovery, expiry and access tests passed. No authority to retire older schema or records. |
-| Representative equivalent comparison and real alert census | Blocked | Small comparison and concentrated borrowers cannot establish real action volume. Repeat all three on matched larger books with varied borrowers, licences, Workspaces and appraisals. Only with authorization run the aggregate alert profile on an isolated copy and adjudicate unsupported alerts. |
-| Detection within 15 minutes and outage recovery | Blocked | Elapsed scan time omits scheduling and full-host contention. Verify persistent receipt collection and missed starts, inject interruptions and measure oldest unresolved work and last alert commit at peak repricing. Set the recovery bound from those runs. |
+| Matched fictional comparison | Pass | The three algorithms agreed on loan-level events and open work at 4,000. This comparison excludes technical invalidation events and measures one synthetic workload. |
+| Representative volume and real alert census | Blocked | Synthetic ages, debt and transactions cannot establish real action volume. Rehearse varied Workspaces and appraisal history. Only with authorization run the aggregate alert profile on an isolated copy and adjudicate unsupported alerts. |
+| Five-minute scan allowance under shock | Fail | 9,000-loan catch-up took 553.771 s. A ten-minute wait can breach 15 minutes. Test immediate restart and measure both-metal repricing before choosing a trigger. |
+| Normal detection within 15 minutes and outage recovery | Blocked | Elapsed scan time omits scheduling and full-host contention. Verify persistent receipt collection and missed starts, inject interruptions and measure oldest unresolved work and last alert commit at peak repricing. Confirm the recovery bound from those runs. |
 | Proportionate report execution | Pass | Small requests stay synchronous. Reuse restricted generation and one claim mechanism for both long-running loan families. The workbook retains distinct write transactions. |
 | Local report latency | Pass | The original 30 s benchmark passed after removing the redundant loan join. Warm and cold dispatch both produced the expected private result. |
 | Report backlog and worker retirement | Blocked | Single jobs omit polling and contention. Measure pickup and completion under full-host load, agree a delay and retain the resident service until a replacement meets it. |
 | Backup safeguards and failure visibility | Pass | Local tests exercised publication, encryption, tampering, wrong key, retention and stale verification. A failed unit cannot turn green through a recent receipt. |
 | Four-hour verified recovery point | Fail | Documented schedule has gaps beyond four hours. Rehearse a shorter authorized cycle with verification, eligible retention, alerting and retry margin before changing any timer. |
 | Independent recovery within two hours | Blocked | A local database restore cannot prove off-site recovery. Independently retrieve matching database, media, runtime and configuration with separate key custody. Time through restricted startup, reconcile balances, custody, sequences, attachments and evidence. |
-| Background coordination and resident cost | Blocked | Concurrent smoke test passed. Cold startup, overlapping peaks and resource headroom are unknown. Measure with actual service limits and timers before staggering work or removing residents. |
+| Background coordination and resident cost | Blocked | Concurrent smoke and cold report tests passed locally. Measure cold starts, overlapping peaks and resource headroom with actual host limits and timers before staggering work or removing residents. |
 | Repository simplification and test coverage map | Pass | Reused fixture and lock paths, removed quiet forecasting and avoided material proofs. Retained census, error reporting and backup checks explain the increase over main. |
 | Full regression, security gates and CI efficiency | Blocked | Local-only instruction prevents hosted comparison. After authorization refresh main, review the diff and open a non-draft PR. Require applicable full jobs on the exact integrated revision and compare like workloads, repeats, durations and runner minutes. |
 | 2 GB Linux host and 50 GB disk | Blocked | No equivalent isolated host. Run the complete stack with proxy, web, PostgreSQL, workers, backup, logs and checks. Verify lookup P95 below 1 s, payments, Dashboard and Loan health below 2 s, at least 20% available RAM and disk, no kills and correct results. Record swap, CPU, WAL, I/O and backlog during restore and sustained trading. |
