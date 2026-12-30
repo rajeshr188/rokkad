@@ -386,4 +386,7 @@
       if (button) button.disabled = false;
     }
   });
+  // The entry endpoint returns JSON. Only allow submission once we can handle it.
+  form.querySelector('#review-button').disabled = false;
+  form.querySelector('#review-loading')?.remove();
 })();
