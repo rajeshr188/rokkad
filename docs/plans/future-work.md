@@ -28,7 +28,7 @@ in the linked acceptance plans and [Status](../STATUS.md).
 
 ### Required for production readiness (0B)
 
-These checks can run alongside 0A. Keep each affected change out of
+These checks can run alongside further development. Keep each affected change out of
 production until its evidence is accepted. No access to production or
 new data transfer is authorized here.
 
@@ -52,7 +52,7 @@ new data transfer is authorized here.
 | GitHub Support follow-up | Deferred by the owner. Resume the private review of retained references, cached views and edit history through the support portal. Keep original clones isolated. |
 | Four-hour backup frequency (E6) | Review the [recovery point and schedule](#backup-reliability-and-recovery) separately at release review. Keep existing backups, warnings, retention and readback active. |
 | 1 GB capacity trial | Only after representative 2 GB evidence and a separate decision to evaluate downsizing. |
-| Repeating the entire local regression now | Use targeted checks on changes. Run full relevant regression and exact-revision CI before development integration (G4). The 4,402 earlier passes span revisions. |
+| Repeating the entire local regression | The [hosted matrix passed](../STATUS.md#phase-1-integrated-on-main---30-december-2026) on the corrected combined main revision. Repeat local groups for failures, environmental differences or new changes. |
 
 ## Phase 1A follow-up
 

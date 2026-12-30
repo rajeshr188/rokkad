@@ -7,7 +7,7 @@ tags: [jewellery, acceptance, recovery]
 
 # Jewellery Phase 1B owner review
 
-**Development integration approved subject to 0A checks. Owner workflow
+**Integrated on main in PRs 98 and 99. Owner workflow
 acceptance remains open.** The [tracker](jewellery.csv) retains all 173 source items. All 92
 business rules have a local case. A pass means the cited exercise succeeded
 under the stated assumptions. Owner workflow rows remain open for review.
@@ -123,8 +123,8 @@ numbering concurrency cases to concurrent approvals, concurrent current-state
 issues, issue retry and competing payments. The two database migration
 rehearsals belong to the broader earlier run. Import boundaries, Django
 system checks, migration drift, Ruff, repository hygiene, documentation
-links and whitespace were checked locally. Full hosted integration on an
-approved merge proposal is still required.
+links and whitespace were checked locally. For later hosted checks see the
+[combined main record](../STATUS.md#phase-1-integrated-on-main---30-december-2026).
 
 ### Fifteen previously partial business rules
 
@@ -237,9 +237,10 @@ be implemented and verified before offering Jewellery-only access.
 - **Capacity** JD06, JA30 and AT09 require an isolated whole-server trial on
   intended hardware. Retain the existing 2 GB allocation. A smaller service
   tier requires an independent decision.
-- **Integration** Refresh main, inspect the exact proposed diff and submit a
-  single reviewed branch for the approved hosted checks.
-  Complete the required full suite and exact-revision evidence under AT07 and
-  AT12. Existing targeted tests and local images are scoped evidence.
+- **Integration** [PR 99 and the combined main revision](../STATUS.md#phase-1-integrated-on-main---30-december-2026)
+  passed the hosted matrix. This supersedes the pending suite notes in the
+  earlier AT07 and AT12 tracker rows. Keep both partial until the mixed
+  and pawn-only checks are tied to the exact approved release image and
+  the release evidence is reviewed.
 - **Release** The owner approved development integration. A separate decision
   is needed for deployment and another for enabling any live Workspace.

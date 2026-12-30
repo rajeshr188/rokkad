@@ -9,11 +9,10 @@ tags: [consolidation, verification]
 
 [Milestone 0](../plans/milestone-0-consolidation.md) / Assessment only, no posting or new apps.
 
-**NO-GO for implementation.** A local rehearsal alone cannot establish the common base. First obtain an accepted, merged and checked
-combined revision under [0A](../plans/milestone-0-consolidation.md#parallel-milestones).
-Requirements approved on 30 December. Phase 2.0 can follow completed 0A
-while 0B production checks continue. Implementation needs separate
-approval. Keep both operating products optional consumers of any later
+**Ready for an implementation decision.** [The checked baseline](../STATUS.md#phase-1-integrated-on-main---30-december-2026)
+is 860bdc43. The owner approved the requirements on 30 December. Phase 2.0
+can start after separate implementation approval while 0B continues.
+Keep both operating products optional consumers of any later
 financial service. No ledger dependency in a loan or stock workflow.
 
 ## What was retired
@@ -125,8 +124,8 @@ model, SQLite assumptions, mutable entries, middleware, migrations or data.
 
 ## Later worktrees
 
-After the approved integration and exact-revision CI, record the combined main
-SHA. In a clean primary run `git fetch --no-prune origin`, check main and
+The [verified combined main revision](../STATUS.md#phase-1-integrated-on-main---30-december-2026)
+is the baseline. In a clean clone run `git fetch --no-prune origin`, check main and
 `git merge --ff-only origin/main`. Confirm the reviewed SHA again. Once Phase 2.0 implementation is authorized,
 create only `git worktree add -b work/phase-2-financial-foundation .worktrees/foundation <accepted-main-sha>`.
 After the contract, implementation, reconciliation tests and merged foundation
