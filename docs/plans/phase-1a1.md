@@ -17,6 +17,31 @@ Its run 52453225286 was skipped. PR 88 at 6e7c4f7c is the latest
 [documented deployment](../STATUS.md#phase-1a-production-release---27-december-2026).
 No fresh production inspection or deployment is implied.
 
+## Next milestone
+
+On 29 December the owner chose whole-server acceptance before integration.
+Keep the architecture fixed and test the scheduled review on an isolated
+2 GB host. Use the existing daily worker as the fallback.
+
+- Measure the 9,000-loan catch-up against five minutes, including restart.
+  Record actual timer delay and time to the last alert.
+- Keep lookup P95 below one second while payments and reports run together.
+  Check financial results, alert continuity, notice safety and isolation.
+- Demonstrate scheduled operation without a resident monitor and rehearse
+  the return to daily processing without overlapping writers.
+- Independently restore an approved off-site recovery set and reconcile it
+  within two hours.
+
+The owner deferred verification of the four-hour backup frequency for this
+milestone. It does not block completion of these tests. Track that target
+separately in the [release assessment](#next-authorized-steps-required-for-release).
+Existing backup schedules, age warnings, retention and integrity checks remain in force.
+
+Resolve demonstrated issues and review the results before merging PR 97.
+Deployment is a separate decision. Retain the daily worker at deployment,
+validate the scheduled pilot, then retire the worker and obsolete scheduling
+code only when every scope qualifies.
+
 ## Review publication cost
 
 The local follow-up to PR 97 uses the [checked position](../adr/2026-12-29-reuse-reviewed-position.md)
@@ -303,8 +328,8 @@ the monitor across Workspaces.
 2. On that copy reconcile the full financial book, appraisal and historic
    cases, active and inactive alert census, actions, acknowledgements,
    delivery history, documents and custody. Complete the owner walkthrough.
-   Verify real backup generation age, retries, remote retention and timed
-   independent restore. Include full PDFs, report pickup and payments
+   Time the independent restore through reconciliation. Defer backup
+   frequency verification to separate release work. Include full PDFs, report pickup and payments
    under multi-Workspace contention. Reproduce or clear the lookup miss
    and test prolonged recovery through backlog drain. Obtain owner
    decisions for exceptional delay and report wait. Verify exact release
@@ -726,15 +751,16 @@ owner decisions and exact-revision checks.
    payments, large direct exports, queued jobs and backups. Enforce the
    M6 latency and headroom gates below. Verify across Workspaces. The 1 GB
    comparison is optional. No local evidence supports downsizing.
-3. Rehearse encrypted generation, remote publication, independent readback
+3. **Separate release work, deferred from the next milestone.**
+   Rehearse encrypted generation, remote publication, independent readback
    and guarded retention. Start near three hours only if successful time,
    delay and a failed attempt plus retry fit in 60 minutes. A 45-minute
    failure plus 15-minute delay leaves no retry time. If necessary test
    two-hour starts with up to 10 minutes dispatch, 45 minutes failed
    attempt, 10 minutes retry delay and 45 minutes success. That envelope
    leaves 10 minutes before four hours, subject to matching media and
-   runtime coverage. Measure costs before adoption. Restore from separate
-   off-site access and keys within two hours through reconciliation.
+   runtime coverage. Measure costs before adoption. Independent restore
+   remains in the [next milestone](#next-milestone).
 4. Keep PR 97 unmerged. Verify any subsequent changes against current
    main and repeat applicable checks on the new head. After any authorized
    integration require the exact main workflow and matching tested image.

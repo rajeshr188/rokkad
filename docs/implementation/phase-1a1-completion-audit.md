@@ -648,6 +648,11 @@ claimed. These checks preceded hosted CI. A full host rehearsal is outstanding.
 
 ## Acceptance matrix
 
+This matrix tracks the full release. For the [next milestone](../plans/phase-1a1.md#next-milestone),
+the owner deferred four-hour backup frequency verification. The existing
+finding remains open for release review. The two-hour independent restore
+test remains required for whole-server acceptance.
+
 After the local writer change, 43 criteria pass within the stated scope,
 10 are retained with justification, 4 fail and 17 remain blocked.
 The local Linux trial failed the combined latency criterion. The revised
@@ -726,7 +731,7 @@ gives individual runs and limits.
 | 5. Independent capture, encrypted off-site verification and retention | RETAINED WITH JUSTIFICATION | Existing lock, catalogue, hashes, age, readback, completion marker and coverage policy. Offline regressions preserve guardrails. |
 | 5. Failed, skipped or stale verification visible | PASS | test_backup_health and apps/orgs/test_system_health check failure and generation age. No credit for fresh retries of old points. |
 | 5. Reduced backup CPU, transfer, memory or storage | RETAINED WITH JUSTIFICATION | Existing lock, compressed dump, encrypted off-site verification and retention remain intact. No measured reduction. Owner retained the approach pending a combined Linux cycle and cost evidence. |
-| 5, 9. Verified recovery point within four hours | FAIL | Installed cadence in release evidence is too sparse. Verify a shorter interval including retry margin and media freshness before authorizing a change. |
+| 5, 9. Verified recovery point within four hours | FAIL | Deferred from the next milestone. Installed cadence in release evidence is too sparse. Review separately before any schedule change. |
 | 5. Local restore and Linux offline checks | PASS | 74 checks and 1,000-loan restored database with forced RLS. No credit for independent whole-system retrieval. |
 | 5, 9. Independent restore within two hours | BLOCKED | 194 s from fresh local guest launch through PR 97 fictional restore and web probes. Requires actual off-site retrieval, separate key custody, matching runtime, configuration, media and full reconciliation. |
 | 5. WAL or extra continuous service | RETAINED WITH JUSTIFICATION | Keep the existing dump approach for rehearsal. No evidence yet requiring continuous archiving. Reassess only if measured full cycles fail. |
@@ -790,8 +795,8 @@ also shows why passing subsets must not close a release gate.
    production queries, external messages or private commits.
 4. **Linux infrastructure.** The local 2 GB VM is available. Confirm
    physical space and authorize independent retrieval. Rehearse concurrent
-   traffic and recovery. Test shorter backup cadence, service timeout,
-   retry margin, cold start and missed scheduling there. A separate
+   traffic and independent restore within two hours. Test service timeout,
+   restart, cold start and missed monitoring schedules there. A separate
    1 GB comparison is secondary.
 5. **Hosted CI.** PR 97 targets b56a345e. Keep its tested revision
    identifiable. Refresh main and verify any changed candidate before

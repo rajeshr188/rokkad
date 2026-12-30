@@ -7,6 +7,15 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A.1 whole-server acceptance scope - 29 December 2026
+
+The owner confirmed [whole-server acceptance before integration](plans/phase-1a1.md#next-milestone).
+Skip four-hour backup frequency verification for this milestone. Keep the
+independent two-hour restore test and all existing backup safeguards.
+The frequency finding remains open separately for release review.
+[Hosted checks](https://github.com/rajeshr188/rokkad/actions/runs/52523164605)
+passed on `9d401107`. PR 97 remains open. No operational changes.
+
 ## Phase 1A.1 checked risk publication - 29 December 2026
 
 The [local writer change](adr/2026-12-29-reuse-reviewed-position.md)
