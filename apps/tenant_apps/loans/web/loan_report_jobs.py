@@ -70,12 +70,15 @@ def prepare(request):
 
 def _job(request, public_id):
     require_report_access(request.loans_workspace, request.user)
-    return get_object_or_404(
+    job = get_object_or_404(
         LoanReportJob,
         workspace=request.loans_workspace,
         requested_by=request.user,
         public_id=public_id,
     )
+    if job.section == "collateral_exposure":
+        request.loans_workspace_access.require("report.export")
+    return job
 
 
 @loans_workspace_required
@@ -116,7 +119,12 @@ def status(request, public_id):
                 "This prepared report could not be verified. Prepare a new report."
             )
         else:
-            if job.section == "summary":
+            if job.section == "collateral_exposure":
+                context["prepared_pdf_url"] = reverse(
+                    "workspace_loans:loan_report_download",
+                    args=[request.workspace.slug, job.public_id, "pdf"],
+                )
+            elif job.section == "summary":
                 context.update(
                     report_summary=result,
                     balance_error_count=result["balance_error_count"],
@@ -159,15 +167,21 @@ def status(request, public_id):
 @require_GET
 def download(request, public_id, export_format):
     job = _job(request, public_id)
-    if job.section != "monthly_business" or export_format not in {"csv", "xlsx", "pdf"}:
+    if not (
+        (job.section == "monthly_business" and export_format in {"csv", "xlsx", "pdf"})
+        or (job.section == "collateral_exposure" and export_format == "pdf")
+    ):
         raise Http404("Unknown prepared report download.")
     try:
         report = read_result(job)
         on = date.fromisoformat(job.parameters["as_of"])
-        dataset = _owner_dataset(
-            job.section, report, on, for_pdf=export_format == "pdf"
-        )
-        content, content_type = render_report_dataset(dataset, export_format)
+        if job.section == "collateral_exposure":
+            content, content_type = report, "application/pdf"
+        else:
+            dataset = _owner_dataset(
+                job.section, report, on, for_pdf=export_format == "pdf"
+            )
+            content, content_type = render_report_dataset(dataset, export_format)
     except (ValueError, PawnLoanReportExportError) as exc:
         return HttpResponse(str(exc), status=409)
     response = HttpResponse(content, content_type=content_type)

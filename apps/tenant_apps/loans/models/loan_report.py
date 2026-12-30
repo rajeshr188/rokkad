@@ -41,7 +41,9 @@ class LoanReportJob(WorkspaceOwnedModel):
                 name="loans_report_job_status",
             ),
             models.CheckConstraint(
-                condition=models.Q(section__in=("monthly_business", "summary")),
+                condition=models.Q(
+                    section__in=("monthly_business", "summary", "collateral_exposure")
+                ),
                 name="loans_report_job_section",
             ),
         ]

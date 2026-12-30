@@ -25,6 +25,21 @@ class PawnLoanReportExportTests(SimpleTestCase):
         rows=(("PL-A-00001", "1000.00"),),
     )
 
+    def test_pdf_keeps_every_row_in_order_across_table_chunks(self):
+        import fitz
+        import re
+
+        rows = tuple((f"Ticket-{i:04d}", i) for i in range(451))
+        content, _ = render_report_dataset(
+            PawnLoanReportDataset(
+                "collateral_exposure", "Exposure", ("Ticket", "Amount"), rows
+            ),
+            "pdf",
+        )
+        with fitz.open(stream=content, filetype="pdf") as pdf:
+            text = "".join(page.get_text() for page in pdf)
+        self.assertEqual(re.findall(r"Ticket-[0-9]+", text), [row[0] for row in rows])
+
     def test_csv_xlsx_and_pdf_render_from_same_dataset(self):
         csv_content, csv_type = render_report_dataset(self.dataset, "csv")
         self.assertEqual(csv_type, "text/csv")

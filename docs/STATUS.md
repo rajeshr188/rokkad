@@ -7,6 +7,31 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1 counter performance - 30 December 2026
+
+The verified [PR 101 main build](https://github.com/rajeshr188/rokkad/actions/runs/52750801105)
+passed its 11 applicable jobs and independent image verification. Four
+browser checks passed locally at fc7be674. In the isolated 2 GB guest,
+direct collateral PDFs timed out and lookup P95 reached 37.209 s.
+The last alert resolution was observed 414.74 s after timer start. The
+interrupted scan restarted and reviewed 8,999 active loans with no skips
+or errors. The five-minute allowance still failed.
+
+The [background PDF change](adr/2026-12-30-background-collateral-pdf.md)
+uses the private report worker above 100 matching loans. Migration 0145
+extends the report section constraint. Loan health groups the saved
+assessment totals and omits unused register and severity queries on the
+page. Full summary readers retain both breakdowns. All 130 focused
+reporting, monitoring and dashboard tests passed locally. The synthetic
+upgrade through 0145 preserved the recorded totals and restricted reads.
+
+The [revised trial](plans/phase-1a1.md#counter-load-and-catch-up-on-30-december)
+delivered the prepared PDF twice without timeouts. With more CPU allowed
+for the test review, lookup P95 reached 1.168 s and the last alert took
+332.85 s. Both still miss target. Keep the daily worker. No production
+CPU or timer change follows. Operational acceptance, independent recovery
+and operator checks remain open.
+
 ## Phase 1 release archive check - 30 December 2026
 
 The [main build at 71a0a063](https://github.com/rajeshr188/rokkad/actions/runs/52744841857)

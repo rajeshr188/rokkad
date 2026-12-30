@@ -257,6 +257,19 @@ class MonitoringPresentationTests(WorkspaceTestCase):
             ),
         )
 
+    def test_health_page_totals_match_full_summary_without_breakdown_queries(self):
+        from dataclasses import replace
+
+        self.amend(valuation_basis="CALCULATED_METAL_VALUE")
+        refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        full = get_risk_portfolio_summary(as_of_date=self.today)
+        self.assertTrue(full.by_register)
+        with self.assertNumQueries(1):
+            compact = get_risk_portfolio_summary(
+                as_of_date=self.today, include_breakdowns=False
+            )
+        self.assertEqual(compact, replace(full, by_register=(), by_severity=()))
+
     def test_dashboard_and_portfolio_exclude_the_same_unusable_saved_amounts(self):
         self.amend(valuation_basis="CALCULATED_METAL_VALUE")
         snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)

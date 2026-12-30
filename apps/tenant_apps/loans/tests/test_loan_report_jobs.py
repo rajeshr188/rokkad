@@ -34,6 +34,73 @@ class LoanReportJobTests(ReportWorkerCase):
                 section="monthly_business", as_of_date=self.fixture.today
             )
 
+    def test_large_coverage_pdf_is_private_and_rendered_once_in_worker(self):
+        section = "collateral_exposure"
+        screen = reverse(
+            "workspace_loans:pawn_loan_reports", args=[self.workspace.slug]
+        )
+        direct = reverse(
+            "workspace_loans:pawn_loan_report_export",
+            args=[self.workspace.slug, section, "pdf"],
+        )
+        data = {"section": section, "as_of": str(self.fixture.today)}
+        self.assertEqual(self.client.get(direct, data).status_code, 200)
+        with (
+            patch.object(jobs, "IMMEDIATE_COVERAGE_PDF_LIMIT", 0),
+            patch("apps.tenant_apps.loans.web.reports.IMMEDIATE_COVERAGE_PDF_LIMIT", 0),
+        ):
+            with patch(
+                "apps.tenant_apps.loans.web.reports.get_owner_report",
+                side_effect=AssertionError("large synchronous export"),
+            ):
+                response = self.client.get(
+                    direct, dict(data, page=3, section="summary")
+                )
+            self.assertEqual(response.status_code, 302)
+            self.assertIn("section=collateral_exposure", response.url)
+            self.assertNotIn("page=", response.url)
+            page = self.client.get(screen, data)
+            self.assertContains(page, "Prepare PDF")
+            self.assertContains(page, "Download CSV")
+            self.assertNotContains(page, "Download PDF")
+            with workspace_context(self.workspace.pk):
+                self.assertFalse(m.LoanReportJob.objects.exists())
+            response = self.client.post(
+                reverse(
+                    "workspace_loans:loan_report_prepare", args=[self.workspace.slug]
+                ),
+                dict(data, request_key=str(page.context["report_request_key"])),
+            )
+        self.assertEqual(response.status_code, 302)
+        with workspace_context(self.workspace.pk):
+            job = m.LoanReportJob.objects.get()
+        self.assertTrue(self.process())
+        self.assertEqual(self.refresh(job).status, "READY")
+        self.assertContains(self.client.get(self.url(job)), "Download PDF")
+        self.assertEqual(self.client.get(self.url(job, "xlsx")).status_code, 404)
+        with patch(
+            "apps.tenant_apps.loans.web.loan_report_jobs.render_report_dataset",
+            side_effect=AssertionError("must use prepared bytes"),
+        ):
+            response = self.client.get(self.url(job, "pdf"))
+        self.assertEqual(response.content, jobs.read_result(job))
+        self.assertTrue(response.content.startswith(b"%PDF"))
+        self.assertIn("no-store", response.headers["Cache-Control"])
+        with workspace_context(self.workspace.pk):
+            m.LoanReportJob.objects.filter(pk=job.pk).update(result="tampered")
+        self.assertEqual(self.client.get(self.url(job, "pdf")).status_code, 409)
+
+    def test_pdf_permission_rechecked_before_publication(self):
+        job = self.request(section="collateral_exposure")
+        with patch.object(
+            jobs,
+            "_preparation_access",
+            side_effect=[(self.workspace, self.actor), PermissionDenied("revoked")],
+        ):
+            self.process()
+        self.assertEqual(self.refresh(job).status, "FAILED")
+        self.assertEqual(job.result, "")
+
     def test_idle_report_round_needs_no_claim_or_write(self):
         from django.test.utils import CaptureQueriesContext
         from apps.tenant_apps.loans.services.pledge_book_reports import (
@@ -280,6 +347,8 @@ class LoanReportJobTests(ReportWorkerCase):
             content_type=ct, codename="data_view", defaults={"name": "View data"}
         )
         workspace_role_permissions(role, self.workspace).set([permission])
+        with self.assertRaises(PermissionDenied):
+            self.request(actor=user, section="collateral_exposure")
         job = self.request(actor=user)
         self.process()
         self.client.force_login(user)

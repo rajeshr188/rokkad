@@ -148,13 +148,17 @@ def _monitoring_scopes(workspace, active, today, now):
     return scope_rows
 
 
-def get_monitoring_readiness(*, workspace, environ=None, include_scopes=True):
+def get_monitoring_readiness(
+    *, workspace, environ=None, include_scopes=True, include_breakdowns=True
+):
     if m.current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Monitoring readiness requires the active Workspace.")
     now = timezone.now()
     today = timezone.localdate(now)
     active = m.PawnLoan.objects.filter(workspace_id=workspace.pk, state="ACTIVE")
-    summary = get_risk_portfolio_summary(as_of_date=today)
+    summary = get_risk_portfolio_summary(
+        as_of_date=today, include_breakdowns=include_breakdowns
+    )
     current_ids = m.LoanRiskSnapshot.objects.filter(
         current_snapshot_filter(today), workspace_id=workspace.pk
     ).values("loan_id")
