@@ -1,6 +1,10 @@
 """Reviewed read routes. GET alone is not evidence that an action is read-only."""
 
 READ_ROUTES = {
+    "jewellery:home",
+    "jewellery:register",
+    "jewellery:detail",
+    "jewellery:template",
     "workspace_portability:simple_business_exchange",
     "workspace_portability:simple_business_status",
     "workspace_portability:simple_business_download",

@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-30
 tags: [plans, future-work, ideas]
 related: [active.md, completed.md, ../ROADMAP.md, ../STATUS.md]
 ---
@@ -16,8 +16,43 @@ Use [active work](active.md) for work selected for delivery, [the roadmap](../RO
 for priorities, and [completed work](completed.md) for delivery history. Detailed
 designs and decisions stay in their linked plans and ADRs. The older
 [backlog](backlog.md) is historical input to review, not a second current idea queue.
-Release requirements such as production media verification stay in their acceptance
-plans; shelving an idea must not hide a release blocker.
+Release requirements such as production media verification stay in their
+acceptance plans. Keep release blockers visible until verified.
+
+## Milestone 0 deferrals
+
+On 30 December 2026 the owner approved [parallel development and production
+readiness](milestone-0-consolidation.md#parallel-milestones). The items
+below are open. Each row states when to resume it. Keep measured results
+in the linked acceptance plans and [Status](../STATUS.md).
+
+### Required for production readiness (0B)
+
+These checks can run alongside 0A. Keep each affected change out of
+production until its evidence is accepted. No access to production or
+new data transfer is authorized here.
+
+| Outstanding work | When to resume and what closes it |
+|---|---|
+| 2 GB whole-server trial and monitoring walkthrough (E3, G3) | On isolated Linux with sufficient disk, run the [timing and workload checks](phase-1a1.md#next-milestone), including missed runs, alerts, owner review and daily fallback. Include Jewellery JD06, JA30 and AT09. Keep current capacity and daily monitoring pending acceptance. |
+| Independent two-hour restore (D6, E5) | When an approved off-site set is available, verify isolation and blocked outbound communications first. Restore matching database, media, configuration and runtime independently and reconcile access and totals within two hours. The fictional set cannot close this. |
+| Backups and migration (B4) | Before rollout verify a full backup with readback and retention under the normal timeout. Rehearse [forward-only 0144 and recovery](milestone-0-consolidation.md#migration-and-recovery-gate) on an approved populated copy and retain the matched rollback set. |
+| Counter and vault (E7) | Before counter rollout have an operator verify scanner input, blind count, handover, keyboard and spoken screen reader behavior. Record the outcome. |
+| Jewellery workflows and hardware (F5) | Before enabling Jewellery obtain [JW01-16 and AT11](jewellery-phase-1b.md#remaining-gates) sign-off for pricing, rounding, slips, printers, QR, labels and scanners. Keep pilot access off meanwhile. |
+| Strict Jewellery-only access (F4) | Before offering this mode, separately implement explicit Workspace selection, hide Loans and deny direct access, writes, reports, exports and jobs. Verify existing servicing and mixed books still work. Never infer this mode from a Jewellery grant. |
+| Release verification (G5) | Before deployment verify full checks, mixed-workspace behavior and the matching image on the exact approved main revision. Recheck expired or changed artifacts. Obtain separate deployment and Workspace enablement decisions. |
+
+### Deferred until a specific decision or event
+
+| Item | Resume when |
+|---|---|
+| Old branches, stashes and worktrees | Keep restricted recovery evidence until the owner approves cleanup. Verify unique work, processes, recovery copies and ignored assets first. |
+| Closing old pull requests | Review each disposition and preserve unique evidence before seeking explicit closure approval. |
+| Moving out of OneDrive | Verify space, permissions, recovery and server handoff before moving any existing working files. Start development in a clean clone. |
+| GitHub Support follow-up | Deferred by the owner. Resume the private review of retained references, cached views and edit history through the support portal. Keep original clones isolated. |
+| Four-hour backup frequency (E6) | Review the [recovery point and schedule](#backup-reliability-and-recovery) separately at release review. Keep existing backups, warnings, retention and readback active. |
+| 1 GB capacity trial | Only after representative 2 GB evidence and a separate decision to evaluate downsizing. |
+| Repeating the entire local regression now | Use targeted checks on changes. Run full relevant regression and exact-revision CI before development integration (G4). The 4,402 earlier passes span revisions. |
 
 ## Phase 1A follow-up
 

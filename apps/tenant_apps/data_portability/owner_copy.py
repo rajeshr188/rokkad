@@ -45,6 +45,10 @@ def _tables():
         for app, names in (
             ("party", PARTY),
             ("rates", "RateSource Rate"),
+            (
+                "jewellery",
+                "Document Stock StockChange TradeLine Position Tender Allocation Observation",
+            ),
             ("data_portability", IDENTITIES),
         )
         for name in names.split()
@@ -209,7 +213,14 @@ def _fresh(workspace, actor):
         raise CopyError(
             "Use an empty workspace with only its owner and no existing logo."
         )
-    for app in ("party", "loans", "rates", "notify_v2", "data_portability"):
+    for app in (
+        "party",
+        "loans",
+        "rates",
+        "notify_v2",
+        "data_portability",
+        "jewellery",
+    ):
         for model in apps.get_app_config(app).get_models():
             if (
                 model is not SimpleBusinessWorkbookJob
@@ -692,7 +703,7 @@ def _reconcile(archive, workspace, counts, ids):
         records = table._base_manager.filter(workspace_id=workspace.pk)
         if records.count() != counts.get(table.__name__, 0):
             raise CopyError("Destination counts did not reconcile.")
-        if table not in (
+        if table._meta.app_label != "jewellery" and table not in (
             loans.LegacyRepaymentTerms,
             loans.PawnLoan,
             loans.PawnLoanCurrentBalance,
@@ -720,7 +731,8 @@ def _reconcile(archive, workspace, counts, ids):
             if not f.generated
             and not isinstance(f, models.FileField)
             and (
-                not isinstance(f, models.JSONField)
+                table._meta.app_label == "jewellery"
+                or not isinstance(f, models.JSONField)
                 or f.name
                 in (
                     "agreed_interest_terms",
@@ -788,6 +800,16 @@ def _restore(archive, workspace, actor, checksum, saved):
         counts = dict(counts, LegacyRepaymentTerms=counts["LoanProductVersion"])
     if set(counts) - ({"files"} | historical | {table.__name__ for table in tables}):
         raise CopyError("This copy requires a different Cloud version.")
+    from apps.tenant_apps.loans.current_state_rollout import (
+        workspace_uses_current_lending,
+    )
+
+    if not workspace_uses_current_lending(workspace) and any(
+        counts.get(t.__name__) for t in tables if t._meta.app_label == "loans"
+    ):
+        raise CopyError(
+            "Choose a lending-enabled destination for a copy containing pawn records."
+        )
     ids = _allocate(archive, tables, counts)
     public = _insert(archive, dict(manifest, counts=counts), workspace, ids, saved)
     for session in loans.PawnPhysicalVerificationSession.objects.filter(

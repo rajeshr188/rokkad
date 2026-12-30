@@ -1,11 +1,13 @@
 {% extends 'base_tenant.html' %}
-{% load i18n static party_phone loans_display %}
-{% block title %}{% uses_single_loan_entry request.workspace as single_loan_entry %}{% if single_loan_entry %}{% translate "Borrowers" %}{% else %}{% translate "Customers & parties" %}{% endif %}{% endblock %}
+{% load i18n static party_phone loans_display jewellery_tags %}
+{% block title %}{% uses_single_loan_entry request.workspace as single_loan_entry %}{% jewellery_enabled request.workspace as can_trade %}{% if can_trade %}{% translate "Parties" %}{% elif single_loan_entry %}{% translate "Borrowers" %}{% else %}{% translate "Customers & parties" %}{% endif %}{% endblock %}
 {% block workspace_content %}
-{% uses_single_loan_entry request.workspace as single_loan_entry %}
+{% uses_single_loan_entry request.workspace as single_loan_entry %}{% jewellery_enabled request.workspace as can_trade %}
 <section class="party-directory" aria-labelledby="directory-title" hx-history="false">
   <div class="app-heading">
-    {% if single_loan_entry %}
+    {% if can_trade %}
+    <h1 id="directory-title">{% translate "Parties" %}</h1>
+    {% elif single_loan_entry %}
     <h1 id="directory-title">{% translate "Borrowers" %}</h1>
     {% else %}
     <div><div class="app-eyebrow">{% translate "Customer records" %}</div>
@@ -13,7 +15,7 @@
       <p>{% translate "Find a customer before adding a new record." %}</p>
     </div>
     {% endif %}
-    {% if can_create_parties %}<a class="btn btn-primary" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% if single_loan_entry %}{% translate "Add borrower" %}{% else %}{% translate "Add customer or party" %}{% endif %}</a>{% endif %}
+    {% if can_create_parties %}<a class="btn btn-primary" href="{% url 'workspace_slug_party_create' workspace_slug=request.workspace.slug %}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{% if can_trade %}{% translate "Add party" %}{% elif single_loan_entry %}{% translate "Add borrower" %}{% else %}{% translate "Add customer or party" %}{% endif %}</a>{% endif %}
   </div>
   <form id="party-search-form" method="get" action="{{ request.path }}" role="search" class="list-tools"
         hx-get="{{ request.path }}" hx-target="#party-results" hx-swap="outerHTML" hx-push-url="true"
@@ -21,7 +23,7 @@
         hx-sync="#party-search-form:replace" hx-indicator="#party-loading">
     <div class="list-bar">
       <div class="list-query">
-        <label class="visually-hidden" for="party-search">{% if single_loan_entry %}{% translate "Find a borrower" %}{% else %}{% translate "Find a customer or party" %}{% endif %}</label>
+        <label class="visually-hidden" for="party-search">{% if can_trade %}{% translate "Find a party" %}{% elif single_loan_entry %}{% translate "Find a borrower" %}{% else %}{% translate "Find a customer or party" %}{% endif %}</label>
         <input id="party-search" class="form-control" type="search" name="q" value="{{ query }}" aria-describedby="party-search-help" autocomplete="off" placeholder=" ">
         <span class="list-prompt" aria-hidden="true">{% translate "Search" %}<span> {% translate "by name, code, phone, email, PAN or GSTIN" %}</span></span>
         {% include "components/list_toolbar.html#submit" %}
@@ -72,7 +74,7 @@
   <span class="list-caption d-block text-end small text-body-secondary"></span>
   {% include "components/search_feedback.html#feedback" with prefix="party" only %}
   {% partialdef results inline %}
-  {% uses_single_loan_entry request.workspace as single_loan_entry %}
+  {% uses_single_loan_entry request.workspace as single_loan_entry %}{% jewellery_enabled request.workspace as can_trade %}
   <section id="party-results" aria-labelledby="party-results-title" tabindex="-1" data-party-results data-search-feedback="party">
     <div class="d-flex flex-wrap justify-content-between gap-3 align-items-center mb-3">
       <h2 id="party-results-title" class="h5 mb-0" tabindex="-1">{% blocktranslate count total=page_obj.paginator.count %}{{ total }} record found{% plural %}{{ total }} records found{% endblocktranslate %}</h2>
@@ -119,7 +121,7 @@
         <div class="d-flex flex-wrap gap-2">{% include "party/_contact_link.html" with borrower=party.pk directory=True %}
         {% if can_edit_parties %}<a class="btn btn-outline-secondary" href="{% url 'workspace_slug_party_update' workspace_slug=request.workspace.slug pk=party.pk %}" aria-label="{% blocktranslate with name=party.display_name %}Edit {{ name }}{% endblocktranslate %}">{% translate "Edit" %}</a>{% endif %}</div>
       </li>{% empty %}<li class="card app-empty">
-        {% if single_loan_entry and not query and not role_key and not status and not request.GET.communication and not request.GET.overdue %}<strong>{% translate "No borrowers yet" %}</strong>{% if can_create_parties %}<a href="{% url 'workspace_slug_party_create' request.workspace.slug %}">{% translate "Add your first borrower" %}</a>{% endif %}
+        {% if single_loan_entry and not can_trade and not query and not role_key and not status and not request.GET.communication and not request.GET.overdue %}<strong>{% translate "No borrowers yet" %}</strong>{% if can_create_parties %}<a href="{% url 'workspace_slug_party_create' request.workspace.slug %}">{% translate "Add your first borrower" %}</a>{% endif %}
         {% else %}<strong>{% translate "No matching records" %}</strong><p>{% translate "Check the spelling, try a phone number, or clear the filters." %}</p>{% endif %}
       </li>{% endfor %}
     </ul>

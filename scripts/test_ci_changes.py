@@ -160,6 +160,7 @@ class ChangeSelectionTests(unittest.TestCase):
                         "CI_MATRIX": values["matrix"],
                         "DOCS_ONLY": values["docs_only"],
                         "BROWSER_CHECKS": values["browser_checks"],
+                        "JEWELLERY_BROWSER": values["jewellery_browser"],
                         "CI_EVENT": "pull_request",
                         "CHANGES": "success",
                         "QUALITY": "success",
@@ -167,6 +168,38 @@ class ChangeSelectionTests(unittest.TestCase):
                         "SUITES": "skipped" if name == "docs" else "success",
                     }
                 )
+
+    def test_jewellery_browser_selection_and_shared_navigation(self):
+        for event in ("pull_request", "push"):
+            for path in (
+                "apps/tenant_apps/jewellery/views.py",
+                "templates/components/navigation/sidebar.html",
+                "templates/components/list_toolbar.html",
+                "templates/party/list.html",
+                "static/css/accessible-ui.css",
+                "scripts/check_jewellery_browser.py",
+            ):
+                with self.subTest(event=event, path=path):
+                    plan = select_checks([path], event=event)
+                    self.assertEqual(plan["mode"], "full")
+                    self.assertTrue(plan["jewellery_browser"])
+            mixed = select_checks(
+                ["templates/jewellery/base.html", "static/js/loan-sections.js"],
+                event=event,
+            )
+            self.assertTrue(mixed["browser_checks"] and mixed["jewellery_browser"])
+            for other in (
+                "docs/STATUS.md",
+                "static/js/loan-sections.js",
+                "scripts/ci_changes.py",
+            ):
+                self.assertFalse(
+                    select_checks([other], event=event)["jewellery_browser"]
+                )
+        self.assertTrue(select_checks(None, event="pull_request")["jewellery_browser"])
+        self.assertTrue(
+            select_checks(["README.md"], event="workflow_dispatch")["jewellery_browser"]
+        )
 
     def test_monitoring_runs_browser_with_full_matrix(self):
         for path in (

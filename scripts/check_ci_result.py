@@ -22,6 +22,9 @@ def validate_results(values):
     browser = values.get("BROWSER_CHECKS", "")
     if browser not in {"true", "false"}:
         raise ValueError("Browser-check selection is missing or invalid.")
+    jewellery = values.get("JEWELLERY_BROWSER", "")
+    if jewellery not in {"true", "false"} or (mode != "full" and jewellery == "true"):
+        raise ValueError("Invalid Jewellery browser selection.")
     event = values.get("CI_EVENT", "")
     if not event:
         raise ValueError("CI event is missing.")
@@ -29,7 +32,9 @@ def validate_results(values):
         raise ValueError("The reduced UI plan requires a PR and browser checks.")
     if mode == "docs" and (event not in {"push", "pull_request"} or browser != "false"):
         raise ValueError("The prose plan is invalid for this event.")
-    if event not in {"push", "pull_request"} and browser != "true":
+    if event not in {"push", "pull_request"} and (
+        browser != "true" or jewellery != "true"
+    ):
         raise ValueError("A full manual/fallback run requires browser checks.")
     required = {
         "CHANGES": "success",

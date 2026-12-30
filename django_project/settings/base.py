@@ -73,6 +73,7 @@ SHARED_APPS = [
     "apps.tenant_apps.data_portability.apps.DataPortabilityConfig",
     "apps.tenant_apps.loans.apps.LoansConfig",
     "apps.tenant_apps.rates",
+    "apps.tenant_apps.jewellery",
     "apps.tenant_apps.notify_v2",
     "django_cleanup.apps.CleanupConfig",
 ]

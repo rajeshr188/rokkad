@@ -1,11 +1,17 @@
 ---
 status: active
 owner: project
-updated: 2026-12-29
+updated: 2026-12-30
 tags: [plans, housekeeping, release, simplification]
 ---
 
 # Active work
+
+Start with the [parallel milestones](milestone-0-consolidation.md#parallel-milestones).
+Use 0A for development integration, verification and financial
+requirements. Work on 0B production checks in parallel when the required
+resources are available. [Future Work](future-work.md#milestone-0-deferrals)
+records the triggers. Main remains the integration authority.
 
 ## Lending and counter release
 
@@ -31,10 +37,10 @@ Before reconciling source records, run the
 
 ## Phase 1A.1
 
-Use the [single acceptance record](phase-1a1.md) on
-`work/phase-1a1-simplification`. Keep [PR 97](https://github.com/rajeshr188/rokkad/pull/97)
-unmerged pending operational and owner acceptance. Preserve the draft PR 93 benchmark,
-independent Jewellery work and PR 88 recovery checkout.
+Review [PR 97](https://github.com/rajeshr188/rokkad/pull/97) under 0A.
+Publication, hosted CI and integration into main are approved. Refresh main and verify the exact candidate before merging. Use the [whole-server acceptance checklist](phase-1a1.md#next-milestone)
+for 0B before release. Preserve the draft PR 93 benchmark, independent
+Jewellery work and PR 88 recovery checkout.
 
 ## Phase 1A release checkpoint
 
@@ -79,10 +85,11 @@ paired static assets through the recovery window. The lending and
 loan-unification checkouts were retired after their merges and verification
 of the local evidence copies. Preserve the recovery checkout and release refs.
 
-- Keep Phase 1B Jewellery on `work/jewellery-phase-1b` at `020de056`.
-  It is independent of this integration.
-- Review [Phase 1A.1 monitoring](https://github.com/rajeshr188/rokkad/pull/93)
-  separately. Keep daily monitoring and current host capacity until
+- Review [Jewellery](jewellery-phase-1b.md) separately. The combined
+  candidate includes the settlement, metal position and evidence changes
+  through 934726b2, following the previous feature tip 351324ce.
+- Review [Phase 1A.1 monitoring](https://github.com/rajeshr188/rokkad/pull/97)
+  separately. PR 93 retains the alternate benchmark. Keep daily monitoring and current host capacity until
   representative alert, outage, workload and owner checks are complete.
   Retain the earlier selective experiment at `807f2bc6`.
 - Keep `ux/rokkad-landing` and `docs/counter-studies-20261225` separate
@@ -93,13 +100,14 @@ of the local evidence copies. Preserve the recovery checkout and release refs.
 [Phase 1A](completed.md#phase-1a-pawnlending) is closed at current capacity.
 See [Status](../STATUS.md) for the distinction between merged source and
 the deployed application. Keep [deferred operations](future-work.md#phase-1a-follow-up)
-separate from development housekeeping. Jewellery, cashbook and accounting
-remain outside this work.
+separate from development housekeeping. The rehearsal includes Jewellery.
+Cashbook and accounting remain future work.
 
-For a clean working set use the repository root for development. Keep the
-isolated Lean cloud checkout while unrelated UX edits occupy the root.
-Start a task branch from verified
-main and follow [the working-set rules](../../AGENTS.md). The former Form E,
+Use a fresh clone of main. Keep older checkouts for recovery only. A
+normal pull cannot migrate a checkout across the history replacement.
+Do not push from it, including through explicit remote URLs. Preserve
+local-only work separately and transfer reviewed changes on clean ancestry.
+Start new approved work from verified main and follow [the working-set rules](../../AGENTS.md). The former Form E,
 loan validation and pilot checkouts have been retired. Their local files
 and the original root drafts were reconstructed against their base commits
 in private storage. Do not publish those copies or reapply superseded loan

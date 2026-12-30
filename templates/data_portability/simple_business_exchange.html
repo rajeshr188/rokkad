@@ -3,7 +3,8 @@
 {% block workspace_content %}
 <div class="container py-3" style="max-width: 900px">
   <h1 class="h3 mb-1">Business Data</h1>
-  <p class="text-muted">Use Excel to work with records. Keep a password-protected business copy to restore your pawn business.</p>
+  <p class="text-muted">Use Excel to work with records. Keep a password-protected business copy to restore your business.</p>
+  {% if jewellery %}<p>Use <a href="{% url 'jewellery:register' request.workspace.slug 'opening' %}">Jewellery opening</a> for opening Excel, and individual Jewellery reports for filtered downloads. The encrypted copy includes stock, agreements, settlement history and issued slips.</p>{% endif %}
   {% if jobs %}
     <h2 class="h6">Recent requests &middot; available for 24 hours</h2>
     <ul>{% for job in jobs %}<li><a href="{% url 'workspace_portability:simple_business_status' request.workspace.slug job.public_id %}">{{ job.get_operation_display }} &middot; {{ job.created_at }} &middot; {{ job.get_status_display }}</a></li>{% endfor %}</ul>
@@ -23,7 +24,7 @@
         <input id="copy-password" name="copy_password" type="password" autocomplete="new-password" class="form-control my-2" minlength="12" maxlength="256" required>
         <button name="operation" value="COPY" class="btn btn-primary">Prepare encrypted copy</button>
       </form>
-      {% if form %}
+      {% if can_restore %}
       <hr>
       <h2 class="h5">Restore a business copy</h2>
       <p>Use your own Cloud copy in an empty workspace with only you as owner. Leave licences and registers empty. Review the results before saving.</p>
@@ -40,16 +41,16 @@
   {% endif %}
 
   <section class="card mb-4"><div class="card-body">
-    <h2 class="h5">Export current data to Excel</h2>
+    {% if lending %}<h2 class="h5">Export current data to Excel</h2>{% else %}<h2 class="h5">Customers and rates</h2>{% endif %}
     <p>Download the current business records. For workspace administrators, the workbook also includes any saved auction, remittance, item and surplus records for review.</p>
     <form method="post" action="{% url 'workspace_portability:simple_business_export' request.workspace.slug %}">
       {% csrf_token %}
-      <div class="form-check mb-2">
+      {% if lending %}<div class="form-check mb-2">
         <input class="form-check-input" type="checkbox" id="include-form-e-review" name="form_e_review" value="1">
         <label class="form-check-label" for="include-form-e-review">Include Form E review sheets</label>
         <div class="form-text">Review sheets are for reading and printing. Imports use the structured data sheets.</div>
       </div>
-      <button type="submit" class="btn btn-outline-primary">Prepare Excel workbook</button>
+      {% endif %}<button type="submit" class="btn btn-outline-primary">Prepare Excel workbook</button>
     </form>
   </div></section>
 

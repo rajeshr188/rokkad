@@ -10,8 +10,23 @@ __pycache__/
 
 # Local secrets and Django runtime files
 .env
-.env.container
-.env.production.*
+.env.*
+!.env.example
+!.env.container.example
+pgpass.local
+runtime.local
+*.pfx
+*.p12
+*.key
+*.age
+*.bundle
+/pgdata/
+/docker-data/
+/playwright-report/
+/test-results/
+/build/
+/dist/
+/.ruff_cache/
 *.log
 *.db
 *.sqlite

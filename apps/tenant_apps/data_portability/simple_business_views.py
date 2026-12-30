@@ -13,6 +13,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
+from apps.subscriptions import entitlements
 
 from .access import require_access
 from .copy_file import CopyError, copy_path
@@ -53,7 +54,9 @@ def _status_redirect(request, job):
 @require_http_methods(["GET", "POST"])
 def exchange(request):
     _require_enabled()
-    if not workspace_uses_current_lending(request.workspace):
+    lending = workspace_uses_current_lending(request.workspace)
+    jewellery = entitlements.enabled(request.workspace, "jewellery.core")
+    if not lending and (not jewellery or request.method == "POST"):
         raise Http404("Current-state servicing is not enabled for this Workspace.")
     can_import = True
     try:
@@ -81,7 +84,7 @@ def exchange(request):
             request.FILES if request.method == "POST" else None,
             workspace=request.workspace,
         )
-        if can_import
+        if can_import and lending
         else None
     )
     if request.method == "POST" and form.is_valid():
@@ -111,6 +114,9 @@ def exchange(request):
         "data_portability/simple_business_exchange.html",
         {
             "form": form,
+            "can_restore": can_import,
+            "lending": lending,
+            "jewellery": jewellery,
             "owner": request.workspace.owner_id == request.user.pk,
             "jobs": _owned_jobs(request).defer("workbook").order_by("-pk")[:8],
         },
@@ -128,6 +134,8 @@ def export(request):
             actor=request.user,
             operation=SimpleBusinessWorkbookJob.Operation.EXPORT,
             form_e_review=request.POST.get("form_e_review") == "1",
+            jewellery_report=request.POST.get("jewellery_report"),
+            filters=request.GET,
         )
     except ValueError as exc:
         return HttpResponse(str(exc), status=409, content_type="text/plain")
@@ -140,7 +148,12 @@ def export(request):
 def status(request, job_id):
     _require_enabled()
     job = get_object_or_404(_owned_jobs(request).defer("workbook"), public_id=job_id)
-    require_workbook_access(request.workspace.pk, request.user, job.operation)
+    require_workbook_access(
+        request.workspace.pk,
+        request.user,
+        job.operation,
+        jewellery_report=job.parameters.get("jewellery_report"),
+    )
     checking = (
         job.operation == job.Operation.EXPORT
         and job.status == job.Status.QUEUED
@@ -172,12 +185,19 @@ def download(request, job_id):
         job.operation,
         auction_evidence=job.parameters.get("auction_evidence", False),
         form_e_review=job.parameters.get("form_e_review", False),
+        jewellery_report=job.parameters.get("jewellery_report"),
     )
     response = HttpResponse(
         bytes(job.workbook),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     response["Content-Disposition"] = 'attachment; filename="rokkad-business-data.xlsx"'
+    if job.parameters.get("jewellery_report"):
+        response["Content-Disposition"] = (
+            'attachment; filename="jewellery-'
+            + job.parameters["jewellery_report"]
+            + '.xlsx"'
+        )
     return response
 
 
@@ -221,7 +241,12 @@ def download_copy(request, job_id):
         operation=SimpleBusinessWorkbookJob.Operation.COPY,
         status=SimpleBusinessWorkbookJob.Status.READY,
     )
-    require_workbook_access(request.workspace.pk, request.user, job.operation)
+    require_workbook_access(
+        request.workspace.pk,
+        request.user,
+        job.operation,
+        jewellery_report=job.parameters.get("jewellery_report"),
+    )
     try:
         stream = default_storage.open(copy_path(job), "rb")
     except FileNotFoundError as exc:

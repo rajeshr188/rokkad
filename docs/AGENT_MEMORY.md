@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-29
+updated: 2026-12-30
 tags: [agents, context, architecture]
 related: [README.md, STATUS.md, constitution.md, plans/active.md]
 ---
@@ -17,6 +17,16 @@ retained evidence. The previous memory is available with
 `git show 38e8c535:docs/AGENT_MEMORY.md`.
 
 ## Current product direction
+
+- Follow the [parallel milestones](plans/milestone-0-consolidation.md#parallel-milestones)
+  approved on 30 December. Use 0A for development integration. Work from a fresh clone. Never merge the earlier history back into main. Keep the
+  [0B checks](plans/future-work.md#milestone-0-deferrals) for production
+  and rollout. The earlier PR 97 ordering is superseded.
+- The [combined rehearsal](plans/milestone-0-consolidation.md) includes
+  optional Jewellery. Production rollout requires separate approval.
+  Access requires a separate grant. Business copies must not grant access.
+  The [Windows lab](implementation/development-environment.md) is synthetic
+  only. The legacy dev settings can share a database across checkouts.
 
 - [Lending rules and historical schedules](adr/2026-12-28-legacy-repayment-terms.md)
   govern loan setup. Current entry and renewal use saved pawn terms. Servicing
@@ -48,6 +58,12 @@ retained evidence. The previous memory is available with
 - Workspace-owned rows require direct ownership, forced RLS, registry coverage
   and cross-Workspace tests on the restricted role. Follow the
   [constitution](constitution.md) and [dependency policy](implementation/dependency-policy.md).
+- The [Jewellery proposal](adr/2026-12-27-jewellery.md) keeps physical goods,
+  agreed prices, open positions and settlements distinct. The workspace
+  entitlement defaults off. Keep pawn collateral out of trading stock.
+  Opening Excel admits reviewed cutover facts once. Large report downloads use
+  the existing Business Data queue. Compatible encrypted owner copies preserve
+  both modules. See the [acceptance register](plans/jewellery.csv).
 - Party owns borrower identity, Loans owns agreements and servicing, Rates
   supplies valuation inputs, and Notify v2 owns authorized delivery. Khata
   and Funding have separate rules. Retired DEA, Girvi, Contact, Product and

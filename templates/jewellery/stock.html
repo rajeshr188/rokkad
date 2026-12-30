@@ -1,0 +1,14 @@
+<label>Description<input name="{{ prefix }}description" maxlength="180" placeholder="Chain, coin, bar…"></label>
+<label>Metal<select name="{{ prefix }}metal"><option>gold</option><option>silver</option></select></label>
+<label>Tracking<select name="{{ prefix }}tracking"><option>article</option><option>lot</option><option>weight</option></select></label>
+<label>Stock group<select name="{{ prefix }}group"><option>finished</option><option>loose</option><option>old</option></select></label>
+<label>Pieces<input name="{{ prefix }}pieces" inputmode="numeric" placeholder="1 for an article"></label>
+<label>Net g<input name="{{ prefix }}net" inputmode="decimal"></label>
+<label>Fineness ‰<input name="{{ prefix }}purity" inputmode="decimal" placeholder="916"></label>
+<label>Tag or barcode<input name="{{ prefix }}tag" maxlength="80"></label>
+<details class="wide"><summary>Gross, deductions, assay, location and certificate</summary><div class="jgrid">
+<label>Gross g<input name="{{ prefix }}gross" inputmode="decimal"></label>
+<label>Non-metal g<input name="{{ prefix }}deduction" inputmode="decimal"></label>
+<label>Purity source<input name="{{ prefix }}assay" placeholder="Declared"></label>
+<label>Place<input name="{{ prefix }}place"></label><label>Category<input name="{{ prefix }}category"></label>
+<label>Hallmark or certificate<input name="{{ prefix }}certificate"></label></div></details>
