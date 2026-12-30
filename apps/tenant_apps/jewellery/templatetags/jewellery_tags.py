@@ -10,7 +10,8 @@ register.filter("jvalue", display)
 
 @register.simple_tag(takes_context=True)
 def jewellery_enabled(context, w):
-    if not w or current_workspace_id() != w.pk:
+    workspace_id = current_workspace_id()
+    if workspace_id is None or getattr(w, "pk", None) != workspace_id:
         return False
     request = context.get("request")
     if getattr(request, "workspace", None) != w:

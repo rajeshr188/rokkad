@@ -22,6 +22,12 @@ on the exact candidate and record the accepted main revision. Keep
 Jewellery rollout disabled and retain daily monitoring. No deployment,
 production verification or financial implementation is part of this work.
 
+PR 97 merged at 439a96b1. The initial PR 98 hosted run exposed a missing
+Workspace identity in the management shell. Jewellery navigation now
+requires a matching, nonempty Workspace context before checking access.
+The shell regression checks that the ordinary routes remain available
+and the Jewellery link stays hidden without that context.
+
 ## Phase 1A.1 whole-server acceptance scope - 29 December 2026
 
 The owner confirmed [whole-server acceptance before integration](plans/phase-1a1.md#next-milestone).

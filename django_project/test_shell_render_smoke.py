@@ -235,6 +235,7 @@ class SaaSShellRenderSmokeTests(SimpleTestCase):
             self.assertIn(f'href="{href}"', html)
         self.assertIn(reverse("account_settings"), html)
         self.assertIn(reverse("app_invitations"), html)
+        self.assertNotIn(reverse("jewellery:home", args=[workspace.slug]), html)
         self.assertNotIn("Clear Workspace", html)
         self.assertNotIn("Account &amp; Workspace Management", html)
 
