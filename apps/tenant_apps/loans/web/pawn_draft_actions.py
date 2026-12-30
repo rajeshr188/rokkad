@@ -700,13 +700,6 @@ def pawn_loan_update(request, pk):
 @preserve_counter_return
 @legacy_pawn_origination_required
 def pawn_loan_split(request, pk):
-    from apps.tenant_apps.loans.forms import PawnDraftSplitForm
-    from apps.tenant_apps.loans.services.pawn_draft_split import (
-        PawnDraftSplitError,
-        preview_pawn_draft_split,
-        split_pawn_draft,
-    )
-
     loan = _pawn_loan_for_workspace(request, pk)
     if request.method == "GET" and request.GET.get("completed"):
         completed = loan.change_log.filter(

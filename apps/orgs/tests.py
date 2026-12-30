@@ -620,22 +620,19 @@ class OrgNavigationFlowTests(SimpleTestCase):
         self.assertIn("team_invitations", profile_html)
 
     def test_main_navigation_uses_canonical_routes(self):
-        """Verify _base.html and tenant.html use canonical route names."""
-        with open("templates/tenant.html", "r") as f:
-            tenant_html = f.read()
-
-        # Should use canonical route names
-        self.assertIn("workspace_selector", tenant_html)
-        self.assertIn("team_invitations", tenant_html)
-
-        # Should not use deprecated names
-        self.assertNotIn("orgs_invite_delete", tenant_html)
+        user = SimpleNamespace(is_authenticated=True, username="owner")
+        html = render_to_string(
+            "components/navigation/main_nav.html",
+            {"user": user, "request": SimpleNamespace(user=user)},
+        )
+        self.assertIn(f'href="{reverse("workspace_selector")}?show_all=1"', html)
+        self.assertIn(f'href="{reverse("app_invitations")}"', html)
 
     def test_no_deprecated_route_names_in_templates(self):
         """Verify no deprecated route patterns exist in key navigation templates."""
         templates_to_check = [
-            "templates/_base.html",
-            "templates/tenant.html",
+            "templates/components/navigation/main_nav.html",
+            "templates/components/navigation/workspace_switcher.html",
             "templates/company/workspace_dashboard.html",
             "templates/components/navigation/sidebar.html",
         ]
@@ -647,8 +644,8 @@ class OrgNavigationFlowTests(SimpleTestCase):
         ]
 
         for template_path in templates_to_check:
-            try:
-                with open(template_path, "r") as f:
+            with self.subTest(template=template_path):
+                with open(template_path, encoding="utf-8") as f:
                     content = f.read()
                 for deprecated in deprecated_routes:
                     self.assertNotIn(
@@ -656,9 +653,6 @@ class OrgNavigationFlowTests(SimpleTestCase):
                         content,
                         f"Deprecated route '{deprecated}' found in {template_path}",
                     )
-            except FileNotFoundError:
-                # Some templates may not exist, skip them
-                pass
 
     def test_sidebar_permission_codenames_are_registered(self):
         """Permission codenames referenced by live sidebar must exist."""

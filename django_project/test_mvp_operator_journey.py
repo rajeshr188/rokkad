@@ -777,15 +777,25 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         self.assertContains(first_page, first.name)
         self.owner.profile.refresh_from_db()
         self.assertEqual(self.owner.profile.workspace_id, first.pk)
-        for route in ("app_workspaces", "workspace_selector", "account_settings"):
-            response = self._get(reverse(route))
-            self.assertIsNone(getattr(response.wsgi_request, "workspace", None))
+        for route in ("app_workspaces", "workspace_selector", "workspace_home"):
+            with self.subTest(route=route):
+                response = self._get(reverse(route))
+                self.assertTemplateUsed(response, "company/workspace_home.html")
+                self.assertIsNone(getattr(response.wsgi_request, "workspace", None))
+        for route in ("app_invitations", "team_invitations", "workspace_invitations"):
+            with self.subTest(route=route):
+                self.assertTemplateUsed(
+                    self._get(reverse(route)), "company/workspace_invitations.html"
+                )
+        response = self._get(reverse("account_settings"))
+        self.assertIsNone(getattr(response.wsgi_request, "workspace", None))
+        for route in ("workspace_management", "workspace_list", "my_memberships"):
+            with self.subTest(route=route):
+                self.assertRedirects(
+                    self.client.get(reverse(route)), reverse("workspace_selector")
+                )
         self.owner.profile.refresh_from_db()
         self.assertEqual(self.owner.profile.workspace_id, first.pk)
-        self.assertRedirects(
-            self.client.get(reverse("workspace_management")),
-            reverse("workspace_selector"),
-        )
         landing = self.client.get(reverse("dashboard"))
         self.assertRedirects(
             landing,

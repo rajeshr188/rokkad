@@ -7,6 +7,24 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Workspace template cleanup - 30 December 2026
+
+Local branch `chore/repository-consolidation` starts from `ac0c53d1`.
+Removed two obsolete navigation layouts and seven superseded dashboard,
+Workspace and invitation templates. Existing URLs, redirects and the
+public tenant page remain in place. Navigation tests render the live
+menu and check that older links still reach the current Workspace list
+or invitations page. The icon check now covers every HTML template.
+Removed five redundant imports from loan entry and draft splitting.
+No schema, permission or financial changes.
+
+Locally, 71 Django checks passed without a database. The 129-test
+PostgreSQL run exposed three stale expectations for the home, pricing
+and FAQ pages. Updated the assertions to match the existing pages.
+All seven public and authentication tests and the Workspace navigation
+journey passed on a fresh database. All 78 JavaScript tests passed.
+No deployment.
+
 ## Phase 1 counter performance - 30 December 2026
 
 The verified [PR 101 main build](https://github.com/rajeshr188/rokkad/actions/runs/52750801105)

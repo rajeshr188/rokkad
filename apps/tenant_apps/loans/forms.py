@@ -202,7 +202,6 @@ class PawnDraftForm(forms.Form):
     def _select_single_options(self, *, preview_cache):
         from django.core.exceptions import ValidationError
         from django.db.models import Q
-        from django.utils import timezone
         from .services.number_allocation import (
             EarlierTicketGapsOnlyError,
             preview_number,

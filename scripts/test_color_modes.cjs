@@ -111,7 +111,7 @@ test('vendored icon assets match their pinned checksums and cover app template g
   function walk(dir) {
     return fs.readdirSync(dir, {withFileTypes: true}).flatMap(f => f.isDirectory() ? walk(path.join(dir, f.name)) : [path.join(dir, f.name)]);
   }
-  for (const file of walk('templates').filter(f => f.endsWith('.html') && !f.endsWith('_base.html'))) {
+  for (const file of walk('templates').filter(f => f.endsWith('.html'))) {
     const html = fs.readFileSync(file, 'utf8');
     for (const match of html.matchAll(/\bbi-([a-z0-9-]+)\b/g)) {
       assert.ok(css.includes(`.bi-${match[1]}::before`), `${file}: missing ${match[0]}`);
