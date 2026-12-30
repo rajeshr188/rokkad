@@ -7,6 +7,38 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1 integrated on main - 30 December 2026
+
+**Development baseline** `860bdc43ee2ce3c297fc654cc8632602b60b103b`.
+The monitoring and optional Jewellery changes are integrated. All three
+merges preserved the exact file trees checked on their PRs.
+
+| Scope | PR checks | Main checks |
+|---|---|---|
+| [Monitoring #97](https://github.com/rajeshr188/rokkad/pull/97) | [cfac277c](https://github.com/rajeshr188/rokkad/actions/runs/52717044882) passed | [439a96b1](https://github.com/rajeshr188/rokkad/actions/runs/52721118175) passed |
+| [Jewellery and shared checks #98](https://github.com/rajeshr188/rokkad/pull/98) | [7937c791](https://github.com/rajeshr188/rokkad/actions/runs/52722420093) passed | [ae1fcab2](https://github.com/rajeshr188/rokkad/actions/runs/52726151030) failed in the counter browser test |
+| [Review button #99](https://github.com/rajeshr188/rokkad/pull/99) | [862cf9a6](https://github.com/rajeshr188/rokkad/actions/runs/52728408565) passed | [860bdc43](https://github.com/rajeshr188/rokkad/actions/runs/52731737403) passed |
+
+The PR 98 navigation fix passed all 16 management shell tests. At ae1fcab2,
+34 focused tests passed in the isolated Windows lab, including seven browser
+journeys, the mixed-workspace copy and the Workspace registry. Hosted CI
+exposed an early form submission. The updated counter test passed locally
+and in CI with the script blocked on one visit and enabled on the next.
+
+At 860bdc43, 39 focused checks passed locally in 312.335 seconds including
+setup and teardown. This repeated the 34 checks and added five restricted-role
+Loans isolation tests. No failures or skips. The eight hosted Django groups
+reported 5,291 test executions. The local and hosted groups overlap.
+The full workflow took 18 minutes 45 seconds. It built and verified the
+image on this revision. Verify the matching image again before rollout.
+
+[Development readiness](plans/milestone-0-consolidation.md) is complete.
+[Production readiness](plans/future-work.md#milestone-0-deferrals) remains
+open. The last documented deployment is PR 88. No release or activation
+of Jewellery is implied. The [financial requirements](implementation/finance-readiness.md)
+are approved. Obtain separate implementation authorization before starting
+Phase 2.0.
+
 ## Jewellery review controls - 30 December 2026
 
 The first main run after PR 98 lost the entry form during the approval
@@ -27,8 +59,7 @@ describe the original history. Do not merge or push from an old clone.
 
 The combined review includes the monitoring changes in PR 97, Jewellery
 through 934726b2, an isolated Windows lab, repository hygiene checks and
-browser coverage for shared navigation and trading. Require hosted checks
-on the exact candidate and record the accepted main revision. Keep
+browser coverage for shared navigation and trading. See the checked revision above. Keep
 Jewellery rollout disabled and retain daily monitoring. No deployment,
 production verification or financial implementation is part of this work.
 

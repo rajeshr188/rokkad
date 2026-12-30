@@ -20,7 +20,7 @@ No fresh production inspection or deployment is implied.
 ## Next milestone
 
 On 30 December the owner approved [parallel milestones](milestone-0-consolidation.md#parallel-milestones),
-superseding the 29 December order. PR 97 development integration follows 0A.
+superseding the 29 December order. PR 97 merged at 439a96b1 under 0A.
 The following operational checks belong to 0B and remain required before release.
 Keep the architecture fixed and test the scheduled review on an isolated
 2 GB host. Use the existing daily worker as the fallback.

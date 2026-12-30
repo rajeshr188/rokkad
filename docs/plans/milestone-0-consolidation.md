@@ -13,10 +13,9 @@ The owner approved parallel development and production readiness on
 30 December 2026. Use a fresh clone of the rewritten main branch.
 Keep original recovery references and inventory records private.
 
-- **0A covers development.** Review [monitoring](phase-1a1.md) in PR 97
-  before integrating [Jewellery](jewellery-phase-1b.md). Compare the
-  proposed change with current main, require hosted checks and record
-  the exact checked main revision. An approval to merge does not deploy.
+- **0A is complete.** PRs 97, 98 and 99 merged. The [verification record](../STATUS.md#phase-1-integrated-on-main---30-december-2026)
+  identifies the full checked main SHA and the PR and post-merge runs.
+  Use this code baseline for the next approved development step.
 - **0B covers production.** Retain the [deferred checks](future-work.md#milestone-0-deferrals).
   No approved independent recovery set is available. Keep daily monitoring,
   the existing host size and the current pilot restrictions. Obtain separate
@@ -26,9 +25,9 @@ Keep original recovery references and inventory records private.
 
 The local rehearsal confirmed 4,402 distinct Django tests across revisions,
 including 3,339 Loans cases. Eighteen focused synthetic checks included seven
-browser journeys. Those results do not certify any later revision. Run the
-[hosted matrix](../../.github/workflows/workspace-checks.yml) on the proposed
-integration and main. The [Windows lab](../implementation/development-environment.md)
+browser journeys. Those results do not certify any later revision. The
+[hosted matrix](../../.github/workflows/workspace-checks.yml) passed on
+the corrected proposal and the resulting main revision. The [Windows lab](../implementation/development-environment.md)
 is limited to synthetic fixtures.
 
 A copy of a mixed workspace must keep one Party identity, retain authorized

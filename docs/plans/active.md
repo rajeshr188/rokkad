@@ -8,9 +8,8 @@ tags: [plans, housekeeping, release, simplification]
 # Active work
 
 Start with the [parallel milestones](milestone-0-consolidation.md#parallel-milestones).
-Use 0A for development integration, verification and financial
-requirements. Work on 0B production checks in parallel when the required
-resources are available. [Future Work](future-work.md#milestone-0-deferrals)
+0A is verified at [860bdc43](../STATUS.md#phase-1-integrated-on-main---30-december-2026).
+Continue 0B when the required resources are available. [Future Work](future-work.md#milestone-0-deferrals)
 records the triggers. Main remains the integration authority.
 
 ## Lending and counter release
@@ -37,10 +36,9 @@ Before reconciling source records, run the
 
 ## Phase 1A.1
 
-Review [PR 97](https://github.com/rajeshr188/rokkad/pull/97) under 0A.
-Publication, hosted CI and integration into main are approved. Refresh main and verify the exact candidate before merging. Use the [whole-server acceptance checklist](phase-1a1.md#next-milestone)
-for 0B before release. Preserve the draft PR 93 benchmark, independent
-Jewellery work and PR 88 recovery checkout.
+[PR 97](https://github.com/rajeshr188/rokkad/pull/97) merged at 439a96b1.
+Keep daily monitoring until the [whole-server checks](phase-1a1.md#next-milestone)
+are accepted. Retain the PR 93 benchmark and PR 88 recovery evidence.
 
 ## Phase 1A release checkpoint
 
@@ -85,13 +83,9 @@ paired static assets through the recovery window. The lending and
 loan-unification checkouts were retired after their merges and verification
 of the local evidence copies. Preserve the recovery checkout and release refs.
 
-- Review [Jewellery](jewellery-phase-1b.md) separately. The combined
-  candidate includes the settlement, metal position and evidence changes
-  through 934726b2, following the previous feature tip 351324ce.
-- Review [Phase 1A.1 monitoring](https://github.com/rajeshr188/rokkad/pull/97)
-  separately. PR 93 retains the alternate benchmark. Keep daily monitoring and current host capacity until
-  representative alert, outage, workload and owner checks are complete.
-  Retain the earlier selective experiment at `807f2bc6`.
+- [Jewellery](jewellery-phase-1b.md) merged in PRs 98 and 99. Keep the pilot off
+  pending owner workflows, release evidence and separate enablement approval.
+- Retain the earlier monitoring experiment and PR 93 benchmark.
 - Keep `ux/rokkad-landing` and `docs/counter-studies-20261225` separate
   from [the counter integration](https://github.com/rajeshr188/rokkad/pull/92).
 
@@ -100,7 +94,7 @@ of the local evidence copies. Preserve the recovery checkout and release refs.
 [Phase 1A](completed.md#phase-1a-pawnlending) is closed at current capacity.
 See [Status](../STATUS.md) for the distinction between merged source and
 the deployed application. Keep [deferred operations](future-work.md#phase-1a-follow-up)
-separate from development housekeeping. The rehearsal includes Jewellery.
+separate from development housekeeping. The development baseline includes optional Jewellery.
 Cashbook and accounting remain future work.
 
 Use a fresh clone of main. Keep older checkouts for recovery only. A

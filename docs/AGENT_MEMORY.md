@@ -13,16 +13,16 @@ Use [AGENTS.md](../AGENTS.md) for repository instructions and the
 [Status](STATUS.md) for verified source, production and recovery evidence.
 The [active work index](plans/active.md) identifies the working checkout and
 protected local work. Dated releases, experiments and provider reviews are
-retained evidence. The previous memory is available with
-`git show 38e8c535:docs/AGENT_MEMORY.md`.
+retained evidence. Earlier revisions are retained in the recovery archive.
 
 ## Current product direction
 
 - Follow the [parallel milestones](plans/milestone-0-consolidation.md#parallel-milestones)
-  approved on 30 December. Use 0A for development integration. Work from a fresh clone. Never merge the earlier history back into main. Keep the
+  approved on 30 December. 0A integrated at 860bdc43. Use a fresh clone.
+  Never merge the earlier history back into main. Keep the
   [0B checks](plans/future-work.md#milestone-0-deferrals) for production
   and rollout. The earlier PR 97 ordering is superseded.
-- The [combined rehearsal](plans/milestone-0-consolidation.md) includes
+- The [integrated baseline](plans/milestone-0-consolidation.md) includes
   optional Jewellery. Production rollout requires separate approval.
   Access requires a separate grant. Business copies must not grant access.
   The [Windows lab](implementation/development-environment.md) is synthetic
