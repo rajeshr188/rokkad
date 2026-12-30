@@ -31,7 +31,7 @@ from apps.tenant_apps.loans.services.pledge_book_reports import (
 from . import test_pledge_book_compact as fixtures
 
 
-class PledgeBookReportTests(TransactionTestCase):
+class ReportWorkerCase(TransactionTestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -77,14 +77,6 @@ class PledgeBookReportTests(TransactionTestCase):
         with workspace_context(self.workspace.pk):
             self.fixture.setUp()
         self.actor = self.workspace.owner
-        self.parameters = dict(
-            license_id=self.fixture.license.pk,
-            series_id=self.fixture.series.pk,
-            start=str(self.fixture.day),
-            end=str(self.fixture.today),
-            cutoff=str(self.fixture.today),
-            layout="compact_a4",
-        )
         self.client = WorkspaceClient(self.workspace)
         self.client.force_login(self.actor)
 
@@ -97,6 +89,19 @@ class PledgeBookReportTests(TransactionTestCase):
         finally:
             with connection.cursor() as cursor:
                 cursor.execute("RESET ROLE")
+
+
+class PledgeBookReportTests(ReportWorkerCase):
+    def setUp(self):
+        super().setUp()
+        self.parameters = dict(
+            license_id=self.fixture.license.pk,
+            series_id=self.fixture.series.pk,
+            start=str(self.fixture.day),
+            end=str(self.fixture.today),
+            cutoff=str(self.fixture.today),
+            layout="compact_a4",
+        )
 
     def request(self, key=None, actor=None, parameters=None):
         with workspace_context(self.workspace.pk):

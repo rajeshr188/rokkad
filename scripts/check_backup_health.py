@@ -175,6 +175,8 @@ def check_health(
         # The operator needs the age of the data, including during publication.
         if checked.tzinfo is not None and remote_stamp <= checked <= now:
             applied_generation = remote_stamp
+        else:
+            issue("invalid_remote_verification_order")
         if (
             not fresh(checked)
             or not fresh(remote_stamp)
@@ -235,6 +237,8 @@ def check_health(
         item["code"] == "evidence_changed_during_check" for item in issues
     ):
         age = now - applied_generation
+        if age > RECOVERY_TARGET:
+            issue("verified_recovery_point_over_four_hours", "WARNING")
         report["applied_remote_point"] = {
             "generated_at": applied_generation.isoformat(),
             "age_seconds": age.total_seconds(),

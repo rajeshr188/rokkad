@@ -60,7 +60,7 @@ assessment**. A **Live position** shows the accepted exposure, days past
 due and available collateral coverage for that loan. An old price can
 leave coverage unknown. Review disputed interest before using a balance.
 An outdated or failed saved assessment stays visible until refreshed.
-The figures in the cards and severity filters still use saved assessments.
+The cards include live accepted figures. Severity filters and alerts use saved evidence.
 Looking at a live position never approves a reminder.
 
 ## Operator comparison on an isolated copy
@@ -76,14 +76,24 @@ the directory and dashboard with the full calculation, even without a
 current saved record. A zero difference count alone cannot clear exclusions. Read the
 [rollout gates](../implementation/lean-cloud.md) before scheduling changes.
 
-The optional comparison reports `quiet_at_midnight` for unflagged matches
-with no open alert or known next-day change. The sum of consecutive
-midnights before the first known change on each qualifying loan is
-`quiet_loan_nights`. Two loans with three quiet nights each contribute
-two to the first count and six to the second. Exclude historical, unsupported,
-unmatched and already at-risk loans from this estimate. An intervening
-payment, rate, policy or custody change can invalidate it. Never use this
-count to mark a saved assessment current or to authorize communication.
+Use `--alert-profile` separately for an aggregate census of open work
+by age, severity, latest material event, saved support and outstanding
+notice deadline. Count inactive loan history separately. A closed loan
+can retain an open alert record without appearing in active staff work.
+Do not contact a borrower from the census. Check missing, uncertain or
+dated evidence before acting. The
+[portfolio review candidate](../plans/phase-1a1.md) retires the experimental
+quiet-night forecast. An old observation remains old.
+
+For an isolated rehearsal only, run the restricted command
+`reassess_pawn_loans --workspace-id ID --review-portfolio` once with
+no daily writer for that Workspace. Check the exit status, elapsed time,
+errors and skipped count. A scan that exceeds 15 minutes across the
+selected Workspaces finishes its work and exits with an error. A retry
+preserves committed observations. Check the previous completed scan's
+start time separately. A quick run after an outage cannot certify that
+the preceding interval met the target. Keep the daily deployment until
+the host can independently detect and report a missed start.
 
 ## Update daily buying prices
 

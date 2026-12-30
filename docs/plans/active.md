@@ -29,6 +29,13 @@ The last verified deployment is still PR 88.
 Before reconciling source records, run the
 [read-only identity audit](../implementation/loan-identity-audit.md).
 
+## Phase 1A.1
+
+Use the [single acceptance record](phase-1a1.md) on
+`work/phase-1a1-simplification`. Keep [PR 97](https://github.com/rajeshr188/rokkad/pull/97)
+unmerged pending operational and owner acceptance. Preserve the draft PR 93 benchmark,
+independent Jewellery work and PR 88 recovery checkout.
+
 ## Phase 1A release checkpoint
 
 PR 88 merged and deployed at 6e7c4f7c on 27 December 2026. The

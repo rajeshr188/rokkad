@@ -220,34 +220,6 @@ def process_workbook_pass(*, workspace_id):
     # An export must see one snapshot. Writers must see fresh committed facts
     # after acquiring register and workspace locks, including concurrent issues.
     with workspace_context(workspace_id):
-        candidate = (
-            SimpleBusinessWorkbookJob.objects.filter(
-                workspace_id=workspace_id,
-                status="QUEUED",
-                expires_at__gt=timezone.now(),
-            )
-            .values_list("pk", "operation")
-            .first()
-        )
-    saved = []
-    try:
-        with transaction.atomic():
-            if (
-                candidate
-                and candidate[1] in (Op.COPY, Op.EXPORT)
-                and not connection.savepoint_ids
-            ):
-                with connection.cursor() as cursor:
-                    cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-            return _process(workspace_id, saved, candidate)
-    except Exception:
-        for storage, name in saved:
-            storage.delete(name)
-        raise
-
-
-def _process(workspace_id, saved, candidate):
-    with workspace_context(workspace_id):
         now = timezone.now()
         expired = list(
             SimpleBusinessWorkbookJob.objects.filter(
@@ -260,8 +232,35 @@ def _process(workspace_id, saved, candidate):
             if old.operation in COPY_OPERATIONS:
                 default_storage.delete(copy_path(old))
             old.delete()
-        if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED or not candidate:
+        if not settings.SIMPLE_BUSINESS_EXCHANGE_ENABLED:
             return False
+        candidate = (
+            SimpleBusinessWorkbookJob.objects.filter(
+                workspace_id=workspace_id,
+                status="QUEUED",
+                expires_at__gt=timezone.now(),
+            )
+            .values_list("pk", "operation")
+            .first()
+        )
+    if not candidate:
+        return False
+    saved = []
+    try:
+        with transaction.atomic():
+            if candidate[1] in (Op.COPY, Op.EXPORT) and not connection.savepoint_ids:
+                with connection.cursor() as cursor:
+                    cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            return _process(workspace_id, saved, candidate)
+    except Exception:
+        for storage, name in saved:
+            storage.delete(name)
+        raise
+
+
+def _process(workspace_id, saved, candidate):
+    with workspace_context(workspace_id):
+        now = timezone.now()
         job = (
             SimpleBusinessWorkbookJob.objects.filter(
                 workspace_id=workspace_id,

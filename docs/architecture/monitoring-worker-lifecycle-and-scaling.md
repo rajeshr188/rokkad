@@ -48,24 +48,13 @@ activation still needs an independent deadline. The test scans every
 active loan. It provides no durable cursor or bound on the time to
 revisit a changed loan.
 
-The [multi-day experiment](../implementation/lean-cloud.md#multi-day-deadlines)
-uses the existing due index and per-loan claims with synthetic deadlines.
-The [worker pilot](../implementation/lean-cloud.md#quiet-worker-pilot)
-replaces the manual test scheduling step. It is disabled by default.
-Use `--defer-quiet` only with explicit Workspace IDs on an isolated
-candidate. Retain the same role, claims, batch limits, heartbeat,
-retry policy and reconciliation frequency. Do not mix worker modes
-for the same Workspace.
-
-A future policy or quote can shorten a hint to the activation day.
-Reconciliation recognizes only matching `quiet_until_v1` timestamps in
-otherwise valid dated evidence. A changed hint may cause an earlier
-conservative refresh. Ordinary source changes make work due immediately.
-Open alerts retain daily processing. A deferred assessment is still
-out of date to saved readers. Use live positions for supported amounts.
-The administrative pending count can include intentional deferrals.
-Never use them to justify a reminder or waive review. Removing the option
-restores ordinary bounded reconciliation on startup and subsequent turns.
+The [portfolio review candidate](../plans/phase-1a1.md) replaces the
+experimental quiet scheduler. The multi-day experiment is historical.
+Use `reassess_pawn_loans --workspace-id ID --review-portfolio` only on
+an isolated pilot with no other monitoring writer for the Workspace.
+This command exits after one book, in pages of at most the batch size.
+Check the exit status, failures, skipped claims and review start time.
+Repeat interrupted scans. The existing daily deployment remains the default.
 
 ### Saved worker source checks
 

@@ -31,7 +31,6 @@ from apps.tenant_apps.loans.services.monitoring_policies import (
 from apps.tenant_apps.loans.services.risk_snapshots import (
     refresh_loan_risk_snapshot,
     reassess_pawn_loans_batch,
-    rebuild_current_risk_snapshots,
     RiskSnapshotRefreshError,
 )
 from apps.tenant_apps.loans.tests import test_collateral_reappraisal as fixtures
@@ -273,7 +272,6 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
                 lambda: reassess_pawn_loans_batch(
                     workspace_id=self.tenant.pk, as_of_date=day
                 ),
-                lambda: rebuild_current_risk_snapshots(as_of_date=day),
             )
             for action in actions:
                 with (
@@ -426,6 +424,9 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             )
 
     def test_closed_loan_skips_live_health_and_invalidation_then_reopens(self):
+        from apps.tenant_apps.loans.selectors.monitoring_comparison import (
+            open_alert_profile,
+        )
         from apps.tenant_apps.loans.services.pawn_release import (
             preview_pawn_loan_full_release,
             release_pawn_loan_in_full,
@@ -444,7 +445,10 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             width=5,
             maximum_number=10000,
         )
+        # Enter the warning window before release so the census sees retained work.
+        self.policy = self.amend(maturity_warning_days=300)
         snapshot = self.refresh()
+        self.assertIn("MATURITY_APPROACHING", snapshot.flags)
         for period in (1, 2, 3):
             finalize_pawn_loan_accrual(
                 self.loan.pk, period_number=period, actor=self.actor
@@ -458,6 +462,11 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         )
         self.loan.refresh_from_db()
         self.assertEqual(self.loan.state, "CLOSED")
+        history = open_alert_profile(self.tenant.pk, self.today)
+        self.assertTrue(history)
+        for group in history:
+            self.assertEqual(group["saved_evidence"], "inactive_review")
+            self.assertIn("Do not contact", group["owner_action"])
         snapshot.refresh_from_db()
         saved = (
             snapshot.status,

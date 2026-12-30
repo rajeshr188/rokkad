@@ -170,7 +170,8 @@ Run a reviewed repository copy on the backup host as the authorized operator:
 review; it is not installed as a production schedule or alert sender.
 
 Its JSON result and exit status are **0 OK**, **1 WARNING**, **2 CRITICAL**.
-The five-hour threshold allows publication grace for a four-hour target.
+The candidate warns when the verified generation exceeds four hours.
+Five hours remains the critical freshness threshold.
 It warns below the existing 8 GiB threshold, and reports critical at/below the
 5 GiB dump cutoff or below the existing publisher's staging reserve. It also
 checks the backup unit's result, five-hour evidence freshness, matching latest
@@ -184,7 +185,7 @@ Concurrent evidence changes require another read.
 Read `applied_remote_point.generated_at` and `age_seconds` for the source
 dump identified by the last applied retention receipt. The
 `over_four_hours` flag turns true above 14,400 seconds, including during
-the grace period. It leaves the exit status unchanged. Treat a missing
+publication. It prevents an OK result in the candidate. Treat a missing
 point as unknown. Check the overall status independently. A fresh age
 alone cannot clear a failed unit or failed recovery acceptance.
 

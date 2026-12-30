@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 from django.core.exceptions import PermissionDenied
 from django.contrib.auth import get_user_model
-from django.db import connection, transaction, IntegrityError
+from django.db import transaction, IntegrityError
 from django.utils import timezone
 
 from apps.orgs.models import Company
@@ -22,6 +22,7 @@ from apps.tenant_apps.loans.selectors.pledge_book import (
     check_working_report_unchanged,
 )
 from .action_access import require_workspace_action
+from .loan_report_jobs import claim_report
 from .pledge_book_snapshot import form_e_workbook
 
 logger = logging.getLogger(__name__)
@@ -214,115 +215,84 @@ def process_report_pass(*, workspace_id):
     transaction-pooling proxy. A second worker skips a live claim. An interrupted
     RUNNING job is failed and cleaned, rather than silently retried indefinitely.
     """
-    if connection.in_atomic_block or current_workspace_id() is not None:
-        raise ValueError(
-            "Report worker requires no surrounding transaction or Workspace context."
-        )
-    with workspace_context(workspace_id):
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname=current_user"
-            )
-            if cursor.fetchone() != (False, False):
-                raise PermissionDenied(
-                    "Report worker requires the restricted runtime role."
-                )
-        ids = list(
-            PledgeBookReportJob.objects.filter(
-                workspace_id=workspace_id,
-            )
-            .exclude(status="EXPIRED", cleaned_at__isnull=False)
-            .filter(models_due())
-            .order_by("created_at", "pk")
-            .values_list("pk", flat=True)[:10]
-        )
-    for pk in ids:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_try_advisory_lock(%s,%s)", [LOCK_NAMESPACE, pk])
-            claimed = cursor.fetchone()[0]
-        if not claimed:
-            continue
+    jobs = PledgeBookReportJob.objects.exclude(
+        status="EXPIRED", cleaned_at__isnull=False
+    ).filter(models_due())
+    with claim_report(workspace_id, jobs, LOCK_NAMESPACE) as pk:
+        if pk is None:
+            return False
+        with workspace_context(workspace_id):
+            job = PledgeBookReportJob.objects.select_for_update().get(pk=pk)
+            if job.expires_at <= timezone.now():
+                job.status = "EXPIRED"
+                job.save(update_fields=("status",))
+                _clean(job)
+                return True
+            if job.status in {"RUNNING", "FAILED"}:
+                job.status = "FAILED"
+                job.message = "Preparation was interrupted. Request a new report."
+                job.save(update_fields=("status", "message"))
+                _clean(job)
+                return True
+            if job.status != "QUEUED":
+                return False
+            job.status = "RUNNING"
+            job.save(update_fields=("status",))
         try:
             with workspace_context(workspace_id):
-                job = PledgeBookReportJob.objects.select_for_update().get(pk=pk)
-                if job.expires_at <= timezone.now():
-                    job.status = "EXPIRED"
-                    job.save(update_fields=("status",))
-                    _clean(job)
-                    return True
-                if job.status in {"RUNNING", "FAILED"}:
-                    job.status = "FAILED"
-                    job.message = "Preparation was interrupted. Request a new report."
-                    job.save(update_fields=("status", "message"))
-                    _clean(job)
-                    return True
-                if job.status != "QUEUED":
-                    continue
-                job.status = "RUNNING"
-                job.save(update_fields=("status",))
-            try:
-                with workspace_context(workspace_id):
-                    job = PledgeBookReportJob.objects.select_related(
-                        "requested_by"
-                    ).get(pk=pk)
-                    report_storage_key(job)
-                    workspace, actor = _require_report_access(
-                        job.workspace, job.requested_by
-                    )
-                    document, generated_at, reports = _render_report(
-                        job, workspace, actor
-                    )
-                    with document:
-                        for report in reports:
-                            check_working_report_unchanged(report, workspace=workspace)
-                        _require_report_access(workspace, actor)
-                        # Lock through storage/finalization so a recovery pass cannot
-                        # clean an artifact while this worker publishes it.
-                        job = PledgeBookReportJob.objects.select_for_update().get(pk=pk)
-                        if job.status != "RUNNING" or job.expires_at <= timezone.now():
-                            raise ValueError("Report preparation expired.")
-                        job.artifact_sha256 = hashlib.file_digest(
-                            document, "sha256"
-                        ).hexdigest()
-                        document.seek(0)
-                        stored = job.artifact.storage.save(job.storage_key, document)
-                        if stored != job.storage_key:
-                            job.artifact.storage.delete(stored)
-                            raise ValueError(
-                                "Temporary report storage key was changed."
-                            )
-                        for report in reports:
-                            check_working_report_unchanged(report, workspace=workspace)
-                        _require_report_access(workspace, actor)
-                        job.artifact = stored
-                        job.generated_at = generated_at
-                        job.status = "READY"
-                        job.save(
-                            update_fields=(
-                                "artifact",
-                                "artifact_sha256",
-                                "generated_at",
-                                "status",
-                            )
-                        )
-                return True
-            except Exception:
-                logger.exception(
-                    "Pledge-book report preparation failed; workspace=%s job=%s",
-                    workspace_id,
-                    pk,
+                job = PledgeBookReportJob.objects.select_related("requested_by").get(
+                    pk=pk
                 )
-                with workspace_context(workspace_id):
+                report_storage_key(job)
+                workspace, actor = _require_report_access(
+                    job.workspace, job.requested_by
+                )
+                document, generated_at, reports = _render_report(job, workspace, actor)
+                with document:
+                    for report in reports:
+                        check_working_report_unchanged(report, workspace=workspace)
+                    _require_report_access(workspace, actor)
+                    # Lock through storage/finalization so a recovery pass cannot
+                    # clean an artifact while this worker publishes it.
                     job = PledgeBookReportJob.objects.select_for_update().get(pk=pk)
-                    job.status = "FAILED"
-                    job.message = "The report could not be prepared. Check the selected scope and request a new report."
-                    job.save(update_fields=("status", "message"))
-                    _clean(job)
-                return True
-        finally:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT pg_advisory_unlock(%s,%s)", [LOCK_NAMESPACE, pk])
-    return False
+                    if job.status != "RUNNING" or job.expires_at <= timezone.now():
+                        raise ValueError("Report preparation expired.")
+                    job.artifact_sha256 = hashlib.file_digest(
+                        document, "sha256"
+                    ).hexdigest()
+                    document.seek(0)
+                    stored = job.artifact.storage.save(job.storage_key, document)
+                    if stored != job.storage_key:
+                        job.artifact.storage.delete(stored)
+                        raise ValueError("Temporary report storage key was changed.")
+                    for report in reports:
+                        check_working_report_unchanged(report, workspace=workspace)
+                    _require_report_access(workspace, actor)
+                    job.artifact = stored
+                    job.generated_at = generated_at
+                    job.status = "READY"
+                    job.save(
+                        update_fields=(
+                            "artifact",
+                            "artifact_sha256",
+                            "generated_at",
+                            "status",
+                        )
+                    )
+            return True
+        except Exception:
+            logger.exception(
+                "Pledge-book report preparation failed; workspace=%s job=%s",
+                workspace_id,
+                pk,
+            )
+            with workspace_context(workspace_id):
+                job = PledgeBookReportJob.objects.select_for_update().get(pk=pk)
+                job.status = "FAILED"
+                job.message = "The report could not be prepared. Check the selected scope and request a new report."
+                job.save(update_fields=("status", "message"))
+                _clean(job)
+            return True
 
 
 def models_due():

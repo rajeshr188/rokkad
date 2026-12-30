@@ -1,6 +1,7 @@
 """Private, expiring portfolio summaries on the existing report worker."""
 
 from calendar import monthrange
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date, timedelta
 from decimal import Decimal
@@ -197,8 +198,9 @@ def _generate(job, workspace):
     return report
 
 
-def process_report_pass(*, workspace_id):
-    """One bounded request; session claim is released automatically on process death."""
+@contextmanager
+def claim_report(workspace_id, jobs, namespace):
+    """Hold one session lock across the separate claim and publish transactions."""
     if connection.in_atomic_block or current_workspace_id() is not None:
         raise ValueError(
             "Report worker requires no surrounding transaction or Workspace context."
@@ -213,91 +215,97 @@ def process_report_pass(*, workspace_id):
                     "Report worker requires the restricted runtime role."
                 )
         ids = list(
-            LoanReportJob.objects.filter(workspace_id=workspace_id)
-            .filter(
-                Q(status__in=("QUEUED", "RUNNING"))
-                | Q(expires_at__lte=timezone.now(), cleaned_at__isnull=True)
-            )
+            jobs.filter(workspace_id=workspace_id)
             .order_by("created_at", "pk")
             .values_list("pk", flat=True)[:10]
         )
     for pk in ids:
         with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_try_advisory_lock(%s,%s)", [LOCK_NAMESPACE, pk])
+            cursor.execute("SELECT pg_try_advisory_lock(%s,%s)", [namespace, pk])
             claimed = cursor.fetchone()[0]
-        if not claimed:
-            continue
+        if claimed:
+            try:
+                yield pk
+            finally:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_unlock(%s,%s)", [namespace, pk])
+            return
+    yield None
+
+
+def process_report_pass(*, workspace_id):
+    """One bounded request; session claim is released automatically on process death."""
+    jobs = LoanReportJob.objects.filter(
+        Q(status__in=("QUEUED", "RUNNING"))
+        | Q(expires_at__lte=timezone.now(), cleaned_at__isnull=True)
+    )
+    with claim_report(workspace_id, jobs, LOCK_NAMESPACE) as pk:
+        if pk is None:
+            return False
+        with workspace_context(workspace_id):
+            job = LoanReportJob.objects.select_for_update().get(pk=pk)
+            if job.expires_at <= timezone.now() or job.status == "RUNNING":
+                job.status = "EXPIRED" if job.expires_at <= timezone.now() else "FAILED"
+                job.message = (
+                    "Preparation expired or was interrupted. Prepare a new report."
+                )
+                job.result = job.result_sha256 = ""
+                job.cleaned_at = timezone.now()
+                job.save()
+                return True
+            if job.status != "QUEUED":
+                return False
+            job.status = "RUNNING"
+            job.save(update_fields=("status",))
         try:
+            # One consistent source snapshot; this transaction cannot write loans.
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+                    )
+                with workspace_context(workspace_id):
+                    job = LoanReportJob.objects.select_related("requested_by").get(
+                        pk=pk
+                    )
+                    workspace, actor = require_report_access(
+                        job.workspace, job.requested_by
+                    )
+                    generated_at = timezone.now()
+                    result = json.dumps(
+                        _generate(job, workspace),
+                        default=_encode,
+                        ensure_ascii=False,
+                        allow_nan=False,
+                    )
+            # Recheck current authority after the long-running snapshot has ended.
             with workspace_context(workspace_id):
                 job = LoanReportJob.objects.select_for_update().get(pk=pk)
-                if job.expires_at <= timezone.now() or job.status == "RUNNING":
-                    job.status = (
-                        "EXPIRED" if job.expires_at <= timezone.now() else "FAILED"
+                require_report_access(job.workspace, job.requested_by)
+                if job.status != "RUNNING" or job.expires_at <= timezone.now():
+                    raise ValueError("Report preparation expired.")
+                job.result = result
+                job.result_sha256 = hashlib.sha256(result.encode()).hexdigest()
+                job.generated_at = generated_at
+                job.status = "READY"
+                job.save(
+                    update_fields=(
+                        "result",
+                        "result_sha256",
+                        "generated_at",
+                        "status",
                     )
-                    job.message = (
-                        "Preparation expired or was interrupted. Prepare a new report."
-                    )
-                    job.result = job.result_sha256 = ""
-                    job.cleaned_at = timezone.now()
-                    job.save()
-                    return True
-                if job.status != "QUEUED":
-                    continue
-                job.status = "RUNNING"
-                job.save(update_fields=("status",))
-            try:
-                # One consistent source snapshot; this transaction cannot write loans.
-                with transaction.atomic():
-                    with connection.cursor() as cursor:
-                        cursor.execute(
-                            "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
-                        )
-                    with workspace_context(workspace_id):
-                        job = LoanReportJob.objects.select_related("requested_by").get(
-                            pk=pk
-                        )
-                        workspace, actor = require_report_access(
-                            job.workspace, job.requested_by
-                        )
-                        generated_at = timezone.now()
-                        result = json.dumps(
-                            _generate(job, workspace),
-                            default=_encode,
-                            ensure_ascii=False,
-                            allow_nan=False,
-                        )
-                # Recheck current authority after the long-running snapshot has ended.
-                with workspace_context(workspace_id):
-                    job = LoanReportJob.objects.select_for_update().get(pk=pk)
-                    require_report_access(job.workspace, job.requested_by)
-                    if job.status != "RUNNING" or job.expires_at <= timezone.now():
-                        raise ValueError("Report preparation expired.")
-                    job.result = result
-                    job.result_sha256 = hashlib.sha256(result.encode()).hexdigest()
-                    job.generated_at = generated_at
-                    job.status = "READY"
-                    job.save(
-                        update_fields=(
-                            "result",
-                            "result_sha256",
-                            "generated_at",
-                            "status",
-                        )
-                    )
-                return True
-            except Exception:
-                logger.exception(
-                    "Summary preparation failed; workspace=%s job=%s", workspace_id, pk
                 )
-                with workspace_context(workspace_id):
-                    job = LoanReportJob.objects.select_for_update().get(pk=pk)
-                    job.status = "FAILED"
-                    job.message = "The report could not be prepared. Check the selected scope and prepare a new report."
-                    job.result = job.result_sha256 = ""
-                    job.cleaned_at = timezone.now()
-                    job.save()
-                return True
-        finally:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT pg_advisory_unlock(%s,%s)", [LOCK_NAMESPACE, pk])
-    return False
+            return True
+        except Exception:
+            logger.exception(
+                "Summary preparation failed; workspace=%s job=%s", workspace_id, pk
+            )
+            with workspace_context(workspace_id):
+                job = LoanReportJob.objects.select_for_update().get(pk=pk)
+                job.status = "FAILED"
+                job.message = "The report could not be prepared. Check the selected scope and prepare a new report."
+                job.result = job.result_sha256 = ""
+                job.cleaned_at = timezone.now()
+                job.save()
+            return True

@@ -358,12 +358,17 @@ class OwnerReportTests(WorkspaceTestCase):
         return get_owner_report(section=section, as_of_date=self.today, **kwargs)
 
     def test_monthly_principal_rollforward_and_cash_are_separate(self):
+        from apps.tenant_apps.loans.services.current_balance_shadow import (
+            sync_current_balance_shadow,
+        )
+
         self.data["events"] = [self.row(amount="500")]
         loan, _, _ = self.admit()
-        metrics = {
-            row["cells"][0]: row["cells"][1]
-            for row in self.report("monthly_business")["rows"]
-        }
+        rows = self.report("monthly_business")["rows"]
+        # An unaccepted migration preview cannot replace or duplicate history.
+        sync_current_balance_shadow(loan.pk, as_of_date=loan.loan_date)
+        self.assertEqual(self.report("monthly_business")["rows"], rows)
+        metrics = {row["cells"][0]: row["cells"][1] for row in rows}
         self.assertEqual(metrics["Principal outstanding at start"], 0)
         self.assertEqual(
             metrics["Principal opened, including renewals (net of reversals)"], 10000

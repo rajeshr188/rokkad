@@ -3,16 +3,13 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
-from functools import cache
 
-from django.db.models import F, Q
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import ValuationMethod
 from apps.tenant_apps.loans.domain.risk import PawnLoanRiskAssessment
 from apps.tenant_apps.loans.models import (
-    LoanMonitoringPolicy,
-    LoanRiskAlert,
     LoanRiskSnapshot,
     PawnCollateralItem,
     PawnLoan,
@@ -27,14 +24,16 @@ from .collateral_valuation import (
     valuation_from_observation,
     value_observation,
 )
-from .current_position import CurrentLoanPositionError, position_from_accepted_balance
+from .current_position import (
+    CurrentLoanPosition,
+    CurrentLoanPositionError,
+    position_from_accepted_balance,
+)
 from .assessment_evidence import (
     snapshot_coverage_usable,
     snapshot_financial_usable,
-    usable_coverage_assessment,
-    with_assessment_amounts,
 )
-from .risk_portfolio import current_snapshot_filter, snapshot_is_current
+from .risk_portfolio import snapshot_is_current
 from .monitoring_inputs import resolve_monitoring_valuation_inputs, valuation_inputs
 from .monitoring_policy import (
     LoanRiskAssessmentError,
@@ -47,10 +46,18 @@ from .risk import classify_position
 @dataclass(frozen=True)
 class LiveRisk:
     revision: int
-    exposure: Decimal
-    days_past_due: int
+    position: CurrentLoanPosition
     collateral: PawnLoanCollateralValuation
     assessment: PawnLoanRiskAssessment
+    simulated: bool
+
+    @property
+    def exposure(self):
+        return self.position.total_economic_exposure
+
+    @property
+    def days_past_due(self):
+        return self.position.days_past_due
 
 
 def live_risk(loan_ids, *, trial_rates=None):
@@ -188,10 +195,10 @@ def live_risk(loan_ids, *, trial_rates=None):
         collateral = valuation_from_observation(observed, position.exposure)
         results[loan.pk] = LiveRisk(
             loan.current_balance.revision,
-            position.total_economic_exposure,
-            position.days_past_due,
+            position,
             collateral,
             classify_position(position, collateral, policy),
+            simulated=bool(trial_rates),
         )
     finished = timezone.now()
     if timezone.localdate(finished) != day or any(
@@ -223,115 +230,6 @@ def show_pending_positions(loans, *, day):
         if row and row.assessment.as_of_date != day:
             loan.live_position = None
             loan.live_exclusion = "RETRY"
-
-
-def quiet_midnights(matched, *, day):
-    """Count consecutive midnights before each matched loan's first known change.
-
-    Assume no intervening writes. Never interpret these counts as fresh assessments
-    or as permission to skip a claim, clear an alert or send a notice.
-    """
-    workspace = current_tenant_workspace_id()
-    if workspace is None or day != timezone.localdate():
-        raise ValueError("Rollover comparison requires today's active Workspace.")
-    eligible = {
-        pk: row
-        for pk, row in matched.items()
-        if row.assessment.as_of_date == day
-        and row.exposure > 0
-        and not row.assessment.flags
-        and row.assessment.severity == "LOW"
-        and row.assessment.action_hint == "NONE"
-        and row.assessment.performance_class == "STANDARD"
-        and row.days_past_due == 0
-        and row.collateral.ltv.ltv_ratio is not None
-    }
-    if not eligible:
-        return {}
-    loans = (
-        with_assessment_amounts(
-            PawnLoan.objects.filter(
-                current_snapshot_filter(day, "risk_snapshot__"),
-                workspace_id=workspace,
-                state="ACTIVE",
-                pk__in=eligible,
-                risk_snapshot__workspace_id=workspace,
-                risk_snapshot__failure_count=0,
-            ).annotate(assessment_status=F("risk_snapshot__status"))
-        )
-        .filter(usable_coverage_assessment())
-        .exclude(
-            pk__in=LoanRiskAlert.objects.filter(
-                workspace_id=workspace,
-                status=LoanRiskAlert.Status.OPEN,
-            ).values("loan_id")
-        )
-    )
-    scopes = dict(loans.values_list("pk", "license_id"))
-    if not scopes:
-        return {}
-    # Even a retired licence override can expire and change the fallback.
-    # Conservatively stop at any policy boundary in either applicable scope.
-    policies = defaultdict(list)
-    boundaries = {}
-    for policy in (
-        LoanMonitoringPolicy.objects.filter(workspace_id=workspace)
-        .filter(Q(license_id__in=set(scopes.values())) | Q(license_id=None))
-        .filter(Q(effective_until__gte=day) | Q(effective_until=None))
-        .order_by("license_id", "-version", "-effective_from")
-    ):
-        scope = policy.license_id
-        if policy.effective_from > day:
-            last = (policy.effective_from - day).days - 1
-        else:
-            policies[scope].append(policy)
-            if not policy.effective_until:
-                continue
-            last = (policy.effective_until - day).days
-        boundaries[scope] = min(boundaries.get(scope, last), last)
-
-    @cache
-    def current_policy(license_id):
-        try:
-            return choose_policy(license_id, policies.__getitem__)
-        except LoanRiskAssessmentError:
-            return None
-
-    quiet = {}
-    for pk, license_id in scopes.items():
-        row = eligible[pk]
-        valuation = row.collateral
-        policy = current_policy(license_id)
-        if (
-            not policy
-            or policy.pk != valuation.monitoring_policy_id
-            or not valuation.items
-            or any(
-                item.rate_status != "CURRENT"
-                or item.rate_age_days is None
-                or item.selected_value is None
-                or item.selected_value <= 0
-                for item in valuation.items
-            )
-        ):
-            continue
-        # A quote remains fresh on the last allowed day. Maturity warnings
-        # begin on the threshold day. Recheck intraday quotes at day start.
-        count = min(
-            row.assessment.days_to_maturity - policy.maturity_warning_days - 1,
-            policy.rate_freshness_days
-            - max(item.rate_age_days for item in valuation.items),
-        )
-        if valuation.next_evidence_at is not None:
-            count = min(
-                count, (timezone.localdate(valuation.next_evidence_at) - day).days - 1
-            )
-        count = min(
-            count, boundaries.get(None, count), boundaries.get(license_id, count)
-        )
-        if count > 0:
-            quiet[pk] = count
-    return quiet
 
 
 def current_detail_monitoring(loan, balance, *, today, blocked_ids):

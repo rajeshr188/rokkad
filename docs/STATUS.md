@@ -7,6 +7,91 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1A.1 checked risk publication - 29 December 2026
+
+The [local writer change](adr/2026-12-29-reuse-reviewed-position.md)
+reuses eligible live calculations after a locked source check. The
+[9,000-loan rehearsal](plans/phase-1a1.md#final-local-9000-loan-comparison)
+completed interrupted catch-up in 204.423 s with 177,288 SQL statements,
+26,098 write statements and the same 47,995 affected rows. The repeat
+took 2.823 s with no writes. The earlier run had different concurrent load.
+All 187 focused tests passed. No hosted rerun, merge or deployment.
+
+Keep the current launcher, report worker and 2 GB host. The [matrix](implementation/phase-1a1-completion-audit.md#acceptance-matrix)
+has 43 pass, 10 retained, 4 fail and 17 blocked. Verify actual scheduled
+recovery and lookup latency on a representative host, the four-hour
+recovery point and independent restore before rollout. No production
+access, infrastructure changes or Jewellery edits.
+
+## Phase 1A.1 isolated Linux comparison - 29 December 2026
+
+The [local VM trial](plans/phase-1a1.md#local-whole-vm-rehearsal) used
+the PR 88 image and the PR 97 staging package with 100 fictional loans.
+The three configurations agreed on current risk and alert identities.
+Scheduled review ran without the daily resident. Minimum available
+memory rose from 766 to 897 MiB versus PR 97 daily, but lookup P95
+reached 1,006 ms against a strict sub-second target. The fresh fictional
+restore took 194 s. PR 88 also passed on a separate restored DB. Both
+VMs are stopped. The [74 criteria](implementation/phase-1a1-completion-audit.md#acceptance-matrix)
+now show 43 pass, 10 retained, 5 fail and 16 blocked. Keep the default
+workers and hold rollout. No approved production copy was identified.
+No production, cloud, merge or deployment action.
+
+## Phase 1A.1 local staging package - 29 December 2026
+
+The owner limited staging to local preparation. The [package record](plans/phase-1a1.md#local-staging-package)
+identifies the Linux amd64 build from f5f85e81 and its offline checks.
+The archive and walkthrough stay outside Git. No host was provisioned,
+no data was transferred and no acceptance status changed.
+
+## Phase 1A.1 hosted checks - 29 December 2026
+
+[PR 97](https://github.com/rajeshr188/rokkad/pull/97) is open and
+unmerged at f5f85e81 against b56a345e. See the
+[hosted comparison](plans/phase-1a1.md#hosted-verification) and
+[74 criteria](implementation/phase-1a1-completion-audit.md#acceptance-matrix).
+All selected [checks](https://github.com/rajeshr188/rokkad/actions/runs/52495696195)
+passed in 19m 50s. Monitoring test time fell 26.0% relative to PR 92,
+below the provisional 30% improvement. No release image was published.
+The direction is accepted. Retain the daily launcher and report worker.
+The 2 GB rehearsal, direct PDF contention, real portfolio census, verified
+four-hour recovery points, independent two-hour restore and owner
+walkthrough remain open. No production access or deployment.
+The [local walkthrough](plans/phase-1a1.md#m6-owner-walkthrough)
+now shows approaching maturity and overdue alert priority across two
+fictional borrowers. This adds no hosted test or owner approval.
+
+## Phase 1A.1 local integration - 29 December 2026
+
+The owner accepted periodic portfolio review as the direction. Local
+merge 18780cdb combines c342c28f and verified main b56a345e. Read the
+[integrated handover](plans/phase-1a1.md#integrated-local-handover) and
+[74 criteria](implementation/phase-1a1-completion-audit.md#acceptance-matrix).
+This was the local checkpoint before PR 97. Keep PR 93 and the production recovery anchors.
+
+The review reads the previous conditions, skips daily schedule repair
+and reports through an optional persistent receipt and the existing
+host collector. Missing or failed service work must stay visible.
+Rate and policy invalidation now waits for a concurrent first publication.
+Loan health counts all eligible loans without valuation evidence.
+The first 9,000 publications exceeded 15 minutes under local test load.
+Keep the daily launcher and report worker until a host pilot is approved.
+Full direct PDFs remain available by owner decision. At 4,000 loans,
+rendering alone took 12.938 seconds. Measure counter delays under load.
+
+The twice-daily backup schedule still fails the four-hour requirement.
+Linux offline tests passed 62 backup and 12 off-site retention checks.
+Production-derived data, host capacity and independent retrieval,
+owner acceptance and operational authorization remain open.
+No production change or release.
+
+Implementation checkpoint 62f075fc. All 3,334 loan tests passed in three
+local shards started before the final lock and display changes. Separate
+83-test and 36-test checks passed after those corrections. The interrupted
+9,000-loan two-metal shock took 939.824 s while local regressions ran.
+The repeat took 4.002 s and wrote nothing. No whole-host or hosted
+improvement is inferred. See the handover for exact test scopes.
+
 ## Counter integration - 29 December 2026
 
 PR 92 uses the shared list toolbar for Loans, Parties, Releases,
@@ -104,6 +189,73 @@ selection at 390, 1024 and 1365 px. The fixture now serves the local icon
 font. Separate runs passed 93 directory and related checks, 72 JavaScript
 tests and 67 restore and owner-copy tests. These are local test results.
 Keep the protected restore and media comparison on the release checklist.
+
+## Phase 1A.1 review - 29 December 2026
+
+The [architectural audit](implementation/phase-1a1-completion-audit.md)
+compares PR 88, PR 93, integrated main and the frozen 454ad6f2 checkpoint.
+The daily launcher, three report queues, two resident workers and full
+first observation remain. The post-checkpoint change restores the default
+monitoring status command, removes an unused full-book rebuild and directs
+inactive or unsupported alert groups to evidence review. Preserve alert
+history. Architectural sign-off and release are both open.
+
+The audit reruns passed 137 monitoring and related tests and 76 directory
+and reporting tests. Five matching module names took 315.631 seconds on
+the PR 88 source and 191.304 seconds at 454ad6f2. Most of the difference
+came from reusing a populated migration fixture. Hosted savings are unproven.
+
+The [acceptance record](plans/phase-1a1.md) starts at verified main
+3c403bf8. Keep 25873c99 as a benchmark. No production, recovery policy,
+schema or deployment changes. Whole-host and independent recovery evidence
+are outstanding.
+
+The first financial and UI run passed 132 local PostgreSQL tests including
+the offline Chromium walkthrough. Loan health shares the overview's live
+totals. The single delinquency band definition also drives accepted
+positions, transitions, alert escalation and dashboard bands.
+
+The explicit one-shot portfolio review replaces quiet scheduling on
+this branch. The 1,000-loan fictional run observed the small price change,
+two midnight crossings and repricing. The owner selected current-condition
+reviews within 15 minutes, with missed scans flagged. Keep normal deployment
+on daily monitoring. The pilot has no production activation.
+
+The pilot finishes a slow scan and signals an overrun even if the host
+cannot read its receipt. Local tests covered the exact 900-second limit
+and a 901-second scan over two Workspaces. Missing starts still require
+independent host observation.
+
+When collateral crosses full coverage within one LTV band, the locked
+writer now records that change without replacing the staff alert. Unknown
+coverage cannot establish recovery. This uses the existing event table.
+
+Three fictional 4,000-loan runs agreed on open alerts by loan, kind and
+severity and on material event types after three missed days. At 9,000,
+the review took 5.791 seconds for a small gold move and 553.771 seconds
+for catch-up with repricing. The immediate repeat wrote nothing. The
+shock exceeded the five-minute allowance for ten-minute starts. Keep
+normal detection and recovery acceptance open.
+
+Form E and summary jobs share the restricted session claim. Workbook cleanup
+and candidate selection share one transaction. All 74 offline Linux backup
+checks passed. The candidate warns when the verified generation exceeds four
+hours. The installed schedule, retention and recovery controls are untouched.
+Keep the branch local as requested. No hosted candidate checks or PR.
+
+Local safety verification passed 84 cases. A further 33 command, scheduling
+and health tests passed after counting deferred failures as missed work.
+Concurrent CSV, payments, review and database capture restored 1,000
+fictional loans with forced RLS on the loan table.
+
+The first 2,500-loan monthly report missed its latency gate. A restricted
+replay also exceeded 30 seconds. Reading the accepted balance directly
+from the filtered loan removed a repeated loan join. The new query passed
+at 1,000, 2,500 and 5,000 accepted loans and 10,000 historical records.
+Warm and cold report checks verified correct principal and private XLSX
+delivery. Full-host queue delays remain unverified. The documented
+twice-daily schedule cannot meet a four-hour recovery point. Keep release
+acceptance open pending the linked matrix.
 
 ## Loan unification review - 28 December 2026
 

@@ -13,7 +13,7 @@ CHECKS = {
     "exports": ("Business exports", 240, "queue"),
     "mail": ("Email delivery", 900, "ok"),
     "whatsapp": ("WhatsApp receipts", 300, "ok"),
-    "backup": ("Production backup", 5 * 3600, "ok"),
+    "backup": ("Production backup", 4 * 3600, "ok"),
     "inventory": ("Storage inventory", 27 * 3600, "ok"),
     "disk": ("Disk capacity", 240, "capacity"),
 }
@@ -29,6 +29,10 @@ ALERTS = {
     "timer_off": ("Failed", "Schedule inactive"),
     "timeout": ("Failed", "Timeout"),
     "failed": ("Failed", "Last run failed"),
+    "review_late": (
+        "Failed",
+        "Portfolio review overdue. Check the schedule and retry.",
+    ),
     "backup_check": ("Attention", "Backup verification needs review"),
     "running": ("Running", "Check again after completion"),
     "disabled": ("Attention", "Sending disabled"),
@@ -88,7 +92,11 @@ def describe(key, sample, now):
         return (
             "Attention" if used >= 80 or free < 8192 else "Healthy"
         ), f"{used}% used / {free / 1024:.1f} GiB free"
-    return "Healthy", "Verified" if key == "backup" else "Last check passed"
+    return "Healthy", (
+        "Verified backup point within four hours"
+        if key == "backup"
+        else "Last check passed"
+    )
 
 
 def system_health(*, actor):

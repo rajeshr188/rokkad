@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [agents, context, architecture]
 related: [README.md, STATUS.md, constitution.md, plans/active.md]
 ---
@@ -78,6 +78,9 @@ retained evidence. The previous memory is available with
   diagnostic compares calculated-metal current balances with V14 on an
   isolated copy. Do not treat excluded or missing rows as matches or
   replace scheduled processing based on a partial comparison.
+  The [portfolio review](adr/2026-12-29-reuse-reviewed-position.md)
+  can reuse a calculated position only after a locked source recheck.
+  Simulated prices cannot supply persisted evidence.
 - [Business Data](implementation/simple-business-xlsx-20261121.md) is the
   ordinary exchange contract. [Data portability](architecture/data-portability.md)
   describes supported older evidence and formats. Use the reviewed admission

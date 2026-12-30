@@ -7,6 +7,7 @@ from django.core.paginator import Paginator
 from django.db.models import BooleanField, Case, Count, F, Min, Q, Sum, Value, When
 from django.utils import timezone
 
+from apps.tenant_apps.loans.domain.delinquency import DPD_BANDS as DELINQUENCY_BANDS
 from apps.tenant_apps.loans.models import (
     LoanSeries,
     PawnLoan,
@@ -25,6 +26,8 @@ from .assessment_evidence import (
     usable_financial_assessment,
     usable_coverage_assessment,
 )
+
+DPD_BANDS = tuple((code.lower(), low, high) for code, low, high in DELINQUENCY_BANDS)
 
 
 def _groups(workspace, today, *, compatibility=None):
@@ -268,6 +271,8 @@ def _dashboard_health(workspace):
     totals["freshness_complete"] = totals["current_count"] == totals["loan_count"]
     totals["calculation_complete"] = totals["financial_count"] == totals["loan_count"]
     totals["valuation_complete"] = totals["coverage_count"] == totals["loan_count"]
+    # Include loans with no usable observation as well as unknown valuations.
+    totals["unvalued_count"] = totals["loan_count"] - totals["coverage_count"]
     totals["transaction_unknown_count"] = (
         totals["current_count"]
         - totals["transaction_count"]
@@ -291,14 +296,6 @@ def _dashboard_health(workspace):
     totals["other_positions"] = totals["loan_count"] - totals["open_debt_count"]
     totals["unassessed_financial"] = totals["loan_count"] - totals["financial_count"]
     return {"as_of_date": today, **totals}, live, compatibility
-
-
-DPD_BANDS = (
-    ("dpd_1_29", 1, 29),
-    ("dpd_30_59", 30, 59),
-    ("dpd_60_89", 60, 89),
-    ("dpd_90_plus", 90, None),
-)
 
 
 RISK_WORK = {
@@ -387,6 +384,7 @@ def _work_page(workspace, saved, live, attention, minimum, maximum, page):
         if loan is not None:
             loan.assessment_status = status
             loan.dashboard_dpd = dpd
+            loan.dashboard_live = pk in live and dpd is not None
             loans.append(loan)
     result.object_list = loans
     return result

@@ -1,4 +1,5 @@
 from unittest.mock import patch
+import os
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,6 +12,80 @@ from types import SimpleNamespace
 
 
 class HealthTests(SimpleTestCase):
+    def test_scheduled_receipt_requires_writable_host_mount(self):
+        from apps.orgs.services import worker_health
+
+        with (
+            TemporaryDirectory() as folder,
+            patch.dict(os.environ, ROKKAD_HEALTH_RECEIPTS="1"),
+        ):
+            target = Path(folder) / "last.json"
+            with patch.object(worker_health, "REVIEW_RECEIPT", target):
+                for errors in (1, 0):
+                    worker_health.record_pass(
+                        "monitoring", review_started=12, errors=errors, scopes=[1]
+                    )
+                    self.assertEqual(json.loads(target.read_text())["errors"], errors)
+            with patch.object(worker_health, "REVIEW_RECEIPT", target / "unmounted"):
+                with self.assertRaises(OSError):
+                    worker_health.record_pass(
+                        "monitoring", review_started=12, errors=0, scopes=[1]
+                    )
+            self.assertEqual(list(Path(folder).iterdir()), [target])
+
+    def test_review_timer_cannot_be_masked_by_daily_health(self):
+        now = int(time.time())
+        daily = dict(at=now, scopes=[2], errors=0)
+        samples = dict(reports=dict(at=now, active=[1, 2]), monitoring=daily)
+        with (
+            TemporaryDirectory() as folder,
+            patch.dict(
+                os.environ, ROKKAD_REVIEW_RECEIPT=str(Path(folder) / "last.json")
+            ),
+            patch.object(collector, "receipt", side_effect=samples.get),
+            patch.object(collector, "unit") as unit,
+            patch.object(collector, "backup", return_value=["ok", now]),
+            patch.object(collector.time, "time", return_value=now),
+        ):
+
+            def status(age, state="ok"):
+                unit.return_value = [state, now - age + 1]
+                if age:
+                    Path(folder, "last.json").write_text(
+                        json.dumps(
+                            dict(
+                                scopes=[1],
+                                review_started=now - age,
+                                at=now - age + 1,
+                                errors=0,
+                            )
+                        )
+                    )
+                row = collector.collect(None, None)["rows"]["monitor"]
+                return describe("monitor", row, now)[0]
+
+            self.assertEqual(status(0), "Failed")
+            Path(folder, "last.json").write_bytes(b" " * 8193)
+            self.assertEqual(status(0), "Failed")
+            Path(folder, "last.json").write_text(
+                json.dumps(
+                    dict(scopes=[1], review_started=now - 90, at=now - 88, errors=0)
+                )
+            )
+            self.assertEqual(status(0), "Failed")
+            self.assertEqual(status(360), "Healthy")
+            self.assertEqual(status(361), "Failed")
+            self.assertEqual(status(400, "running"), "Running")
+            self.assertEqual(status(901, "running"), "Failed")
+            for failure in ("failed", "timer_off", "timeout"):
+                self.assertEqual(status(2, failure), "Failed")
+            daily["scopes"] = [1, 2]
+            self.assertEqual(status(2), "Failed")
+            samples["monitoring"] = {}
+            self.assertEqual(status(2), "Attention")
+            samples["reports"]["active"] = [1]
+            self.assertEqual(status(2), "Healthy")
+
     def test_watchdog_and_remote_receipt(self):
         stamp = "2026-12-24T16:00:00+00:00"
         with TemporaryDirectory() as folder:
@@ -28,13 +103,29 @@ class HealthTests(SimpleTestCase):
             self.assertEqual(code, "bounce")
         run = SimpleNamespace(
             returncode=0,
-            stdout=json.dumps(dict(status="OK", latest_remote_evidence_at=stamp)),
+            stdout=json.dumps(
+                dict(
+                    status="OK",
+                    applied_remote_point=dict(
+                        generated_at=stamp, over_four_hours=False
+                    ),
+                )
+            ),
         )
         with (
             patch.object(collector, "unit", return_value=["ok", at]),
             patch.object(collector, "run", return_value=run),
         ):
             self.assertEqual(collector.backup(Path(".")), ["ok", at])
+            run.stdout = json.dumps(dict(status="OK", latest_remote_evidence_at=stamp))
+            self.assertEqual(collector.backup(Path(".")), ["backup_check"])
+            run.stdout = json.dumps(
+                dict(
+                    status="OK",
+                    applied_remote_point=dict(generated_at=stamp, over_four_hours=True),
+                )
+            )
+            self.assertEqual(collector.backup(Path(".")), ["backup_check"])
             run.returncode = 2
             self.assertEqual(collector.backup(Path(".")), ["backup_check"])
 
@@ -58,6 +149,9 @@ class HealthTests(SimpleTestCase):
             patch.object(collector, "disk", return_value=["capacity", now, 50, 12000]),
         ):
             data = collector.collect(None, None)
+            samples["monitoring"]["review_started"] = now - 901
+            late = collector.collect(None, None)["rows"]["monitor"]
+            self.assertEqual(describe("monitor", late, now)[0], "Stale")
         self.assertNotIn("scopes", json.dumps(data))
         self.assertNotIn("active", json.dumps(data))
         rows = data["rows"]
@@ -81,8 +175,8 @@ class HealthTests(SimpleTestCase):
         self.assertEqual(
             describe("disk", ["capacity", now, 80, 15000], now)[0], "Attention"
         )
-        self.assertEqual(describe("backup", ["ok", now - 18000], now)[0], "Healthy")
-        self.assertEqual(describe("backup", ["ok", now - 18001], now)[0], "Stale")
+        self.assertEqual(describe("backup", ["ok", now - 14400], now)[0], "Healthy")
+        self.assertEqual(describe("backup", ["ok", now - 14401], now)[0], "Stale")
 
     def test_no_raw_input_and_no_false_green(self):
         admin = SimpleNamespace(

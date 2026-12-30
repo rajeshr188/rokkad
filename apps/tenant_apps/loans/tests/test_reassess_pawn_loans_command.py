@@ -17,10 +17,17 @@ SUCCESS = {"selected": 2, "current": 2, "errors": []}
 
 class ReassessPawnLoansCommandTests(SimpleTestCase):
     @patch(MODULE + "reassess_pawn_loans_pass", return_value=EMPTY)
-    def test_quiet_pilot_is_explicit_and_never_automatic(self, run):
+    def test_portfolio_pilot_is_explicit_and_never_automatic(self, run):
         with self.assertRaises(CommandError):
             call_command(
-                "reassess_pawn_loans", eligible_workspaces=True, defer_quiet=True
+                "reassess_pawn_loans", eligible_workspaces=True, review_portfolio=True
+            )
+        with self.assertRaises(CommandError):
+            call_command(
+                "reassess_pawn_loans",
+                workspace_id=[5],
+                review_portfolio=True,
+                repeat_seconds=60,
             )
         run.assert_not_called()
         for enabled in (False, True):
@@ -28,9 +35,41 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
                 "reassess_pawn_loans",
                 workspace_id=[5],
                 stdout=StringIO(),
-                **({"defer_quiet": True} if enabled else {}),
+                **({"review_portfolio": True} if enabled else {}),
             )
-            self.assertEqual(run.call_args.kwargs["defer_quiet"], enabled)
+            self.assertEqual(run.call_args.kwargs["review_portfolio"], enabled)
+            self.assertEqual(run.call_args.kwargs["reconcile"], not enabled)
+        run.return_value = dict(EMPTY, reviewed=1, skipped=1)
+        with patch(MODULE + "record_pass") as receipt, self.assertRaises(CommandError):
+            call_command(
+                "reassess_pawn_loans",
+                workspace_id=[5],
+                stdout=StringIO(),
+                review_portfolio=True,
+            )
+        self.assertEqual(receipt.call_args.kwargs["errors"], 1)
+        self.assertIn("review_started", receipt.call_args.kwargs)
+
+    @patch(MODULE + "record_pass")
+    @patch(MODULE + "reassess_pawn_loans_pass")
+    def test_review_flags_late_completion_across_workspaces(self, run, receipt):
+        elapsed = 0
+        durations = iter((450, 450, 450, 451))
+
+        def review(**kwargs):
+            nonlocal elapsed
+            elapsed += next(durations)
+            return dict(SUCCESS, reviewed=2, skipped=0)
+
+        run.side_effect = review
+        options = dict(workspace_id=[5, 6], review_portfolio=True, stdout=StringIO())
+        with patch(MODULE + "time.monotonic", side_effect=lambda: elapsed):
+            call_command("reassess_pawn_loans", **options)
+            with self.assertRaisesMessage(CommandError, "exceeded 15 minutes"):
+                call_command("reassess_pawn_loans", **options)
+        self.assertEqual(receipt.call_count, 2)
+        self.assertEqual(receipt.call_args.kwargs["scopes"], [5, 6])
+        self.assertEqual(receipt.call_args.kwargs["errors"], 1)
 
     def test_scope_is_mandatory_and_exclusive(self):
         for opts in ({}, {"workspace_id": [5], "eligible_workspaces": True}):
@@ -151,7 +190,7 @@ class ReassessPawnLoansCommandTests(SimpleTestCase):
             as_of_date=today,
             batch_size=50,
             reconcile=True,
-            defer_quiet=False,
+            review_portfolio=False,
         )
 
     @patch(MODULE + "reassess_pawn_loans_pass", return_value=EMPTY)
