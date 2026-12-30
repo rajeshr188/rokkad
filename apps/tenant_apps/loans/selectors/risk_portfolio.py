@@ -313,7 +313,9 @@ def get_risk_portfolio(
         for value in (severity, performance_class, min_dpd, max_dpd, min_ltv, max_ltv)
     ):
         queryset = queryset.filter(assessment_status="CURRENT")
-    queryset = queryset.filter(**filters).distinct().order_by("assessment_status", "pk")
+    # Each join here is single-valued. The collections are prefetched only
+    # for the selected page, so there are no duplicate loans to sort away.
+    queryset = queryset.filter(**filters).order_by("assessment_status", "pk")
     result = Paginator(queryset, min(max(int(page_size), 1), 200)).get_page(page)
     from .evidence_quality import loan_evidence_quality
 
@@ -338,58 +340,81 @@ def get_risk_portfolio(
     return result
 
 
-def get_risk_portfolio_summary(*, as_of_date=None):
+def get_risk_portfolio_summary(*, as_of_date=None, include_breakdowns=True):
     today = as_of_date or timezone.localdate()
     queryset = with_assessment_amounts(_active_portfolio(today))
     current = Q(assessment_status="CURRENT")
     usable = usable_financial_assessment()
     coverage = usable_coverage_assessment()
-    totals = queryset.aggregate(
-        loan_count=Count("pk"),
-        current_count=Count("pk", filter=current),
-        unassessed_count=Count("pk", filter=Q(assessment_status="UNASSESSED")),
-        stale_count=Count("pk", filter=Q(assessment_status="STALE")),
-        error_count=Count("pk", filter=Q(assessment_status="ERROR")),
-        financial_count=Count("pk", filter=usable),
-        coverage_count=Count("pk", filter=coverage),
-        unknown_coverage_count=Count("pk", filter=current & ~coverage),
-        transaction_count=Count(
-            "pk",
-            filter=current
-            & Q(risk_snapshot__source_provenance__transactions__complete=True),
-        ),
-        provisional_count=Count(
-            "pk",
-            filter=current
-            & Q(risk_snapshot__source_provenance__transactions__complete=False),
-        ),
-        assumed_capture_count=Count(
-            "pk",
-            filter=current
-            & (
-                Q(
-                    risk_snapshot__source_provenance__transactions__capture_basis="SYSTEM_CAPTURE_ASSUMPTION"
-                )
-                | Q(
-                    risk_snapshot__source_provenance__transactions__book_review__capture_basis="SYSTEM_CAPTURE_ASSUMPTION"
-                )
+    # Compute the status and financial eligibility once per loan. Grouping
+    # keeps the same evidence checks out of repeated aggregate filters.
+    groups = (
+        queryset.order_by()
+        .annotate(eligible=Case(When(usable, then=True), default=False))
+        .values("assessment_status", "eligible")
+        .annotate(
+            loans=Count("pk"),
+            covered=Count("pk", filter=coverage),
+            unknown=Count("pk", filter=~coverage),
+            confirmed=Count(
+                "pk",
+                filter=Q(risk_snapshot__source_provenance__transactions__complete=True),
             ),
-        ),
-        inconsistent_calculation_count=Count(
-            "pk",
-            filter=Q(
-                assessment_status__in=("CURRENT", "ERROR"),
-                risk_snapshot__source_provenance__financial__calculation_status="INCONSISTENT",
+            provisional=Count(
+                "pk",
+                filter=Q(
+                    risk_snapshot__source_provenance__transactions__complete=False
+                ),
             ),
+            assumed=Count(
+                "pk",
+                filter=(
+                    Q(
+                        risk_snapshot__source_provenance__transactions__capture_basis="SYSTEM_CAPTURE_ASSUMPTION"
+                    )
+                    | Q(
+                        risk_snapshot__source_provenance__transactions__book_review__capture_basis="SYSTEM_CAPTURE_ASSUMPTION"
+                    )
+                ),
+            ),
+            inconsistent=Count(
+                "pk",
+                filter=Q(
+                    risk_snapshot__source_provenance__financial__calculation_status="INCONSISTENT"
+                ),
+            ),
+            unavailable=Count(
+                "pk",
+                filter=~usable
+                | Q(risk_snapshot__exposure__isnull=True)
+                | Q(risk_snapshot__overdue__isnull=True),
+            ),
+            exposure=Sum("risk_snapshot__exposure"),
+            overdue=Sum("risk_snapshot__overdue"),
+        )
+    )
+    totals = groups.aggregate(
+        loan_count=Sum("loans", default=0),
+        current_count=Sum("loans", filter=current, default=0),
+        unassessed_count=Sum(
+            "loans", filter=Q(assessment_status="UNASSESSED"), default=0
         ),
-        unavailable_count=Count(
-            "pk",
-            filter=~usable
-            | Q(risk_snapshot__exposure__isnull=True)
-            | Q(risk_snapshot__overdue__isnull=True),
+        stale_count=Sum("loans", filter=Q(assessment_status="STALE"), default=0),
+        error_count=Sum("loans", filter=Q(assessment_status="ERROR"), default=0),
+        financial_count=Sum("loans", filter=Q(eligible=True), default=0),
+        coverage_count=Sum("covered", default=0),
+        unknown_coverage_count=Sum("unknown", filter=current, default=0),
+        transaction_count=Sum("confirmed", filter=current, default=0),
+        provisional_count=Sum("provisional", filter=current, default=0),
+        assumed_capture_count=Sum("assumed", filter=current, default=0),
+        inconsistent_calculation_count=Sum(
+            "inconsistent",
+            filter=Q(assessment_status__in=("CURRENT", "ERROR")),
+            default=0,
         ),
-        total_exposure=Sum("risk_snapshot__exposure", filter=usable),
-        total_overdue=Sum("risk_snapshot__overdue", filter=usable),
+        unavailable_count=Sum("unavailable", default=0),
+        total_exposure=Sum("exposure", filter=Q(eligible=True)),
+        total_overdue=Sum("overdue", filter=Q(eligible=True)),
     )
     totals["transaction_unknown_count"] = (
         totals["current_count"]
@@ -404,6 +429,10 @@ def get_risk_portfolio_summary(*, as_of_date=None):
     for field in ("total_exposure", "total_overdue"):
         if totals["loan_count"] == 0:
             totals[field] = Decimal("0")
+    if not include_breakdowns:
+        return RiskPortfolioSummary(
+            **totals, totals_complete=complete, by_severity=(), by_register=()
+        )
     assessed = queryset.filter(usable)
     return RiskPortfolioSummary(
         **totals,

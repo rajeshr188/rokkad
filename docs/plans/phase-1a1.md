@@ -44,6 +44,75 @@ Deployment is a separate decision. Retain the daily worker at deployment,
 validate the scheduled pilot, then retire the worker and obsolete scheduling
 code only when every scope qualifies.
 
+## Counter load and catch-up on 30 December
+
+This follow-up used 9,000 fictional loans on an isolated 2 GB, one-vCPU
+guest. It exercised the upgrade, three missed days, both metal prices
+moving, two payments closing one loan, interruption and restart, reports
+and an encrypted local backup. It did not use off-site data. The baseline
+used fc7be674. The second run mounted the revised source over that build,
+upgraded through 0145 and raised only the trial review CPU ceiling from
+0.35 to 0.65 of one core. Retest the integrated image at deployment limits.
+
+| Measure | Baseline | Revised trial | Requirement |
+| --- | ---: | ---: | ---: |
+| Replacement scan alone | 383.562 s | 306.769 s | Included below |
+| Scheduled start to last alert | 414.74 s | 332.85 s | At most 300 s |
+| Lookup P95 with reports | 37.209 s | 1.168 s | Below 1 s |
+| Longest lookup | 38.859 s | 1.333 s | Observe |
+| Dashboard P95 during review | — | 2.333 s | Below 2 s |
+| Loan health P95 during review | — | 3.825 s | Below 2 s |
+
+The timer fired on time in both runs. The first run needed roughly 31 s
+before the replacement scan started. The revised trial took 26 s to that
+point. Both replacements reviewed 8,999 active loans with zero skips or
+errors. The last resolution time comes from the saved alert timestamp
+relative to scheduled start. The pilot remains outside the allowance.
+
+In the baseline, two direct PDFs hit web worker timeouts. Lookup P95
+during catch-up without those requests was 0.765 s. In the revised run
+the first client used the wrong origin and received a CSRF rejection.
+With the client origin corrected, 20 sets of requests began about 44 s
+after the scheduled start. The prepared PDF downloaded twice in 0.099
+and 0.232 s, excluding preparation. A separate full 9,000-loan render
+took 45 s and peaked near 183 MiB. This is a comparison across different
+request timing and CPU limits. It cannot isolate either change.
+
+The revised guest was about 95% busy with less than 1% I/O wait,
+at least 845 MiB available and no out-of-memory kills. In separate quiet
+300-loan batches with 260 updates each, the lower CPU ceiling took
+11.8–14.2 s and the higher ceiling took 5.9–6.3 s. The gain varied under
+competition. Profiling 100 loans found about 5.3 of 11.9 instrumented
+seconds in locked source checks. Preserve these checks against concurrent
+payments and quote changes. In a partially assessed book the revised
+Loan health summary matched all totals and both breakdowns and reduced
+two sample query times from 1.15–1.58 s to 0.60–0.65 s.
+
+After restart 7,798 alerts were resolved and 7,196 remained open. No
+alert event links were missing and no notices were created. All 8,998
+supported live coverage comparisons and 7,798 comparable current
+observations matched. One loan followed the historical path. For
+unchanged positions, 1,200 observations kept their old date.
+
+The daily worker then resumed. An attempted overlapping pilot was
+rejected. Thirteen daily batches selected 130 loans with zero errors,
+adding 130 status events. Alert links, balances, custody and notice
+counts stayed stable. A second PDF downloaded in 0.043 and 0.063 s
+after preparation. The following P95 measurements each used 20 sets
+of requests on the same guest. The idle sample followed the daily run.
+
+| Load | Lookup | Dashboard | Loan health | Report page |
+| --- | ---: | ---: | ---: | ---: |
+| Daily monitoring and queued PDF | 1.141 s | 2.055 s | 3.935 s | 0.466 s |
+| Monitoring and report preparation idle | 0.373 s | 0.787 s | 1.825 s | 0.149 s |
+
+Keep daily monitoring and the current production limits. For the next
+experiment, separate report load from CPU quota changes, reduce repeated
+source-query work under the existing locks and measure the slow Loan
+health queries on a fully assessed book. Repeat the concurrent lookup,
+payment, dashboard, report, restart and alert checks on the exact image.
+Keep the independent recovery and operator checks open.
+
 ## Review publication cost
 
 The local follow-up to PR 97 uses the [checked position](../adr/2026-12-29-reuse-reviewed-position.md)

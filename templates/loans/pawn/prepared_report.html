@@ -11,6 +11,7 @@
 {% elif job.status == 'FAILED' %}<div class="alert alert-warning" role="status">{{ job.message }}</div>
 {% else %}
  <p class="small text-body-secondary">Records at {{ job.generated_at|date:'j M Y, H:i T' }}. Available until {{ job.expires_at|date:'j M Y, H:i T' }}. Later activity is included when you prepare a new report.</p>
+ {% if prepared_pdf_url %}<a class="btn btn-primary" href="{{ prepared_pdf_url }}">Download PDF</a>{% endif %}
  {% if owner_report %}{% include "loans/pawn/_owner_report.html" %}{% elif report_summary %}<p>Ordinary loans in this Workspace. Balances use {{ as_of_date }}; loan status is current at preparation time.</p>{% include "loans/pawn/_portfolio_summary.html" %}{% endif %}
 {% endif %}
 {% endblock %}

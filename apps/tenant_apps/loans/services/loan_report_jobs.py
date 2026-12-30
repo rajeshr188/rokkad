@@ -1,10 +1,11 @@
-"""Private, expiring portfolio summaries on the existing report worker."""
+"""Private, expiring summaries and collateral PDFs on the existing report worker."""
 
 from calendar import monthrange
 from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date, timedelta
 from decimal import Decimal
+import base64
 import hashlib
 import json
 import logging
@@ -16,6 +17,7 @@ from django.db import connection, transaction, IntegrityError
 from django.db.models import Q
 from django.utils import timezone
 
+from apps.orgs.access import resolve_workspace_access
 from apps.orgs.models import Company
 from apps.subscriptions.access_policy import workspace_activity
 from apps.tenancy.context import current_workspace_id, workspace_context
@@ -30,11 +32,14 @@ from apps.tenant_apps.loans.selectors.portfolio_summary import (
     get_pawn_portfolio_summary,
 )
 from .action_access import require_workspace_action
+from .report_exports import owner_dataset, render_report_dataset
 
 logger = logging.getLogger(__name__)
 LOCK_NAMESPACE = 721504020
 IMMEDIATE_LOAN_LIMIT = 1000
+IMMEDIATE_COVERAGE_PDF_LIMIT = 100
 SECTIONS = {
+    "collateral_exposure": "Collateral coverage and exposure PDF",
     "monthly_business": "Monthly business statement",
     "summary": "Portfolio summary",
 }
@@ -68,6 +73,8 @@ def report_parameters(
         or as_of_date > today
     ):
         raise ValueError("Choose a supported report and a date through today.")
+    if section == "collateral_exposure" and as_of_date != today:
+        raise ValueError("Collateral exposure is available only for today.")
     if not isinstance(query, str) or len(query) > 100:
         raise ValueError("Use a search of at most 100 characters.")
     if license_id and not LoanLicense.objects.filter(pk=license_id).exists():
@@ -95,12 +102,23 @@ def needs_preparation(*, section, license_id=None, series_id=None, query="", **i
         loans = PawnLoan.objects.filter(workspace_id=current_workspace_id())
     else:
         loans = _loans(current_workspace_id(), license_id, series_id, query)
+    if section == "collateral_exposure":
+        return loans.filter(state="ACTIVE")[IMMEDIATE_COVERAGE_PDF_LIMIT:].exists()
     # A bounded existence probe avoids counting/materializing a large portfolio.
     return loans.values("pk")[IMMEDIATE_LOAN_LIMIT : IMMEDIATE_LOAN_LIMIT + 1].exists()
 
 
-def request_report(*, workspace, actor, section, parameters, request_key):
+def _preparation_access(workspace, actor, section):
     workspace, actor = require_report_access(workspace, actor)
+    if section == "collateral_exposure":
+        resolve_workspace_access(workspace=workspace, actor=actor).require(
+            "report.export"
+        )
+    return workspace, actor
+
+
+def request_report(*, workspace, actor, section, parameters, request_key):
+    workspace, actor = _preparation_access(workspace, actor, section)
     try:
         request_key = UUID(str(request_key))
     except TypeError, ValueError, AttributeError:
@@ -140,7 +158,7 @@ def request_report(*, workspace, actor, section, parameters, request_key):
         if prior and prior.section == section and prior.parameters == parameters:
             return prior
         raise ValueError(
-            "Another summary is being prepared for this Workspace. Try again when it finishes."
+            "Another summary or PDF is being prepared for this Workspace. Try again when it finishes."
         ) from None
 
 
@@ -173,6 +191,8 @@ def read_result(job):
         or hashlib.sha256(job.result.encode()).hexdigest() != job.result_sha256
     ):
         raise ValueError("This prepared report is unavailable. Prepare a new report.")
+    if job.section == "collateral_exposure":
+        return base64.b64decode(job.result, validate=True)
     return json.loads(job.result, object_hook=_decode)
 
 
@@ -185,6 +205,7 @@ def _generate(job, workspace):
         section=job.section,
         as_of_date=on,
         monthly_cutoff=date.fromisoformat(p["cutoff"]),
+        export=job.section == "collateral_exposure",
         license_id=p["license_id"],
         series_id=p["series_id"],
         query=p["query"],
@@ -195,6 +216,8 @@ def _generate(job, workspace):
         f"Workspace: {workspace.name}. Licence: {licence}. Series: {series}. Search: {p['query'] or 'none'}. "
         + report["scope"]
     )
+    if job.section == "collateral_exposure":
+        return owner_dataset(job.section, report, on, for_pdf=True)
     return report
 
 
@@ -268,20 +291,23 @@ def process_report_pass(*, workspace_id):
                     job = LoanReportJob.objects.select_related("requested_by").get(
                         pk=pk
                     )
-                    workspace, actor = require_report_access(
-                        job.workspace, job.requested_by
+                    workspace, actor = _preparation_access(
+                        job.workspace, job.requested_by, job.section
                     )
                     generated_at = timezone.now()
-                    result = json.dumps(
-                        _generate(job, workspace),
-                        default=_encode,
-                        ensure_ascii=False,
-                        allow_nan=False,
-                    )
+                    data = _generate(job, workspace)
+            # Release the read snapshot before laying out thousands of PDF cells.
+            if job.section == "collateral_exposure":
+                content, _ = render_report_dataset(data, "pdf")
+                result = base64.b64encode(content).decode("ascii")
+            else:
+                result = json.dumps(
+                    data, default=_encode, ensure_ascii=False, allow_nan=False
+                )
             # Recheck current authority after the long-running snapshot has ended.
             with workspace_context(workspace_id):
                 job = LoanReportJob.objects.select_for_update().get(pk=pk)
-                require_report_access(job.workspace, job.requested_by)
+                _preparation_access(job.workspace, job.requested_by, job.section)
                 if job.status != "RUNNING" or job.expires_at <= timezone.now():
                     raise ValueError("Report preparation expired.")
                 job.result = result
@@ -299,7 +325,7 @@ def process_report_pass(*, workspace_id):
             return True
         except Exception:
             logger.exception(
-                "Summary preparation failed; workspace=%s job=%s", workspace_id, pk
+                "Report preparation failed; workspace=%s job=%s", workspace_id, pk
             )
             with workspace_context(workspace_id):
                 job = LoanReportJob.objects.select_for_update().get(pk=pk)

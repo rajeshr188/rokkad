@@ -3,7 +3,7 @@
 from calendar import monthrange
 from uuid import uuid4
 from django.http import Http404, HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.http import content_disposition_header, urlencode
@@ -15,7 +15,10 @@ from apps.tenant_apps.loans.selectors.portfolio_analysis import (
     ANALYSIS_SECTIONS,
     get_portfolio_analysis,
 )
-from apps.tenant_apps.loans.services.report_exports import PawnLoanReportDataset
+from apps.tenant_apps.loans.services.report_exports import (
+    PawnLoanReportDataset,
+    owner_dataset as _owner_dataset,
+)
 
 from apps.tenant_apps.loans.current_state_rollout import workspace_uses_current_lending
 from apps.tenant_apps.loans.access import (
@@ -36,11 +39,15 @@ from apps.tenant_apps.loans.selectors import (
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.loans.selectors.owner_reports import (
     DAILY_ACTIVITY_SECTION,
+    DETAIL_EXPORT_LIMIT,
     OWNER_REPORT_SECTIONS,
     get_owner_report,
 )
 from .owner_report_forms import OwnerReportForm
-from apps.tenant_apps.loans.services.loan_report_jobs import needs_preparation
+from apps.tenant_apps.loans.services.loan_report_jobs import (
+    IMMEDIATE_COVERAGE_PDF_LIMIT,
+    needs_preparation,
+)
 from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 
 REPORT_EXPORT_SECTIONS = (
@@ -105,6 +112,15 @@ def pawn_loan_reports(request):
                     _owner_scope(request, form, report)
                     _owner_row_links(request, report, as_of_date)
                     context.update(owner_report=report, page_obj=report["page_obj"])
+                    if (
+                        section == "collateral_exposure"
+                        and report["page_obj"].paginator.count
+                        > IMMEDIATE_COVERAGE_PDF_LIMIT
+                    ):
+                        if report["page_obj"].paginator.count > DETAIL_EXPORT_LIMIT:
+                            context["pdf_too_large"] = True
+                        else:
+                            context.update(prepare_pdf=True, report_request_key=uuid4())
             except ValueError as exc:
                 form.add_error(None, str(exc))
                 status = 400
@@ -185,6 +201,10 @@ def pawn_loan_reports(request):
                 + _owner_query(request, as_of_date),
             )
             for extension, label in REPORT_EXPORT_FORMATS
+            if not (
+                extension == "pdf"
+                and (context.get("prepare_pdf") or context.get("pdf_too_large"))
+            )
         ]
         if section == "monthly_business":
             source_filters = request.GET.copy()
@@ -215,22 +235,19 @@ def pawn_loan_report_export(request, section, export_format):
                     status=400,
                 )
             try:
-                if section == "monthly_business" and needs_preparation(
-                    section=section, **form.report_arguments()
-                ):
-                    from django.shortcuts import redirect
-
-                    return redirect(
-                        reverse(
-                            "workspace_loans:pawn_loan_reports",
-                            args=[request.workspace.slug],
-                        )
-                        + "?section=monthly_business&"
-                        + _owner_query(request, as_of_date)
-                    )
+                coverage_pdf = (
+                    section == "collateral_exposure" and export_format == "pdf"
+                )
+                if (
+                    section == "monthly_business" or coverage_pdf
+                ) and needs_preparation(section=section, **form.report_arguments()):
+                    return _report_filters(request, section, as_of_date)
                 report = get_owner_report(
                     section=section, export=True, **form.report_arguments()
                 )
+                # A new matching loan can commit between the probe and the read.
+                if coverage_pdf and len(report["rows"]) > IMMEDIATE_COVERAGE_PDF_LIMIT:
+                    return _report_filters(request, section, as_of_date)
                 _owner_scope(request, form, report)
             except ValueError as exc:
                 return HttpResponse(str(exc), status=400)
@@ -312,8 +329,15 @@ def _can_administer(request):
     return request.loans_workspace_access.can(LOANS_ADMIN_ACTION)
 
 
-def _owner_query(request, on):
+def _report_filters(request, section, on):
+    url = reverse("workspace_loans:pawn_loan_reports", args=[request.workspace.slug])
+    return redirect(url + "?" + _owner_query(request, on, section=section))
+
+
+def _owner_query(request, on, *, section=None):
     values = request.GET.copy()
+    if section:
+        values["section"] = section
     values.pop("page", None)
     values["as_of"] = on.isoformat()
     return values.urlencode()
@@ -351,54 +375,6 @@ def _owner_row_links(request, report, on):
                 + "?"
                 + urlencode({"as_of": on.isoformat()})
             )
-
-
-def _owner_dataset(section, report, on, *, for_pdf=False):
-    from decimal import Decimal
-    from apps.tenant_apps.loans.documents.display import display_money
-
-    def literal(value):
-        if value is None:
-            return "Unavailable"
-        if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
-            return "'" + value
-        if for_pdf and isinstance(value, Decimal):
-            return display_money(value, grouping=True)
-        return value
-
-    rows = [tuple(literal(cell) for cell in row["cells"]) for row in report["rows"]]
-    if report["totals"]:
-        rows.append(tuple(literal(cell) for cell in report["totals"]))
-    width = len(report["columns"])
-    notes = (report["scope"], *report["warnings"])
-    # Context travels with CSV/Excel too; the existing PDF renderer also displays it.
-    if not for_pdf:
-        for note in notes:
-            rows.append(("Report context", note, *([""] * (width - 2))))
-        for label, value, missing in report["details"]:
-            rows.append(
-                (
-                    label,
-                    value,
-                    f"Unavailable source amounts: {missing}",
-                    *([""] * (width - 3)),
-                )
-            )
-    else:
-        notes += tuple(
-            f"{label}: {literal(value)} (unavailable sources: {missing})."
-            for label, value, missing in report["details"]
-        )
-        notes += (
-            "PDF amounts are rounded to two decimal places where needed; Excel retains numeric precision.",
-        )
-    return PawnLoanReportDataset(
-        section,
-        f"{report['title']} - {on}",
-        report["columns"],
-        tuple(rows),
-        notes=" ".join(notes),
-    )
 
 
 __all__ = ["pawn_loan_report_export", "pawn_loan_reports", "pawn_party_statement"]

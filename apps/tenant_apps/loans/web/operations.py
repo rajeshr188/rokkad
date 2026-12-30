@@ -138,7 +138,9 @@ def pawn_risk_portfolio(request):
             else None
         )
         alert_rows.append((alert, email, whatsapp))
-    readiness = get_monitoring_readiness(workspace=request.loans_workspace)
+    readiness = get_monitoring_readiness(
+        workspace=request.loans_workspace, include_breakdowns=False
+    )
     return render(
         request,
         "loans/setup/risk_portfolio.html",

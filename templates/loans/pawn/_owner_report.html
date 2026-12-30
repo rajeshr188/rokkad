@@ -3,6 +3,8 @@
 <p class="small text-body-secondary">{{ owner_report.scope }}</p>
 {% for warning in owner_report.warnings %}<div class="alert alert-warning" role="status">{{ warning }}</div>{% endfor %}
 {% if can_export %}<div class="d-flex flex-wrap gap-2 mb-3">{% for label,url in owner_downloads %}<a class="btn btn-sm btn-outline-primary" href="{{ url }}">Download {{ label }}</a>{% endfor %}</div><p class="small text-body-secondary">Downloads use these filters and include all matching rows. Interest ageing downloads support up to 1,000 loans; other detailed downloads support up to 10,000 rows. Narrow filters for larger selections.</p>{% endif %}
+{% if can_export and pdf_too_large %}<p role="status">Narrow the selection to 10,000 loans or fewer to prepare a PDF.</p>{% endif %}
+{% if can_export and prepare_pdf %}{% include "loans/pawn/_prepare_report.html" %}{% endif %}
 {% if section == 'monthly_business' %}<p class="small"><a href="{{ owner_source_cash_url }}">Review source cash movements</a> &middot; <a href="{% url 'workspace_loans:pawn_loan_reports' request.workspace.slug %}?section=portfolio&amp;as_of={{ as_of_date|date:'Y-m-d' }}">Review all recorded loan balances</a></p>{% endif %}
 {% if owner_report.details %}
 <details class="mb-3"{% if section == 'cash_daybook' %} open{% endif %}>

@@ -1,5 +1,6 @@
 import csv
 import io
+from itertools import batched
 from pathlib import Path
 from xml.sax.saxutils import escape
 from dataclasses import dataclass
@@ -10,6 +11,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.platypus.doctemplate import FrameActionFlowable
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 
@@ -233,6 +235,93 @@ def build_party_statement_dataset(statement):
     )
 
 
+def owner_dataset(section, report, on, *, for_pdf=False):
+    from decimal import Decimal
+    from apps.tenant_apps.loans.documents.display import display_money
+
+    def literal(value):
+        if value is None:
+            return "Unavailable"
+        if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+            return "'" + value
+        if for_pdf and isinstance(value, Decimal):
+            return display_money(value, grouping=True)
+        return value
+
+    rows = [tuple(literal(cell) for cell in row["cells"]) for row in report["rows"]]
+    if report["totals"]:
+        rows.append(tuple(literal(cell) for cell in report["totals"]))
+    width = len(report["columns"])
+    notes = (report["scope"], *report["warnings"])
+    # Context travels with CSV/Excel too; the existing PDF renderer also displays it.
+    if not for_pdf:
+        for note in notes:
+            rows.append(("Report context", note, *([""] * (width - 2))))
+        for label, value, missing in report["details"]:
+            rows.append(
+                (
+                    label,
+                    value,
+                    f"Unavailable source amounts: {missing}",
+                    *([""] * (width - 3)),
+                )
+            )
+    else:
+        notes += tuple(
+            f"{label}: {literal(value)} (unavailable sources: {missing})."
+            for label, value, missing in report["details"]
+        )
+        notes += (
+            "PDF amounts are rounded to two decimal places where needed; Excel retains numeric precision.",
+        )
+    return PawnLoanReportDataset(
+        section,
+        f"{report['title']} - {on}",
+        report["columns"],
+        tuple(rows),
+        notes=" ".join(notes),
+    )
+
+
+class _ReportTable(FrameActionFlowable):
+    """Build only the next group of cells when the PDF reaches it."""
+
+    def __init__(self, columns, rows, width, style, padding):
+        self.columns = columns
+        self.rows = rows
+        self.table_width = width
+        self.cell_style = style
+        self.padding = padding
+
+    def frameAction(self, frame):
+        columns, rows = self.columns, self.rows
+        cell_style, padding = self.cell_style, self.padding
+        data = [[Paragraph(escape(str(value)), cell_style) for value in columns]]
+        data.extend(
+            [Paragraph(escape(str(_cell(value))), cell_style) for value in row]
+            for row in rows
+        )
+        table = Table(
+            data,
+            repeatRows=1,
+            hAlign="LEFT",
+            colWidths=[self.table_width / len(columns)] * len(columns),
+        )
+        table.setStyle(
+            TableStyle(
+                [
+                    ("LEFTPADDING", (0, 0), (-1, -1), padding),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), padding),
+                    ("GRID", (0, 0), (-1, -1), 0.35, colors.grey),
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 7),
+                ]
+            )
+        )
+        frame.add_generated_content(table)
+
+
 def render_report_dataset(dataset, export_format):
     if export_format == "csv":
         stream = io.StringIO(newline="")
@@ -319,30 +408,11 @@ def render_report_dataset(dataset, export_format):
                 )
         padding = 2 if dataset.key == "party_statement" else 6
         for columns, rows in sections:
-            data = [[Paragraph(escape(str(value)), cell_style) for value in columns]]
-            data.extend(
-                [Paragraph(escape(str(_cell(value))), cell_style) for value in row]
-                for row in rows
-            )
-            table = Table(
-                data,
-                repeatRows=1,
-                hAlign="LEFT",
-                colWidths=[document.width / len(columns)] * len(columns),
-            )
-            table.setStyle(
-                TableStyle(
-                    [
-                        ("LEFTPADDING", (0, 0), (-1, -1), padding),
-                        ("RIGHTPADDING", (0, 0), (-1, -1), padding),
-                        ("GRID", (0, 0), (-1, -1), 0.35, colors.grey),
-                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
-                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                        ("FONTSIZE", (0, 0), (-1, -1), 7),
-                    ]
+            story.append(Spacer(1, 8))
+            for chunk in batched(rows, 200) if rows else ((),):
+                story.append(
+                    _ReportTable(columns, chunk, document.width, cell_style, padding)
                 )
-            )
-            story.extend([Spacer(1, 8), table])
         document.build(story)
         return output.getvalue(), "application/pdf"
     raise PawnLoanReportExportError("Report export format must be csv, xlsx, or pdf.")
@@ -574,5 +644,6 @@ __all__ = [
     "PawnLoanReportExportError",
     "build_party_statement_dataset",
     "build_pawn_loan_report_dataset",
+    "owner_dataset",
     "render_report_dataset",
 ]
