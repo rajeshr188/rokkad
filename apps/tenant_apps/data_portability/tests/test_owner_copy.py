@@ -166,6 +166,192 @@ class OwnerCopyTests(PortabilityFixture):
         )
         return loan
 
+    def test_combined_jewellery_and_pawn_copy(self):
+        from uuid import uuid4
+        from apps.tenant_apps.jewellery.tests import enable
+        from apps.tenant_apps.jewellery.models import Position, Stock, Document
+        from apps.tenant_apps.jewellery.services import record
+
+        with self.scoped():
+            loan = self.originate()
+            enable(self.a)
+            base = dict(day=self.today, party=Party.objects.get().pk)
+            buy = record(
+                self.a,
+                self.actor,
+                uuid4(),
+                dict(
+                    base,
+                    kind="purchase",
+                    description="Chain",
+                    metal="gold",
+                    net=10,
+                    method="touch",
+                    touch=93,
+                    unfixed=True,
+                ),
+            )
+            record(
+                self.a,
+                self.actor,
+                uuid4(),
+                dict(
+                    base,
+                    kind="fix",
+                    unit="gold",
+                    side="pay",
+                    qty=2,
+                    basis="fine",
+                    per=1,
+                    rate=7500,
+                ),
+            )
+            from apps.tenant_apps.jewellery.slips import issue
+
+            issued = issue(self.a, self.actor, buy.pk).issued
+            code = Stock.objects.get().code
+            approval = record(
+                self.a,
+                self.actor,
+                uuid4(),
+                dict(
+                    base,
+                    kind="inward",
+                    metal="silver",
+                    description="Bangles",
+                    tracking="lot",
+                    pieces=10,
+                ),
+            )
+            advance = record(
+                self.a,
+                self.actor,
+                uuid4(),
+                dict(
+                    base, kind="pay", tenders=[dict(unit="INR", qty=250, advance=True)]
+                ),
+            )
+
+            def post(kind, **fields):
+                return record(
+                    self.a, self.actor, uuid4(), dict(base, kind=kind, **fields)
+                )
+
+            lot = post(
+                "purchase",
+                metal="silver",
+                tracking="lot",
+                pieces=4,
+                net=45,
+                description="Bands",
+                amount=5000,
+            )
+            parent = Stock.objects.get(origin=lot)
+            corrected = post(
+                "correct", stock=parent.pk, source=lot.pk, description="Silver bands"
+            )
+            post("split", stock=parent.pk, net=12, pieces=1, new_tag="split")
+            count = post("count")
+            data = self.export()
+        with self.scoped(self.b):
+            from unittest.mock import patch
+            from pathlib import Path
+            from apps.tenant_apps.data_portability import owner_copy
+            from apps.tenant_apps.jewellery.models import Observation
+
+            def private_files():
+                return {
+                    path
+                    for path in Path(self.temp.name).rglob("*")
+                    if path.is_file() and path.suffix != ".rokkad"
+                }
+
+            before = private_files()
+            read_rows = owner_copy._rows
+
+            def dangling(archive, model, counts):
+                for row in read_rows(archive, model, counts):
+                    if model is Stock:
+                        row["origin_id"] = -1
+                    yield row
+
+            def preview():
+                return self.request_copy(
+                    self.b, "CHECK", upload=SimpleUploadedFile("combined.rokkad", data)
+                )
+
+            with patch.object(owner_copy, "_rows", dangling):
+                self.assertEqual(preview().status, "FAILED")
+            checked = preview()
+            self.assertEqual(checked.status, "READY")
+            with patch.object(
+                BusinessPackageReceipt, "save", side_effect=ValueError("interrupted")
+            ):
+                failed = self.request_copy(self.b, "RESTORE", job_id=checked.public_id)
+                self.assertEqual(failed.status, "FAILED")
+            for table in (
+                Document,
+                Position,
+                Stock,
+                Observation,
+                Party,
+                loans.PawnLoan,
+                BusinessPackageReceipt,
+            ):
+                self.assertFalse(table.objects.exists(), table)
+            self.assertEqual(private_files(), before)
+            self.restore(data)
+
+            split = Stock.objects.get(tag="split")
+            self.assertEqual(
+                (split.parent.code, split.net, split.parent.net), (parent.code, 12, 33)
+            )
+            self.assertEqual(
+                Observation.objects.get(document__key=count.key, stock=split).expected[
+                    "description"
+                ],
+                "Silver bands",
+            )
+            self.assertEqual(
+                Document.objects.get(key=corrected.key).source.key, lot.key
+            )
+            self.assertEqual(Stock.objects.get(code=code).origin.key, buy.key)
+            self.assertEqual(
+                Position.objects.get(unit="gold").remaining, Decimal("7.3")
+            )
+            self.assertEqual(
+                Position.objects.get(
+                    unit="INR", nature="trade", document__kind="fix"
+                ).remaining,
+                15000,
+            )
+            self.assertEqual(
+                Position.objects.get(
+                    document__key=advance.key, nature="advance", side="receive"
+                ).remaining,
+                250,
+            )
+            self.assertEqual(
+                Stock.objects.get(
+                    pending__key=approval.key, owner="other", here=True
+                ).pieces,
+                10,
+            )
+            from apps.tenant_apps.jewellery.models import TradeLine, Allocation
+
+            self.assertEqual(
+                TradeLine.objects.get(document__key=buy.key).terms["touch"], "93"
+            )
+            self.assertEqual(Allocation.objects.get().converted.remaining, 15000)
+            self.assertEqual(
+                loans.PawnLoan.objects.get().agreed_interest_terms,
+                loan.agreed_interest_terms,
+            )
+            self.assertEqual(Document.objects.get(key=buy.key).issued, issued)
+            self.assertEqual(Document.objects.count(), 8)
+            with PartyDocument.objects.get().file.open("rb") as file:
+                self.assertEqual(file.read(), b"synthetic file contents")
+
     def test_restore_setup_agreement_balance_allocation_and_private_file(self):
         with self.scoped():
             loan = self.originate()

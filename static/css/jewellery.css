@@ -1,0 +1,85 @@
+.jewels {max-width:78rem;margin:0 auto;padding:clamp(.25rem,1vw,.75rem);font-variant-numeric:tabular-nums}
+.jewels h1 {font-size:clamp(1.55rem,3vw,2.1rem);letter-spacing:-.035em;margin:.8rem 0}
+.jewels h2 {font-size:1.14rem;margin:0 0 .8rem;font-weight:650}
+.jewels article,.jewels #review:not(:empty) {background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:.9rem;padding:clamp(.7rem,1.4vw,1rem);margin:.8rem 0;min-width:0}
+.jewels .jbar,.jewels .jnav,.jewels .jrow {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;padding:.65rem 0}
+.jewels .jnav {border-bottom:1px solid var(--bs-border-color);margin-bottom:.8rem;gap:1.05rem}
+.jewels a{text-decoration:none}
+.jewels a:hover{text-decoration:underline}
+.jewels .jnav a[aria-current] {font-weight:700;text-decoration:underline;text-underline-offset:.3em}
+.jewels .jnav>a:first-child {font-size:1.2rem;font-weight:700;color:var(--bs-emphasis-color)}
+.jewels summary {cursor:pointer;color:var(--bs-link-color);font-weight:550}
+.jewels .jnav details {position:relative}
+.jewels .jnav details>div {position:absolute;right:0;display:grid;gap:.55rem;z-index:15;background:var(--bs-body-bg);border:1px solid var(--bs-border-color);padding:1rem;width:17rem;max-height:55vh;overflow:auto;border-radius:.8rem;box-shadow:var(--bs-box-shadow)}
+.jewels .jrow {justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--bs-border-color);overflow-wrap:anywhere}
+.jewels .jrow>span {flex:1 1 14rem;text-align:right}
+.jewels .jcolumns {display:grid;grid-template-columns:1.4fr 1fr;gap:1rem}
+.jewels .jgrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.85rem;align-items:end;margin:.45rem 0}
+.jewels label {font-weight:550;min-width:0;font-size:.9rem}
+.jewels input:not([type=checkbox]),.jewels select {font-size:1rem;display:block;width:100%;min-height:2.75rem;border-radius:.55rem;padding:.5rem;color:var(--bs-body-color);background:var(--bs-body-bg);border:1px solid var(--bs-border-color);margin-top:.28rem}
+.jewels .wide {grid-column:1/-1}
+.jewels #jentry>details {padding:.7rem 0;border-bottom:1px solid var(--bs-border-color)}
+.jewels .table td {min-width:6rem;max-width:25rem;overflow-wrap:anywhere}
+.jewels .jtotals td {min-width:0;font-variant-numeric:tabular-nums}
+.jewels .table th {white-space:nowrap}
+.jewels [hidden] {display:none!important}
+.jewels a:focus-visible,.jewels summary:focus-visible,.jewels #review:focus-visible {outline:2px solid var(--bs-primary);outline-offset:3px}
+.jewels #jerror:not(:empty) {padding:.8rem;border-left:4px solid currentColor;background:var(--bs-danger-bg-subtle);margin:.75rem 0}
+.jewels #review {scroll-margin-top:6rem}
+.jewels .jgrid .jgrid {margin:0}
+.jewels .jgrid :is(details,article),.jewels .jcolumns>* {min-width:0}
+.jewels .jcharges {grid-template-columns:repeat(4,minmax(0,1fr))}
+.jewels .jactions {white-space:nowrap}
+.jewels .jactions a {display:inline-block;padding:.45rem .15rem}
+.jewels .jstart {border-inline-start:4px solid var(--bs-primary)}
+.jewels .jconfirm:has(#save[hidden]) {position:sticky;bottom:0;background:var(--bs-body-bg);z-index:3;border-top:1px solid var(--bs-border-color)}
+.jewels :is(input,select,summary) {scroll-margin-block:6rem}
+.jewels #jentry output:empty {display:none}
+.jewels .jparty>a {align-self:end;padding-block:.6rem}
+.jewels .jlookup {position:relative;min-width:0;grid-column:1/-1}
+.jewels .jlookup>span {font-size:.9rem;font-weight:550}
+.jewels .jlookup [role=listbox] {position:absolute;top:100%;inset-inline:0;z-index:20;background:var(--bs-body-bg);border:1px solid var(--rk-control-border);border-radius:.5rem;box-shadow:var(--bs-box-shadow);max-height:min(14rem,35vh);overflow:auto;overscroll-behavior:contain}
+.jewels .jlookup [role=listbox].above {top:auto;bottom:calc(100% - 1.25rem)}
+.jewels .jlookup [role=option] {padding:.65rem .8rem;min-height:44px;overflow-wrap:anywhere;cursor:pointer;white-space:normal;font-size:.95rem}
+.jewels .jlookup [role=option]:is(:hover,[aria-selected=true]) {background:var(--rk-accent-bg);color:var(--rk-link)}
+.jewels .jlookup [role=status]:not(:empty) {display:block;color:var(--bs-danger-text-emphasis);margin-top:.25rem}
+.jewels .jlookup:has([type=hidden][value]:not([value=""]))>span::after {content:" ✓";color:var(--rk-link)}
+.jewels .jlookup [role=combobox] {text-overflow:ellipsis}
+.jewels .jlookup [role=combobox][aria-busy=true] {cursor:progress}
+#stock-loading {position:absolute;margin:0!important;transform:translateY(-100%);font-size:.75rem}
+#stock-results[aria-busy=true] {opacity:.65}
+.jewels .list-tools .list-query input {padding-inline-start:44px;margin:0}
+.jewels .list-options .jlookup {grid-column:span 2}
+@media(min-width:1000px) {
+  .jewels .jgrid .jlookup {grid-column:span 2}
+}
+@media(max-width:720px){.jewels .jcolumns{display:block}.jewels .jnav{gap:.75rem}.jewels .jnav details>div{position:fixed;left:6vw;top:22vh;width:88vw}.jewels .jgrid{gap:.65rem}}
+@media print {.jewels .no-print,.jewels form,.jewels button {display:none!important}.jewels .table-responsive{overflow:visible}.jewels article{break-inside:avoid}.jewels table{font-size:8pt}}
+
+.jewels .jlabel{display:flex;align-items:center;gap:1mm;width:56mm;min-height:24mm;font:8pt/1.22 sans-serif;overflow-wrap:anywhere;color:#000;background:#fff}
+.jewels .jlabel svg{flex:none;width:24mm;height:24mm}
+
+.jewels .jtoggle {display:none}
+@media screen and (max-width:720px) {
+  .jewels .jregister .collapsible:not(.expanded) .jmore {display:none}
+  .jewels .jtoggle {display:inline-block;margin-inline-start:.3rem}
+  .jewels .jregister td:not(.jactions) {line-height:1.25}
+  .jewels .jgrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem .5rem}
+  .jewels .jgrid :is(details,.jgrid,article,p,small),.jewels .jgrid label:has([name$=description],[type=file],[type=checkbox],[name=note]),.jewels .jparty>a {grid-column:1/-1}
+  .jewels .jparty>a {padding:0}
+  .jewels input:not([type=checkbox]),.jewels select {min-width:0;padding:.45rem}
+  .jewels .jrow>span {text-align:start}
+  .jewels :is(.jregister,.jphysical) :is(table,tbody) {display:block}
+  .jewels :is(.jregister,.jphysical) thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .jewels :is(.jregister,.jphysical) tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--bs-border-color);border-radius:.75rem;margin-block:.75rem;padding:.5rem}
+  .jewels :is(.jregister,.jphysical) td {min-width:0;max-width:none;border:0;padding:.25rem .35rem;font-size:.93rem}
+  .jewels :is(.jregister,.jphysical) td::before {content:attr(data-heading);display:block;font-size:.78rem;color:var(--bs-secondary-color)}
+  .jewels .jregister td:first-child {font-weight:650}
+  .jewels .jregister .jactions {order:1;grid-column:1/-1;white-space:normal;border-top:1px solid var(--bs-border-color)}
+  .jewels .jregister .jactions:empty {display:none}
+  .jewels .jregister .jactions a {padding:.65rem .2rem}
+  .jewels .jregister td:is([data-heading="Details"],[data-heading="Terms and changes"],[data-heading="Before"],[data-heading="After"],[data-heading="Allocations"],[data-heading="Expected"],[data-heading="Observed"]) {grid-column:1/-1}
+}
+@media screen and (max-width:360px) {
+  .jewels .jgrid {grid-template-columns:minmax(0,1fr)}
+}

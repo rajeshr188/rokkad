@@ -48,6 +48,12 @@ retained evidence. The previous memory is available with
 - Workspace-owned rows require direct ownership, forced RLS, registry coverage
   and cross-Workspace tests on the restricted role. Follow the
   [constitution](constitution.md) and [dependency policy](implementation/dependency-policy.md).
+- The [Jewellery proposal](adr/2026-12-27-jewellery.md) keeps physical goods,
+  agreed prices, open positions and settlements distinct. The workspace
+  entitlement defaults off. Keep pawn collateral out of trading stock.
+  Opening Excel admits reviewed cutover facts once. Large report downloads use
+  the existing Business Data queue. Compatible encrypted owner copies preserve
+  both modules. See the [acceptance register](plans/jewellery.csv).
 - Party owns borrower identity, Loans owns agreements and servicing, Rates
   supplies valuation inputs, and Notify v2 owns authorized delivery. Khata
   and Funding have separate rules. Retired DEA, Girvi, Contact, Product and

@@ -4,7 +4,7 @@ from django.apps import apps
 
 WORKSPACE_APP_LABELS = frozenset({"party", "loans", "notify_v2", "rates"})
 # Infrastructure is RLS-owned without exposing it through legacy generic data tools.
-RLS_PROTECTED_APP_LABELS = WORKSPACE_APP_LABELS | {"data_portability"}
+RLS_PROTECTED_APP_LABELS = WORKSPACE_APP_LABELS | {"data_portability", "jewellery"}
 CONTROL_PLANE_OWNED_MODELS = frozenset(
     {
         "orgs.workspacerole",
@@ -24,6 +24,7 @@ CONTROL_PLANE_OWNED_MODELS = frozenset(
     }
 )
 RLS_MIGRATION_BY_APP = {
+    "jewellery": "0001_initial",
     "data_portability": "0002_workspace_guards",
     "orgs": "0008_companyinvitation_role_fingerprint_workspacerole_and_more",
     "loans": "0003_enable_workspace_rls",

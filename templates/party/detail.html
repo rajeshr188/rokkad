@@ -1,10 +1,11 @@
 {% extends 'base_tenant.html' %}
-{% load loans_display static i18n party_phone %}
+{% load loans_display static i18n party_phone jewellery_tags %}
 
 {% block title %}{{ party.display_name }}{% endblock %}
 
 {% block workspace_content %}
 {% uses_single_loan_entry request.workspace as single_loan_entry %}
+{% jewellery_enabled request.workspace as can_trade %}
 <div hx-history="false">
 <div class="app-heading">
     <div class="d-flex align-items-center gap-3">
@@ -42,11 +43,12 @@
         {% include "party/_contact_link.html" with borrower=party.pk %}
         {% if not single_loan_entry %}<a class="btn btn-outline-primary" href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?borrower={{ party.pk }}">View all loans</a>{% endif %}
         <a class="btn btn-outline-secondary" href="{% if user_workspace %}{% url 'workspace_slug_parties' workspace_slug=user_workspace.slug %}{% else %}{% url 'party:party_list' %}{% endif %}">
-            <i class="bi bi-arrow-left" aria-hidden="true"></i> {% if single_loan_entry %}{% translate "Back to Borrowers" %}{% else %}Back{% endif %}
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> {% if can_trade %}{% translate "Back to Parties" %}{% elif single_loan_entry %}{% translate "Back to Borrowers" %}{% else %}Back{% endif %}
         </a>
         {% if can_edit_customer %}<a class="btn {% if single_loan_entry %}btn-outline-secondary{% else %}btn-primary{% endif %}" href="{% if user_workspace %}{% url 'workspace_slug_party_update' workspace_slug=user_workspace.slug pk=party.pk %}{% else %}{% url 'party:party_update' party.pk %}{% endif %}">
-            <i class="bi bi-pencil" aria-hidden="true"></i> {% if single_loan_entry %}{% translate "Edit borrower" %}{% else %}Edit{% endif %}
+            <i class="bi bi-pencil" aria-hidden="true"></i> {% if can_trade %}{% translate "Edit party" %}{% elif single_loan_entry %}{% translate "Edit borrower" %}{% else %}Edit{% endif %}
         </a>{% endif %}
+        {% if can_trade %}<a class="btn btn-outline-primary" href="{% url 'jewellery:register' request.workspace.slug 'statement' %}?party={{ party.pk }}">{% translate "Party statement" %}</a>{% endif %}
         {% if single_loan_entry and can_start_customer_loan and party.status == 'ACTIVE' %}
         <a class="btn btn-primary" href="{% url 'workspace_slug_loan_create' request.workspace.slug %}?party={{ party.pk }}">{% translate "New loan" %}</a>
         {% endif %}

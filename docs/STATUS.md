@@ -265,6 +265,95 @@ Warm and cold report checks verified correct principal and private XLSX
 delivery. Full-host queue delays remain unverified. The documented
 twice-daily schedule cannot meet a four-hour recovery point. Keep release
 acceptance open pending the linked matrix.
+## Jewellery trading review
+
+The [trading walkthrough](product-review/phase-1b/README.md#trading-refinements)
+covers the separate fine-metal position, dated Party bills and corrections to
+unissued INR settlements. Reductions reopen the last allocation first.
+Karigar work is deferred. There are no new tables, migrations or accounting
+entries. The local 63-test run passed, including Chromium, the Jewellery
+suite, exception workflows, owner copy and registry checks. The synthetic
+replay is independent of the missing original lab
+workbook. Its 21 checks, owner review, device trials, whole-host sizing,
+integration with current main and hosted checks remain open.
+
+## Combined navigation with simplified lending
+
+The [29 December review](product-review/phase-1b/README.md) checks the
+shared Home, Jewellery, Loans and Parties links, direct Party statements
+and mobile navigation. The local review settings enable simplified
+lending only for Meera and its recovery copy. The ignored demo settings
+are separate from the tracked templates. No production settings changed.
+
+The isolated Jewellery branch incorporates main through `090edba1`,
+including PRs 90 and 91. The [populated rehearsal](product-review/phase-1b/README.md#integrated-counter--29-december)
+found and fixed a preflight failure on schema 0142. The registry now
+checks the renamed schedule table from migration 0144. Both migrations
+ran with the normal checks enabled. All 177 Workspace tables have forced
+RLS. The comparison covered 2,911 protected rows and eight media files.
+The combined run passed 219 tests including the Chromium counter,
+mixed owner copy and historical migrations. A separate run passed 35
+directory, export and setup tests. Five directory JavaScript tests passed.
+Seven isolation and migration checks were rerun on the preflight fix
+and passed. These overlap the combined run.
+
+Main at `b56a345e` includes the registry fix through PR 95. The next
+integration rehearsal must reconcile the shared toolbar and loan counter
+changes with the isolated branch and rerun the populated upgrade.
+
+The local demo has four active loans, two closed loans and 51 Jewellery
+documents. Chromium checked a partial payment, historical return, purchase,
+mobile sale, shared Party and filtered Excel files. A post-write restore
+matched 2,927 protected rows and eight files. New issue, payment and
+release also passed on that recovery copy. The removed product
+setup URL returns 404. Owner review, hosted CI and integration into main
+remain pending. No production changes.
+
+## Jewellery decimal display
+
+The shared formatter removes redundant fractional zeros from numeric
+fields in report and evidence text. References and tags retain their
+original spelling. Stored values, calculations and issued copies are
+unchanged. Chromium checked the 17 registers and 48 linked records.
+The sample credit now reads 20000 in the Party statement and its Excel
+download. All 23 targeted local Jewellery tests passed.
+
+## Live Jewellery stock search
+
+The stock register reuses HTMX and the existing authorised report query.
+Typing or clearing the search updates the matching rows, physical totals,
+pagination and Excel link after 300 ms of inactivity. Enter and the
+ordinary GET form still work. Chromium verified that typing ANK-2 issued
+one request, narrowed 15 synthetic rows to one and kept focus. Clearing
+restored the list. With silver selected the same sequence went from two
+rows to one and back. All 22 targeted Jewellery checks passed locally.
+
+## Shared list toolbar and Jewellery record selection
+
+The [28 December review](product-review/phase-1b/README.md) covers the
+shared search, sort, filter and reset controls in 31 lists and reports
+at three widths. Specialised setup and report parameter forms retain
+their own controls. Jewellery combines search and selection in one field.
+Unmatched bill text blocks review. A blank target still uses oldest first.
+Paginating Loans no longer moves rows when a checkbox receives focus.
+All 108 targeted local tests passed on this change. No eligibility,
+posting, permission or schema changes. Local checks remain separate from owner approval, hosted CI and release.
+
+## Compact Party directory toolbar on the Jewellery branch
+
+Customers & parties and Borrowers share one 44 px row for search, sort,
+filters and reset. The funnel opens the existing permission-aware controls.
+Chromium checked widths of 320, 390, 768 and 1366 px. At 390 px the
+closed form fell from 545 to 44 px and the first record moved from y=947
+to y=417. The 63 Party and borrower checks passed, followed by a passing
+[layout regression](../scripts/check_origination_simplification_layouts.py)
+with touch-target checks. No query, permission or data changes.
+
+## Jewellery Phase 1B on its own branch
+
+The [local Chromium counter review](product-review/phase-1b/README.md) now covers 37 saves from an empty business through verified recovery, all 17 reports at two widths and 152 passing targeted integration tests. The follow-up focus change passed a separate Chromium regression. Six repeated retail sales reached detail in a median 530 ms after the change, down from 1,521 ms locally. Owner sign-off, physical checks and hosted integration are pending. The earlier container results below describe older application revisions.
+
+[Owner walkthrough and evidence](plans/jewellery-phase-1b.md), [design review](adr/2026-12-27-jewellery.md) and [acceptance register](plans/jewellery.csv) start from 6e7c4f7c. All 92 rules have scoped engineering examples. The 16 owner workflows remain open. B4–B6 local verification now covers mixed register and workbook reconciliation, reviewed 10,000-row opening stock, corrections, queued exports and combined recovery. The counter walkthrough includes exchange and partial approval return. Mixed copy tests reject a dangling stock origin and roll back interrupted apply. [Container measurements](implementation/jewellery-combined-workload.md) cover pawn and Jewellery together. The c7bcb696 image passed 309 targeted integration tests. The preceding bd2fc65c image passed 323 tests including migration rehearsals. Keep current capacity pending a whole-server trial. Owner acceptance, hosted checks, merge, deployment and enablement remain separate. No live changes.
 
 ## Loan unification review - 28 December 2026
 
@@ -317,7 +406,7 @@ in Lending rules. Current issue and renewal do not require a schedule.
 - Migration 0144 retains identities and source metadata in one forced-RLS
   schedule table. It refuses missing or unversioned sources and mismatched
   agreements. Both old table names and both catalogue models are retired.
-  The Workspace registry now protects 169 models.
+  The lending-only main revision protects 169 models.
 - Local regression coverage includes setup, current issue, restricted
   access, servicing, documents, historical imports, native recovery,
   earlier signed Cloud copies and current owner copies. Published historical

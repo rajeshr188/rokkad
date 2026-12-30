@@ -1,0 +1,9 @@
+<div class="jlookup">
+  <span>{{ caption }}</span>
+  <input type="search" role="combobox" aria-label="Search {{ caption|lower }}" aria-autocomplete="list" aria-expanded="false" autocomplete="off" maxlength="100"
+         placeholder="{% if field == 'party' %}Name or Party code{% elif field == 'stock' %}Description, tag or code{% else %}Search by reference{% endif %}"
+         data-find="{% url 'jewellery:find' w.slug field %}">
+  <input type="hidden" name="{{ prefix }}{{ field }}" data-selected="{{ selected|default:'' }}">
+  <div role="listbox" aria-label="{{ caption }}" hidden></div>
+  <small role="status"></small>
+</div>

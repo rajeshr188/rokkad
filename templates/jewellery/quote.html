@@ -1,0 +1,4 @@
+<label>Quote basis<select name="{{ prefix }}basis">{% if allow_grade %}<option value="grade">Grade rate</option>{% else %}<option value="">Choose basis</option><option value="fine">Per fine weight</option><option value="convert">Convert stated grade to fine</option>{% endif %}</select></label>
+<label>Grade ‰ if quoted<input name="{{ prefix }}grade" inputmode="decimal" placeholder="916 or 999"></label>
+<label>Rate ₹<input name="{{ prefix }}rate" inputmode="decimal"></label>
+<label>Per grams<input name="{{ prefix }}per" inputmode="decimal" value="1"></label>

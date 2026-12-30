@@ -68,7 +68,7 @@
   .list-bar .list-order select {width:44px;padding:0 0 0 42px;background-image:none}
   .list-bar .bi,.list-reset .bi {font-size:1.125rem}
   .list-options {grid-template-columns:repeat(2,minmax(0,1fr));padding:.75rem;gap:.5rem}
-  .list-options :is(.party-overdue,div:has(#party-communication),button,div:only-of-type) {grid-column:1/-1}
+  .list-options :is(.party-overdue,div:has(#party-communication),.jlookup,button,div:only-of-type) {grid-column:1/-1}
   .list-options select {text-overflow:ellipsis}
   .list-options div:has(.django-select2,#id_records) {grid-column:1/-1}
 }

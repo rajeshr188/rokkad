@@ -3,9 +3,9 @@
 {% block workspace_content %}
 <div class="app-heading"><div><h1 class="h3">Retained source documents</h1><p>These snapshots preserve the original documents. Several snapshots can refer to one loan.</p></div></div>
 <p class="small text-body-secondary"><a href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?state=CLOSED">Closed loans</a> · <a href="{% url 'workspace_loans:pawn_loan_list' request.workspace.slug %}?records=review">Needs review</a></p>
-<form method="get" class="card card-body mb-3">
-  <label class="form-label" for="archive-search">Find a loan number, customer name or source ID</label>
-  <div class="d-flex flex-wrap gap-2"><input class="form-control flex-grow-1 w-auto" id="archive-search" name="q" value="{{ query }}" maxlength="255"><button class="btn btn-primary">Search</button><a class="btn btn-outline-secondary" href="{% url 'workspace_portability:archive_list' workspace_slug=request.workspace.slug %}">Clear</a></div>
+<form method="get" class="list-tools">
+  {% include "components/list_toolbar.html#simple" with id="archive-search" label="Find a loan number, customer name or source ID" limit=255 value=query %}
+  {% include "components/list_toolbar.html#reset" %}
 </form>
 <p>{{ page.paginator.count }} retained record{{ page.paginator.count|pluralize }}{% if page.paginator.count %} · Showing {{ page.start_index }}–{{ page.end_index }}{% endif %}</p>
 <div class="table-responsive">
