@@ -7,6 +7,16 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Jewellery review controls - 30 December 2026
+
+The first main run after PR 98 lost the entry form during the approval
+return journey. The form could submit to a JSON endpoint before the deferred
+script installed its handler. Review now stays disabled until the handler
+is ready. The counter browser test blocks the script for one navigation,
+checks that review is unavailable, then reloads with the script and
+continues through count, observation and approval return. No changes to
+the settlement, posting or confirmation rules.
+
 ## Phase 1 development integration - 30 December 2026
 
 The owner approved [parallel milestones](plans/milestone-0-consolidation.md#parallel-milestones).
