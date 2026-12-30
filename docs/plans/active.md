@@ -19,6 +19,9 @@ merged through `b11604c4`. [PR 95](https://github.com/rajeshr188/rokkad/pull/95)
 corrected the 0142 preflight in `f3bff6f4`. The release candidate includes
 the [shared toolbar](https://github.com/rajeshr188/rokkad/pull/96) and
 [counter and vault changes](../STATUS.md#counter-integration---29-december-2026).
+PRs 102 and 103 added [background PDFs](../adr/2026-12-30-background-collateral-pdf.md)
+and [monitoring optimizations](../STATUS.md#phase-1-monitoring-and-counter-optimization---30-december-2026).
+Include migration 0145 and the private report worker in release checks.
 The last verified deployment is still PR 88.
 
 1. Verify a complete backup within the configured timeout. Follow the
@@ -40,43 +43,7 @@ Before reconciling source records, run the
 Keep daily monitoring until the [whole-server checks](phase-1a1.md#next-milestone)
 are accepted. Retain the PR 93 benchmark and PR 88 recovery evidence.
 
-## Phase 1A release checkpoint
-
-PR 88 merged and deployed at 6e7c4f7c on 27 December 2026. The
-[production receipt](../STATUS.md#phase-1a-production-release---27-december-2026)
-records the checks, backup exception and read-only measurements.
-Actual end-to-end browser latency remains unmeasured.
-
-### Included
-
-- Keep the tested GET-only ticket lookup from 539b46b5. Saving reads fresh
-  references under the existing allocation rules.
-- Compact the direct New Loan header and item layout. Provide explicit
-  mobile keypad hints, jump links and an estimated payout copied from
-  the server's review. Clear it on changed amounts. The final button
-  identifies that saving also records the payout.
-- Consolidate the 214cfd83 and 4950c8cd incident and deployment records.
-  Keep their original refs. No migration or worker, schedule, backup
-  policy or capacity changes.
-
-### Checks for owner review
-
-All 127 focused PostgreSQL and Chromium tests passed, including
-ticket allocation under contention, ordinary and chronological issue and
-release, payout review and form validation. The combined run passed 126.
-The mocked photo cleanup test passed separately after restoring logging
-for its log assertion. The offline browser case
-(`scripts.check_new_loan_counter.NewLoanCounter.test_counter`) uses
-fictional Django fixtures and replayed responses. At 1365, 1024 and 390 px
-the Save button moved up 282, 166 and 115 px respectively in the same
-fixture. Error links focused the relevant field, editing principal
-removed the stale payout review, and unsaved-change protection remained
-active. These checks do not measure live page speed or replace CI.
-
-Deferred production risks, findings and recommendations are tracked in
-[Phase 1A future work](future-work.md#phase-1a-follow-up).
-
-### Git handoff
+## Git handoff
 
 PR 89 recorded the PR 88 deployment. Keep the PR 87 rollback image and
 paired static assets through the recovery window. The lending and
@@ -99,7 +66,7 @@ Cashbook and accounting remain future work.
 
 Use a fresh clone of main. Keep older checkouts for recovery only. A
 normal pull cannot migrate a checkout across the history replacement.
-Do not push from it, including through explicit remote URLs. Preserve
+Do not push from recovery checkouts, including through explicit remote URLs. Preserve
 local-only work separately and transfer reviewed changes on clean ancestry.
 Start new approved work from verified main and follow [the working-set rules](../../AGENTS.md). The former Form E,
 loan validation and pilot checkouts have been retired. Their local files

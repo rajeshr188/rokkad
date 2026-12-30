@@ -181,3 +181,111 @@ class MonitoringWorkerEfficiencyTests(TransactionTestCase):
                     self.loan.pk, self.tenant.pk, self.today
                 ),
             )
+
+    def test_page_and_locked_reads_keep_balance_item_policy_and_quote_evidence(self):
+        from datetime import datetime, time
+        from apps.tenant_apps.loans.models import PawnLoanCurrentBalance
+        from apps.tenant_apps.rates.models import Rate
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            current = fixtures.MonitoringOperationsTests.current_monitoring_loan(self)
+            balance = PawnLoanCurrentBalance.objects.get(loan=current)
+            ids = (self.loan.pk, current.pk)
+            with patch.object(
+                risk_snapshots, "_fingerprints", wraps=risk_snapshots._fingerprints
+            ) as encode:
+                page = risk_snapshots._source_fingerprints(
+                    ids, self.tenant.pk, self.today
+                )
+            payloads = {call.args[1]: call.args[2] for call in encode.call_args_list}
+            self.assertEqual(set(payloads), set(ids))
+            self.assertEqual(
+                payloads[self.loan.pk]["appraisals"],
+                {"count": 1, "max_pk": self.original.pk},
+            )
+            facts = payloads[current.pk]
+            self.assertEqual(facts["policies"], [self.policy.pk])
+            self.assertEqual(
+                facts["loan"]["policy_snapshot_id"], current.policy_snapshot_id
+            )
+            for name in (
+                "revision",
+                "source_fingerprint",
+                "source",
+                "interest_review_required",
+                "position_date",
+                "principal_outstanding",
+                "interest_outstanding",
+                "fees_outstanding",
+            ):
+                self.assertEqual(
+                    facts["loan"]["current_balance__" + name], getattr(balance, name)
+                )
+            self.assertEqual(facts["items"][0][0], current.collateral_items.get().pk)
+            self.assertEqual(facts["rates"]["max_pk"], self.quote.pk)
+            self.assertIsNotNone(page[current.pk].valuation)
+            self.assertIsNone(page[self.loan.pk].valuation)
+            for pk in ids:
+                self.assertEqual(
+                    page[pk],
+                    risk_snapshots._source_fingerprint(pk, self.tenant.pk, self.today),
+                )
+            self.assertEqual(
+                risk_snapshots._source_fingerprints([], self.tenant.pk, self.today), {}
+            )
+            with self.assertRaises(ValueError):
+                risk_snapshots._source_fingerprints(ids, self.tenant.pk + 1, self.today)
+            # A price just beyond the local day cannot enter today's evidence.
+            midnight = timezone.make_aware(
+                datetime.combine(self.today + timedelta(days=1), time.min)
+            )
+            Rate.objects.create(
+                rate_source=self.source,
+                buying_rate=3010,
+                selling_rate=3110,
+                effective_at=midnight,
+            )
+            self.assertEqual(
+                page[current.pk],
+                risk_snapshots._source_fingerprint(
+                    current.pk, self.tenant.pk, self.today
+                ),
+            )
+            Rate.objects.create(
+                rate_source=self.source,
+                buying_rate=3020,
+                selling_rate=3120,
+                effective_at=midnight - timedelta(seconds=1),
+            )
+            self.assertNotEqual(
+                page[current.pk],
+                risk_snapshots._source_fingerprint(
+                    current.pk, self.tenant.pk, self.today
+                ),
+            )
+
+    def test_later_correction_still_marks_the_original_quote_as_changed(self):
+        from apps.tenant_apps.rates.models import Rate
+
+        with workspace_context(self.tenant.pk):
+            self.restrict()
+            revised = Rate.objects.create(
+                rate_source=self.source,
+                supersedes=self.quote,
+                buying_rate=3020,
+                selling_rate=3120,
+                recorded_by=self.actor,
+                reason="Correct the effective date",
+                effective_at=timezone.now() + timedelta(days=2),
+            )
+            self.assertEqual(
+                risk_snapshots._rate_markers(
+                    self.tenant.pk, self.today, {Rate.Metal.GOLD}
+                ),
+                {"count": 2, "max_pk": revised.pk, "latest": revised.timestamp},
+            )
+            self.assertEqual(
+                risk_snapshots._rate_markers(self.tenant.pk, self.today, set()),
+                {"count": 0, "max_pk": None, "latest": None},
+            )

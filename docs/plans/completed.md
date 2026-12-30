@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-30
 tags: [plans, completed]
 related: [../STATUS.md, ../archive/]
 ---
@@ -11,6 +11,42 @@ related: [../STATUS.md, ../archive/]
 Dated entries record their own delivery checkpoint. Current production versus
 merged/unreleased work is reconciled in [Status](../STATUS.md) and the
 [current register](future-work.md#current-review-24-october-2026).
+
+## Phase 1A release checkpoint
+
+PR 88 merged and deployed at 6e7c4f7c on 27 December 2026. The
+[production receipt](../STATUS.md#phase-1a-production-release---27-december-2026)
+records the checks, backup exception and read-only measurements.
+Actual end-to-end browser latency remains unmeasured.
+
+### Included
+
+- Keep the tested GET-only ticket lookup from 539b46b5. Saving reads fresh
+  references under the existing allocation rules.
+- Compact the direct New Loan header and item layout. Provide explicit
+  mobile keypad hints, jump links and an estimated payout copied from
+  the server's review. Clear it on changed amounts. The final button
+  identifies that saving also records the payout.
+- Consolidate the 214cfd83 and 4950c8cd incident and deployment records.
+  Keep their original refs. No migration or worker, schedule, backup
+  policy or capacity changes.
+
+### Checks for owner review
+
+All 127 focused PostgreSQL and Chromium tests passed, including
+ticket allocation under contention, ordinary and chronological issue and
+release, payout review and form validation. The combined run passed 126.
+The mocked photo cleanup test passed separately after restoring logging
+for its log assertion. The offline browser case
+(`scripts.check_new_loan_counter.NewLoanCounter.test_counter`) uses
+fictional Django fixtures and replayed responses. At 1365, 1024 and 390 px
+the Save button moved up 282, 166 and 115 px respectively in the same
+fixture. Error links focused the relevant field, editing principal
+removed the stale payout review, and unsaved-change protection remained
+active. These checks do not measure live page speed or replace CI.
+
+Deferred production risks, findings and recommendations are tracked in
+[Phase 1A future work](future-work.md#phase-1a-follow-up).
 
 ## Phase 1A pawnlending
 

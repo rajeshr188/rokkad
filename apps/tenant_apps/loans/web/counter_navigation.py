@@ -46,6 +46,18 @@ def counter_return(request, *, from_page=False):
         or "\\" in candidate
     ):
         return ""
+    # A directory page can have hundreds of links back to the same search.
+    # Keep only the last validation on this request, scoped to its Workspace.
+    key = workspace.slug, candidate
+    previous = getattr(request, "_validated_counter_return", None)
+    if previous is not None and previous[0] == key:
+        return previous[1]
+    result = _validated_return(workspace, candidate)
+    request._validated_counter_return = (key, result)
+    return result
+
+
+def _validated_return(workspace, candidate):
     try:
         parts = urlsplit(candidate)
     except ValueError:

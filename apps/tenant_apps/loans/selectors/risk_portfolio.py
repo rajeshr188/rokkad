@@ -33,6 +33,7 @@ from apps.tenant_apps.loans.models import (
 )
 from .assessment_evidence import (
     assessment_evidence_amount,
+    coverage_evidence,
     with_assessment_amounts,
     usable_financial_assessment,
     usable_coverage_assessment,
@@ -345,17 +346,15 @@ def get_risk_portfolio_summary(*, as_of_date=None, include_breakdowns=True):
     queryset = with_assessment_amounts(_active_portfolio(today))
     current = Q(assessment_status="CURRENT")
     usable = usable_financial_assessment()
-    coverage = usable_coverage_assessment()
-    # Compute the status and financial eligibility once per loan. Grouping
-    # keeps the same evidence checks out of repeated aggregate filters.
+    # Eligibility is constant within a group. Apply it to the group totals
+    # instead of decoding financial evidence again for each coverage count.
     groups = (
         queryset.order_by()
         .annotate(eligible=Case(When(usable, then=True), default=False))
         .values("assessment_status", "eligible")
         .annotate(
             loans=Count("pk"),
-            covered=Count("pk", filter=coverage),
-            unknown=Count("pk", filter=~coverage),
+            valued=Count("pk", filter=coverage_evidence()),
             confirmed=Count(
                 "pk",
                 filter=Q(risk_snapshot__source_provenance__transactions__complete=True),
@@ -383,11 +382,12 @@ def get_risk_portfolio_summary(*, as_of_date=None, include_breakdowns=True):
                     risk_snapshot__source_provenance__financial__calculation_status="INCONSISTENT"
                 ),
             ),
-            unavailable=Count(
+            complete_amounts=Count(
                 "pk",
-                filter=~usable
-                | Q(risk_snapshot__exposure__isnull=True)
-                | Q(risk_snapshot__overdue__isnull=True),
+                filter=Q(
+                    risk_snapshot__exposure__isnull=False,
+                    risk_snapshot__overdue__isnull=False,
+                ),
             ),
             exposure=Sum("risk_snapshot__exposure"),
             overdue=Sum("risk_snapshot__overdue"),
@@ -402,8 +402,7 @@ def get_risk_portfolio_summary(*, as_of_date=None, include_breakdowns=True):
         stale_count=Sum("loans", filter=Q(assessment_status="STALE"), default=0),
         error_count=Sum("loans", filter=Q(assessment_status="ERROR"), default=0),
         financial_count=Sum("loans", filter=Q(eligible=True), default=0),
-        coverage_count=Sum("covered", default=0),
-        unknown_coverage_count=Sum("unknown", filter=current, default=0),
+        coverage_count=Sum("valued", filter=Q(eligible=True), default=0),
         transaction_count=Sum("confirmed", filter=current, default=0),
         provisional_count=Sum("provisional", filter=current, default=0),
         assumed_capture_count=Sum("assumed", filter=current, default=0),
@@ -412,9 +411,13 @@ def get_risk_portfolio_summary(*, as_of_date=None, include_breakdowns=True):
             filter=Q(assessment_status__in=("CURRENT", "ERROR")),
             default=0,
         ),
-        unavailable_count=Sum("unavailable", default=0),
+        available_count=Sum("complete_amounts", filter=Q(eligible=True), default=0),
         total_exposure=Sum("exposure", filter=Q(eligible=True)),
         total_overdue=Sum("overdue", filter=Q(eligible=True)),
+    )
+    totals["unavailable_count"] = totals["loan_count"] - totals.pop("available_count")
+    totals["unknown_coverage_count"] = (
+        totals["current_count"] - totals["coverage_count"]
     )
     totals["transaction_unknown_count"] = (
         totals["current_count"]

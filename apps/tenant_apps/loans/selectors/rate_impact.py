@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from collections import defaultdict
-from functools import cache
+from functools import cache, lru_cache
 from itertools import groupby
 
 from django.db.models import Exists, F, OuterRef, Value
@@ -433,6 +433,10 @@ def _calculate(
             and (not metal or metal == code)
         }
 
+    # A book shares many origination dates and tenures. Retain only a
+    # bounded set of pure calculations for this one read.
+    maturity_and_dpd = lru_cache(maxsize=512)(accepted_maturity_and_dpd)
+
     @cache
     def scope(license_id):
         try:
@@ -522,7 +526,7 @@ def _calculate(
                 and items[0].collateral_items__workspace_id == workspace_id
             ):
                 # A hold or stale quote cannot erase a known overdue obligation.
-                maturity, dpd = accepted_maturity_and_dpd(
+                maturity, dpd = maturity_and_dpd(
                     loan.loan_date, loan.tenure_months, loan.total_due, today
                 )
                 performance, dpd_flag = monitoring_performance(dpd, policy)
