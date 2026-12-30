@@ -44,6 +44,129 @@ Deployment is a separate decision. Retain the daily worker at deployment,
 validate the scheduled pilot, then retire the worker and obsolete scheduling
 code only when every scope qualifies.
 
+## Faster evidence checks and counter reads on 30 December
+
+The follow-up to [PR 102](https://github.com/rajeshr188/rokkad/pull/102)
+keeps the [review contract](../adr/2026-12-29-reuse-reviewed-position.md).
+Read the same fields in fixed parameterized PostgreSQL statements on the
+screening page and again under each loan lock. A change still invokes
+the detailed reader. The writer reads current evidence, deadlines,
+permissions and balances on each claim. Keep the independent history
+and physical verification checks.
+Apply the current financial eligibility of a group to its coverage and
+amount counts. Reuse a validated return link only on the same request
+for the same Workspace slug and candidate URL. Reuse at most 512 maturity
+calculations within a single portfolio read.
+
+The offline guest used one vCPU, 2 GB and unchanged CPU ceilings of 0.35
+for monitoring, 0.5 for reports, 0.6 for PostgreSQL and 0.85 for the web
+worker. It ran the tracked application source at ac0c53d1 with an
+overlay of the five changed application files for the revised runs.
+The initial assessment used the merged code after migration through
+0145. This tests code and
+workload behavior. It does not verify a release image or a live server.
+
+**Matched checks.** Both evidence fields matched across 9,000 fictional
+loans in a read-only snapshot. The complete saved-summary results also
+matched on a partially assessed book. In a copy three days later with
+both metal prices changed, the original and revised workers each ran
+two comparable 300-loan batches in original, revised, revised, original
+order. Each batch saved 260 changes, added 990 events and resolved 260
+alerts. Open alerts fell by 230 in each batch.
+
+| Version | Elapsed per batch | Worker CPU per batch |
+| --- | ---: | ---: |
+| ac0c53d1 | 10.373 and 11.114 s | 3.633 and 3.897 s |
+| Revised | 7.702 and 7.569 s | 2.666 and 2.643 s |
+
+Mean elapsed time fell 28.9%. This excludes startup, timer delays and
+concurrent clients. Quiet comparisons used the same data with monitoring
+and reports stopped. Each screen sample covers 20 warm requests through
+the local proxy. P95 is the nineteenth sorted time.
+
+| Load | Lookup P95 | Dashboard P95 | Loan health P95 |
+| --- | ---: | ---: | ---: |
+| Quiet original | 0.311 s | 0.650 s | 1.429 s |
+| Quiet revised | 0.232 s | 0.556 s | 1.007 s |
+| Revised catch-up with host contention | 2.311 s | 3.653 s | 7.867 s |
+| Revised daily worker and PDF after host tests | 0.688 s | 1.310 s | 2.592 s |
+| Revised catch-up with host tests stopped | 0.939 s | 2.274 s | 3.213 s |
+| Revised daily worker and PDF repeat | 0.850 s | 1.391 s | 2.015 s |
+
+Both default-priority runs started from the same 9,000-loan checkpoint, advanced
+the guest clock three days, repriced both metals and applied two payments
+closing one loan. A timer started the review. The harness stopped its
+container after at least 100 saves, restarted it, captured an encrypted
+local dump and requested monthly and PDF reports alongside screen reads.
+Each run used the same caps. The first overlapped local regression tests
+and an observed 91% CPU load on the host. The second followed the end of
+the Windows tests. The host had been observed at 14% use. These samples
+do not establish the cause of every timing difference.
+
+| Revised worker | Timer to last alert | Replacement scan | Minimum available RAM |
+| --- | ---: | ---: | ---: |
+| Host under contention | 479.83 s | 411.75 s | 870 MiB |
+| Local tests stopped | 271.86 s | 234.35 s | 870 MiB |
+
+The 300 s budget passed on the quieter repeat with 28 s to spare. Do
+not infer an unconditional pass. Neither run ran out of memory. The
+second PDF downloaded in 0.085 and 0.097 s once prepared. Warm P95
+excludes service startup. The first lookups after container start
+took 8.07 and 2.91 s in the two runs. Include warm-up in readiness checks.
+
+Both replacements reviewed 8,999 active loans with zero skips and zero
+errors. Each ended with 7,196 open and 7,798 resolved alerts, no missing
+event links and no notices. All 8,998 supported coverage comparisons and
+7,798 comparable current observations matched. The historical path covered
+one loan. The remaining 1,200 observations kept an earlier date without
+material changes. Balance and custody controls agreed, the serviced ticket
+was closed, the other Workspace was empty and an overlapping scheduled
+writer was refused while daily monitoring was active.
+
+**Report priority experiment.** The next trials changed only the
+relative CPU priority of the existing reports container in the guest.
+Each started from the same saved checkpoint. A lower weight gives other
+busy containers more turns on a contended CPU. The report ceiling stayed
+at half a core. No live or checked-in deployment settings changed.
+
+| Guest report setting | Last alert | Catch-up P95 for lookup, dashboard, Loan health | Daily P95 for the same screens |
+| --- | ---: | --- | --- |
+| Default, weight 100 | 271.86 s | 0.939 / 2.274 / 3.213 s | 0.850 / 1.391 / 2.015 s |
+| 256 shares, weight 35 | 263.63 s | 0.869 / 1.426 / 2.509 s | 0.300 / 1.002 / 1.870 s |
+
+Using 256 shares, the daily worker and PDF sample met all three warm
+screen targets. The pilot still missed Loan health by 0.509 s. Alert
+and financial checks matched. The monthly report waited about 21 s for
+generation to start compared with about 8 s at default priority. The
+first observed PDF download after queueing took place within 84 s
+versus 65 s during catch-up, and within 60 s versus 44 s during daily
+processing. These are polling observations, including preparation and
+waiting for the next download check.
+
+At 64 shares (weight 12), the monthly report took 78 s to start
+generation. It occupied the single job slot throughout all 20 screen
+samples. The PDF was not admitted during that interval. A later retry
+succeeded. A host interruption also made the timing unreliable. Exclude
+this failed trial from comparisons. Do not choose the lowest weight.
+
+For the next **isolated** rehearsal, apply the following optional Compose
+override to the reports service only. Confirm the effective weight and
+the existing half-core ceiling in the lab. Compare against the unchanged
+configuration on the identical checkpoint.
+
+```yaml
+services:
+  reports:
+    cpu_shares: 256
+```
+
+Keep daily monitoring. Retest on the exact integrated image with varied
+workspaces, additional report arrivals and representative equipment.
+Review acceptable report wait before adopting any priority change. Reduce
+the remaining Loan health time under overlapping work and require repeat
+passes before switching to the pilot. Operator and recovery acceptance
+remain separate release checks.
+
 ## Counter load and catch-up on 30 December
 
 This follow-up used 9,000 fictional loans on an isolated 2 GB, one-vCPU

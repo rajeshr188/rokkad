@@ -101,6 +101,23 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             workspace=self.tenant, actor=self.actor, **self.amendment_data(**changes)
         )
 
+    def test_grouped_counts_exclude_missing_and_unassessed_evidence(self):
+        snapshot = self.refresh()
+        self.extra_loan()
+        snapshot.source_provenance.pop("coverage")
+        snapshot.save(update_fields=["source_provenance"])
+        with self.assertNumQueries(1):
+            result = get_risk_portfolio_summary(include_breakdowns=False)
+        self.assertEqual(result.loan_count, 2)
+        self.assertEqual(result.current_count, 1)
+        self.assertEqual(result.unassessed_count, 1)
+        self.assertEqual(result.financial_count, 1)
+        self.assertEqual(result.coverage_count, 0)
+        self.assertEqual(result.unknown_coverage_count, 1)
+        self.assertEqual(result.unavailable_count, 1)
+        self.assertEqual(result.total_exposure, snapshot.exposure)
+        self.assertFalse(result.totals_complete)
+
     def test_unassessed_active_loans_are_counted_and_closed_loans_excluded(self):
         self.extra_loan("CLOSED")
         summary = get_risk_portfolio_summary()

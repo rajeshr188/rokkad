@@ -52,7 +52,12 @@ def usable_financial_assessment():
 
 
 def usable_coverage_assessment():
-    return usable_financial_assessment() & Q(
+    return usable_financial_assessment() & coverage_evidence()
+
+
+def coverage_evidence():
+    """Valuation checks only. Count as usable only with usable financial evidence."""
+    return Q(
         coverage_exposure__isnull=False,
         shortfall__isnull=False,
         risk_snapshot__collateral_value__gte=0,
