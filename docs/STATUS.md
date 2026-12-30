@@ -7,6 +7,23 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1 monitoring and counter optimization - 30 December 2026
+
+[PR 102](https://github.com/rajeshr188/rokkad/pull/102) integrated at
+ac0c53d1. All 11 applicable [main jobs](https://github.com/rajeshr188/rokkad/actions/runs/52767461478)
+and four local browser tests passed there. The follow-up preserves
+per-loan locks, evidence rechecks and the daily worker. It reduces query
+construction for monitoring, repeated Loan health calculations and
+directory link validation.
+
+In the [matched trials](plans/phase-1a1.md#faster-evidence-checks-and-counter-reads-on-30-december)
+300-loan batches averaged 28.9% less elapsed time. The full interrupted
+scan took 271.86 s to the final alert with the host tests stopped and
+479.83 s under contention. One guest-only report priority trial met
+the daily-mode screen targets but missed Loan health during catch-up.
+No deployment settings changed. Keep the pilot, representative load,
+operator testing and independent recovery open before rollout.
+
 ## Phase 1 counter performance - 30 December 2026
 
 The verified [PR 101 main build](https://github.com/rajeshr188/rokkad/actions/runs/52750801105)

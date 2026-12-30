@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from django.db import connection, transaction
-from django.db.models import Count, F, Max, Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import detect_risk_transitions
@@ -599,84 +599,100 @@ def _source_fingerprint(loan_id, workspace_id, as_of_date):
 
 
 def _source_fingerprints(loan_ids, workspace_id, as_of_date):
-    """Use the same evidence for a review page and its locked rechecks."""
-    from apps.tenant_apps.loans.models import (
-        CollateralAppraisal,
-        LoanMonitoringPolicy,
-    )
+    """Read the same evidence on a review page and again under each loan lock."""
+    from apps.tenant_apps.loans.models import CollateralAppraisal
     from apps.tenant_apps.rates.models import Rate
     from .physical_verification import unresolved_physical_verification_item_ids
 
     histories = _history_markers(loan_ids, workspace_id)
-    loans = PawnLoan.objects.filter(pk__in=histories, workspace_id=workspace_id).values(
-        "pk",
-        "state",
-        "loan_date",
-        "tenure_months",
-        "product_version_id",
-        "license_id",
-        "updated_at",
-        "policy_snapshot_id",
-        "principal_amount",
-        "current_balance__source",
-        "current_balance__revision",
-        "current_balance__source_fingerprint",
-        "current_balance__interest_review_required",
-        "current_balance__position_date",
-        "current_balance__principal_outstanding",
-        "current_balance__interest_outstanding",
-        "current_balance__fees_outstanding",
-    )
+    if not histories:
+        return {}
+    # These fixed projections run thousands of times on repricing days.
+    # Bind the values afresh on every call. Keep native dates and Decimals
+    # and the original field names in the evidence, including absent balances.
+    zone = timezone.get_current_timezone_name()
     payloads = {}
-    for loan in loans:
-        pk = loan["pk"]
-        payload = histories[pk]
-        payload.update(
-            as_of=as_of_date.isoformat(),
-            loan=loan,
-            items=[],
-            appraisals={"count": 0, "max_pk": None},
-        )
-        payloads[pk] = payload
-    item_model = PawnLoan.collateral_items.rel.related_model
-    items = item_model.objects.filter(workspace_id=workspace_id, loan_id__in=payloads)
     item_loans = {}
-    for pk, *item in items.order_by("pk").values_list(
-        "loan_id",
-        "pk",
-        "metal",
-        "net_weight",
-        "purity_percentage",
-        "custody_state",
-        "updated_at",
-    ):
-        payloads[pk]["items"].append(item)
-        item_loans[item[0]] = pk
-    for item_id in unresolved_physical_verification_item_ids(item_loans):
-        payloads[item_loans[item_id]].setdefault("blocked", []).append(item_id)
-    for pk, count, last in (
-        CollateralAppraisal.objects.filter(
-            workspace_id=workspace_id,
-            collateral_item__loan_id__in=payloads,
-            effective_at__date__lte=as_of_date,
-            status=CollateralAppraisal.Status.APPROVED,
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT l.id AS pk, l.state, l.loan_date, l.tenure_months,
+                   l.product_version_id, l.license_id, l.updated_at,
+                   l."policy_snapshot_id", l.principal_amount,
+                   b.source AS current_balance__source,
+                   b.revision AS current_balance__revision,
+                   b.source_fingerprint AS current_balance__source_fingerprint,
+                   b.interest_review_required AS current_balance__interest_review_required,
+                   b.position_date AS current_balance__position_date,
+                   b.principal_outstanding AS current_balance__principal_outstanding,
+                   b.interest_outstanding AS current_balance__interest_outstanding,
+                   b.fees_outstanding AS current_balance__fees_outstanding
+              FROM "loans_pawnloan" l
+              LEFT JOIN loans_pawnloancurrentbalance b
+                ON b.loan_id = l.id AND b.workspace_id = l.workspace_id
+             WHERE l.workspace_id = %s AND l.id = ANY(%s)
+            """,
+            [workspace_id, list(histories)],
         )
-        .order_by()
-        .values_list("collateral_item__loan_id")
-        .annotate(Count("pk"), Max("pk"))
-    ):
-        payloads[pk]["appraisals"] = {"count": count, "max_pk": last}
-    scopes = {row["loan"]["license_id"] for row in payloads.values()}
-    policies = list(
-        LoanMonitoringPolicy.objects.filter(
-            workspace_id=workspace_id,
-            effective_from__lte=as_of_date,
+        names = [field[0] for field in cursor.description]
+        for row in cursor.fetchall():
+            pk = row[0]
+            payload = histories[pk]
+            payload.update(
+                as_of=as_of_date.isoformat(),
+                loan=dict(zip(names, row, strict=True)),
+                items=[],
+                appraisals={"count": 0, "max_pk": None},
+            )
+            payloads[pk] = payload
+        if not payloads:
+            return {}
+        cursor.execute(
+            """
+            SELECT loan_id, id, metal, net_weight, purity_percentage, custody_state, updated_at
+              FROM loans_pawncollateralitem
+             WHERE workspace_id = %s AND loan_id = ANY(%s)
+             ORDER BY id
+            """,
+            [workspace_id, list(payloads)],
         )
-        .filter(Q(license_id__in=scopes) | Q(license_id__isnull=True))
-        .filter(Q(effective_until__isnull=True) | Q(effective_until__gte=as_of_date))
-        .order_by("pk")
-        .values_list("license_id", "pk")
-    )
+        for pk, *item in cursor.fetchall():
+            payloads[pk]["items"].append(item)
+            item_loans[item[0]] = pk
+        for item_id in unresolved_physical_verification_item_ids(item_loans):
+            payloads[item_loans[item_id]].setdefault("blocked", []).append(item_id)
+        cursor.execute(
+            """
+            SELECT i.loan_id, COUNT(*), MAX(a.id)
+              FROM loans_collateralappraisal a
+              JOIN loans_pawncollateralitem i
+                ON i.id = a.collateral_item_id AND i.workspace_id = a.workspace_id
+             WHERE a.workspace_id = %s AND i.loan_id = ANY(%s)
+               AND (a.effective_at AT TIME ZONE %s)::date <= %s AND a.status = %s
+             GROUP BY i.loan_id
+            """,
+            [
+                workspace_id,
+                list(payloads),
+                zone,
+                as_of_date,
+                CollateralAppraisal.Status.APPROVED,
+            ],
+        )
+        for pk, count, last in cursor.fetchall():
+            payloads[pk]["appraisals"] = {"count": count, "max_pk": last}
+        scopes = {row["loan"]["license_id"] for row in payloads.values()}
+        cursor.execute(
+            """
+            SELECT license_id, id FROM loans_loanmonitoringpolicy
+             WHERE workspace_id = %s AND effective_from <= %s
+               AND (license_id = ANY(%s) OR license_id IS NULL)
+               AND (effective_until IS NULL OR effective_until >= %s)
+             ORDER BY id
+            """,
+            [workspace_id, as_of_date, list(scopes), as_of_date],
+        )
+        policies = cursor.fetchall()
     rate_metals = {
         "GOLD": Rate.Metal.GOLD,
         "SILVER": Rate.Metal.SILVER,
@@ -702,24 +718,34 @@ def _source_fingerprints(loan_ids, workspace_id, as_of_date):
 def _rate_markers(workspace_id, as_of_date, applicable_metals):
     from apps.tenant_apps.rates.models import Rate
 
-    return (
-        Rate.objects.filter(workspace_id=workspace_id)
-        .filter(
-            Q(
-                metal__in=applicable_metals,
-                currency=Rate.Currency.INR,
-                purity=Rate.Purity.K24,
-                effective_at__date__lte=as_of_date,
-            )
-            | Q(
-                supersedes__metal__in=applicable_metals,
-                supersedes__currency=Rate.Currency.INR,
-                supersedes__purity=Rate.Purity.K24,
-                supersedes__effective_at__date__lte=as_of_date,
-            )
+    # A correction to an applicable quote is evidence even when the new
+    # quote itself would be outside the selected day or metal set.
+    criteria = [
+        list(applicable_metals),
+        Rate.Currency.INR,
+        Rate.Purity.K24,
+        timezone.get_current_timezone_name(),
+        as_of_date,
+    ]
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT COUNT(*), MAX(r.id), MAX(r.timestamp)
+              FROM rates_rate r
+              LEFT JOIN rates_rate prior
+                ON prior.id = r.supersedes_id AND prior.workspace_id = r.workspace_id
+             WHERE r.workspace_id = %s AND (
+                (r.metal = ANY(%s) AND r.currency = %s AND r.purity = %s
+                 AND (r.effective_at AT TIME ZONE %s)::date <= %s)
+                OR
+                (prior.metal = ANY(%s) AND prior.currency = %s AND prior.purity = %s
+                 AND (prior.effective_at AT TIME ZONE %s)::date <= %s)
+             )
+            """,
+            [workspace_id, *criteria, *criteria],
         )
-        .aggregate(count=Count("pk"), max_pk=Max("pk"), latest=Max("timestamp"))
-    )
+        count, last, latest = cursor.fetchone()
+    return {"count": count, "max_pk": last, "latest": latest}
 
 
 def _fingerprints(workspace_id, loan_id, payload):
