@@ -18,6 +18,7 @@ def values(mode="full", event="pull_request"):
             mode == "loan-ui" or event == "workflow_dispatch"
         ).lower(),
         "CI_EVENT": event,
+        "JEWELLERY_BROWSER": str(event == "workflow_dispatch").lower(),
         "CHANGES": "success",
         "QUALITY": "success",
         "DOCS": "success" if mode == "docs" else "skipped",
@@ -62,6 +63,7 @@ class ResultGateTests(TestCase):
             {"CI_MATRIX": "null"},
             {"DOCS_ONLY": "true"},
             {"BROWSER_CHECKS": "False"},
+            {"JEWELLERY_BROWSER": "False"},
         ):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 validate_results(dict(original, **change))
@@ -101,6 +103,16 @@ class ResultGateTests(TestCase):
             )
         with self.assertRaises(ValueError):
             validate_results(dict(values("docs"), CI_EVENT="workflow_dispatch"))
+
+    def test_jewellery_browser_needs_full_matrix_and_is_required_on_manual_runs(self):
+        validate_results(dict(values(), JEWELLERY_BROWSER="true"))
+        for mode in ("docs", "loan-ui"):
+            with self.assertRaises(ValueError):
+                validate_results(dict(values(mode), JEWELLERY_BROWSER="true"))
+        with self.assertRaises(ValueError):
+            validate_results(
+                dict(values("full", "workflow_dispatch"), JEWELLERY_BROWSER="false")
+            )
 
     def test_invalid_matrix_types_do_not_compare_equal_to_valid_shards(self):
         for replacement in (True, 1.0, "1"):

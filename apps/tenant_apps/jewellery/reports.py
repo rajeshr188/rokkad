@@ -204,9 +204,11 @@ def metal_position(w, day, trade, credits, unit):
             credits=credit,
             unknown=unknown,
             uncertain=uncertain,
-            total=None
-            if unknown or uncertain
-            else display(here + away + Decimal(net) + Decimal(credit)),
+            total=(
+                None
+                if unknown or uncertain
+                else display(here + away + Decimal(net) + Decimal(credit))
+            ),
         )
 
 
@@ -555,9 +557,7 @@ def report(w, name, day, params):
                     else (
                         "handover"
                         if pending in ("sale", "purchase", "awaiting")
-                        else "bill"
-                        if pending
-                        else ""
+                        else "bill" if pending else ""
                     )
                 )
                 defaults = dict(stock=s.pk, source=doc.pk)
@@ -816,9 +816,7 @@ def report(w, name, day, params):
                 else (
                     "Changed"
                     if o.stock and o.expected["version"] != o.stock.version
-                    else "Review"
-                    if o.observed
-                    else "Count"
+                    else "Review" if o.observed else "Count"
                 )
             )
             return (

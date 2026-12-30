@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-26
+updated: 2026-12-30
 tags: [deployment, docker, ci, rls]
 related: [postgresql-runtime-role.md, ../plans/project-hardening.md]
 ---
@@ -165,10 +165,14 @@ The reviewed presentation map contains only these exact files:
 These files serve the same detail page; its view, authorization, correction and
 imported-history consumers retain Loans, boundary and portability coverage. The
 reduced PR plan skips only recurring billing and Rates. Browser dependencies are
-installed from existing pinned browser requirements on the foundation runner;
-the two existing acceptance cases share its ordinary Django test command and
-database setup. No runtime image dependency is added. This first map reduces
-selected PR work, not the longest Loans job; hosted minutes/cost are unmeasured.
+installed once from the pinned requirements on the foundation runner.
+The Loans selection runs native and imported loan detail and monitoring
+evidence. The independent Jewellery selection runs the desktop and mobile
+counter case on Jewellery, Party template, shared navigation, toolbar,
+entitlement and related UI changes. A combined diff can select both groups.
+Both share the ordinary Django test command and database setup. Manual
+and uncertain runs select both. No new matrix job or runtime dependency.
+The full path lists live in the selector. Hosted cost remains unmeasured.
 
 The existing prose allowlist includes `docs/README.md`, so eligible status/plan/
 implementation updates can include their index without selecting database jobs.

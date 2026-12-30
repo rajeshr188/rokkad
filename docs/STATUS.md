@@ -1,11 +1,26 @@
 ---
 status: active
 owner: project
-updated: 2026-12-29
+updated: 2026-12-30
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Phase 1 development integration - 30 December 2026
+
+The owner approved [parallel milestones](plans/milestone-0-consolidation.md#parallel-milestones).
+The whole-server trial and the independent recovery exercise are release
+checks. The new order supersedes the 29 December sequencing below.
+Use a fresh clone of the rewritten repository. Earlier dated commit IDs
+describe the original history. Do not merge or push from an old clone.
+
+The combined review includes the monitoring changes in PR 97, Jewellery
+through 934726b2, an isolated Windows lab, repository hygiene checks and
+browser coverage for shared navigation and trading. Require hosted checks
+on the exact candidate and record the accepted main revision. Keep
+Jewellery rollout disabled and retain daily monitoring. No deployment,
+production verification or financial implementation is part of this work.
 
 ## Phase 1A.1 whole-server acceptance scope - 29 December 2026
 

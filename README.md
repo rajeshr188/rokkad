@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-29
+updated: 2026-12-30
 tags: [readme, pawn-lending, workspace, architecture]
 related: [docs/README.md, docs/STATUS.md, AGENTS.md]
 ---
@@ -22,8 +22,9 @@ payments, releasing pledges and monitoring a lending portfolio.
   architecture, domain rules, verification and operating procedures.
 
 [Status](docs/STATUS.md) records the last verified production release and
-recovery. The [active roadmap](docs/plans/pawn-product-simplification.md)
-tracks the next simplification work and acceptance evidence.
+recovery. See [active work](docs/plans/active.md) for pending acceptance,
+[Milestone 0](docs/plans/milestone-0-consolidation.md) for the local combined rehearsal
+and the [Windows lab](docs/implementation/development-environment.md) for isolated development.
 
 ## Architecture
 
@@ -77,6 +78,10 @@ docker compose --env-file .env.container up -d web
 
 Open `http://localhost:8000`. `docker compose --env-file .env.container down`
 stops the stack while retaining named volumes.
+
+For separate Windows worktrees use the [synthetic lab](docs/implementation/development-environment.md).
+The legacy dev settings below share rokkad_shared_dev. Verify the actual
+database and media targets before running any migration or test.
 
 For host development, create and activate a Python 3.14 virtual environment:
 

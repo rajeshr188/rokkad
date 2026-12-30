@@ -1,15 +1,15 @@
 ---
 status: proposed
 owner: project
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [jewellery, stock, workspace]
 ---
 
 # Jewellery inside the Workspace
 
-Start from verified main 6e7c4f7c in work/jewellery-phase-1b.
-[Status](../STATUS.md) records f9aa2b90 in production and remaining backup
-and capacity risks. The December 22 handover allows independent pawn releases.
+The original development base was 6e7c4f7c. The earlier f9aa2b90
+production observation is historical. See [Status](../STATUS.md) for
+release and recovery evidence. The December 22 handover allows independent pawn releases.
 Keep the pilot disabled until separate approval. Use a dedicated local Postgres
 16 database and synthetic files. Pull merged changes only through main.
 

@@ -1,14 +1,14 @@
 ---
 status: active
 owner: project
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [jewellery, acceptance, recovery]
 ---
 
 # Jewellery Phase 1B owner review
 
-**Local engineering verification. Owner acceptance and merge approval remain
-open.** The [tracker](jewellery.csv) retains all 173 source items. All 92
+**Development integration approved subject to 0A checks. Owner workflow
+acceptance remains open.** The [tracker](jewellery.csv) retains all 173 source items. All 92
 business rules have a local case. A pass means the cited exercise succeeded
 under the stated assumptions. Owner workflow rows remain open for review.
 Local performance budgets cannot establish whole-machine readiness. See
@@ -29,10 +29,9 @@ limits still apply. The earlier image checks below do not certify this UI.
 
 ## Baseline and scope
 
-The isolated worktree on `work/jewellery-phase-1b` includes verified
-origin/main `6e7c4f7c439d96191edfa5790cb453c93b7c84dc`. There was no
-later main change at the last fetch. The [production baseline](../STATUS.md)
-predates this integration base. No live changes were made.
+The original base was the PR 88 release. The [development review](milestone-0-consolidation.md)
+combines Jewellery through 934726b2 with monitoring. See [Status](../STATUS.md)
+for the last verified deployment. The history rewrite did not deploy code.
 
 The earlier container verification used `c7bcb696d22c0eb7955349436a577db175fe033f`.
 The local image ID is
@@ -226,6 +225,12 @@ backup timings, restore comparisons and environment limits. Retain 2 GB.
 
 ## Remaining gates
 
+Under the [parallel milestones](milestone-0-consolidation.md#parallel-milestones),
+0A covers development integration and 0B covers capacity, operator review
+and release. Keep Jewellery disabled for rollout pending acceptance. The
+[separate Loans restriction](future-work.md#milestone-0-deferrals) must
+be implemented and verified before offering Jewellery-only access.
+
 - **Owner** Review ordinary retail and wholesale work, corrections, opening,
   slips, labels, physical print and scanning on the actual equipment. Record
   acceptance against JW01–JW16 and AT11. No external compliance claim.
@@ -233,8 +238,8 @@ backup timings, restore comparisons and environment limits. Retain 2 GB.
   intended hardware. Retain the existing 2 GB allocation. A smaller service
   tier requires an independent decision.
 - **Integration** Refresh main, inspect the exact proposed diff and submit a
-  single reviewed branch for hosted checks once publication is authorized.
+  single reviewed branch for the approved hosted checks.
   Complete the required full suite and exact-revision evidence under AT07 and
   AT12. Existing targeted tests and local images are scoped evidence.
-- **Release** Only the owner may approve final integration. A separate decision
+- **Release** The owner approved development integration. A separate decision
   is needed for deployment and another for enabling any live Workspace.

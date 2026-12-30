@@ -347,8 +347,23 @@ class OwnerCopyTests(PortabilityFixture):
                 loans.PawnLoan.objects.get().agreed_interest_terms,
                 loan.agreed_interest_terms,
             )
-            self.assertEqual(Document.objects.get(key=buy.key).issued, issued)
+            purchase = Document.objects.get(key=buy.key)
+            self.assertEqual(purchase.issued, issued)
+            self.assertEqual(
+                purchase.party_id, loans.PawnLoan.objects.get().borrower_id
+            )
             self.assertEqual(Document.objects.count(), 8)
+
+            # Restoring business records must never restore feature grants.
+            client = WorkspaceClient(self.b)
+            client.force_login(self.actor)
+            home = reverse("jewellery:home", args=[self.b.slug])
+            directory = reverse("workspace_slug_parties", args=[self.b.slug])
+            self.assertEqual(client.get(home).status_code, 403)
+            self.assertNotContains(client.get(directory), home)
+            enable(self.b)
+            self.assertEqual(client.get(home).status_code, 200)
+            self.assertContains(client.get(directory), home)
             with PartyDocument.objects.get().file.open("rb") as file:
                 self.assertEqual(file.read(), b"synthetic file contents")
 

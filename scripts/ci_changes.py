@@ -24,6 +24,20 @@ LOAN_UI_FILES = frozenset(
         "static/js/loan-sections.js",
     }
 )
+JEWELLERY_BROWSER_PATHS = (
+    "apps/tenant_apps/jewellery/",
+    "apps/subscriptions/entitlements.py",
+    "apps/subscriptions/route_policy.py",
+    "templates/jewellery/",
+    "templates/party/",
+    "templates/components/navigation/",
+    "templates/components/list_toolbar.html",
+    "templates/layouts/workspace.html",
+    "static/css/accessible-ui.css",
+    "static/css/jewellery.css",
+    "static/js/jewellery.js",
+    "scripts/check_jewellery_browser.py",
+)
 MONITORING_BROWSER_PATHS = (
     "apps/tenant_apps/loans/selectors/live_risk.py",
     "apps/tenant_apps/loans/selectors/risk_portfolio.py",
@@ -88,6 +102,11 @@ def select_checks(paths, *, event):
         and all(safe_path(path) for path in paths)
     )
     known_event = event in {"push", "pull_request"}
+    jewellery_browser = (
+        not valid
+        or not known_event
+        or any(path.startswith(JEWELLERY_BROWSER_PATHS) for path in paths)
+    )
     browser = (
         not valid
         or not known_event
@@ -116,6 +135,7 @@ def select_checks(paths, *, event):
         "mode": mode,
         "docs_only": mode == "docs",
         "browser_checks": browser,
+        "jewellery_browser": jewellery_browser,
         "matrix": matrix_for_mode(mode),
         "reason": reason,
     }
@@ -164,6 +184,7 @@ def main():
         "docs_only": str(plan["docs_only"]).lower(),
         "mode": plan["mode"],
         "browser_checks": str(plan["browser_checks"]).lower(),
+        "jewellery_browser": str(plan["jewellery_browser"]).lower(),
         "matrix": json.dumps(plan["matrix"], separators=(",", ":")),
     }
     if output := os.environ.get("GITHUB_OUTPUT"):
@@ -173,7 +194,8 @@ def main():
     summary = (
         f"CI selection: {plan['mode']}. {plan['reason']}\n"
         f"Database jobs: {0 if plan['docs_only'] else len(plan['matrix']['include'])}; "
-        f"loan-detail browser checks: {plan['browser_checks']}.\n"
+        f"loan browser checks: {plan['browser_checks']}, "
+        f"Jewellery browser: {plan['jewellery_browser']}.\n"
     )
     if path := os.environ.get("GITHUB_STEP_SUMMARY"):
         with Path(path).open("a", encoding="utf-8") as stream:

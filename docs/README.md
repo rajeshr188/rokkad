@@ -1,7 +1,7 @@
 ﻿---
 status: active
 owner: project
-updated: 2026-12-22
+updated: 2026-12-30
 tags: [docs, navigation, architecture]
 ---
 
@@ -26,6 +26,8 @@ tags: [docs, navigation, architecture]
 - [Local setup](../README.md#local-development), [containers and CI](implementation/container-and-ci.md), [testing and migrations](implementation/testing-and-migrations.md) and [contributing](../CONTRIBUTING.md) cover development. Agents start with [AGENTS.md](../AGENTS.md) and [agent memory](AGENT_MEMORY.md).
 
 ## Progress and retained references
+
+- [Milestone 0](plans/milestone-0-consolidation.md) connects the integration review, [Windows lab](implementation/development-environment.md), Phase 1 evidence and future financial prerequisites.
 
 - [Status](STATUS.md) records source, deployment and recovery evidence. Start with [active work](plans/active.md) for the current task and [future work](plans/future-work.md) for deferred decisions. The [simplification roadmap](plans/pawn-product-simplification.md) preserves the Phase 1 engineering sequence.
 - [Accepted pawn MVP](rokkad-mvp-unified-goal.md), [completed work](plans/completed.md), [ADRs](adr/README.md) and the [archive](archive/README.md) preserve earlier decisions and delivery evidence.
