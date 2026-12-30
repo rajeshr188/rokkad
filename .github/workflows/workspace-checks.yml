@@ -336,7 +336,9 @@ jobs:
       - name: Build application image from committed source
         if: matrix.suite == 'foundation'
         shell: bash
-        run: git archive HEAD | docker build --build-arg "ROKKAD_REVISION=$GITHUB_SHA" -t rokkad-ci -
+        run: |
+          git archive HEAD | docker build --platform linux/amd64 --provenance=false \
+            --build-arg "ROKKAD_REVISION=$GITHUB_SHA" -t rokkad-ci -
       - name: Verify image runtime and static assets with no owner credentials
         if: matrix.suite == 'foundation'
         run: |
@@ -350,15 +352,26 @@ jobs:
             -e CLOUDFLARE_R2_BUCKET -e CLOUDFLARE_R2_ACCESS_KEY \
             -e CLOUDFLARE_R2_SECRET_KEY -e CLOUDFLARE_R2_BUCKET_ENDPOINT \
             rokkad-ci python scripts/start_web.py python manage.py collectstatic --noinput
-      - name: Save the tested release image
-        if: matrix.suite == 'foundation' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      - name: Save and verify the tested release image
+        if: matrix.suite == 'foundation'
         shell: bash
         run: |
           mkdir "$RUNNER_TEMP/release"
-          docker save rokkad-ci | gzip -1 > "$RUNNER_TEMP/release/image.tar.gz"
+          docker save --platform=linux/amd64 rokkad-ci | gzip -1 > "$RUNNER_TEMP/release/image.tar.gz"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from scripts.image_archive import inspect_archive
+          from scripts.release_artifact import image_details, verify_image
+
+          folder = Path(os.environ["RUNNER_TEMP"]) / "release"
+          source = os.environ["GITHUB_SHA"]
+          graph = inspect_archive(folder / "image.tar.gz", source)
+          image_id = verify_image(image_details("rokkad-ci"), source, graph)
+          (folder / "image.id").write_text(image_id + "\n")
+          PY
           cd "$RUNNER_TEMP/release"
           sha256sum image.tar.gz > image.sha256
-          docker image inspect --format '{{.Id}}' rokkad-ci > image.id
       - uses: actions/upload-artifact@v4
         if: matrix.suite == 'foundation' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         with:

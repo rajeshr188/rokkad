@@ -7,6 +7,17 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1 release archive check - 30 December 2026
+
+The [main build at 71a0a063](https://github.com/rajeshr188/rokkad/actions/runs/52744841857)
+produced a matching checksum but included an extra attestation manifest.
+The release verifier rejected that archive. Do not promote it.
+The foundation job now uses the production builder's single-platform
+settings and checks the saved image against the revision, engine identity
+and ordered layers on PRs and main. Only eligible main runs upload it.
+Verify the downloaded replacement and complete the
+[operational checks](plans/future-work.md#milestone-0-deferrals) before rollout.
+
 ## Phase 1 integrated on main - 30 December 2026
 
 **Development baseline** `860bdc43ee2ce3c297fc654cc8632602b60b103b`.
