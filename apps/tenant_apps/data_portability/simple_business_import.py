@@ -1749,15 +1749,17 @@ def _worksheet_handover(row):
     }
     has_assignment = any(value not in (None, "") for value in assignment_cells.values())
     ownership = row.get(LOAN_OWNERSHIP_HANDOVER_COLUMN)
-    if ownership not in (None, ""):
-        if (
-            has_assignment
-            or representative
-            or any((name, code, agent, reference, declaration, security))
+    has_ownership = ownership not in (None, "")
+    has_release = bool(row.get("release_number") and row.get("release_date"))
+    legal_collectors = sum((has_ownership, has_assignment, bool(representative)))
+    if legal_collectors:
+        if legal_collectors > 1 or any(
+            (name, code, agent, reference, declaration, security)
         ):
             raise SimpleBusinessImportError(f"{label} records more than one collector.")
-        if not row.get("release_number") or not row.get("release_date"):
+        if not has_release:
             raise SimpleBusinessImportError(f"{label} requires a recorded release.")
+    if has_ownership:
         return {
             "ownership_handover": _worksheet_ownership(
                 ownership,
@@ -1769,10 +1771,6 @@ def _worksheet_handover(row):
             )
         }
     if has_assignment:
-        if representative or any((name, code, agent, reference, declaration, security)):
-            raise SimpleBusinessImportError(f"{label} records more than one collector.")
-        if not row.get("release_number") or not row.get("release_date"):
-            raise SimpleBusinessImportError(f"{label} requires a recorded release.")
         effective_date = _date(row["release_date"], f"{label} release date")
         postal_dates = {
             field: _date(assignment_cells[field], f"{label} {field}", required=False)
@@ -1793,10 +1791,6 @@ def _worksheet_handover(row):
             raise SimpleBusinessImportError(f"{label} requires assignment evidence.")
         return {"assignment_handover": assignment}
     if representative:
-        if any((name, code, agent, reference, declaration, security)):
-            raise SimpleBusinessImportError(f"{label} records more than one collector.")
-        if not row.get("release_number") or not row.get("release_date"):
-            raise SimpleBusinessImportError(f"{label} requires a recorded release.")
         return {"representative_handover": representative}
     if (declaration or security) and (
         agent or reference or not declaration or not name or not code
@@ -1809,24 +1803,14 @@ def _worksheet_handover(row):
             raise SimpleBusinessImportError(
                 f"{label} records both a borrower and agent as collector."
             )
-        if (
-            not agent
-            or not reference
-            or not row.get("release_number")
-            or not row.get("release_date")
-        ):
+        if not agent or not reference or not has_release:
             raise SimpleBusinessImportError(
                 f"{label} requires a named agent, signed declaration reference and recorded release."
             )
         return {"agent_handover": {"name": agent, "declaration_reference": reference}}
     if not name and not code:
         return {}
-    if (
-        not name
-        or not code
-        or not row.get("release_number")
-        or not row.get("release_date")
-    ):
+    if not name or not code or not has_release:
         raise SimpleBusinessImportError(
             f"{label} requires a named borrower and recorded release."
         )

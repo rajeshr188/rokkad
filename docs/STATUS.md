@@ -55,12 +55,19 @@ configured timeout and demonstrate independent recovery before rollout.
 
 ## Repository cleanup and historical evidence
 
-Pawn and Khata recovery share command handling while retaining separate
-archive formats and restore services. The two WhatsApp entry points now
+Pawn and Khata recovery share command handling and native ZIP validation.
+Each service still owns its archive format, schema, database guards and
+restore procedure. [Owner copies](adr/2026-12-21-business-data-ownership.md)
+reuse the JSON and checksum helpers and retain their signed package format.
+The [Business Data workbook](implementation/simple-business-xlsx-20261121.md)
+checks for conflicting collectors and missing release details in one place.
+All 91 recovery, Excel and owner-copy tests in the six selected suites
+passed in an isolated PostgreSQL lab on 31 December.
+
+The two WhatsApp entry points now
 require a [shared host module](flows/development-to-production.md#whatsapp-sender-files).
 The reviewed service source and subscription queue remain separate.
-On 31 December, 24 recovery tests passed in an isolated PostgreSQL lab
-and 28 sender tests passed with simulated Docker and provider calls.
+All 28 sender tests passed with simulated Docker and provider calls.
 No deployment, sender activation or production recovery took place.
 
 The [template cleanup](archive/context/2026-12-31/STATUS.md#workspace-template-cleanup---30-december-2026)

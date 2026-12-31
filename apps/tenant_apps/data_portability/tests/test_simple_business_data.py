@@ -33,6 +33,7 @@ from apps.tenant_apps.data_portability.simple_business_import import (
     SimpleBusinessImportConfig,
     SimpleBusinessImportError,
     _chronological_workbook_numbers,
+    _worksheet_handover,
     apply_simple_business_data,
     preview_business_import,
     preview_simple_business_data,
@@ -59,6 +60,44 @@ from apps.tenant_apps.rates.models import Rate
 from apps.tenancy.testing import WorkspaceTestCase
 
 from apps.tenant_apps.loans.tests import test_collateral_reappraisal as native
+
+
+class WorkbookCollectorTests(SimpleTestCase):
+    evidence = (
+        {"release_ownership_handover": "{}"},
+        {"release_assignment_name": "Assignee"},
+        {
+            "release_representative_name": "Representative",
+            "release_representative_court_order_reference": "Order 1",
+        },
+    )
+
+    def test_rejects_multiple_collectors_before_reading_individual_evidence(self):
+        for index, fields in enumerate(self.evidence):
+            for other in (
+                *self.evidence[index + 1 :],
+                {"release_borrower_collector_code": "C1"},
+                {"release_agent_name": "Agent"},
+                {"release_lost_ticket_security_reference": "Security 1"},
+            ):
+                with (
+                    self.subTest(fields=fields, other=other),
+                    self.assertRaisesRegex(
+                        SimpleBusinessImportError, "more than one collector"
+                    ),
+                ):
+                    _worksheet_handover({"loan_id": "L1", **fields, **other})
+
+    def test_each_collector_needs_a_release_number_and_date(self):
+        for fields in self.evidence:
+            for partial in ({"release_number": "R1"}, {"release_date": "2026-01-01"}):
+                with (
+                    self.subTest(fields=fields, partial=partial),
+                    self.assertRaisesRegex(
+                        SimpleBusinessImportError, "requires a recorded release"
+                    ),
+                ):
+                    _worksheet_handover({"loan_id": "L1", **fields, **partial})
 
 
 class ForwardRegisterWorkbookTests(SimpleTestCase):

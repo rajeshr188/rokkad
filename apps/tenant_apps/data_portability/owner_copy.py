@@ -18,6 +18,7 @@ from apps.tenant_apps.loans import models as loans
 from apps.tenant_apps.loans.services import pawn_recovery as inventory
 from apps.tenant_apps.loans.services import servicing_bundle
 from apps.tenant_apps.loans.services.event_recording import _fingerprint
+from apps.tenant_apps.loans.services.native_archive import digest, json_bytes
 from apps.tenant_apps.loans.services.opening_evidence import read_opening_evidence
 
 from django.core.signing import BadSignature
@@ -113,7 +114,7 @@ def _media(archive, file, index):
         inventory._file_evidence(file.instance, file.field, data)
     member = f"media/{index}{path.suffix}"
     archive.writestr(member, data, compress_type=0)
-    return dict(member=member, sha256=inventory._digest(data), filename=path.name)
+    return dict(member=member, sha256=digest(data), filename=path.name)
 
 
 def _reviewed_registers(workspace):
@@ -179,7 +180,7 @@ def _write(archive, workspace):
                             archive, getattr(obj, field.name), index
                         )
                         index += 1
-                line = inventory._json(row) + b"\n"
+                line = json_bytes(row) + b"\n"
                 count += 1
                 total += 1
                 if (
@@ -199,7 +200,7 @@ def _write(archive, workspace):
                     while block := rows.read(262144):
                         output.write(block)
     counts["files"] = index
-    archive.writestr("manifest.json", inventory._json(manifest))
+    archive.writestr("manifest.json", json_bytes(manifest))
     return counts
 
 
@@ -496,7 +497,7 @@ def _remap(obj, ids, public, balances, external, event_keys):
 
 def _save_file(file, entry, archive, saved):
     data = archive.read(entry["member"])
-    if inventory._digest(data) != entry["sha256"]:
+    if digest(data) != entry["sha256"]:
         raise CopyError("An attachment failed verification.")
     filename = entry["filename"]
     if isinstance(file.instance, loans.HistoricalLoanAttachment):
@@ -504,7 +505,7 @@ def _save_file(file, entry, archive, saved):
     file.save(filename, ContentFile(data), save=False)
     saved.append((file.storage, file.name))
     with file.open("rb") as stream:
-        if inventory._digest(stream.read(MAX_FILE + 1)) != entry["sha256"]:
+        if digest(stream.read(MAX_FILE + 1)) != entry["sha256"]:
             raise CopyError("A restored attachment failed readback.")
 
 
@@ -843,12 +844,12 @@ def _restore(archive, workspace, actor, checksum, saved):
     if len(saved) != counts["files"]:
         raise CopyError("The number of restored files differs from the copy.")
     results = list(ids["PawnLoan"].values())
-    source = inventory._json(dict(manifest=manifest, public_ids=public))
+    source = json_bytes(dict(manifest=manifest, public_ids=public))
     receipt = BusinessPackageReceipt(
         workspace=workspace,
         created_by=actor,
         source_sha256=checksum,
-        source_file_sha256=inventory._digest(source),
+        source_file_sha256=digest(source),
         summary=dict(profile=PROFILE, counts=dict(loans=len(results))),
         results=results,
     )

@@ -6,12 +6,8 @@ independently retained ZIP checksum is mandatory; this is a trusted backup, not
 an admission path for edited or third-party financial records.
 """
 
-import hashlib
-import json
 from datetime import date
-from io import BytesIO
 from pathlib import PurePosixPath
-from zipfile import ZipFile, ZIP_DEFLATED, BadZipFile
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
@@ -22,6 +18,7 @@ from django.utils import timezone
 from apps.orgs.models import Company
 from apps.tenancy.context import workspace_context
 from .action_access import require_workspace_action
+from .native_archive import digest, json_bytes, read_archive, write_archive
 
 FORMAT = "ordinary-loans-native-recovery/1"
 MODEL_NAMES = (
@@ -145,20 +142,6 @@ def _models():
     return models
 
 
-def _json(value):
-    return json.dumps(
-        value,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        allow_nan=False,
-    ).encode("utf-8")
-
-
-def _digest(value):
-    return hashlib.sha256(value).hexdigest()
-
-
 def _row(obj, fields=None):
     fields = fields or obj._meta.concrete_fields
     return {
@@ -218,8 +201,8 @@ def _guards():
             "WHERE schemaname='public' AND tablename=ANY(%s) ORDER BY tablename,policyname",
             [tables],
         )
-        return _digest(
-            _json(
+        return digest(
+            json_bytes(
                 dict(
                     triggers=triggers,
                     constraints=constraints,
@@ -247,7 +230,7 @@ def _reference(obj):
         data = _identity(obj)
     else:
         data = _row(obj)
-    return dict(model=obj._meta.label, id=obj.pk, sha256=_digest(_json(data)))
+    return dict(model=obj._meta.label, id=obj.pk, sha256=digest(json_bytes(data)))
 
 
 def _position(workspace, as_of):
@@ -327,7 +310,7 @@ def _file_evidence(obj, field, data):
         expected = obj.sha256
     if (
         not expected
-        or _digest(data) != expected
+        or digest(data) != expected
         or (hasattr(obj, "byte_size") and len(data) != obj.byte_size)
     ):
         raise ValueError("Retained ordinary Loans file is missing or corrupt.")
@@ -419,73 +402,23 @@ def export_archive(*, workspace, actor):
                 references.values(), key=lambda r: (r["model"], r["id"])
             ),
             reconciliation=_position(workspace, timezone.localdate()),
-            files={
-                name: dict(size=len(content), sha256=_digest(content))
-                for name, content in files.items()
-            },
         )
-        raw = _json(manifest)
-        if len(raw) + sum(map(len, files.values())) > MAX_BYTES:
-            raise ValueError(
-                "Ordinary Loans archive exceeds the bounded byte size; use full database/media recovery."
-            )
-        buffer = BytesIO()
-        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
-            archive.writestr("manifest.json", raw)
-            for name, content in files.items():
-                archive.writestr("media/" + name, content)
-        return buffer.getvalue()
+        return write_archive(
+            manifest, files, label="Ordinary Loans", max_bytes=MAX_BYTES
+        )
 
 
 def _read(content, expected_sha256):
-    if not expected_sha256 or _digest(content) != expected_sha256.lower():
-        raise ValueError(
-            "Archive SHA-256 does not match the independently retained backup checksum."
-        )
-    if len(content) > MAX_BYTES:
-        raise ValueError("Archive is too large.")
-    try:
-        with ZipFile(BytesIO(content)) as archive:
-            names = archive.namelist()
-            if (
-                len(names) != len(set(names))
-                or sum(i.file_size for i in archive.infolist()) > MAX_BYTES
-            ):
-                raise ValueError(
-                    "Duplicate ZIP members or excessive expanded archive size."
-                )
-            for name in names:
-                path = PurePosixPath(name)
-                if path.is_absolute() or ".." in path.parts or "\\" in name:
-                    raise ValueError("Unsafe archive member path.")
-            manifest = json.loads(archive.read("manifest.json"))
-            if (
-                manifest["format"] != FORMAT
-                or manifest["schema"] != _schema()
-                or manifest["guards_sha256"] != _guards()
-            ):
-                raise ValueError("Unsupported recovery format or changed model schema.")
-            if (
-                set(manifest["tables"]) != set(_schema())
-                or sum(map(len, manifest["tables"].values())) > MAX_ROWS
-            ):
-                raise ValueError(
-                    "Incorrect recovery table inventory or excessive rows."
-                )
-            if set(names) != {
-                "manifest.json",
-                *("media/" + name for name in manifest["files"]),
-            }:
-                raise ValueError("Archive file inventory differs from its manifest.")
-            files = {}
-            for name, evidence in manifest["files"].items():
-                data = archive.read("media/" + name)
-                if len(data) != evidence["size"] or _digest(data) != evidence["sha256"]:
-                    raise ValueError("Archive media bytes differ from their manifest.")
-                files[name] = data
-            return manifest, files
-    except (BadZipFile, KeyError, TypeError, UnicodeError, json.JSONDecodeError) as exc:
-        raise ValueError("Invalid native ordinary Loans archive.") from exc
+    return read_archive(
+        content,
+        expected_sha256,
+        label="ordinary Loans",
+        archive_format=FORMAT,
+        schema=_schema,
+        guards=_guards,
+        max_bytes=MAX_BYTES,
+        max_rows=MAX_ROWS,
+    )
 
 
 def _owner_only():
@@ -689,7 +622,7 @@ def restore_archive(*, workspace, actor, content, expected_sha256, commit=False)
                 rows={name: len(rows) for name, rows in manifest["tables"].items()},
                 media=len(files),
                 reconciliation=manifest["reconciliation"],
-                sha256=_digest(content),
+                sha256=digest(content),
             )
             if not commit:
                 raise _PreviewRollback(result)

@@ -6,13 +6,8 @@ independently retained ZIP checksum is mandatory; this is a trusted backup, not
 an admission path for edited or third-party financial records.
 """
 
-import hashlib
-import json
 from datetime import date
 from decimal import Decimal
-from io import BytesIO
-from pathlib import PurePosixPath
-from zipfile import ZipFile, ZIP_DEFLATED, BadZipFile
 
 from django.apps import apps
 from django.core.files.base import ContentFile
@@ -29,6 +24,7 @@ from apps.tenant_apps.loans.selectors.khata import (
     eligible_items,
 )
 from .action_access import require_workspace_action
+from .native_archive import digest, json_bytes, read_archive, write_archive
 
 FORMAT = "khata-native-recovery/1"
 MODEL_NAMES = (
@@ -58,20 +54,6 @@ class _PreviewRollback(Exception):
 
 def _models():
     return tuple(apps.get_model("loans", name) for name in MODEL_NAMES)
-
-
-def _json(value):
-    return json.dumps(
-        value,
-        sort_keys=True,
-        separators=(",", ":"),
-        ensure_ascii=False,
-        allow_nan=False,
-    ).encode("utf-8")
-
-
-def _digest(value):
-    return hashlib.sha256(value).hexdigest()
 
 
 def _row(obj, fields=None):
@@ -115,7 +97,7 @@ def _guards():
             "AND NOT t.tgisinternal ORDER BY c.relname, t.tgname",
             [[m._meta.db_table for m in _models()]],
         )
-        return _digest(_json(cursor.fetchall()))
+        return digest(json_bytes(cursor.fetchall()))
 
 
 def _identity(workspace):
@@ -141,7 +123,7 @@ def _reference(obj):
         data = _identity(obj)
     else:
         data = _row(obj)
-    return dict(model=obj._meta.label, id=obj.pk, sha256=_digest(_json(data)))
+    return dict(model=obj._meta.label, id=obj.pk, sha256=digest(json_bytes(data)))
 
 
 def _parent_account(obj):
@@ -253,7 +235,7 @@ def export_archive(*, workspace, actor):
                         digest_field = (
                             "artifact_sha256" if field.name == "artifact" else "sha256"
                         )
-                        if len(content) != obj.byte_size or _digest(content) != getattr(
+                        if len(content) != obj.byte_size or digest(content) != getattr(
                             obj, digest_field
                         ):
                             raise ValueError(
@@ -279,73 +261,21 @@ def export_archive(*, workspace, actor):
                 references.values(), key=lambda r: (r["model"], r["id"])
             ),
             reconciliation=_position(workspace, timezone.localdate()),
-            files={
-                name: dict(size=len(content), sha256=_digest(content))
-                for name, content in files.items()
-            },
         )
-        raw = _json(manifest)
-        if len(raw) + sum(map(len, files.values())) > MAX_BYTES:
-            raise ValueError(
-                "Khata archive exceeds the bounded byte size; use full database/media recovery."
-            )
-        buffer = BytesIO()
-        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
-            archive.writestr("manifest.json", raw)
-            for name, content in files.items():
-                archive.writestr("media/" + name, content)
-        return buffer.getvalue()
+        return write_archive(manifest, files, label="Khata", max_bytes=MAX_BYTES)
 
 
 def _read(content, expected_sha256):
-    if not expected_sha256 or _digest(content) != expected_sha256.lower():
-        raise ValueError(
-            "Archive SHA-256 does not match the independently retained backup checksum."
-        )
-    if len(content) > MAX_BYTES:
-        raise ValueError("Archive is too large.")
-    try:
-        with ZipFile(BytesIO(content)) as archive:
-            names = archive.namelist()
-            if (
-                len(names) != len(set(names))
-                or sum(i.file_size for i in archive.infolist()) > MAX_BYTES
-            ):
-                raise ValueError(
-                    "Duplicate ZIP members or excessive expanded archive size."
-                )
-            for name in names:
-                path = PurePosixPath(name)
-                if path.is_absolute() or ".." in path.parts or "\\" in name:
-                    raise ValueError("Unsafe archive member path.")
-            manifest = json.loads(archive.read("manifest.json"))
-            if (
-                manifest["format"] != FORMAT
-                or manifest["schema"] != _schema()
-                or manifest["guards_sha256"] != _guards()
-            ):
-                raise ValueError("Unsupported recovery format or changed model schema.")
-            if (
-                set(manifest["tables"]) != set(_schema())
-                or sum(map(len, manifest["tables"].values())) > MAX_ROWS
-            ):
-                raise ValueError(
-                    "Incorrect recovery table inventory or excessive rows."
-                )
-            if set(names) != {
-                "manifest.json",
-                *("media/" + name for name in manifest["files"]),
-            }:
-                raise ValueError("Archive file inventory differs from its manifest.")
-            files = {}
-            for name, evidence in manifest["files"].items():
-                data = archive.read("media/" + name)
-                if len(data) != evidence["size"] or _digest(data) != evidence["sha256"]:
-                    raise ValueError("Archive media bytes differ from their manifest.")
-                files[name] = data
-            return manifest, files
-    except (BadZipFile, KeyError, TypeError, UnicodeError, json.JSONDecodeError) as exc:
-        raise ValueError("Invalid native khata archive.") from exc
+    return read_archive(
+        content,
+        expected_sha256,
+        label="khata",
+        archive_format=FORMAT,
+        schema=_schema,
+        guards=_guards,
+        max_bytes=MAX_BYTES,
+        max_rows=MAX_ROWS,
+    )
 
 
 def _owner_only():
@@ -477,7 +407,7 @@ def restore_archive(*, workspace, actor, content, expected_sha256, commit=False)
                                 if field.name == "artifact"
                                 else "sha256"
                             )
-                            if len(data) != obj.byte_size or _digest(data) != getattr(
+                            if len(data) != obj.byte_size or digest(data) != getattr(
                                 obj, hash_field
                             ):
                                 raise ValueError(
@@ -485,7 +415,8 @@ def restore_archive(*, workspace, actor, content, expected_sha256, commit=False)
                                 )
                             if (
                                 field.name == "artifact"
-                                and _digest(_json(obj.payload)) != obj.payload_sha256
+                                and digest(json_bytes(obj.payload))
+                                != obj.payload_sha256
                             ):
                                 # Existing documents use ASCII-escaped canonical JSON.
                                 from .khata_accounts import _hash
@@ -546,7 +477,7 @@ def restore_archive(*, workspace, actor, content, expected_sha256, commit=False)
                 rows={name: len(rows) for name, rows in manifest["tables"].items()},
                 media=len(files),
                 reconciliation=manifest["reconciliation"],
-                sha256=_digest(content),
+                sha256=digest(content),
             )
             if not commit:
                 raise _PreviewRollback(result)
