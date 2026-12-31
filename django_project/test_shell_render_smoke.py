@@ -527,7 +527,7 @@ class SaaSShellRenderSmokeTests(SimpleTestCase):
         self.assertIn("lending settings available", html)
         self.assertIn("Licence and numbering", html)
         self.assertIn("Lending rules and monthly interest", html)
-        self.assertIn("Monitoring", html)
+        self.assertIn("Valuation rules: Needs attention", html)
         self.assertIn("Needs attention", html)
         self.assertIn('href="/configured-licence/"', html)
         self.assertIn('href="/missing-rules/"', html)

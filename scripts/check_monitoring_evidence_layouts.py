@@ -18,36 +18,67 @@ from apps.tenant_apps.loans.tests.test_monitoring_presentation import (
     MonitoringPresentationTests,
 )
 from apps.tenant_apps.loans.selectors.dashboard_health import get_dashboard_risk_context
-from apps.tenant_apps.loans.services.risk_snapshots import (
-    refresh_loan_risk_snapshot,
-    RiskSnapshotRefreshError,
-)
-from apps.tenant_apps.loans.web.operations import pawn_risk_portfolio
 from apps.tenant_apps.loans.web.transaction_reviews import review_transactions
 
 
 class MonitoringEvidenceLayouts(MonitoringPresentationTests):
     get_test_schema_name = classmethod(lambda cls: "monitoring-evidence-layouts")
 
+    def current_monitoring_loan(self, number="COMPARE", *, series=None):
+        from apps.tenant_apps.loans.models import (
+            PawnLoan,
+            PawnLoanCurrentBalance,
+            PawnCollateralItem,
+        )
+
+        series = series or self.loan.series
+        loan = PawnLoan.objects.create(
+            workspace=self.tenant,
+            license=series.license,
+            series=series,
+            borrower=self.loan.borrower,
+            product_version=self.loan.product_version,
+            state="ACTIVE",
+            loan_number=number,
+            principal_amount=1000,
+            monthly_interest_rate=2,
+            loan_date=self.today,
+            tenure_months=6,
+        )
+        PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            principal_outstanding=900,
+            interest_outstanding=20,
+            fees_outstanding=5,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            position_date=self.today,
+            source_fingerprint="a" * 64,
+        )
+        PawnCollateralItem.objects.create(
+            workspace=self.tenant,
+            loan=loan,
+            description="Synthetic gold",
+            metal="GOLD",
+            gross_weight=1,
+            net_weight=1,
+            purity_percentage=100,
+            allocated_principal=1000,
+            custody_state="IN_VAULT",
+        )
+        return loan
+
     def test_browser(self):
         self.amend(valuation_basis="CALCULATED_METAL_VALUE")
         pages = {"live": self.detail().content.decode()}
-        refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
         legacy, _item = self.legacy_loan()
         pages["independent"] = self.detail(legacy).content.decode()
-        try:
-            refresh_loan_risk_snapshot(legacy.pk, as_of_date=self.today)
-        except RiskSnapshotRefreshError:
-            pass
-        from apps.tenant_apps.loans.tests.test_monitoring_operations import (
-            MonitoringOperationsTests,
-        )
         from apps.tenant_apps.loans.web.rate_impact import live_rate_impact
         from apps.tenant_apps.loans.domain.monthly_contract import add_calendar_months
         from datetime import timedelta
         from decimal import Decimal
 
-        loan = MonitoringOperationsTests.current_monitoring_loan(self, "COUNTER-42")
+        loan = self.current_monitoring_loan("COUNTER-42")
         loan.loan_date = add_calendar_months(self.today - timedelta(days=45), -6)
         overdue_days = (self.today - add_calendar_months(loan.loan_date, 6)).days
         loan.save(update_fields=["loan_date"])
@@ -59,7 +90,6 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
         pages["shock"] = live_rate_impact(shock).content.decode()
         request = RequestFactory().get("/")
         request.user, request.workspace = self.actor, self.tenant
-        pages["portfolio"] = pawn_risk_portfolio(request).content.decode()
         pages["review"] = review_transactions(request, self.loan.pk).content.decode()
         health = get_dashboard_risk_context(workspace=self.tenant, work="shortfall")
         fragment = render_to_string(
@@ -81,7 +111,7 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
         )
         from apps.tenant_apps.rates.models import Rate
 
-        silver = MonitoringOperationsTests.current_monitoring_loan(self, "SILVER-43")
+        silver = self.current_monitoring_loan("SILVER-43")
         item = silver.collateral_items.get()
         item.metal = "SILVER"
         item.save(update_fields=["metal"])
@@ -142,9 +172,8 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
                         page.evaluate("document.documentElement.scrollWidth"), width
                     )
                     expected = {
-                        "live": "Live calculation shown",
+                        "live": "Live assessment",
                         "independent": "Independent current collateral observation",
-                        "portfolio": "Loan health",
                         "review": "Current recording practice",
                         "dashboard": "Independent completeness checks",
                     }
@@ -171,33 +200,6 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
                             page.get_by_text(
                                 "Trial Shortfall", exact=False
                             ).first.is_visible()
-                        )
-                    elif state == "portfolio":
-                        self.assertTrue(
-                            page.get_by_role(
-                                "heading", name="Loan health", exact=True
-                            ).is_visible()
-                        )
-                        self.assertTrue(
-                            page.get_by_text("Known exposure", exact=True).is_visible()
-                        )
-                        self.assertTrue(
-                            page.get_by_text("1 undercovered", exact=False).is_visible()
-                        )
-                        self.assertTrue(
-                            page.get_by_text(
-                                "1 without a valuation", exact=False
-                            ).is_visible()
-                        )
-                        self.assertTrue(
-                            page.get_by_text(
-                                "COUNTER-42", exact=False
-                            ).first.is_visible()
-                        )
-                        self.assertTrue(
-                            page.get_by_text(
-                                "Known collateral value", exact=True
-                            ).is_visible()
                         )
                     elif state == "dashboard":
                         page.get_by_text(
@@ -238,7 +240,7 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
                     if state == "live":
                         self.assertTrue(
                             page.locator("[data-monitoring-evidence]")
-                            .get_by_text("UNASSESSED", exact=True)
+                            .get_by_text("Live assessment: CURRENT", exact=False)
                             .is_visible()
                         )
                     page.screenshot(

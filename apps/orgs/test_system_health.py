@@ -1,5 +1,4 @@
 from unittest.mock import patch
-import os
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,80 +11,6 @@ from types import SimpleNamespace
 
 
 class HealthTests(SimpleTestCase):
-    def test_scheduled_receipt_requires_writable_host_mount(self):
-        from apps.orgs.services import worker_health
-
-        with (
-            TemporaryDirectory() as folder,
-            patch.dict(os.environ, ROKKAD_HEALTH_RECEIPTS="1"),
-        ):
-            target = Path(folder) / "last.json"
-            with patch.object(worker_health, "REVIEW_RECEIPT", target):
-                for errors in (1, 0):
-                    worker_health.record_pass(
-                        "monitoring", review_started=12, errors=errors, scopes=[1]
-                    )
-                    self.assertEqual(json.loads(target.read_text())["errors"], errors)
-            with patch.object(worker_health, "REVIEW_RECEIPT", target / "unmounted"):
-                with self.assertRaises(OSError):
-                    worker_health.record_pass(
-                        "monitoring", review_started=12, errors=0, scopes=[1]
-                    )
-            self.assertEqual(list(Path(folder).iterdir()), [target])
-
-    def test_review_timer_cannot_be_masked_by_daily_health(self):
-        now = int(time.time())
-        daily = dict(at=now, scopes=[2], errors=0)
-        samples = dict(reports=dict(at=now, active=[1, 2]), monitoring=daily)
-        with (
-            TemporaryDirectory() as folder,
-            patch.dict(
-                os.environ, ROKKAD_REVIEW_RECEIPT=str(Path(folder) / "last.json")
-            ),
-            patch.object(collector, "receipt", side_effect=samples.get),
-            patch.object(collector, "unit") as unit,
-            patch.object(collector, "backup", return_value=["ok", now]),
-            patch.object(collector.time, "time", return_value=now),
-        ):
-
-            def status(age, state="ok"):
-                unit.return_value = [state, now - age + 1]
-                if age:
-                    Path(folder, "last.json").write_text(
-                        json.dumps(
-                            dict(
-                                scopes=[1],
-                                review_started=now - age,
-                                at=now - age + 1,
-                                errors=0,
-                            )
-                        )
-                    )
-                row = collector.collect(None, None)["rows"]["monitor"]
-                return describe("monitor", row, now)[0]
-
-            self.assertEqual(status(0), "Failed")
-            Path(folder, "last.json").write_bytes(b" " * 8193)
-            self.assertEqual(status(0), "Failed")
-            Path(folder, "last.json").write_text(
-                json.dumps(
-                    dict(scopes=[1], review_started=now - 90, at=now - 88, errors=0)
-                )
-            )
-            self.assertEqual(status(0), "Failed")
-            self.assertEqual(status(360), "Healthy")
-            self.assertEqual(status(361), "Failed")
-            self.assertEqual(status(400, "running"), "Running")
-            self.assertEqual(status(901, "running"), "Failed")
-            for failure in ("failed", "timer_off", "timeout"):
-                self.assertEqual(status(2, failure), "Failed")
-            daily["scopes"] = [1, 2]
-            self.assertEqual(status(2), "Failed")
-            samples["monitoring"] = {}
-            self.assertEqual(status(2), "Attention")
-            samples["reports"]["active"] = [1]
-            self.assertEqual(status(2), "Healthy")
-
     def test_watchdog_and_remote_receipt(self):
         stamp = "2026-12-24T16:00:00+00:00"
         with TemporaryDirectory() as folder:
@@ -133,7 +58,6 @@ class HealthTests(SimpleTestCase):
         now = int(time.time())
         ready = dict(pending=0, late=0, failed=0)
         samples = {
-            "monitoring": dict(at=now, scopes=[1], errors=0),
             "reports": dict(
                 at=now,
                 active=[1, 2],
@@ -149,16 +73,12 @@ class HealthTests(SimpleTestCase):
             patch.object(collector, "disk", return_value=["capacity", now, 50, 12000]),
         ):
             data = collector.collect(None, None)
-            samples["monitoring"]["review_started"] = now - 901
-            late = collector.collect(None, None)["rows"]["monitor"]
-            self.assertEqual(describe("monitor", late, now)[0], "Stale")
         self.assertNotIn("scopes", json.dumps(data))
         self.assertNotIn("active", json.dumps(data))
         rows = data["rows"]
         self.assertEqual(
             [describe(k, v, now)[0] for k, v in rows.items()],
             [
-                "Attention",
                 "Healthy",
                 "Attention",
                 "Attention",
@@ -168,7 +88,7 @@ class HealthTests(SimpleTestCase):
                 "Healthy",
             ],
         )
-        self.assertEqual(describe("monitor", ["pass", now, 0, 0], now)[0], "Healthy")
+        self.assertNotIn("monitor", rows)
         self.assertEqual(
             describe("exports", ["queue", now - 300, 0, 0, 0], now)[0], "Stale"
         )
@@ -202,7 +122,7 @@ class HealthTests(SimpleTestCase):
             ):
                 path.write_text(raw)
                 result = system_health(actor=admin)
-                self.assertEqual(result["issues"], 8)
+                self.assertEqual(result["issues"], 7)
                 self.assertNotIn("private", str(result))
 
     def test_timer_and_backup_failures(self):

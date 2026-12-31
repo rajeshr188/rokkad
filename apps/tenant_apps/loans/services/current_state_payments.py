@@ -15,7 +15,6 @@ from apps.tenant_apps.loans.models import (
     PawnLoanPayment,
 )
 from apps.tenant_apps.loans.services.action_access import require_loan_action
-from .risk_scheduling import invalidate_loan_monitoring
 from apps.tenant_apps.loans.services.current_state_payoff import (
     project_managed_interest,
     store_interest_position,
@@ -180,7 +179,6 @@ def record_current_state_payment(
             "after": balance.recorded_amounts(),
         },
     )
-    invalidate_loan_monitoring(loan)
     return payment
 
 
@@ -292,5 +290,4 @@ def void_current_state_payment(
             "after": balance.recorded_amounts(),
         },
     )
-    invalidate_loan_monitoring(loan)
     return payment

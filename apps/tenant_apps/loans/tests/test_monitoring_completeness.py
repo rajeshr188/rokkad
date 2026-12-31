@@ -20,7 +20,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
 )
 from apps.tenant_apps.loans.selectors.monitoring_policy import resolve_monitoring_policy
-from apps.tenant_apps.loans.selectors.risk_portfolio import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
     get_risk_portfolio,
     get_risk_portfolio_summary,
     snapshot_is_current,
@@ -28,7 +28,7 @@ from apps.tenant_apps.loans.selectors.risk_portfolio import (
 from apps.tenant_apps.loans.services.monitoring_policies import (
     create_loan_monitoring_policy,
 )
-from apps.tenant_apps.loans.services.risk_snapshots import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
     refresh_loan_risk_snapshot,
     reassess_pawn_loans_batch,
     RiskSnapshotRefreshError,
@@ -36,7 +36,6 @@ from apps.tenant_apps.loans.services.risk_snapshots import (
 from apps.tenant_apps.loans.tests import test_collateral_reappraisal as fixtures
 from apps.tenant_apps.loans.web.economic_forms import LoanMonitoringPolicyForm
 from apps.tenant_apps.loans.web.economic_setup import pawn_economics_setup
-from apps.tenant_apps.loans.web.operations import pawn_risk_portfolio
 from apps.tenant_apps.rates.models import Rate
 
 
@@ -178,7 +177,9 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         self.assertEqual(snapshot.status, "CURRENT")  # Read did not rewrite evidence.
 
     def test_retained_deadlines_agree_in_detail_portfolio_and_worker(self):
-        from apps.tenant_apps.loans.services.risk_scheduling import scheduled_loan_ids
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_scheduling import (
+            scheduled_loan_ids,
+        )
 
         snapshot = self.refresh()
         now = timezone.now()
@@ -228,15 +229,17 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             get_dashboard_health_summary,
         )
         from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
-        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
+            SNAPSHOT_CONTRACT,
+        )
 
         snapshot = self.refresh()
         snapshot.source_provenance = {"calculation_contract": "LOAN_RISK_SNAPSHOT_V2"}
         snapshot.save(update_fields=["source_provenance"])
         self.extra_loan("CLOSED")
         before = get_dashboard_health_summary(workspace=self.tenant)
-        self.assertEqual(before["stale_count"], 1)
-        self.assertIsNone(before["projected_interest"])
+        self.assertEqual(before["stale_count"], 0)
+        self.assertEqual(before["financial_count"], 1)
         result = reassess_pawn_loans_batch(
             workspace_id=self.tenant.pk, as_of_date=self.today, batch_size=1
         )
@@ -336,7 +339,7 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             with (
                 self.subTest(failing=failing),
                 patch(
-                    "apps.tenant_apps.loans.services.risk_snapshots.require_current_assessment_date",
+                    "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.require_current_assessment_date",
                     side_effect=[
                         None,
                         RiskSnapshotRefreshError("Day changed; retry today"),
@@ -345,7 +348,7 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             ):
                 if failing:
                     with patch(
-                        "apps.tenant_apps.loans.services.risk_snapshots.get_pawn_loan_exposure",
+                        "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.get_pawn_loan_exposure",
                         side_effect=ValueError("Unavailable source"),
                     ):
                         with self.assertRaisesMessage(
@@ -369,7 +372,7 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
                     rate_source=self.source, buying_rate=3200, selling_rate=3300
                 )
                 snapshot.refresh_from_db()
-                self.assertEqual(snapshot.status, "STALE")
+                self.assertEqual(snapshot.status, "CURRENT")
                 raise ValueError("rollback")
         snapshot.refresh_from_db()
         self.assertEqual(snapshot.status, "CURRENT")
@@ -377,11 +380,11 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             rate_source=self.source, buying_rate=3200, selling_rate=3300
         )
         snapshot.refresh_from_db()
-        self.assertEqual(snapshot.status, "STALE")
+        self.assertEqual(snapshot.status, "CURRENT")
 
     def test_failed_first_assessment_does_not_block_source_corrections(self):
         with patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.get_pawn_loan_exposure",
+            "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.get_pawn_loan_exposure",
             side_effect=ValueError("Invalid evidence"),
         ):
             with self.assertRaises(RiskSnapshotRefreshError):
@@ -420,7 +423,7 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
                 expected,
             )
         snapshot.refresh_from_db()
-        self.assertEqual(snapshot.status, "STALE")
+        self.assertEqual(snapshot.status, "CURRENT")
         with self.assertRaises(ValidationError):
             self.amend(rate_freshness_days=11)
         self.policy = successor
@@ -456,9 +459,6 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             )
 
     def test_closed_loan_skips_live_health_and_invalidation_then_reopens(self):
-        from apps.tenant_apps.loans.selectors.monitoring_comparison import (
-            open_alert_profile,
-        )
         from apps.tenant_apps.loans.services.pawn_release import (
             preview_pawn_loan_full_release,
             release_pawn_loan_in_full,
@@ -494,11 +494,6 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         )
         self.loan.refresh_from_db()
         self.assertEqual(self.loan.state, "CLOSED")
-        history = open_alert_profile(self.tenant.pk, self.today)
-        self.assertTrue(history)
-        for group in history:
-            self.assertEqual(group["saved_evidence"], "inactive_review")
-            self.assertIn("Do not contact", group["owner_action"])
         snapshot.refresh_from_db()
         saved = (
             snapshot.status,
@@ -541,7 +536,7 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         ):
             self.assertContains(
                 pawn_loan_detail(request, self.loan.pk),
-                "Live health monitoring has stopped",
+                "This loan is closed. Settlement and event history remain available.",
             )
             risk.assert_not_called()
             valuation.assert_not_called()
@@ -553,11 +548,6 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         quality = loan_evidence_quality(self.loan, as_of_date=self.today)
         self.assertEqual(quality["assessment"]["status"], "NOT_REQUIRED")
         self.assertEqual(quality["capture"]["status"], "NOT_REQUIRED")
-        with patch(
-            "apps.tenant_apps.loans.web.operations.assess_risk_alert_communication_readiness"
-        ) as readiness:
-            pawn_risk_portfolio(request)
-            readiness.assert_not_called()
         reverse_pawn_loan_event(
             release.loan_event.pk,
             reason="Correct development release",
@@ -566,13 +556,16 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         self.loan.refresh_from_db()
         snapshot.refresh_from_db()
         self.assertEqual(self.loan.state, "ACTIVE")
-        self.assertEqual(snapshot.status, "STALE")
-        self.assertEqual(
-            reassess_pawn_loans_batch(
-                workspace_id=self.tenant.pk, as_of_date=self.today
-            )["current"],
-            1,
+        self.assertEqual(snapshot.status, "CURRENT")
+        from apps.tenant_apps.loans.selectors.dashboard_health import (
+            get_dashboard_health_summary,
         )
+
+        self.assertEqual(
+            get_dashboard_health_summary(workspace=self.tenant)["current_count"], 1
+        )
+        snapshot.refresh_from_db()
+        self.assertEqual(snapshot.updated_at, saved[2])
 
     def test_prepared_reads_preserve_results_and_reject_wrong_loan_or_date(self):
         from dataclasses import replace
@@ -719,21 +712,6 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         self.policy.refresh_from_db()
         self.assertEqual(self.policy.rate_freshness_days, 7)
 
-    def test_portfolio_page_displays_unknown_and_unassessed_without_old_money(self):
-        self.refresh()
-        loan = self.extra_loan()
-        request = RequestFactory().get("/")
-        request.user, request.workspace = self.actor, self.tenant
-        with patch(
-            "apps.tenant_apps.loans.web.operations.assess_risk_alert_communication_readiness"
-        ):
-            response = pawn_risk_portfolio(request)
-        self.assertContains(response, loan.loan_number)
-        self.assertContains(response, "UNASSESSED")
-        self.assertContains(response, "Unknown coverage")
-        self.assertContains(response, "The metal price is older")
-        self.assertContains(response, "Unavailable")
-
     def test_restricted_role_enforces_policy_history_and_source_invalidation(self):
         snapshot = self.refresh()
         role = connection.ops.quote_name("monitoring_rls_" + uuid.uuid4().hex)
@@ -760,13 +738,13 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
                     cursor.execute(sql, [self.policy.pk])
             self.amend(rate_freshness_days=12)
             snapshot.refresh_from_db()
-            self.assertEqual(snapshot.status, "STALE")
+            self.assertEqual(snapshot.status, "CURRENT")
             snapshot = self.refresh()
             Rate.objects.create(
                 rate_source=self.source, buying_rate=3200, selling_rate=3300
             )
             snapshot.refresh_from_db()
-            self.assertEqual(snapshot.status, "STALE")
+            self.assertEqual(snapshot.status, "CURRENT")
         finally:
             with connection.cursor() as cursor:
                 cursor.execute("RESET ROLE")

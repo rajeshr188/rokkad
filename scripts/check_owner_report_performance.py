@@ -18,7 +18,11 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance
+from apps.tenant_apps.loans.models import (
+    PawnCollateralItem,
+    PawnLoan,
+    PawnLoanCurrentBalance,
+)
 from apps.tenant_apps.loans.selectors.owner_reports import get_owner_report
 from apps.tenant_apps.loans.services.current_state_origination import (
     originate_current_state_loan,
@@ -127,13 +131,66 @@ class CurrentOwnerReportScale(current.CurrentStateOriginationTests):
 
 
 class QueuedOwnerReportScale(prepared.LoanReportJobTests):
+    def seed_current_loans(self):
+        # This workload needs only accepted balances and ordinary gold collateral.
+        original = self.fixture.loan
+        for start in range(0, 2500, 250):
+            loans = PawnLoan.objects.bulk_create(
+                [
+                    PawnLoan(
+                        workspace=self.workspace,
+                        license=original.license,
+                        series=original.series,
+                        borrower=original.borrower,
+                        product_version=original.product_version,
+                        state="ACTIVE",
+                        loan_number=f"READ-{index}",
+                        principal_amount=1000,
+                        monthly_interest_rate=2,
+                        loan_date=self.fixture.today,
+                        tenure_months=6,
+                    )
+                    for index in range(start, start + 250)
+                ]
+            )
+            PawnCollateralItem.objects.bulk_create(
+                [
+                    PawnCollateralItem(
+                        workspace=self.workspace,
+                        loan=loan,
+                        description="Synthetic",
+                        metal="GOLD",
+                        gross_weight=1,
+                        net_weight=1,
+                        purity_percentage=100,
+                        allocated_principal=1000,
+                        custody_state="IN_VAULT",
+                    )
+                    for loan in loans
+                ]
+            )
+            PawnLoanCurrentBalance.objects.bulk_create(
+                [
+                    PawnLoanCurrentBalance(
+                        workspace=self.workspace,
+                        loan=loan,
+                        principal_outstanding=500,
+                        interest_outstanding=0,
+                        fees_outstanding=0,
+                        source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+                        position_date=self.fixture.today,
+                        source_fingerprint="a" * 64,
+                    )
+                    for loan in loans
+                ]
+            )
+
     def test_monthly_delivery(self):
         from apps.tenancy.context import workspace_context
         from apps.tenant_apps.loans.services import loan_report_jobs as jobs
-        from scripts.check_monitoring_worker_efficiency import WorkerEfficiency
 
         with workspace_context(self.workspace.pk):
-            WorkerEfficiency.seed_current(self.fixture, 0, 2500, mixed=False)
+            self.seed_current_loans()
             self.parameters["query"] = "READ-"
             self.assertTrue(
                 jobs.needs_preparation(section="monthly_business", **self.parameters)

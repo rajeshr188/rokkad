@@ -203,7 +203,9 @@ class BusinessOverviewTests(BusinessOverviewFixture):
                     self.assertIsNone(result["principal_outstanding"])
                     self.assertIsNone(result["interest_outstanding"])
 
-    def test_queries_are_batched_instead_of_per_loan(self):
+    def test_balance_and_activity_queries_are_batched(self):
+        from django.test.utils import CaptureQueriesContext
+
         with workspace_context(self.workspace.pk):
             for size in (1, 10):
                 for _ in range(size):
@@ -211,13 +213,32 @@ class BusinessOverviewTests(BusinessOverviewFixture):
                     self.event(loan, "DISBURSAL", {"principal": 1000})
                 # Current-state payout, receipts, release checks and renewals add
                 # four queries independent of the number of loans.
-                with self.assertNumQueries(14):
-                    self.overview()
-            with patch(
-                "apps.tenant_apps.loans.selectors.business_overview.BALANCE_BATCH_SIZE",
-                4,
+                # Historical risk uses the individual reader. Keep its cost
+                # visible separately from the batched financial projection.
+                with CaptureQueriesContext(connection) as queries:
+                    full = self.overview()
+                count = full["active_loans"]
+                self.assertEqual(full["health"]["active_records"], count)
+                self.assertLessEqual(len(queries), 18 + 6 * count)
+                with (
+                    patch(
+                        "apps.tenant_apps.loans.selectors.business_overview.get_dashboard_health_summary",
+                        return_value=full["health"],
+                    ),
+                    self.assertNumQueries(13),
+                ):
+                    self.assertEqual(self.overview(), full)
+            with (
+                patch(
+                    "apps.tenant_apps.loans.selectors.business_overview.get_dashboard_health_summary",
+                    return_value=full["health"],
+                ),
+                patch(
+                    "apps.tenant_apps.loans.selectors.business_overview.BALANCE_BATCH_SIZE",
+                    4,
+                ),
             ):
-                with self.assertNumQueries(16):
+                with self.assertNumQueries(15):
                     self.assertEqual(self.overview()["active_loans"], 11)
 
     def test_restricted_role_and_wrong_context(self):

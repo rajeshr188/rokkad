@@ -136,19 +136,17 @@ date, rates and amounts through its existing review; it never hands out cash aga
 Review built-in/custom document layouts and physical print output. Custom layouts
 are optional; a number preview or fictional cash example issues no document.
 
-## 8. Existing loans: servicing and current monitoring
+## 8. Existing loans and valuation rules
 
-Repayments, closure and corrections use the saved agreement and immutable events.
-Current monitoring uses today's supported evidence to identify overdue obligations,
-approaching maturity and collateral/LTV risk. Its warning thresholds are not the
-maximum LTV permission for a new loan. Monitoring amendments can change present
-risk results for existing loans without changing their debt or interest contract.
+Repayments, closure and corrections use the saved agreement and immutable
+events. [Loan health](loan-health-monitoring.md) uses today's evidence when
+a user opens a screen. The applicable policy controls price freshness,
+appraisal age and warning thresholds. These thresholds are separate from
+permission to issue a new loan. Changing them leaves the agreed debt intact.
 
-A monitoring setup needs an applicable saved policy, evidence that is fresh enough
-and actual assessment coverage. A configured worker assignment alone is not a
-heartbeat. Monitoring readiness is separate from permission to record loans.
-Notification delivery is another downstream facility; recording an alert does not
-prove an email or WhatsApp message was sent. See [reassessment](collateral-reassessment.md).
+Setup checks for an applicable policy. Missing evidence can still leave a
+valuation unavailable. There is no scheduled reassessment or alert delivery.
+See [collateral reassessment](collateral-reassessment.md).
 
 ## Defaults: current behavior and review proposals
 
@@ -199,7 +197,7 @@ Source anchors: [Workspace creation](../../apps/orgs/services/control_plane.py),
 [readiness](../../apps/tenant_apps/loans/selectors/setup.py),
 [forms](../../apps/tenant_apps/loans/web/economic_forms.py),
 [atomic setup](../../apps/tenant_apps/loans/services/economic_policies.py),
-[monitoring](../../apps/tenant_apps/loans/selectors/monitoring_readiness.py).
+[valuation policy](../../apps/tenant_apps/loans/selectors/monitoring_policy.py).
 
 The subsequent authorized cleanup removes the parallel general checklist and its
 unused event count. This page owns the current summary; the dashboard keeps only

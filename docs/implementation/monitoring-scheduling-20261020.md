@@ -95,7 +95,7 @@ or free of portfolio discovery. Test-owner ANALYZE precedes measured restricted
 reads; metadata hints are inserted at fixture creation to avoid uncommitted stale
 index entries distorting the plan. This is a selection measurement, not full
 assessment throughput or production p95/p99 acceptance. See the reusable
-[measurement](../../scripts/check_monitoring_worker_efficiency.py).
+[measurement](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/scripts/check_monitoring_worker_efficiency.py).
 
 Twenty-five-file Python quality, app boundaries, repository hygiene, whitespace
 and current documentation links pass. Owner-only upgrade/model-drift checks and

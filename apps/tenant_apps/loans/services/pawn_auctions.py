@@ -550,7 +550,6 @@ def _complete_current_state_sale(
     from .current_state_closure import check_current_state_release_readiness
     from .current_state_payments import record_current_state_payment
     from .statutory_notices import require_statutory_readiness
-    from .risk_scheduling import invalidate_loan_monitoring
 
     loan = auction.loan
     if type(effective_date) is not date or effective_date > timezone.localdate():
@@ -733,7 +732,6 @@ def _complete_current_state_sale(
             "updated_at",
         ]
     )
-    invalidate_loan_monitoring(loan)
     _audit(
         auction,
         PawnLoanEventKind.AUCTION_COMPLETED,

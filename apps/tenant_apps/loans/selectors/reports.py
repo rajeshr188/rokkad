@@ -289,7 +289,6 @@ def _report_loans(workspace_id, *, include_rollups=True):
             "license",
             "series",
             "policy_snapshot",
-            "risk_snapshot",
             "current_balance",
         )
         .prefetch_related(
@@ -589,7 +588,7 @@ def _portfolio_row(
     as_of_date,
     include_evidence_quality,
 ):
-    from .evidence_quality import loan_evidence_quality
+    from .evidence_quality import live_loan_evidence_quality
     from .transaction_completeness import transaction_completeness
 
     balance = None
@@ -642,7 +641,9 @@ def _portfolio_row(
         status=status,
         transaction_completeness=book_review,
         evidence_quality=(
-            loan_evidence_quality(loan, as_of_date=as_of_date, _book_review=book_review)
+            live_loan_evidence_quality(
+                loan, as_of_date=as_of_date, _book_review=book_review, _position=current
+            )
             if include_evidence_quality
             else None
         ),

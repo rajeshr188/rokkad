@@ -18,15 +18,30 @@ class OpeningDashboardReadTests(OpeningImportFixture):
     def overview(self):
         return get_business_overview(workspace=self.a)
 
-    def test_imported_queries_grow_by_batch_not_by_loan(self):
+    def test_imported_balance_queries_grow_by_batch_not_by_loan(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
         with self.scoped():
             for count in range(1, 4):
                 self.review["source"].update(
                     loan_id=f"dashboard-import:{count}", number=f"H-{count:05}"
                 )
                 self.write()
-                with self.assertNumQueries(7):
+                # Measure the live historical reader as well as the isolated
+                # batch budget for balances. Neither may silently disappear.
+                with CaptureQueriesContext(connection) as queries:
                     result = self.overview()
+                self.assertEqual(result["health"]["active_records"], count)
+                self.assertLessEqual(len(queries), 11 + 34 * count)
+                with (
+                    patch(
+                        "apps.tenant_apps.loans.selectors.business_overview.get_dashboard_health_summary",
+                        return_value=result["health"],
+                    ),
+                    self.assertNumQueries(6),
+                ):
+                    self.assertEqual(self.overview(), result)
                 self.assertEqual(result["active_loans"], count)
                 self.assertEqual(
                     result["principal_outstanding"],
@@ -37,7 +52,11 @@ class OpeningDashboardReadTests(OpeningImportFixture):
                     "apps.tenant_apps.loans.selectors.business_overview.BALANCE_BATCH_SIZE",
                     1,
                 ),
-                self.assertNumQueries(9),
+                patch(
+                    "apps.tenant_apps.loans.selectors.business_overview.get_dashboard_health_summary",
+                    return_value=result["health"],
+                ),
+                self.assertNumQueries(8),
             ):
                 self.assertEqual(self.overview(), result)
 

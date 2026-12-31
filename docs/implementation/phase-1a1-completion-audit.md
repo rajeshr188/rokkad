@@ -167,7 +167,7 @@ policy classification change are distinct observations.
    loan and borrower ranking, owner_reports collateral exposure and price
    simulation. It reuses maturity, performance, LTV and metal rules. The
    optimized control flow remains distinct. Trial rates never replace
-   committed quotes. [monitoring_comparison](../../apps/tenant_apps/loans/selectors/monitoring_comparison.py)
+   committed quotes. [monitoring_comparison](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/selectors/monitoring_comparison.py)
    cross-checks both coverage readers, eligible detail and current V14.
    Missing current assessments are counted separately. A zero mismatch
    count alone says nothing about excluded loans.
@@ -207,30 +207,30 @@ and [risk_portfolio](../../apps/tenant_apps/loans/selectors/risk_portfolio.py).
   establish a need for every copied amount and explanation on every ordinary
   loan. No narrower storage layout was proven safe for existing readers,
   recovery or audit. No historical rows were rewritten.
-- [risk_signals](../../apps/tenant_apps/loans/risk_signals.py) and source
+- [risk_signals](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/risk_signals.py) and source
   services mark affected observations stale in the source transaction.
   Future inputs can advance hints. Even a tiny applicable price revision
   can update thousands of rows. These writes hold an existing publication
   fence and protect saved readers. Worker DML below excludes this cost.
-- The deployed-style launcher [start_monitoring](../../scripts/start_monitoring.py)
+- The deployed-style launcher [start_monitoring](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/scripts/start_monitoring.py)
   passes explicit IDs or eligible discovery, batch 10, busy delay 5 s and
   idle delay 300 s by default. A singular scope alias remains. No launch
   setting selects review. Daily work prioritizes missing rows then due,
-  non-current rows. [risk_scheduling](../../apps/tenant_apps/loans/services/risk_scheduling.py)
+  non-current rows. [risk_scheduling](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_scheduling.py)
   still stores the earlier of midnight and the next evidence boundary.
   It repairs missed hints every 300 s and delays errors by 5, 15 and 60
   minutes capped at midnight. Unchanged active loans can still be
   republished every day in this mode.
 - The explicit `reassess_pawn_loans --workspace-id ID --review-portfolio`
   pilot refuses automatic scope, repetition and elevated database roles.
-  [risk_jobs](../../apps/tenant_apps/loans/services/risk_jobs.py) fixes a
+  [risk_jobs](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_jobs.py) fixes a
   high-water loan ID, pages active IDs in key order, checks access and
   date, and skips still-current V14 observations. For pending positions it
   compares exposure, policy, performance, severity, action, flags, DPD band,
   known coverage, full shortfall presence and open alert kinds/severities.
   Historical and unsupported cases, missing baselines, changed conditions,
   prior risk-notice links and retryable errors fall through to the
-  [locked writer](../../apps/tenant_apps/loans/services/risk_snapshots.py).
+  [locked writer](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_snapshots.py).
   Notice exclusion is conservative and includes historical links.
   The [local writer update](../adr/2026-12-29-reuse-reviewed-position.md)
   reuses eligible calculated positions after verifying their inputs and
@@ -245,7 +245,7 @@ and [risk_portfolio](../../apps/tenant_apps/loans/selectors/risk_portfolio.py).
 - Under the loan lock, recheck the pending selection, date, Workspace,
   state and source fingerprints. First publication also fences the
   Workspace. Commit observation, deduplicated [transitions](../../apps/tenant_apps/loans/domain/risk_transitions.py)
-  and [staff alerts](../../apps/tenant_apps/loans/services/risk_alerts.py)
+  and [staff alerts](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_alerts.py)
   together. Initialization opens applicable work. Later deterioration
   creates work or changes its severity without replacing the source.
   Unknown LTV or DPD cannot clear corresponding work. A confirmed cure

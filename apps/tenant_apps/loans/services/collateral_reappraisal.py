@@ -144,12 +144,7 @@ def record_collateral_reappraisal(
         created_by=actor,
         valuation_context=context,
     )
-    from .risk_scheduling import invalidate_loan_monitoring
 
-    invalidate_loan_monitoring(
-        loan,
-        message="Collateral appraisal changed; reassessment required.",
-    )
     return appraisal
 
 

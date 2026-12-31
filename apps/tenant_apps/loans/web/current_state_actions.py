@@ -14,7 +14,6 @@ from apps.subscriptions.access_policy import workspace_activity
 from apps.tenant_apps.loans.access import (
     LOANS_SETUP_ACTION,
     LOANS_OWNER_ACTION,
-    assert_loans_setup_access,
     loans_action_required,
     loans_workspace_required,
 )
@@ -76,7 +75,6 @@ from apps.tenant_apps.loans.services.pawn_auctions import (
     current_pawn_auction_eligible_on,
     open_pawn_loan_auction,
 )
-from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.party.selectors import party_identification
 from apps.tenant_apps.party.services.missing_details import (
     missing_detail_forms,
@@ -293,22 +291,10 @@ def edit(request, pk):
             form.add_error(None, str(exc))
         else:
             if any(not row.get("item_id") for row in collateral.cleaned_data):
-                from apps.tenant_apps.loans.services.risk_snapshots import (
-                    RiskSnapshotRefreshError,
-                    refresh_loan_risk_snapshot,
-                )
-
                 messages.info(
                     request,
                     "Check the added articles in Vault and assign their storage location. Review interest and reprint the corrected ticket.",
                 )
-                try:
-                    refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
-                except RiskSnapshotRefreshError:
-                    messages.warning(
-                        request,
-                        "Monitoring needs a fresh assessment. Check valuation and prices.",
-                    )
             messages.success(request, "Loan changes saved.")
             return _detail_url(request, loan)
     return render(
@@ -435,11 +421,6 @@ def detail(request, pk):
                             fragment="borrower-heading",
                         )
                     )
-            elif action == "refresh-monitoring":
-                assert_loans_setup_access(request)
-                refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
-                messages.success(request, "Loan monitoring refreshed.")
-                return _detail_url(request, loan)
             elif action == "confirm-interest":
                 form = CurrentStateInterestConfirmationForm(
                     request.POST, **interest_options

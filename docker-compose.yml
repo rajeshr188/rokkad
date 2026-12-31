@@ -59,17 +59,6 @@ services:
     ports: ["127.0.0.1:${ROKKAD_DEV_PORT:-8000}:8000"]
     volumes:
       - media:/var/www/rokkad/media
-  monitoring:
-    <<: *app
-    profiles: [monitoring]
-    environment:
-      <<: *runtime
-      ROKKAD_MONITOR_WORKSPACE_IDS: ${ROKKAD_MONITOR_WORKSPACE_IDS-${ROKKAD_MONITOR_WORKSPACE_ID-eligible}}
-      ROKKAD_MONITOR_BATCH_SIZE: "50"
-      ROKKAD_MONITOR_BUSY_SECONDS: "1"
-    command: ["python", "-u", "scripts/start_monitoring.py"]
-    restart: unless-stopped
-
 volumes:
   postgres_data:
   media:

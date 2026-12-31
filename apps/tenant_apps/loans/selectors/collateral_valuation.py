@@ -139,7 +139,7 @@ def get_pawn_loan_collateral_observation(
     if workspace_id is None:
         raise ValueError("Collateral observation requires an active Workspace context.")
     loan = (
-        PawnLoan.objects.select_related("policy_snapshot")
+        PawnLoan.objects.select_related("policy_snapshot", "current_balance")
         .prefetch_related("collateral_items")
         .get(pk=loan_id, workspace_id=workspace_id)
     )

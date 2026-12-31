@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.orgs.models import Company, Membership, Role
 from apps.tenancy.context import workspace_context
 from apps.tenancy.testing import WorkspaceTestCase, historical_migration_database
-from apps.tenant_apps.loans.models import LoanMonitoringPolicy, LoanRiskSnapshot
+from apps.tenant_apps.loans.models import LoanMonitoringPolicy
 from apps.tenant_apps.loans.selectors.collateral_valuation import (
     get_pawn_loan_collateral_valuation,
 )
@@ -24,14 +24,14 @@ from apps.tenant_apps.loans.selectors.dashboard_health import (
     get_dashboard_health_summary,
 )
 from apps.tenant_apps.loans.selectors.delinquency import get_pawn_loan_delinquency
-from apps.tenant_apps.loans.selectors.risk_portfolio import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
     SNAPSHOT_CONTRACT,
     get_risk_portfolio_summary,
 )
 from apps.tenant_apps.loans.services.monitoring_policies import (
     create_loan_monitoring_policy,
 )
-from apps.tenant_apps.loans.services.risk_snapshots import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
     refresh_loan_risk_snapshot,
     RiskSnapshotRefreshError,
 )
@@ -39,7 +39,6 @@ from apps.tenant_apps.loans.tests import test_collateral_reappraisal as fixtures
 from apps.tenant_apps.loans.tests import test_recorded_origination as paper_fixtures
 from apps.tenant_apps.loans.web.economic_forms import LoanMonitoringPolicyForm
 from apps.tenant_apps.loans.web.economic_setup import pawn_economics_setup
-from apps.tenant_apps.loans.web.operations import pawn_risk_portfolio
 from apps.tenant_apps.rates.models import Rate
 
 
@@ -138,7 +137,7 @@ class MonitoringValuationTests(WorkspaceTestCase):
         predecessor.refresh_from_db()
         self.assertEqual(predecessor.valuation_basis, "ORIGINAL_AGREEMENT")
         snapshot.refresh_from_db()
-        self.assertEqual(snapshot.status, "STALE")
+        self.assertEqual(snapshot.status, "CURRENT")
         current = self.refresh()
         self.assertEqual(current.collateral_value, Decimal("3500"))
         self.assertIsNotNone(current.ltv_ratio)
@@ -310,18 +309,6 @@ class MonitoringValuationTests(WorkspaceTestCase):
         ):
             self.assertContains(setup, text)
         self.assertNotContains(setup, 'name="monitoring-operational_grace_days"')
-        with patch(
-            "apps.tenant_apps.loans.web.operations.assess_risk_alert_communication_readiness"
-        ):
-            page = pawn_risk_portfolio(request)
-        for text in (
-            "Financial calculation",
-            "SUPPORTED",
-            "Transaction coverage",
-            "SYSTEM_RECORDED",
-            "monitoring policy choice",
-        ):
-            self.assertContains(page, text)
         from apps.tenant_apps.loans.web.pawn_reads import pawn_loan_detail
 
         detail = pawn_loan_detail(request, self.loan.pk)
@@ -356,7 +343,7 @@ class MonitoringValuationTests(WorkspaceTestCase):
             exposure, integrity_findings=("Unreconciled source allocation",)
         )
         with patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.get_pawn_loan_exposure",
+            "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.get_pawn_loan_exposure",
             return_value=inconsistent,
         ):
             with self.assertRaises(RiskSnapshotRefreshError):
@@ -365,17 +352,13 @@ class MonitoringValuationTests(WorkspaceTestCase):
         self.assertEqual(
             (summary.error_count, summary.inconsistent_calculation_count), (1, 1)
         )
-        health = get_dashboard_health_summary(workspace=self.tenant)
+        with patch(
+            "apps.tenant_apps.loans.selectors.current_position.get_pawn_loan_exposure",
+            return_value=inconsistent,
+        ):
+            health = get_dashboard_health_summary(workspace=self.tenant)
         self.assertEqual((health["financial_count"], health["coverage_count"]), (0, 0))
         self.assertIsNone(health["economic_exposure"])
-        request = RequestFactory().get("/")
-        request.user, request.workspace = self.actor, self.tenant
-        with patch(
-            "apps.tenant_apps.loans.web.operations.assess_risk_alert_communication_readiness"
-        ):
-            page = pawn_risk_portfolio(request)
-        self.assertContains(page, "INCONSISTENT")
-        self.assertContains(page, "Unreconciled source allocation")
 
     def test_published_setup_profiles_remain_compatible_but_hold_explicit_overrides(
         self,

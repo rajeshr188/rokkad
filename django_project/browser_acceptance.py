@@ -327,7 +327,7 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
             capture("03b-register-defaults")
             register_id = page.locator('[name="series"]').input_value()
             page.get_by_role(
-                "link", name="Existing loan monitoring", exact=True
+                "link", name="Valuation rules for existing loans", exact=True
             ).click()
             expect(page.locator('[name="series"]')).to_have_value(register_id)
             expect(

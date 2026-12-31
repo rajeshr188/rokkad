@@ -19,7 +19,6 @@ from apps.tenant_apps.loans.selectors.loan_cash import current_release_payment
 from .action_access import require_loan_action
 from .current_state_closure import release_custody_revision
 from .physical_verification import assert_physical_verification_clear
-from .risk_scheduling import invalidate_loan_monitoring
 
 
 def current_release_correction_source(release):
@@ -182,9 +181,5 @@ def correct_mistaken_current_release(
             "before": {"due": "0", "custody": "WITH_CUSTOMER"},
             "after": {"due": str(balance.total_due), "custody": "IN_VAULT"},
         },
-    )
-    invalidate_loan_monitoring(
-        loan,
-        message="Release corrected; refresh monitoring.",
     )
     return reversal

@@ -454,9 +454,6 @@ class CommonOriginationTests(AdmissionFixture):
     def test_borrower_correction_supported_on_every_origin_preserves_economics_and_approval(
         self,
     ):
-        from apps.tenant_apps.loans.services.recorded_collections import (
-            collection_balance,
-        )
         from apps.tenant_apps.loans.selectors.servicing_contract import (
             get_servicing_position,
         )
@@ -540,7 +537,7 @@ class CommonOriginationTests(AdmissionFixture):
             preview_transaction_review,
             confirm_transaction_review,
         )
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
 
@@ -666,15 +663,14 @@ class CommonOriginationTests(AdmissionFixture):
         EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
         DEFAULT_FROM_EMAIL="test@example.test",
     )
-    def test_new_native_risk_reminder_after_correction_has_separate_once_only_intent(
+    def test_retained_risk_reminders_preserve_distinct_correction_intents(
         self,
     ):
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
         from apps.tenant_apps.loans.services.risk_borrower_notices import (
             preview_risk_borrower_notice,
-            create_risk_borrower_notice,
         )
         from apps.tenant_apps.notify_v2.models import (
             NotificationEventType,
@@ -706,10 +702,9 @@ class CommonOriginationTests(AdmissionFixture):
                 body_template="{{ customer.name }}: {{ loans.0.total_due }}",
                 subject_template="Repayment",
             )
-            before = preview_risk_borrower_notice(alert.pk)
-            original = create_risk_borrower_notice(
-                alert.pk, actor=self.actor, expected_fingerprint=before.fingerprint
-            )
+            from .legacy_assessments.notices import retained_notice
+
+            original = retained_notice(alert.pk, actor=self.actor)
             self.assertIsNone(original.transaction_review_id)
             target = Party.objects.create(
                 display_name="Correct reminder customer",
@@ -732,7 +727,7 @@ class CommonOriginationTests(AdmissionFixture):
                 confirmed=True,
             )
             refresh_loan_risk_snapshot(self.direct.pk, as_of_date=date(2027, 4, 1))
-            with self.assertRaisesMessage(ValueError, "consent"):
+            with self.assertRaisesMessage(ValueError, "retired"):
                 preview_risk_borrower_notice(alert.pk)
             m.PawnLoanCommunicationConsent.objects.create(
                 workspace=self.a,
@@ -742,10 +737,7 @@ class CommonOriginationTests(AdmissionFixture):
                 evidence="Correct customer independent consent",
                 updated_by=self.actor,
             )
-            preview = preview_risk_borrower_notice(alert.pk)
-            replacement = create_risk_borrower_notice(
-                alert.pk, actor=self.actor, expected_fingerprint=preview.fingerprint
-            )
+            replacement = retained_notice(alert.pk, actor=self.actor)
             self.assertNotEqual(original.pk, replacement.pk)
             self.assertEqual(
                 replacement.source_risk_event_id, original.source_risk_event_id
@@ -753,7 +745,7 @@ class CommonOriginationTests(AdmissionFixture):
             self.assertEqual(
                 replacement.payload_snapshot["borrower_identity"]["party_id"], target.pk
             )
-            with self.assertRaisesMessage(ValueError, "already has"):
+            with self.assertRaisesMessage(ValueError, "retired"):
                 preview_risk_borrower_notice(alert.pk)
             with self.assertRaises(DatabaseError), transaction.atomic():
                 m.PawnLoanNotice.objects.create(

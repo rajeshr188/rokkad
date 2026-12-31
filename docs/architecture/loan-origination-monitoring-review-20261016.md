@@ -222,7 +222,7 @@ assessment instant. One generic date cannot represent all four.
 ## 5. Keep risk calculation, persistence and operational response distinct
 
 The [risk classifier](../../apps/tenant_apps/loans/domain/risk.py) is already a
-pure function. The [snapshot service](../../apps/tenant_apps/loans/services/risk_snapshots.py)
+pure function. The [snapshot service](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_snapshots.py)
 assembles sources, checks fingerprints, calculates, persists and records material
 transitions. Retain that useful separation and keep notifications/recovery under
 their own authority.
@@ -242,7 +242,7 @@ explicit retention requirements.
 
 ## 6. Reduce operational coupling only with equivalent freshness guarantees
 
-[Risk signals](../../apps/tenant_apps/loans/risk_signals.py) invalidate saved
+[Risk signals](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/risk_signals.py) invalidate saved
 projections inside source transactions. This reliably prevents stale results
 remaining current, but financial writes also depend on an update to a derivative
 monitoring table. Bulk updates need explicit coverage because they bypass
@@ -259,7 +259,7 @@ decouple financial commits from derivative-row availability. Rate/policy scope,
 date rollover, corrections and concurrent changes must also participate. Reuse
 existing version identities where possible; avoid a generic event platform.
 
-The [worker](../../apps/tenant_apps/loans/services/risk_jobs.py) deliberately holds
+The [worker](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_jobs.py) deliberately holds
 a loan-row claim through calculation and projection writes, with skip-locked
 selection and bounded per-loan transactions. This protects competing workers but
 can serialize servicing on the same loan. Measure lock waits and calculation

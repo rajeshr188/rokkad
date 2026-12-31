@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from datetime import timedelta
 
-from django.db.models import Max
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import (
@@ -18,7 +17,6 @@ from apps.tenant_apps.loans.domain.series_numbering import (
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     LoanLicense,
-    LoanRiskSnapshot,
     PawnLoan,
     PawnLoanEvent,
     current_tenant_workspace_id,
@@ -53,8 +51,6 @@ class PawnLoanOperationsSnapshot:
     recent_reversals: tuple[object, ...]
     recent_audit_events: tuple[object, ...]
     active_loan_count: int
-    unassessed_active_loan_count: int
-    last_successful_risk_assessment_at: object | None
 
     @property
     def sequence_blocker_count(self):
@@ -83,13 +79,6 @@ def get_pawn_loan_operations_snapshot(
         workspace_id=workspace_id,
         state=PawnLoanState.ACTIVE.value,
     )
-    from .risk_portfolio import current_snapshot_filter
-
-    current_risk = LoanRiskSnapshot.objects.filter(
-        current_snapshot_filter(timezone.localdate()),
-        workspace_id=workspace_id,
-        loan__state=PawnLoanState.ACTIVE.value,
-    )
     return PawnLoanOperationsSnapshot(
         generated_at=now,
         sequence_rows=_sequence_health(licenses),
@@ -107,12 +96,6 @@ def get_pawn_loan_operations_snapshot(
             .order_by("-created_at")[:audit_limit]
         ),
         active_loan_count=active_loans.count(),
-        unassessed_active_loan_count=active_loans.filter(
-            risk_snapshot__isnull=True,
-        ).count(),
-        last_successful_risk_assessment_at=current_risk.aggregate(
-            latest=Max("assessed_at")
-        )["latest"],
     )
 
 

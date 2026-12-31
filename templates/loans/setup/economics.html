@@ -1,17 +1,17 @@
 {% extends "base_tenant.html" %}
 {% load loans_display onboarding_tags i18n static %}
-{% block title %}{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% elif setup_section == 'fees' %}{% translate "Loan fees" %}{% else %}{% translate "Lending rules" %}{% endif %}{% endblock %}
+{% block title %}{% if setup_section == 'monitoring' %}{% translate "Valuation rules" %}{% elif setup_section == 'fees' %}{% translate "Loan fees" %}{% else %}{% translate "Lending rules" %}{% endif %}{% endblock %}
 {% block workspace_content %}
 {% setup_navigation_context as setup_journey %}{% include "components/setup/journey_navigation.html" %}
 <section class="setup-entry" hx-history="false">
 {% include "loans/setup/_navigation.html" %}
 <a {% url 'workspace_loans:license_list' request.workspace.slug as setup_target %}href="{% setup_url setup_target %}">&larr; {% translate "Loan setup" %}</a>
-<h1 class="h3 mt-3">{% if setup_section == 'monitoring' %}{% translate "Loan monitoring" %}{% elif setup_section == 'fees' %}{% translate "Loan fees" %}{% else %}{% translate "Lending rules" %}{% endif %}</h1>
-<nav class="nav nav-tabs mb-3" aria-label="{% translate 'Lending and monitoring setup' %}">
+<h1 class="h3 mt-3">{% if setup_section == 'monitoring' %}{% translate "Valuation rules" %}{% elif setup_section == 'fees' %}{% translate "Loan fees" %}{% else %}{% translate "Lending rules" %}{% endif %}</h1>
+<nav class="nav nav-tabs mb-3" aria-label="{% translate 'Lending and valuation rules' %}">
   {% if show_current_defaults %}<a class="nav-link{% if setup_section == 'defaults' %} active{% endif %}"{% if setup_section == 'defaults' %} aria-current="page"{% endif %} href="{% if effective_rules %}{% querystring section='defaults' license=effective_rules.license.pk series=effective_rules.series.pk copy_economics=None amend_monitoring=None cancel_monitoring=None new_monitoring=None %}{% else %}{% querystring section='defaults' copy_economics=None amend_monitoring=None cancel_monitoring=None new_monitoring=None %}{% endif %}">{% translate "New loan defaults" %}</a>{% endif %}
   <a class="nav-link{% if setup_section == 'lending' %} active{% endif %}"{% if setup_section == 'lending' %} aria-current="page"{% endif %} href="{% querystring section='lending' fee_page=None amend_monitoring=None cancel_monitoring=None new_monitoring=None %}">{% if show_current_defaults %}{% translate "Dated rules" %}{% else %}{% translate "Lending rules" %}{% endif %}</a>
   {% if show_current_defaults or setup_section == 'fees' %}<a class="nav-link{% if setup_section == 'fees' %} active{% endif %}"{% if setup_section == 'fees' %} aria-current="page"{% endif %} href="{% querystring section='fees' copy_economics=None %}">{% translate "Fees" %}</a>{% endif %}
-  <a class="nav-link{% if setup_section == 'monitoring' %} active{% endif %}"{% if setup_section == 'monitoring' %} aria-current="page"{% endif %} href="{% querystring section='monitoring' copy_economics=None %}">{% if show_current_defaults %}{% translate "Existing loan monitoring" %}{% else %}{% translate "Monitoring" %}{% endif %}</a>
+  <a class="nav-link{% if setup_section == 'monitoring' %} active{% endif %}"{% if setup_section == 'monitoring' %} aria-current="page"{% endif %} href="{% querystring section='monitoring' copy_economics=None %}">{% if show_current_defaults %}{% translate "Valuation rules for existing loans" %}{% else %}{% translate "Monitoring" %}{% endif %}</a>
 </nav>
 {% if needs_repayment %}
 <section id="legacy-repayment" class="card card-body mb-3">

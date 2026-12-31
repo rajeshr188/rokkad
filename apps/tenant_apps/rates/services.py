@@ -23,8 +23,7 @@ QUOTE_FIELDS = (
 def _authorize(workspace, actor, permission):
     if current_workspace_id() != workspace.pk:
         raise PermissionDenied("Quote changes require the active Workspace.")
-    # Serialize writers while allowing the monitoring worker's foreign-key
-    # checks to finish if we are waiting for its assessment row.
+    # Serialize quote writers while allowing concurrent foreign-key checks.
     current = Company.all_objects.select_for_update(no_key=True).get(pk=workspace.pk)
     resolve_workspace_access(actor=actor, workspace=current).require(permission)
     from apps.subscriptions.access_policy import require_business_write

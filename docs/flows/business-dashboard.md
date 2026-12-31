@@ -89,11 +89,8 @@ For today's active loans, calculated-metal positions with accepted balances
 use live financial and valuation evidence. Paid, undisputed positions appear
 under awaiting closure. A missing price leaves the known balance and overdue
 days visible. Interest under review, missing dates or an unavailable policy
-require assessment. Historical and appraisal-dependent positions still use
-eligible saved V14 evidence. The page shows how many assessments were live
-and the oldest current saved assessment time. An accepted balance does not
-prove the transaction history. The separate administration screen continues
-to show worker and saved evidence status, including failures.
+require review. Historical and appraisal loans use current position and
+collateral evidence. Accepted balances alone cannot prove transaction history.
 
 The activity period does not change these cards. Viewing them never writes
 an assessment, finalizes interest or sends a communication.
@@ -116,12 +113,8 @@ labelled **known**; zero across zero evaluated loans does not prove full coverag
 A successful assessment can still have unknown coverage because quotes or
 appraisals are missing or outdated. Valid financial totals remain available then.
 
-Owners/settings administrators can follow **Review Loan health** to review and
-refresh saved assessments. Other viewers are directed to their administrator.
-Correct stale prices, appraisals and financial findings through their existing
-workflows. Automatic refresh needs
-the optional worker to be configured and running. See
-[Loan health](loan-health-monitoring.md).
+Use [Loan health](loan-health-monitoring.md) to identify missing prices,
+appraisals and financial inputs. Review the source records and reload.
 
 ## Lending activity
 
@@ -164,19 +157,12 @@ and identifies historical loans. Only these require loan and policy models
 and event prefetch in batches of 250 for the existing pure balance fold. Cash evidence streams in
 batches of 1,000 events. There are no per-loan database lookups, persistent caches,
 new tables or migrations. The recorded-balance and activity cards need no worker.
-`selectors/dashboard_health.py` groups historical assessments in PostgreSQL
-and selects accepted loan IDs in the same statement. The [live projection](../architecture/post-origination-loan-monitoring.md)
-supplies amounts, days past due, measured signals and eligibility for the
-dashboard worklists. V14 retains the saved evidence and transaction checks
-for compatible cohorts. The [original financial evidence decision](../adr/2026-09-12-dashboard-assessment-financial-evidence.md)
-documents why amounts from different effective dates cannot be combined.
-
-Database reads are batched, but calculation time still grows with active loans and
+Dashboard health uses live positions for amounts, days overdue, collateral
+and register totals. Metal calculations use a batch read. Historical and
+appraisal loans require individual reads. Calculation time grows with active loans and
 their event history. This does not establish launch-scale latency; the existing
 [large-capacity testing deferral](../plans/future-work.md#fw-004-launch-scale-loan-monitoring-capacity)
 remains in place. Ordinary read-committed request semantics apply; this is not a
 transaction-frozen export across concurrent staff operations.
 
-Renewal cash-flow reporting remains a separate follow-up. Automatic refresh
-operator acceptance remains separate from the bounded regression checks and
-does not establish launch capacity.
+Renewal cash-flow reporting remains a separate follow-up.

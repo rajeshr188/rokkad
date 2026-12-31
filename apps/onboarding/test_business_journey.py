@@ -249,7 +249,7 @@ class BusinessJourneyTests(WorkspaceTestCase):
             PawnLoanEvent.objects.count(),
         )
         page = self.client.get(self.url, {"step": "review"})
-        self.assertContains(page, "Monitoring readiness")
+        self.assertContains(page, "Valuation rules")
         self.assertContains(page, "Create your first loan")
         self.assertEqual(
             before,

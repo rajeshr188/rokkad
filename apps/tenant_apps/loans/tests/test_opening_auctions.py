@@ -369,7 +369,7 @@ class CheckpointAuctionTests(checkpoints.OpeningCheckpointFixture):
         from apps.tenant_apps.loans.selectors.collateral_valuation import (
             get_pawn_loan_collateral_valuation,
         )
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
 

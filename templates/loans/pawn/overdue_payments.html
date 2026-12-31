@@ -16,7 +16,6 @@
     <a class="btn btn-outline-primary" href="{% url 'workspace_loans:live_rate_impact' workspace.slug %}"><i class="bi bi-graph-up me-1" aria-hidden="true"></i>Live rate impact</a>
     {% if single_loan_entry %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_collateral_list' workspace.slug %}">Collateral custody</a>
-    {% if 'workspace.settings.manage' in dashboard_actions %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:pawn_risk_portfolio' workspace.slug %}">Loan Health</a>{% endif %}
     {% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'workspace_slug_dashboard' workspace_slug=workspace.slug %}{% if dashboard_query %}?{{ dashboard_query }}{% endif %}">Back to {% if single_loan_entry %}Home{% else %}dashboard{% endif %}</a>
   </div>

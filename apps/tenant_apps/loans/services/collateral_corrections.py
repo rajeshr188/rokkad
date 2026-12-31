@@ -328,13 +328,6 @@ def record_collateral_correction(
     ).update(**{key: facts["after"][key] for key in FIELDS}, updated_at=timezone.now())
     loan.updated_by = actor
     loan.save(update_fields=["updated_by", "updated_at"])
-    if review["valuation_changed"]:
-        from .risk_scheduling import invalidate_loan_monitoring
-
-        invalidate_loan_monitoring(
-            loan,
-            message="Collateral details corrected; reassessment required.",
-        )
     return correction, True
 
 

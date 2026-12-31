@@ -1,16 +1,13 @@
-from datetime import time, timedelta
+from datetime import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from django.test import SimpleTestCase, override_settings
-from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
     LoanRiskAlert,
-    LoanRiskSnapshot,
     PawnLoanCommunicationConsent,
 )
-from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
 from apps.tenant_apps.loans.services.risk_communication_readiness import (
     _provider_ready,
     _in_quiet_hours,
@@ -126,158 +123,41 @@ class RiskCommunicationReadinessTests(SimpleTestCase):
         )
         self.assertFalse(_provider_ready("WHATSAPP"))
 
-    @override_settings(
-        EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
-        DEFAULT_FROM_EMAIL="notices@example.com",
-        WHATSAPP_CLOUD_PHONE_NUMBER_ID="",
-        WHATSAPP_CLOUD_ACCESS_TOKEN="",
-    )
-    def test_open_current_dpd_alert_exposes_only_complete_channels(self):
-        snapshot = SimpleNamespace(
-            status=LoanRiskSnapshot.Status.CURRENT,
-            as_of_date=timezone.localdate(),
-            source_provenance={"calculation_contract": SNAPSHOT_CONTRACT},
-            days_past_due=31,
-            flags=["PAYMENT_OVERDUE"],
+    def test_old_alert_cannot_offer_any_delivery_channel(self):
+        from apps.tenant_apps.loans.services import (
+            risk_communication_readiness as service,
         )
-        borrower = SimpleNamespace(
-            pk=7,
-            primary_email="borrower@example.com",
-            primary_phone="+919999999999",
-        )
-        loan = SimpleNamespace(
-            pk=9,
-            borrower=borrower,
-            borrower_id=7,
-            state="ACTIVE",
-            risk_snapshot=snapshot,
-            policy_snapshot_id=None,
-        )
-        loan.workspace = SimpleNamespace(slug="risk-readiness")
-        loan.change_log = MagicMock()
-        loan.change_log.filter.return_value.order_by.return_value.last.return_value = (
-            None
-        )
-        event = SimpleNamespace(pk=11)
-        alert = SimpleNamespace(
-            pk=12,
-            workspace_id=5,
-            loan=loan,
-            loan_id=9,
-            source_event=event,
-            source_event_id=11,
-            status=LoanRiskAlert.Status.OPEN,
-            alert_kind=LoanRiskAlert.Kind.DPD_WORSENING,
-        )
-        template = SimpleNamespace(pk=20, version=3, locale="en")
-        alert_query = MagicMock()
-        alert_query.get.return_value = alert
-        consent_query = MagicMock()
-        consent_query.first.return_value = SimpleNamespace(permits_service_notice=True)
-        template_query = MagicMock()
-        template_query.order_by.return_value.first.return_value = template
-        notice_query = MagicMock()
-        notice_query.exists.return_value = False
-        policy_query = MagicMock()
-        policy_query.first.return_value = None
 
         with (
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id",
-                return_value=5,
-            ),
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.LoanRiskAlert.objects.select_related",
-                return_value=alert_query,
-            ),
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationConsent.objects.filter",
-                return_value=consent_query,
-            ),
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.NotificationTemplate.objects.filter",
-                return_value=template_query,
-            ),
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanNotice.objects.filter",
-                return_value=notice_query,
-            ),
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationPolicy.objects.filter",
-                return_value=policy_query,
-            ),
-            patch(
-                "apps.tenant_apps.loans.selectors.transaction_coverage.recorded_position_coverage",
-                return_value=SimpleNamespace(
-                    complete=True,
-                    required=False,
-                    review_id=None,
-                    status="SYSTEM_RECORDED",
-                ),
-            ),
+            patch.object(service, "current_tenant_workspace_id", return_value=7),
+            patch.object(service.LoanRiskAlert, "objects") as alerts,
+            patch.object(service.PawnLoanCommunicationPolicy, "objects"),
         ):
-
-            result = assess_risk_alert_communication_readiness(alert.pk)
-            snapshot.as_of_date -= timedelta(days=1)
-            stale = assess_risk_alert_communication_readiness(alert.pk)
-            self.assertFalse(stale.eligible)
-            self.assertIn("RISK_NOT_CURRENT", {row.code for row in stale.blockers})
-            loan.current_balance = SimpleNamespace(source="CURRENT_STATE")
-            with self.settings(CURRENT_STATE_LENDING_ENABLED=False):
-                retired = assess_risk_alert_communication_readiness(alert.pk)
-            self.assertFalse(retired.eligible)
-            self.assertEqual(retired.channels, ())
-            self.assertEqual([row.code for row in retired.blockers], ["NOTICE_RETIRED"])
-
-        self.assertTrue(result.eligible)
-        by_channel = {row.channel: row for row in result.channels}
-        self.assertTrue(by_channel["EMAIL"].eligible)
-        self.assertFalse(by_channel["SMS"].eligible)
-        self.assertIn(
-            "PROVIDER_NOT_READY", {row.code for row in by_channel["SMS"].blockers}
-        )
-
-    def test_ltv_alert_has_no_approved_borrower_notice_mapping(self):
-        alert = SimpleNamespace(
-            pk=12,
-            workspace_id=5,
-            status=LoanRiskAlert.Status.OPEN,
-            alert_kind=LoanRiskAlert.Kind.LTV_BREACH,
-            loan=SimpleNamespace(
-                state="ACTIVE",
-                workspace=SimpleNamespace(slug="risk-readiness"),
-                policy_snapshot_id=None,
-                risk_snapshot=SimpleNamespace(status="CURRENT", flags=["LTV_BREACH"]),
-            ),
-        )
-        alert_query = MagicMock()
-        alert_query.get.return_value = alert
-        policy_query = MagicMock()
-        policy_query.first.return_value = None
-        with (
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.current_tenant_workspace_id",
-                return_value=5,
-            ),
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.LoanRiskAlert.objects.select_related",
-                return_value=alert_query,
-            ),
-            patch(
-                "apps.tenant_apps.loans.services.risk_communication_readiness.PawnLoanCommunicationPolicy.objects.filter",
-                return_value=policy_query,
-            ),
-            patch(
-                "apps.tenant_apps.loans.selectors.transaction_coverage.recorded_position_coverage",
-                return_value=SimpleNamespace(
-                    complete=True,
-                    required=False,
-                    review_id=None,
-                    status="SYSTEM_RECORDED",
-                ),
-            ),
-        ):
-
-            result = assess_risk_alert_communication_readiness(alert.pk)
+            alerts.select_related.return_value.get.return_value = SimpleNamespace(
+                alert_kind=LoanRiskAlert.Kind.DPD_WORSENING
+            )
+            result = assess_risk_alert_communication_readiness(5)
         self.assertFalse(result.eligible)
-        self.assertIn("NOTICE_KIND_UNAPPROVED", {row.code for row in result.blockers})
+        self.assertEqual(result.channels, ())
+        self.assertEqual(result.blockers[0].code, "NOTICE_RETIRED")
+
+    def test_already_queued_alert_is_blocked_before_delivery(self):
+        from apps.tenant_apps.loans.services import notice_delivery_readiness as service
+
+        job = MagicMock(pk=5, workspace_id=7, status="PENDING")
+        deliver = MagicMock()
+        with (
+            patch(
+                "apps.tenant_apps.loans.models.current_tenant_workspace_id",
+                return_value=7,
+            ),
+            patch.object(service.PawnLoanNotice, "objects") as notices,
+            patch.object(service.PawnLoan, "objects"),
+        ):
+            notices.filter.return_value.first.return_value = SimpleNamespace(
+                loan_id=11, source_risk_alert_id=12
+            )
+            result = service.dispatch_with_transaction_review.__wrapped__(job, deliver)
+        self.assertFalse(result)
+        job.mark_failed.assert_called_once()
+        deliver.assert_not_called()

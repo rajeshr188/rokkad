@@ -146,15 +146,12 @@ def collateral_portfolio(*, workspace, licence, series, metal):
     bands = {key: [] for key, _ in BANDS}
     exposure = collateral = warning_exposure = Decimal(0)
     warning_count = 0
-    oldest_saved = None
     for pk, row in coverage.items():
         if row.ltv is None:
             bands["unavailable"].append(pk)
             continue
         exposure += row.exposure
         collateral += row.collateral
-        if row.saved_at and (oldest_saved is None or row.saved_at < oldest_saved):
-            oldest_saved = row.saved_at
         if row.warning:
             warning_count += 1
             warning_exposure += row.exposure
@@ -177,7 +174,6 @@ def collateral_portfolio(*, workspace, licence, series, metal):
             collateral=collateral if assessed else None,
             exposure=exposure if assessed else None,
             ltv=calculate_ltv_ratio(exposure, collateral),
-            oldest_assessment=oldest_saved,
         ),
         "bands": [
             {"key": key, "label": label, "count": len(bands[key])}

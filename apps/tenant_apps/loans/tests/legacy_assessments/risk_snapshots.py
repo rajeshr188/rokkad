@@ -17,7 +17,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     current_tenant_workspace_id,
 )
-from apps.tenant_apps.loans.selectors.assessment_evidence import (
+from .assessment_evidence import (
     snapshot_coverage_usable,
 )
 from apps.tenant_apps.loans.selectors.collateral_valuation import (
@@ -36,7 +36,7 @@ from apps.tenant_apps.loans.selectors.current_position import (
     get_current_state_position_overrides,
 )
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
-from apps.tenant_apps.loans.selectors.risk_portfolio import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
     SNAPSHOT_CONTRACT,
     current_snapshot_filter,
     snapshot_is_current,
@@ -545,7 +545,7 @@ def _persist_transitions(snapshot, old, new):
     # event ID. A retry sees either the new projection or the rolled-back chain.
     # PostgreSQL returns the new IDs in input order for the alert links.
     LoanRiskEvent.objects.bulk_create(events)
-    from apps.tenant_apps.loans.services.risk_alerts import sync_risk_alerts
+    from .risk_alerts import sync_risk_alerts
 
     sync_risk_alerts(snapshot, zip(transitions, events, strict=True))
 
@@ -602,7 +602,9 @@ def _source_fingerprints(loan_ids, workspace_id, as_of_date):
     """Read the same evidence on a review page and again under each loan lock."""
     from apps.tenant_apps.loans.models import CollateralAppraisal
     from apps.tenant_apps.rates.models import Rate
-    from .physical_verification import unresolved_physical_verification_item_ids
+    from apps.tenant_apps.loans.services.physical_verification import (
+        unresolved_physical_verification_item_ids,
+    )
 
     histories = _history_markers(loan_ids, workspace_id)
     if not histories:

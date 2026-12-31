@@ -8,7 +8,7 @@ from django.test import SimpleTestCase
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import LoanRiskSnapshot
-from apps.tenant_apps.loans.services.risk_snapshots import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
     RiskSnapshotRefreshError,
     _persist_transitions,
     _snapshot_values,
@@ -26,7 +26,7 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
             )
 
     @patch(
-        "apps.tenant_apps.loans.services.risk_snapshots.current_tenant_workspace_id",
+        "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.current_tenant_workspace_id",
         return_value=2,
     )
     def test_batch_rejects_cross_tenant_workspace_before_selection(self, _workspace):
@@ -50,23 +50,23 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
         )
         with (
             patch(
-                "apps.tenant_apps.loans.services.risk_snapshots.current_tenant_workspace_id",
+                "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.current_tenant_workspace_id",
                 return_value=5,
             ),
             patch(
-                "apps.tenant_apps.loans.services.risk_snapshots.PawnLoan.objects",
+                "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.PawnLoan.objects",
                 manager,
             ),
             patch(
-                "apps.tenant_apps.loans.services.risk_snapshots.LoanRiskSnapshot.objects",
+                "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.LoanRiskSnapshot.objects",
                 snapshot_manager,
             ),
             patch(
-                "apps.tenant_apps.loans.services.risk_snapshots.transaction.atomic",
+                "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.transaction.atomic",
                 return_value=nullcontext(),
             ),
             patch(
-                "apps.tenant_apps.loans.services.risk_snapshots._require_active_workspace"
+                "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots._require_active_workspace"
             ),
         ):
 
@@ -103,15 +103,15 @@ class RiskOrchestrationBoundaryTests(SimpleTestCase):
         )
         with (
             patch(
-                "apps.tenant_apps.loans.services.risk_snapshots.detect_risk_transitions",
+                "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.detect_risk_transitions",
                 return_value=(transition,),
             ),
             patch(
-                "apps.tenant_apps.loans.services.risk_snapshots.LoanRiskEvent.objects",
+                "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.LoanRiskEvent.objects",
                 manager,
             ),
             patch(
-                "apps.tenant_apps.loans.services.risk_alerts.sync_risk_alerts",
+                "apps.tenant_apps.loans.tests.legacy_assessments.risk_alerts.sync_risk_alerts",
             ),
         ):
             for _ in range(2):

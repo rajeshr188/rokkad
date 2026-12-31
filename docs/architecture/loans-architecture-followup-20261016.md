@@ -60,7 +60,7 @@ queried for this follow-up. Recorded portfolio counts and quote ages can change.
 Shared [financial inputs](../../apps/tenant_apps/loans/selectors/financial_inputs.py),
 [monitoring inputs](../../apps/tenant_apps/loans/selectors/monitoring_inputs.py),
 [evidence disclosure](../../apps/tenant_apps/loans/selectors/evidence_quality.py) and
-[aggregate eligibility](../../apps/tenant_apps/loans/selectors/assessment_evidence.py)
+[aggregate eligibility](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/selectors/assessment_evidence.py)
 already implement much of this separation. Intraday evidence eligibility and
 scheduled evidence deadlines are also implemented. Do not rebuild these features.
 
@@ -249,7 +249,7 @@ unresolved critical case can fall outside that list. Current portfolio size alon
 does not prove that this has happened.
 
 `VALUATION_UNKNOWN` is HIGH advisory priority, but
-[alert projection](../../apps/tenant_apps/loans/services/risk_alerts.py) does not
+[alert projection](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_alerts.py) does not
 create a distinct evidence work item for it. A successful CURRENT assessment with
 unknown coverage is not an assessment failure. Repeated refresh cannot repair
 missing prices, appraisal or physical facts.
@@ -282,11 +282,11 @@ review, authorization and dispatch-currentness checks.
 
 **Priority: P1 before material growth; current saturation is not established.**
 
-The [worker](../../apps/tenant_apps/loans/services/risk_jobs.py) has fair bounded
+The [worker](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_jobs.py) has fair bounded
 Workspace turns, per-loan commits, competing-worker claims and final source/time
 checks. [Currentness](../../apps/tenant_apps/loans/selectors/risk_portfolio.py)
 expires all continuing active loans each local day.
-[Pending selection](../../apps/tenant_apps/loans/services/risk_snapshots.py) finds
+[Pending selection](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_snapshots.py) finds
 non-current loans rather than using an indexed per-loan due schedule. Errors have
 no separate retry deadline. Older `updated_at` ordering helps rotation; this review
 does not claim proven starvation. Broad rate/policy invalidation remains coupled

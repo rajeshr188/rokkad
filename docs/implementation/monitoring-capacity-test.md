@@ -1,11 +1,15 @@
 ---
-status: active
+status: superseded
 owner: loans
 updated: 2026-09-12
 tags: [monitoring, performance, rls, acceptance]
 ---
 
 # Monitoring capacity test
+
+> Historical reference. The [live loan health decision](../adr/2026-12-31-live-loan-health.md)
+> retires this worker and its commands. Use the cutover checklist for upgrades.
+
 
 The owner selected completion within one hour of an applicable metal-price change
 for all affected active loans. This is an acceptance target, not an established

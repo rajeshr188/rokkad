@@ -9,7 +9,6 @@ import time
 
 SERVICES = {
     "web": "rokkad-production-web-1",
-    "monitoring": "rokkad-production-monitoring-1",
     "reports": "rokkad-production-reports-1",
     "db": "rokkad-nanode-production-db",
     "proxy": "rokkad-nanode-production-proxy",
@@ -70,7 +69,6 @@ def health(rows):
     # No scope identifiers, raw diagnostic strings, paths or customer records.
     result = {}
     for key, code, size in (
-        ("monitor", "pass", 4),
         ("reports", "queue", 5),
         ("exports", "queue", 5),
         ("backup", "ok", 2),
@@ -260,7 +258,6 @@ def summarize(rows):
     # These are sampled gauges. Never sum repeated receipts as separate jobs.
     result["receipts"] = {}
     for key, fields in (
-        ("monitor", ("missing", "errors")),
         ("reports", ("pending", "late", "failed")),
         ("exports", ("pending", "late", "failed")),
         ("backup", ()),

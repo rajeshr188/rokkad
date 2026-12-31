@@ -20,11 +20,11 @@ from apps.tenant_apps.loans.selectors.dashboard_health import (
 from apps.tenant_apps.loans.selectors.evidence_quality import loan_evidence_quality
 from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
-from apps.tenant_apps.loans.selectors.risk_portfolio import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
     get_risk_portfolio,
     get_risk_portfolio_summary,
 )
-from apps.tenant_apps.loans.services.risk_snapshots import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
     refresh_loan_risk_snapshot,
     RiskSnapshotRefreshError,
 )
@@ -77,7 +77,7 @@ class MonitoringPresentationTests(MonitoringPresentationFixture):
                 observation=collateral,
                 risk=risk,
             )
-        self.assertEqual(quality["assessment"]["status"], "UNASSESSED")
+        self.assertEqual(quality["assessment"]["status"], "CURRENT")
         self.assertEqual(quality["calculation"]["status"], "SUPPORTED")
         self.assertEqual(quality["valuation"]["status"], "ELIGIBLE")
         self.assertEqual(quality["basis"], "LIVE")
@@ -96,8 +96,8 @@ class MonitoringPresentationTests(MonitoringPresentationFixture):
             r"Monitoring LTV</div>\d+(?:\.\d{1,2})?%",
         )
         self.assertNotIn(str(collateral.ltv.ltv_ratio), page.content.decode())
-        self.assertContains(page, "Live calculation shown")
-        self.assertContains(page, "UNASSESSED")
+        self.assertContains(page, "Live assessment")
+        self.assertNotContains(page, "Saved assessment")
         self.assertContains(page, "SUPPORTED")
 
     def test_detail_preserves_independent_observation_when_debt_cannot_be_projected(
@@ -136,11 +136,10 @@ class MonitoringPresentationTests(MonitoringPresentationFixture):
             with self.assertRaises(RiskSnapshotRefreshError):
                 refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
         quality = loan_evidence_quality(self.loan, as_of_date=self.today)
-        self.assertEqual(quality["assessment"]["status"], "ERROR")
-        self.assertEqual(quality["calculation"]["status"], "SUPPORTED")
+        self.assertEqual(quality["assessment"]["status"], "UNAVAILABLE")
         self.assertEqual(quality["risk"]["label"], "Risk unavailable")
         self.assertEqual(
-            get_dashboard_health_summary(workspace=self.tenant)["financial_count"], 0
+            get_dashboard_health_summary(workspace=self.tenant)["financial_count"], 1
         )
 
     def test_capture_choice_is_reviewed_per_loan_and_can_return_to_paper(self):
@@ -171,27 +170,10 @@ class MonitoringPresentationTests(MonitoringPresentationFixture):
         self.assertEqual(quality["capture"]["status"], "PAPER_MIXED")
         self.assertEqual(quality["transactions"]["status"], "INCOMPLETE")
 
-    def test_saved_position_disclosure_does_not_recalculate_financial_history(self):
-        self.amend(valuation_basis="CALCULATED_METAL_VALUE")
-        refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
-        with patch(
-            "apps.tenant_apps.loans.selectors.financial_inputs.get_pawn_loan_financial_inputs",
-            side_effect=AssertionError(
-                "A saved portfolio disclosure must not recalculate debt"
-            ),
-        ):
-            quality = loan_evidence_quality(self.loan, as_of_date=self.today)
-        self.assertEqual(quality["assessment"]["status"], "CURRENT")
-        self.assertEqual(quality["transactions"]["status"], "RECORDED_POSITION")
-        self.assertTrue(quality["transactions"]["complete"])
-
-    def test_portfolio_reads_capture_evidence_in_batches(self):
+    def test_live_disclosure_reads_capture_after_repayment(self):
         from apps.tenant_apps.loans.services.pawn_repayment import (
             record_pawn_loan_repayment,
         )
-
-        with self.assertNumQueries(4):
-            get_risk_portfolio(as_of_date=self.today)
 
         data = dict(
             through_date=self.today,
@@ -214,19 +196,10 @@ class MonitoringPresentationTests(MonitoringPresentationFixture):
         self.assertTrue(
             self.loan.interest_accruals.filter(loan_event__isnull=False).exists()
         )
-        with self.assertNumQueries(6):
-            page = get_risk_portfolio(as_of_date=self.today)
-        quality = page.object_list[0].evidence_quality
+        self.loan.refresh_from_db()
+        quality = loan_evidence_quality(self.loan, as_of_date=self.today)
         self.assertEqual(quality["capture"]["status"], "ROKKAD_ONLY")
-        with (
-            patch(
-                "apps.tenant_apps.loans.selectors.risk_portfolio.prefetch_related_objects"
-            ),
-            CaptureQueriesContext(connection) as individual_reads,
-        ):
-            individual = get_risk_portfolio(as_of_date=self.today)
-        self.assertGreater(len(individual_reads), 6)
-        self.assertEqual(individual.object_list[0].evidence_quality, quality)
+        self.assertEqual(quality["assessment"]["status"], "UNAVAILABLE")
 
     def test_assessed_exposure_groups_by_register_without_a_catalogue_read(self):
         from django.db import connection
@@ -259,92 +232,28 @@ class MonitoringPresentationTests(MonitoringPresentationFixture):
             ),
         )
 
-    def test_health_page_totals_match_full_summary_without_breakdown_queries(self):
-        from dataclasses import replace
-
-        self.amend(valuation_basis="CALCULATED_METAL_VALUE")
-        refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
-        full = get_risk_portfolio_summary(as_of_date=self.today)
-        self.assertTrue(full.by_register)
-        with self.assertNumQueries(1):
-            compact = get_risk_portfolio_summary(
-                as_of_date=self.today, include_breakdowns=False
-            )
-        self.assertEqual(compact, replace(full, by_register=(), by_severity=()))
-
-    def test_dashboard_and_portfolio_exclude_the_same_unusable_saved_amounts(self):
-        self.amend(valuation_basis="CALCULATED_METAL_VALUE")
-        snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
-        for amount in ("bad", "NaN", "-1", "999999999999999999999"):
-            snapshot.source_provenance["financial"]["projected_interest"] = amount
-            snapshot.save(update_fields=["source_provenance"])
-            self.loan.refresh_from_db()
-            with self.subTest(amount=amount):
-                dashboard = get_dashboard_health_summary(workspace=self.tenant)
-                portfolio = get_risk_portfolio_summary()
-                quality = loan_evidence_quality(self.loan, as_of_date=self.today)
-                self.assertEqual(
-                    dashboard["financial_count"], portfolio.financial_count
-                )
-                self.assertEqual(dashboard["coverage_count"], portfolio.coverage_count)
-                self.assertEqual(
-                    dashboard["unknown_coverage_count"],
-                    portfolio.unknown_coverage_count,
-                )
-                self.assertIsNone(portfolio.total_exposure)
-                self.assertEqual(portfolio.by_register, ())
-                self.assertEqual(quality["calculation"]["status"], "UNAVAILABLE")
-                self.assertEqual(quality["risk"]["label"], "Risk unavailable")
-
-    def test_saved_calculation_status_matches_detail_and_aggregates(self):
-        self.amend(valuation_basis="CALCULATED_METAL_VALUE")
-        snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
-        financial = snapshot.source_provenance["financial"]
-
-        for status, expected, usable_count in (
-            ("SUPPORTED", "SUPPORTED", 1),
-            (None, "UNAVAILABLE", 0),
-        ):
-            with self.subTest(status=status):
-                financial["calculation_status"] = status
-                snapshot.save(update_fields=["source_provenance"])
-                self.loan.refresh_from_db()
-                quality = loan_evidence_quality(self.loan, as_of_date=self.today)
-                self.assertEqual(quality["calculation"]["status"], expected)
-                self.assertEqual(
-                    get_risk_portfolio_summary().financial_count, usable_count
-                )
-                dashboard = get_dashboard_health_summary(workspace=self.tenant)
-                self.assertEqual(dashboard["financial_count"], usable_count)
-
-        financial.pop("calculation_status")
-        snapshot.save(update_fields=["source_provenance"])
-        self.loan.refresh_from_db()
-        quality = loan_evidence_quality(self.loan, as_of_date=self.today)
-        self.assertEqual(quality["calculation"]["status"], "SUPPORTED")
-        self.assertEqual(get_risk_portfolio_summary().financial_count, 1)
-        self.assertEqual(
-            get_dashboard_health_summary(workspace=self.tenant)["financial_count"], 1
-        )
-
-    def test_unknown_reference_limit_keeps_coverage_and_missing_book_proof_stays_unknown(
+    def test_corrupt_old_money_and_missing_book_proof_do_not_override_live_evidence(
         self,
     ):
         self.amend(valuation_basis="CALCULATED_METAL_VALUE")
         snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
+        baseline = get_dashboard_health_summary(workspace=self.tenant)
+        self.assertEqual(baseline["financial_count"], 1)
+        self.assertEqual(baseline["coverage_count"], 1)
+        snapshot.source_provenance.pop("transactions", None)
         snapshot.source_provenance["coverage"]["status"] = "REFERENCE_LIMIT_UNAVAILABLE"
-        snapshot.source_provenance["coverage"]["headroom"] = None
-        snapshot.source_provenance.pop("transactions")
-        snapshot.save(update_fields=["source_provenance"])
-        self.loan.refresh_from_db()
-        dashboard = get_dashboard_health_summary(workspace=self.tenant)
-        portfolio = get_risk_portfolio_summary()
-        self.assertEqual(dashboard["coverage_count"], 1)
-        self.assertEqual(portfolio.coverage_count, 1)
-        self.assertTrue(dashboard["valuation_complete"])
-        self.assertFalse(dashboard["transactions_complete"])
-        self.assertEqual(dashboard["transaction_unknown_count"], 1)
-        self.assertFalse(portfolio.totals_complete)
+        for amount in ("bad", "NaN", "-1", "999999999999999999999"):
+            snapshot.source_provenance["financial"].update(
+                projected_interest=amount, calculation_status=None
+            )
+            snapshot.save(update_fields=["source_provenance"])
+            with self.subTest(amount=amount):
+                self.assertEqual(
+                    get_dashboard_health_summary(workspace=self.tenant), baseline
+                )
+                quality = loan_evidence_quality(self.loan, as_of_date=self.today)
+                self.assertEqual(quality["calculation"]["status"], "UNAVAILABLE")
+                self.assertEqual(quality["risk"]["label"], "Risk unavailable")
 
     def test_displayed_appraisal_excludes_later_today_evidence(self):
         from apps.tenant_apps.loans.services.collateral_reappraisal import (

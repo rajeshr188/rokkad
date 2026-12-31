@@ -19,7 +19,7 @@
 <div class="d-flex flex-wrap gap-2 mb-4" aria-label="Loan health actions">
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=shortfall">{% if health.coverage_count %}Review {{ health.undercovered_count|intcomma }} known collateral shortfall{{ health.undercovered_count|pluralize }}{% else %}Collateral shortfalls unavailable{% endif %}</a>
 <a class="btn btn-outline-primary" href="{% url 'workspace_loans:live_rate_impact' workspace.slug %}">Test a gold or silver price fall</a>
-<a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=assessment">Review outdated or failed assessments</a>
+<a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=assessment">Review unavailable calculations</a>
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=evidence">Review valuation gaps</a>
 <a class="btn btn-outline-primary" href="{{ dashboard_risk_url }}&amp;work=transactions">Review represented positions</a>
 </div>
@@ -39,14 +39,14 @@
 <button type="submit" class="btn btn-primary">Review</button>
 </form>
 <p class="small text-muted mt-3 mb-0">Viewing a loan does not send a notice, change its terms or record a payment. Use the loan's permitted actions after reviewing the evidence.</p>
-{% if risk_work == 'assessment' %}<p class="small mt-2 mb-0">Ask an authorized administrator to review refresh or recovery. Refreshing cannot supply missing prices or financial evidence.</p>
+{% if risk_work == 'assessment' %}<p class="small mt-2 mb-0">Review unavailable balances, prices and loan terms.</p>
 {% elif risk_work == 'evidence' %}<p class="small mt-2 mb-0">Review the loan's current valuation basis, usable metal prices, item details and any required appraisal. Missing evidence does not by itself establish a collateral shortfall.</p>
 {% elif risk_work == 'transactions' %}<p class="small mt-2 mb-0">Review the supported position and any known missing activity. Paper/import origin or an absent optional book check alone is not a missing transaction.</p>{% endif %}
 </div>
 <div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Loan / borrower</th><th>Assessment</th><th>Days past due</th><th>Next step</th></tr></thead>
 <tbody>{% for loan in risk_page %}<tr>
 <td><a href="{% counter_url 'workspace_slug_loan_detail' workspace_slug=workspace.slug pk=loan.pk from_page=True %}">{{ loan.display_reference }}</a><div class="small">{{ loan.borrower.display_name }}</div></td>
-<td>{% if loan.dashboard_live %}Live{% elif loan.assessment_status == "CURRENT" %}Saved today{% else %}{{ loan.assessment_status|title }}{% endif %}</td>
+<td>{% if loan.dashboard_live %}Live{% else %}{{ loan.assessment_status|title }}{% endif %}</td>
 <td>{% if loan.dashboard_dpd != None %}{{ loan.dashboard_dpd }}{% else %}Unavailable{% endif %}</td>
 <td><a href="{% counter_url 'workspace_slug_loan_detail' workspace_slug=workspace.slug pk=loan.pk from_page=True %}">Review loan</a></td>
 </tr>{% empty %}<tr><td colspan="4" class="text-muted text-center py-4">No loans match this worklist. Other evidence checks may still need attention.</td></tr>{% endfor %}</tbody></table></div>

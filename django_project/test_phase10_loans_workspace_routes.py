@@ -586,7 +586,6 @@ class LoansWorkspaceRouteContractTests(TestCase):
             "document_print_profile_create",
             "pawn_operations_console",
             "pawn_operations_runbook",
-            "pawn_risk_portfolio",
             "pawn_loan_reports",
             "pawn_loan_notice_list",
         )

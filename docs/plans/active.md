@@ -37,8 +37,8 @@ Before reconciling source records, run the
 ## Phase 1A.1
 
 [PR 97](https://github.com/rajeshr188/rokkad/pull/97) merged at 439a96b1.
-Keep daily monitoring until the [whole-server checks](phase-1a1.md#next-milestone)
-are accepted. Retain the PR 93 benchmark and PR 88 recovery evidence.
+The [live health decision](../adr/2026-12-31-live-loan-health.md) supersedes the worker plan.
+Retain the PR 93 benchmark and PR 88 recovery evidence.
 
 ## Phase 1A release checkpoint
 
@@ -86,6 +86,9 @@ of the local evidence copies. Preserve the recovery checkout and release refs.
 - [Jewellery](jewellery-phase-1b.md) merged in PRs 98 and 99. Keep the pilot off
   pending owner workflows, release evidence and separate enablement approval.
 - Retain the earlier monitoring experiment and PR 93 benchmark.
+- The [live loan health decision](../adr/2026-12-31-live-loan-health.md)
+  supersedes scheduled processing for the local candidate. Keep the separate
+  monitoring experiment out of this release. Production cutover is outstanding.
 - Keep `ux/rokkad-landing` and `docs/counter-studies-20261225` separate
   from [the counter integration](https://github.com/rajeshr188/rokkad/pull/92).
 
