@@ -11,7 +11,7 @@ from apps.tenant_apps.loans.domain import ValuationMethod, calculate_ltv
 from apps.tenant_apps.loans.domain.ltv import LtvAssessment
 from apps.tenant_apps.loans.domain.valuation_freshness import evidence_freshness
 from apps.tenant_apps.loans.models import LoanRiskSnapshot
-from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import SNAPSHOT_CONTRACT
 
 
 @dataclass(frozen=True)

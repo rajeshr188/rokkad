@@ -1,7 +1,7 @@
-"""Read-only accepted positions for loan detail and comparison with V14. Never writes alerts or loan balances."""
+"""Read-only risk calculations for active loans."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 from django.db.models import Q
@@ -10,7 +10,6 @@ from django.utils import timezone
 from apps.tenant_apps.loans.domain import ValuationMethod
 from apps.tenant_apps.loans.domain.risk import PawnLoanRiskAssessment
 from apps.tenant_apps.loans.models import (
-    LoanRiskSnapshot,
     PawnCollateralItem,
     PawnLoan,
     PawnLoanCurrentBalance,
@@ -24,16 +23,7 @@ from .collateral_valuation import (
     valuation_from_observation,
     value_observation,
 )
-from .current_position import (
-    CurrentLoanPosition,
-    CurrentLoanPositionError,
-    position_from_accepted_balance,
-)
-from .assessment_evidence import (
-    snapshot_coverage_usable,
-    snapshot_financial_usable,
-)
-from .risk_portfolio import snapshot_is_current
+from .current_position import CurrentLoanPosition, CurrentLoanPositionError, position_from_accepted_balance
 from .monitoring_inputs import resolve_monitoring_valuation_inputs, valuation_inputs
 from .monitoring_policy import (
     LoanRiskAssessmentError,
@@ -210,31 +200,36 @@ def live_risk(loan_ids, *, trial_rates=None):
     return results, errors
 
 
-def show_pending_positions(loans, *, day):
-    """Add current information to this page without changing saved work status."""
-    workspace = current_tenant_workspace_id()
-    loans = tuple(loans)
-    if workspace is None or any(loan.workspace_id != workspace for loan in loans):
-        raise ValueError("Pending positions require the matching Workspace.")
-    pending = [loan for loan in loans if loan.assessment_status != "CURRENT"]
-    if not pending:
-        return
-    try:
-        rows, errors = live_risk([loan.pk for loan in pending])
-    except LoanRiskAssessmentError:
-        # A price or date changed during the read. Leave the queue available.
-        rows, errors = {}, dict.fromkeys((loan.pk for loan in pending), "RETRY")
-    for loan in pending:
-        row = rows.get(loan.pk)
-        loan.live_position = row
-        loan.live_exclusion = errors.get(loan.pk)
-        if row and row.assessment.as_of_date != day:
-            loan.live_position = None
-            loan.live_exclusion = "RETRY"
+def individual_position(loan_id, today):
+    """Use the ordinary scoped reader for appraisal and historical positions."""
+    from .current_position import get_current_loan_position
+    from .collateral_valuation import get_pawn_loan_collateral_valuation
+    from .risk import get_pawn_loan_risk_assessment
+
+    position = get_current_loan_position(loan_id, as_of_date=today)
+    inputs = position.financial_inputs
+    if inputs is not None and inputs.transaction_coverage is None:
+        from .transaction_coverage import recorded_position_coverage
+
+        coverage = recorded_position_coverage(
+            position.loan, today, financial_inputs=inputs, exposure=position.exposure
+        )
+        position = replace(
+            position, financial_inputs=replace(inputs, transaction_coverage=coverage)
+        )
+    if inputs is None and position.loan.current_balance.interest_review_required:
+        raise ValueError("Review the accepted interest before calculating loan health.")
+    collateral = get_pawn_loan_collateral_valuation(
+        loan_id, as_of_date=today, _exposure=position.exposure
+    )
+    assessment = get_pawn_loan_risk_assessment(
+        loan_id, as_of_date=today, current_position=position, _collateral=collateral
+    )
+    return position, collateral, assessment
 
 
 def current_detail_monitoring(loan, balance, *, today, blocked_ids):
-    """Keep saved appraisal evidence separate from a live counter reading."""
+    """Read accepted current debt and collateral on demand."""
     if loan.state != "ACTIVE":
         return {}
     if (
@@ -244,37 +239,28 @@ def current_detail_monitoring(loan, balance, *, today, blocked_ids):
     ):
         raise ValueError("Expected the accepted balance of this loan.")
     inputs = resolve_monitoring_valuation_inputs(loan, as_of_date=today)
-    saved = LoanRiskSnapshot.objects.filter(loan=loan, workspace_id=loan.workspace_id)
-    if inputs.method in (
+    # Never present an older saved amount when today's inputs are unavailable.
+    row = None
+    if inputs.policy and inputs.method in (
         ValuationMethod.LATEST_APPRAISAL,
         ValuationMethod.LOWER_OF_CALCULATED_AND_APPRAISAL,
     ):
-        snapshot = saved.first()
-        current = False
-        if inputs.policy and snapshot_is_current(snapshot, today):
-            valuation = snapshot.source_provenance.get("valuation", {})
-            current = (
-                not blocked_ids
+        try:
+            position, collateral, assessment = individual_position(loan.pk, today)
+            if (
+                position.financial_inputs is None
                 and not balance.interest_review_required
-                and balance.position_date <= today
-                and valuation.get("monitoring_policy_id") == inputs.policy.pk
-                and valuation.get("method") == inputs.method
-            )
-        return {
-            "monitoring_inputs": inputs,
-            "risk": snapshot,
-            "risk_is_current": current,
-            "risk_financial_usable": current and snapshot_financial_usable(snapshot),
-            "risk_coverage_usable": current and snapshot_coverage_usable(snapshot),
-            "risk_assessed_at": snapshot.assessed_at if snapshot else None,
-            "risk_days_past_due": snapshot.days_past_due if current else None,
-            "risk_value": snapshot.collateral_value if current else None,
-            "risk_ratio": snapshot.ltv_ratio if current else None,
-        }
-
-    # Never present an older saved amount when today's inputs are unavailable.
-    row = None
-    if inputs.policy and inputs.method == ValuationMethod.CALCULATED_METAL_VALUE:
+            ):
+                row = LiveRisk(
+                    position.loan.current_balance.revision,
+                    position,
+                    collateral,
+                    assessment,
+                    simulated=False,
+                )
+        except ValueError:
+            pass
+    elif inputs.policy and inputs.method == ValuationMethod.CALCULATED_METAL_VALUE:
         try:
             rows, _ = live_risk([loan.pk])
             row = rows.get(loan.pk)
@@ -296,7 +282,6 @@ def current_detail_monitoring(loan, balance, *, today, blocked_ids):
         "risk_financial_usable": row is not None,
         "risk_coverage_usable": row is not None
         and row.collateral.ltv.ltv_ratio is not None,
-        "risk_assessed_at": saved.values_list("assessed_at", flat=True).first(),
         "risk_days_past_due": row.days_past_due if row else None,
         "risk_value": row.collateral.eligible_collateral_value if row else None,
         "risk_ratio": row.collateral.ltv.ltv_ratio if row else None,

@@ -26,8 +26,6 @@ from apps.tenant_apps.loans.web import (
     pawn_setup_actions,
     print_profile_setup,
     reports,
-    risk_actions,
-    risk_refresh,
 )
 from apps.tenant_apps.loans.web import (
     workflow,
@@ -708,31 +706,6 @@ urlpatterns = [
         name="pawn_operations_console",
     ),
     path(
-        "setup/operations/risk/",
-        operations.pawn_risk_portfolio,
-        name="pawn_risk_portfolio",
-    ),
-    path(
-        "setup/operations/risk/guide/",
-        operations.pawn_risk_guide,
-        name="pawn_risk_guide",
-    ),
-    path(
-        "setup/operations/risk/refresh/",
-        risk_refresh.pawn_risk_refresh_batch,
-        name="pawn_risk_refresh_batch",
-    ),
-    path(
-        "setup/operations/risk/<int:pk>/refresh/",
-        risk_refresh.pawn_risk_refresh_one,
-        name="pawn_risk_refresh_one",
-    ),
-    path(
-        "setup/operations/risk/alerts/<int:pk>/borrower-notice/",
-        risk_actions.pawn_risk_borrower_notice_create,
-        name="pawn_risk_borrower_notice_create",
-    ),
-    path(
         "setup/communication/party/<int:party_pk>/",
         communication_actions.pawn_communication_consent,
         name="pawn_communication_consent",
@@ -746,11 +719,6 @@ urlpatterns = [
         "setup/operations/runbook/",
         operations.pawn_operations_runbook,
         name="pawn_operations_runbook",
-    ),
-    path(
-        "setup/operations/risk/whatsapp-pilot/",
-        operations.pawn_risk_whatsapp_pilot,
-        name="pawn_risk_whatsapp_pilot",
     ),
     path(
         "setup/storage/",

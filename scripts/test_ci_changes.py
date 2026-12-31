@@ -215,7 +215,7 @@ class ChangeSelectionTests(unittest.TestCase):
 
     def test_monitoring_runs_browser_with_full_matrix(self):
         for path in (
-            "apps/tenant_apps/loans/services/risk_jobs.py",
+            "apps/tenant_apps/loans/selectors/live_risk.py",
             "scripts/check_monitoring_evidence_layouts.py",
         ):
             plan = select_checks([path], event="pull_request")

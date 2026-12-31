@@ -6,7 +6,6 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase
 
-from apps.tenant_apps.loans.services.risk_borrower_notices import _fingerprint
 from apps.tenant_apps.loans.services.risk_email_pilot import (
     RiskEmailPilotReport,
     assess_risk_email_pilot,
@@ -14,14 +13,6 @@ from apps.tenant_apps.loans.services.risk_email_pilot import (
 
 
 class RiskEmailPilotTests(SimpleTestCase):
-    def test_preview_fingerprint_is_deterministic_and_content_sensitive(self):
-        readiness = SimpleNamespace(alert=SimpleNamespace(pk=3, source_event_id=4))
-        channel = SimpleNamespace(template=SimpleNamespace(pk=5, version=2), recipient="a@example.com")
-        payload = {"loan": "PL-1", "total": "100.00"}
-        first = _fingerprint(readiness, channel, payload, "Subject", "Body")
-        self.assertEqual(first, _fingerprint(readiness, channel, payload, "Subject", "Body"))
-        self.assertNotEqual(first, _fingerprint(readiness, channel, payload, "Subject", "Changed"))
-
     def test_reconciliation_detects_artifact_that_differs_from_preview(self):
         notice = SimpleNamespace(
             pk=7,

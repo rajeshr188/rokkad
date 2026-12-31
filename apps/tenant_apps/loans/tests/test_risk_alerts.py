@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from django.test import SimpleTestCase
 
 from apps.tenant_apps.loans.models import LoanRiskAlert, LoanRiskSnapshot
-from apps.tenant_apps.loans.services.risk_alerts import _active_kinds, _alert_kind, _can_resolve, _severity
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_alerts import _active_kinds, _alert_kind, _can_resolve, _severity
 
 
 class RiskAlertProjectionTests(SimpleTestCase):

@@ -7,6 +7,10 @@ tags: [monitoring, deployment, workers, mr06]
 
 # MR-06 coordinated monitoring release
 
+> Historical reference. The [live loan health decision](../adr/2026-12-31-live-loan-health.md)
+> retires this worker and its commands. Use the cutover checklist for upgrades.
+
+
 This slice releases the MR-02–05 correctness and presentation changes together
 with the existing recurring assessment command. It does not deploy the pending
 portability, Party or dashboard optimization work. See the

@@ -17,7 +17,7 @@ class CapacitySamplingTests(TestCase):
         }
         self.assertEqual(
             capacity.health(rows),
-            {key: rows[key] for key in ("backup", "monitor", "exports")},
+            {key: rows[key] for key in ("backup", "exports")},
         )
         self.assertEqual(capacity.health({"backup": ["private"]}), {})
         self.assertEqual(capacity.health({"backup": ["ok", True]}), {})
@@ -133,7 +133,7 @@ class CapacitySamplingTests(TestCase):
                 "peak_failed": 1,
             },
         )
-        self.assertEqual(receipts["monitor"]["peak_missing"], 0)
+        self.assertNotIn("monitor", receipts)
         self.assertIsNone(receipts["exports"]["peak_pending"])
         self.assertEqual(receipts["backup"]["max_age_seconds"], 450)
         self.assertEqual(result["backup_states"], {"ok": 2, "unknown": 1})

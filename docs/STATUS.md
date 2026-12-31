@@ -7,6 +7,28 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Live loan health - 31 December 2026
+
+Local integration candidate on `work/live-loan-health` from main at 9347344f. The [decision and cutover
+checklist](adr/2026-12-31-live-loan-health.md) supersede the daily worker
+plan. [Loan health](flows/loan-health-monitoring.md) now uses live evidence
+in the directory, detail, dashboard and exposure reports. Compose no longer
+includes the monitoring service. The refresh routes, reassessment commands,
+invalidation hooks and alert administration have been removed. Alert-backed
+messages cannot be prepared, retried or dispatched. Old risk rows remain in
+the recovery schema. Tests use isolated legacy fixtures. The platform
+console and health collector no longer expect a monitoring receipt. Report
+workers count their queues without checking every Workspace for active loans.
+
+Integration checks on temporary PostgreSQL 16 covered 255 cases. The first
+run passed 249. All six failures passed after correcting live book-review
+counts and the affected test expectations. Another 40 checks passed for
+notices, setup, platform health, a 5,000-loan directory and report preparation
+with 2,500 accepted balances. The runs overlap. No full-suite result is claimed.
+Individual historical and appraisal calculations can increase query counts.
+Measure representative mixed portfolios before release. No deployment has
+changed. Stop the old worker explicitly during coordinated cutover.
+
 ## Phase 1C review candidate
 
 Shared issue and conversion checks preserve contractual terms and custody.
@@ -935,7 +957,7 @@ No change to production, scheduling, expiry rules or backup traffic.
 
 ## Automatic monitoring scope - 25 December 2026
 
-The [monitoring worker](flows/loan-health-monitoring.md#automatic-workspace-selection)
+The [monitoring worker](architecture/monitoring-worker-lifecycle-and-scaling.md)
 can rediscover writable customer workspaces each round. System health uses
 the same eligibility rule. Both Compose templates default to automatic scope
 when neither ID setting exists. The installed production worker still uses

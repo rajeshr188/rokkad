@@ -19,9 +19,9 @@ from apps.tenant_apps.loans.selectors.collateral_valuation import (
 )
 from apps.tenant_apps.loans.selectors.monitoring_inputs import resolve_monitoring_valuation_inputs
 from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
-from apps.tenant_apps.loans.selectors.risk_portfolio import get_risk_portfolio_summary
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import get_risk_portfolio_summary
 from apps.tenant_apps.loans.services.event_recording import record_loan_event
-from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot, RiskSnapshotRefreshError
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot, RiskSnapshotRefreshError
 from apps.tenant_apps.rates.models import Rate
 from . import test_collateral_reappraisal as fixtures
 from . import test_monitoring_valuation_basis as valuations

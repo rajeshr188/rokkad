@@ -22,9 +22,9 @@ These are the non-negotiable principles for Rokkad.
 7. Workspace/tenant isolation must be preserved.
 8. Notification delivery is downstream of Loans-owned notice intent and never
    determines loan state.
-9. Rates and current valuations feed documented loan calculations and monitoring.
-   Saved monitoring assessments are replaceable current results with explicit
-   freshness/error state, not financial posting evidence.
+9. [Live loan health](adr/2026-12-31-live-loan-health.md) uses current rates,
+   eligible valuations and the applicable financial position on demand.
+   Historical risk assessments cannot establish current amounts or authorize delivery.
 10. Architecture decisions that change these principles require an ADR.
 11. Workspace isolation, authorization, atomic writes, backups, safe validated
     exchange and required issued-document retention remain mandatory.

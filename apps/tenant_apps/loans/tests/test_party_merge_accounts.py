@@ -68,14 +68,14 @@ class PartyMergeAccountTests(WorkspaceTestCase):
         self.assertEqual(self.loan.change_log.filter(event_kind="BORROWER_CORRECTED").count(), 1)
 
     def test_merge_marks_existing_monitoring_stale(self):
-        from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
         m.LoanMonitoringPolicy.objects.create(workspace=self.tenant, effective_from=self.loan.loan_date,
             version=1, compliance_profile="Test monitoring", ltv_warning_ratio="0.8",
             ltv_breach_ratio="0.9", ltv_critical_ratio="1", eligible_custody_states=["IN_VAULT"],
             severity_mapping={"WATCH": "LOW", "BREACH": "MEDIUM", "CRITICAL": "HIGH"})
         refresh_loan_risk_snapshot(self.loan.pk, as_of_date=timezone.localdate())
         merge_parties(source=self.source, target=self.target, actor=self.actor)
-        self.assertEqual(m.LoanRiskSnapshot.objects.get(loan=self.loan).status, "STALE")
+        self.assertEqual(m.LoanRiskSnapshot.objects.get(loan=self.loan).status, "CURRENT")
 
     def test_database_refuses_new_or_reassigned_loans_using_merged_duplicate(self):
         # Retain the stale source instance to emulate an already-open loan form.

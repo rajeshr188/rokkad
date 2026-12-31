@@ -214,7 +214,7 @@
   </div>
   {% if loan.state == 'ACTIVE' %}
   <section class="card mb-4" aria-labelledby="monitoring-heading"><div class="card-body">
-    <h2 class="h5" id="monitoring-heading">Loan monitoring</h2>
+    <h2 class="h5" id="monitoring-heading">Loan health</h2>
     {% if monitoring_inputs.policy %}
     <p class="small text-body-secondary mb-2">Valuation: {{ monitoring_inputs.method_label|default:"Unavailable" }} &middot; {% if monitoring_inputs.policy.license_id %}Licence policy{% else %}Workspace policy{% endif %} v{{ monitoring_inputs.policy.version }}, effective {{ monitoring_inputs.policy.effective_from|date:'d/m/Y' }}</p>
     {% endif %}
@@ -234,28 +234,13 @@
     </dl>
     {% if risk_live %}
     {% if risk_is_current %}
-    <p class="small text-body-secondary">Live calculation using the accepted balance and current monitoring policy.</p>
+    <p class="small text-body-secondary">Live calculation using the accepted balance and current valuation rules.</p>
     {% else %}
-    <p class="text-body-secondary">Live risk unavailable. Check the balance, collateral and monitoring policy, then reload.</p>
+    <p class="text-body-secondary">Live risk unavailable. Check the balance, collateral and valuation rules, then reload.</p>
     {% endif %}
-    {% elif not risk_is_current and risk %}
-    <p class="text-body-secondary">No current assessment. Refresh monitoring to apply the effective policy and latest inputs.</p>
-    {% elif not risk_is_current %}
-    <p class="text-body-secondary">Not yet assessed.</p>
-    {% elif not risk_financial_usable %}
-    <p class="text-body-secondary">The saved assessment lacks usable financial evidence. Refresh monitoring to check the current records.</p>
     {% endif %}
     {% if risk_financial_usable %}{% for explanation in risk.explanations %}<p class="small mb-2">{{ explanation }}</p>{% endfor %}{% endif %}
-    {% if risk_assessed_at %}<p class="small text-body-secondary">Last assessed {{ risk_assessed_at|date:'d/m/Y H:i' }} (saved record)</p>{% endif %}
-    {% if can_view_loan_health %}
-    <div class="d-flex flex-wrap align-items-center gap-3">
-      <form method="post" class="m-0">{% csrf_token %}<button name="action" value="refresh-monitoring" class="btn btn-sm btn-outline-primary" type="submit">Refresh monitoring</button></form>
-      <a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a>
-    </div>
-    {% endif %}
   </div></section>
-  {% elif can_view_loan_health %}
-    <p><a href="{% url 'workspace_loans:pawn_risk_portfolio' request.workspace.slug %}">Loan Health</a></p>
   {% endif %}
   </div>
 

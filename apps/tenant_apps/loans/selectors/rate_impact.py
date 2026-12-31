@@ -1,13 +1,13 @@
 """Read-only LTV comparison for active loans with an accepted current balance."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from collections import defaultdict
 from functools import cache, lru_cache
 from itertools import groupby
 
-from django.db.models import Exists, F, OuterRef, Value
+from django.db.models import Exists, F, OuterRef
 from django.utils import timezone
 
 from apps.tenant_apps.loans.domain import ValuationMethod
@@ -33,9 +33,7 @@ from apps.tenant_apps.loans.services.physical_verification import (
     unresolved_verifications,
 )
 
-from .assessment_evidence import usable_coverage_assessment, with_assessment_amounts
 from .current_position import accepted_maturity_and_dpd
-from .risk_portfolio import current_snapshot_filter
 from .collateral_valuation import calculated_monitoring_metal_value
 from .monitoring_inputs import effective_monitoring_basis
 from .monitoring_policy import (
@@ -222,7 +220,11 @@ class LoanCoverage:
     exposure: Decimal | None = None
     collateral: Decimal | None = None
     ltv_flag: str | None = None
-    saved_at: datetime | None = None
+    valuation_method: str = "Calculated metal value"
+    projected_interest: Decimal = Decimal(0)
+    economic_exposure: Decimal | None = None
+    transaction_complete: bool | None = None
+    book_review_status: str | None = None
     days_past_due: int | None = None
     performance_class: str | None = None
     fees: Decimal | None = None
@@ -260,7 +262,7 @@ class LoanCoverage:
 
 
 def get_loan_coverage(loans, *, workspace_id, today):
-    """Use live calculated metal or eligible V14 evidence for other cohorts."""
+    """Calculate coverage from current evidence in every cohort."""
     if workspace_id is None or workspace_id != current_tenant_workspace_id():
         raise ValueError("LTV requires the active Workspace.")
     readings, _ = _read(loans, workspace_id, {}, coverage_day=today)
@@ -268,64 +270,62 @@ def get_loan_coverage(loans, *, workspace_id, today):
 
 
 def projected_positions(loans, *, today):
-    """Return scoped live positions separately from the IDs requiring V14."""
+    """Return scoped live positions including historical and appraisal loans."""
     workspace_id = current_tenant_workspace_id()
     if workspace_id is None:
         raise ValueError("Performance requires the active Workspace.")
     readings, compatibility = _read(
         loans, workspace_id, {}, coverage_day=today, with_performance=True
     )
-    for pk in compatibility:
-        del readings[pk]
     return readings, compatibility
 
 
-def _include_saved(readings, compatibility, today, workspace_id):
-    if compatibility:
-        held = (
-            unresolved_verifications()
-            .filter(workspace_id=workspace_id, collateral_item__loan_id__isnull=False)
-            .values("collateral_item__loan_id")
+def _include_individual(readings, compatibility, today, workspace_id):
+    from .live_risk import individual_position
+
+    for pk in compatibility:
+        try:
+            position, collateral, assessment = individual_position(pk, today)
+        except ValueError:
+            continue
+        if position.workspace_id != workspace_id or position.state != "ACTIVE":
+            continue
+        flags = assessment.flags
+        coverage = (
+            position.financial_inputs.transaction_coverage
+            if position.financial_inputs is not None
+            else None
         )
-        saved = PawnLoan.objects.filter(
-            workspace_id=workspace_id,
-            pk__in=compatibility,
-            state="ACTIVE",
-            risk_snapshot__workspace_id=workspace_id,
-        ).alias(assessment_status=Value("CURRENT"))
-        valid = (
-            with_assessment_amounts(saved)
-            .filter(
-                current_snapshot_filter(today, "risk_snapshot__"),
-                usable_coverage_assessment(),
-            )
-            .exclude(pk__in=held)
+        readings[pk] = replace(
+            readings[pk],
+            series_id=position.loan.series_id,
+            valuation_method=collateral.valuation_method_label,
+            economic_exposure=position.total_economic_exposure,
+            projected_interest=position.projected_interest,
+            transaction_complete=coverage.complete if coverage is not None else None,
+            book_review_status=(
+                coverage.book_review.status
+                if coverage is not None and coverage.book_review.complete
+                else None
+            ),
+            recorded_due=position.recorded_total_due,
+            open_debt=position.recorded_total_due > 0,
+            exposure=position.exposure.ltv_exposure_basis,
+            collateral=collateral.eligible_collateral_value
+            if collateral.ltv.ltv_ratio is not None
+            else None,
+            ltv=collateral.ltv.ltv_ratio,
+            reference_ltv=collateral.ltv.allowed_ltv_ratio,
+            fees=position.fees_outstanding,
+            days_past_due=position.days_past_due,
+            performance_class=assessment.performance_class,
+            maturity_flag=next((f for f in flags if "MATURITY" in f), None),
+            dpd_flag=next(
+                (f for f in flags if f in ("DPD_SUBSTANDARD", "PAYMENT_OVERDUE")), None
+            ),
+            ltv_flag=next((f for f in flags if f in BANDS[1:]), None),
         )
-        for row in (
-            valid.filter(risk_snapshot__collateral_value__gt=0)
-            .values_list(
-                "pk",
-                "borrower_id",
-                "risk_snapshot__ltv_ratio",
-                "coverage_exposure",
-                "risk_snapshot__collateral_value",
-                "risk_snapshot__flags",
-                "risk_snapshot__assessed_at",
-                named=True,
-            )
-            .iterator(chunk_size=1000)
-        ):
-            readings[row.pk] = LoanCoverage(
-                row.borrower_id,
-                row.risk_snapshot__ltv_ratio,
-                row.coverage_exposure,
-                row.risk_snapshot__collateral_value,
-                next(
-                    (flag for flag in row.risk_snapshot__flags if flag in BANDS[1:]),
-                    None,
-                ),
-                row.risk_snapshot__assessed_at,
-            )
+    compatibility.clear()
 
 
 def _read(
@@ -358,8 +358,8 @@ def _read(
             coverage_day,
             with_performance,
         )
-        if coverage_day is not None and not with_performance:
-            _include_saved(*result, coverage_day, workspace_id)
+        if coverage_day is not None:
+            _include_individual(*result, coverage_day, workspace_id)
         if policies != _policies(workspace_id, today):
             continue
         finished = timezone.now()

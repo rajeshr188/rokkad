@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-29
+updated: 2026-12-31
 tags: [platform, operations, administration, fw-010]
 related: [../architecture/control-plane-contracts.md, ../implementation/onboarding-monitoring.md, ../implementation/platform-mail.md]
 ---
@@ -21,8 +21,6 @@ Only active platform administrators have access. Counts are platform totals.
 The page shows pass times, pending work and problems, without log text,
 recipient addresses, workspace IDs or backup paths.
 
-- Loan monitoring compares the last completed pass with eligible, writable
-  customer workspaces containing active loans. This checks coverage and pass errors, not individual loan accuracy.
 - Reports combine Form E and portfolio jobs. Business exports count EXPORT
   jobs only. Both flag pending requests older than ten minutes and unexpired
   failures. A missing worker receipt cannot produce a healthy empty queue.
@@ -34,12 +32,10 @@ recipient addresses, workspace IDs or backup paths.
 - Root disk usage triggers attention at 80 percent or below 8 GiB free.
 
 After four minutes without a collector update all checks become stale on refresh.
-Individual freshness limits are 12 minutes for monitoring, four for reports,
+Individual freshness limits are four minutes for reports,
 15 for mail, five for WhatsApp, four hours for backups and 27 hours for inventory.
 Use the verified generation timestamp for backup age. Upgrade the host check
 and collector together. Earlier receipts without that timestamp require review.
-For a portfolio pilot the monitoring limit uses the start of the completed scan.
-The 12-minute warning leaves three minutes before the owner’s review limit.
 The documented twice-daily backup timer cannot meet the four-hour target.
 Align the backup timer and host health
 checks together at an approved rollout. See the [baseline](../implementation/lean-cloud.md).
@@ -47,7 +43,7 @@ checks together at an approved rollout. See the [baseline](../implementation/lea
 ### Host setup for the next approved release
 
 1. Compare the installed Compose overrides with the repository template.
-   Enable `ROKKAD_HEALTH_RECEIPTS=1` on both repeating workers, run reports
+   Enable `ROKKAD_HEALTH_RECEIPTS=1` on the report worker, run reports
    with `--all-workspaces` and mount only `/run/rokkad-health` read-only
    at the same path in web. Keep Docker access and private reports off web.
 2. Install `scripts/collect_system_health.py` as a root-owned file under
@@ -56,56 +52,14 @@ checks together at an approved rollout. See the [baseline](../implementation/lea
    `/etc/rokkad/health.env` to the absolute directory containing the existing
    run-backup-ipv4 launcher and scripts/check_backup_health.py. Set
    `ROKKAD_MAIL_HEALTH` to the absolute watchdog state health.json path.
-   Use paths only. The collector expects rokkad-production-monitoring-1 and
-   rokkad-production-reports-1. It issues fixed read commands only.
+   Use paths only. The collector expects rokkad-production-reports-1. It issues fixed read commands only.
 3. Reload systemd, enable and start rokkad-health.timer, then start the
-   oneshot service. Verify snapshot timestamps, coverage, queue totals,
-   backup status and web mount after both workers complete a pass.
+   oneshot service. Verify snapshot timestamps, queue totals,
+   backup status and web mount after the report worker completes a pass.
    Compare with service history before trusting the screen. Keep independent
    outage alerts because the console depends on web and database availability.
 4. To roll back collection, stop and disable the timer and remove the worker
    flags and web mount on the next container recreation. No schema change.
-
-### Bounded portfolio review rehearsal
-
-Only on an approved isolated host. Leave the daily configuration in place
-elsewhere. No pilot unit is installed by this change.
-
-1. Give the resident explicit non-pilot IDs or stop it on a dedicated
-   rehearsal book. Never use eligible discovery alongside the pilot.
-   Reuse the restricted Compose monitoring service, limits and environment.
-   Use one systemd oneshot named `rokkad-portfolio-review.service` and
-   its matching timer, every five minutes by wall clock, persistent across
-   reboot. Use a single foreground invocation, without detached startup
-   or overlapping retries. Set a finite timeout above the measured
-   exceptional drainage time and verify that stopping removes the actual
-   container before retrying. Keep systemd failure and host outage alerts.
-2. Bind an operator-created private directory writable by the restricted
-   container user to `/var/lib/rokkad-review` in that invocation only.
-   Keep `ROKKAD_HEALTH_RECEIPTS=1`. Use the pinned image and
-   `python manage.py reassess_pawn_loans --review-portfolio --workspace-id ID`.
-   List all explicit pilot IDs in one invocation. The successful write
-   atomically replaces `last.json`. Missing write access fails the run.
-   Keep this directory out of the web and backup publication mounts.
-3. In the collector's root-owned health.env only, set
-   `ROKKAD_REVIEW_RECEIPT` to the absolute **host** path of last.json.
-   This tells the collector to expect the pilot even if it never starts.
-   Without it the existing resident check applies. Verify a first completed
-   run before relying on coverage. Raw Workspace IDs stay off the console.
-4. Verify disabled timer, SIGTERM, service failure, missing or mismatched
-   receipt, overlapping daily scopes and a skipped start. A completed
-   result must match the service finish within 60 seconds. With no run in
-   progress the previous start becomes overdue after 360 seconds. A running
-   unit cannot renew that evidence. Beyond 900 seconds from the previous
-   observation it fails the coverage check. The normal 720-second stale
-   warning can appear earlier. Sampling adds collector delay. Missing
-   scope discovery, malformed evidence and failed probes cannot be green.
-   Preserve unit logs for past gaps even after the next success.
-5. On interruption check for a surviving process and repeat the whole
-   review promptly. Inspect errors and skipped claims. For reversal stop
-   and disable the pilot, confirm exit, restore daily scope and remove
-   the pilot path from health.env. Verify the next collection, daily
-   reconciliation and work identities. Retain the last receipt privately.
 
 ## Daily journey
 

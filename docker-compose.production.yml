@@ -30,29 +30,6 @@ services:
       DJANGO_SETTINGS_MODULE: django_project.settings.migration
     command: ["python", "manage.py", "migrate", "--settings", "django_project.settings.migration", "--noinput"]
     logging: *bounded-logging
-  monitoring:
-    image: ${ROKKAD_IMAGE:?Set an explicitly versioned ROKKAD_IMAGE}
-    profiles: [monitoring]
-    env_file: .env.production.runtime
-    environment:
-      ROKKAD_HEALTH_RECEIPTS: "1"
-      DJANGO_SETTINGS_MODULE: ${ROKKAD_PRODUCTION_SETTINGS:-django_project.settings.prod}
-      ROKKAD_MONITOR_WORKSPACE_IDS: ${ROKKAD_MONITOR_WORKSPACE_IDS-${ROKKAD_MONITOR_WORKSPACE_ID-eligible}}
-      ROKKAD_MONITOR_BATCH_SIZE: ${ROKKAD_MONITOR_BATCH_SIZE:-10}
-      ROKKAD_MONITOR_BUSY_SECONDS: ${ROKKAD_MONITOR_BUSY_SECONDS:-5}
-      ROKKAD_MONITOR_REPEAT_SECONDS: ${ROKKAD_MONITOR_REPEAT_SECONDS:-300}
-      PYTHONDONTWRITEBYTECODE: "1"
-    command: ["python", "-u", "scripts/start_monitoring.py"]
-    volumes:
-      - media:/var/www/rokkad/media
-      - staticfiles:/var/www/rokkad/static
-    cpus: "0.35"
-    mem_limit: 512m
-    memswap_limit: 1024m
-    pids_limit: 128
-    stop_grace_period: 60s
-    logging: *bounded-logging
-    restart: unless-stopped
   reports:
     image: ${ROKKAD_IMAGE:?Set an explicitly versioned ROKKAD_IMAGE}
     profiles: [reports]

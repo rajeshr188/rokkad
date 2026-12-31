@@ -348,7 +348,7 @@ class AggregateCheckpointCorrectionTests(OpeningImportFixture):
     def test_risk_refresh_uses_corrected_position_without_changing_monitoring_policy(
         self,
     ):
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
 
@@ -372,7 +372,7 @@ class AggregateCheckpointCorrectionTests(OpeningImportFixture):
             policy = list(m.LoanMonitoringPolicy.objects.values())
             self.apply()
             prior.refresh_from_db()
-            self.assertEqual(prior.status, "STALE")
+            self.assertEqual(prior.status, "CURRENT")
             current = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.day)
             self.assertEqual(current.exposure, Decimal("1035"))
             self.assertEqual(

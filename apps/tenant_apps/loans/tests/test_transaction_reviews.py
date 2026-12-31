@@ -1,6 +1,6 @@
 from datetime import timedelta
 from uuid import uuid4
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, connection, transaction
 from django.test import override_settings
@@ -104,15 +104,15 @@ class TransactionReviewTests(RecordedOriginationTests):
         m.LoanMonitoringPolicy.objects.create(workspace=self.tenant, version=1, effective_from=self.day,
             compliance_profile="test", ltv_warning_ratio="0.7", ltv_breach_ratio="0.8", ltv_critical_ratio="0.9",
             eligible_custody_states=["IN_VAULT"], severity_mapping={"strategy":"derived-v1"}, created_by=self.actor)
-        from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
-        from apps.tenant_apps.loans.selectors.risk_portfolio import get_risk_portfolio_summary
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import get_risk_portfolio_summary
         from apps.tenant_apps.loans.selectors.dashboard_health import get_dashboard_health_summary
         snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
         self.assertTrue(snapshot.source_provenance["transactions"]["complete"])
         value = snapshot.exposure
         self.review(loan, confirmed_complete=False)
         snapshot.refresh_from_db()
-        self.assertEqual(snapshot.status, "STALE")
+        self.assertEqual(snapshot.status, "CURRENT")
         snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
         self.assertEqual(snapshot.exposure, value)
         self.assertIn("TRANSACTIONS_UNCONFIRMED", snapshot.flags)
@@ -169,7 +169,7 @@ class TransactionReviewTests(RecordedOriginationTests):
         m.LoanMonitoringPolicy.objects.create(workspace=self.tenant, version=1, effective_from=self.day,
             compliance_profile="test", ltv_warning_ratio="0.7", ltv_breach_ratio="0.8", ltv_critical_ratio="0.9",
             eligible_custody_states=["IN_VAULT"], severity_mapping={"strategy":"derived-v1"}, created_by=self.actor)
-        from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
         refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
         alert = m.LoanRiskAlert.objects.get(loan=loan, alert_kind="MATURITY")
         m.PawnLoanCommunicationConsent.objects.create(workspace=self.tenant, party=loan.borrower, channel="EMAIL",
@@ -178,11 +178,8 @@ class TransactionReviewTests(RecordedOriginationTests):
         event = NotificationEventType.objects.create(key="pawn_loan.repayment_reminder", name="Repayment", domain="LOAN")
         NotificationTemplate.objects.create(event_type=event, channel="EMAIL", name="Repayment",
             body_template="Amount due {{ loans.0.total_due }}", subject_template="Repayment")
-        from apps.tenant_apps.loans.services.risk_borrower_notices import preview_risk_borrower_notice, create_risk_borrower_notice
-        preview = preview_risk_borrower_notice(alert.pk)
-        self.assertEqual(preview.balance.interest_outstanding, 200)
-        self.assertIn("10200", preview.body)
-        notice = create_risk_borrower_notice(alert.pk, actor=self.actor, expected_fingerprint=preview.fingerprint)
+        from .legacy_assessments.notices import retained_notice
+        notice = retained_notice(alert.pk, actor=self.actor)
         from apps.tenant_apps.notify_v2.models import NotificationJob
         return loan, notice, NotificationJob.objects.get(pk=notice.notification_job_id)
 
@@ -196,32 +193,26 @@ class TransactionReviewTests(RecordedOriginationTests):
             deliver.assert_not_called()
         job.refresh_from_db()
         self.assertEqual(job.status, "FAILED")
-        self.assertIn("review", job.failure_reason)
+        self.assertIn("retired", job.failure_reason)
         self.review(loan)
-        from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
-        from apps.tenant_apps.loans.services.risk_borrower_notices import preview_risk_borrower_notice, create_risk_borrower_notice
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
         refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
-        preview = preview_risk_borrower_notice(notice.source_risk_alert_id)
-        replacement = create_risk_borrower_notice(notice.source_risk_alert_id, actor=self.actor, expected_fingerprint=preview.fingerprint)
-        self.assertNotEqual(notice.pk, replacement.pk)
-        self.assertEqual(preview.balance.total_due, 8200)
-        self.assertEqual(m.PawnLoanNotice.objects.filter(loan=loan).count(), 2)
         with patch("apps.tenant_apps.notify_v2.services.delivery_service._dispatch_job") as deliver:
             self.assertFalse(dispatch_job(job))
             deliver.assert_not_called()
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", DEFAULT_FROM_EMAIL="test@example.test")
-    def test_delivery_allows_unchanged_confirmation_and_blocks_withdrawn_consent(self):
+    def test_retired_delivery_stays_blocked_before_and_after_consent_withdrawal(self):
         loan, notice, job = self.prepare_notice()
         from apps.tenant_apps.notify_v2.services import dispatch_job
         with patch("apps.tenant_apps.notify_v2.services.delivery_service._dispatch_job", return_value=True) as deliver:
-            self.assertTrue(dispatch_job(job))
-            deliver.assert_called_once()
+            self.assertFalse(dispatch_job(job))
+            deliver.assert_not_called()
         m.PawnLoanCommunicationConsent.objects.filter(party=loan.borrower).update(service_notices_allowed=False)
         with patch("apps.tenant_apps.notify_v2.services.delivery_service._dispatch_job") as deliver:
             self.assertFalse(dispatch_job(job))
             deliver.assert_not_called()
-        self.assertIn("consent", job.failure_reason)
+        self.assertIn("retired", job.failure_reason)
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", DEFAULT_FROM_EMAIL="test@example.test")
     def test_stale_worker_does_not_send_already_sent_job_again(self):
@@ -242,7 +233,7 @@ class TransactionReviewTests(RecordedOriginationTests):
         with patch("apps.tenant_apps.notify_v2.services.delivery_service._dispatch_job") as deliver:
             self.assertFalse(dispatch_job(job))
             deliver.assert_not_called()
-        self.assertIn("confirmed preview", job.failure_reason)
+        self.assertIn("retired", job.failure_reason)
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", DEFAULT_FROM_EMAIL="test@example.test")
     def test_notice_review_and_confirmed_content_cannot_be_replaced(self):

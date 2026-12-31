@@ -20,7 +20,7 @@ from apps.tenant_apps.loans.selectors.delinquency import get_pawn_loan_delinquen
 from apps.tenant_apps.loans.selectors.collateral_valuation import get_pawn_loan_collateral_valuation
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
 from apps.tenant_apps.loans.selectors.transaction_coverage import recorded_position_coverage
-from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot, RiskSnapshotRefreshError
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot, RiskSnapshotRefreshError
 from apps.tenant_apps.loans.models import LoanRiskSnapshot
 from . import test_collateral_reappraisal as native
 from . import test_recorded_origination as paper
@@ -64,7 +64,7 @@ class MonitoringEfficiencyTests(WorkspaceTestCase):
         self.assertEqual(actual, expected)
         self.assertLess(len(reused), len(baseline))
         events = list(self.loan.loan_events.values())
-        with patch("apps.tenant_apps.loans.services.risk_snapshots.get_pawn_loan_financial_inputs", wraps=get_pawn_loan_financial_inputs) as read:
+        with patch("apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.get_pawn_loan_financial_inputs", wraps=get_pawn_loan_financial_inputs) as read:
             snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
         read.assert_called_once_with(self.loan.pk, as_of_date=self.today)
         self.assertEqual(snapshot.assessment_fingerprint, expected.fingerprint)

@@ -1,5 +1,5 @@
 ---
-status: active
+status: superseded
 owner: loans
 updated: 2026-12-26
 tags: [monitoring, worker, operations, scalability, reference]
@@ -7,6 +7,10 @@ related: [post-origination-loan-monitoring.md, ../adr/2026-09-11-monitoring-work
 ---
 
 # Monitoring worker: lifecycle, refresh rules and scaling
+
+> Historical reference. The [live loan health decision](../adr/2026-12-31-live-loan-health.md)
+> retires this worker and its commands. Use the cutover checklist for upgrades.
+
 
 Owner and developer reference for the implemented worker, documented at the
 owner's request after the combined Loans release. Current behaviour and possible

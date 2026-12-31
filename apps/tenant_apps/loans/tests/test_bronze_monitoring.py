@@ -9,7 +9,6 @@ from django.test import override_settings
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.rates.models import Rate
 from apps.tenant_apps.rates.services import record_quote
-from apps.tenant_apps.loans.services.monitoring_policies import create_loan_monitoring_policy
 from . import test_collateral_reappraisal as fixtures
 from . import test_monitoring_valuation_basis as monitoring
 
@@ -70,18 +69,18 @@ class BronzeMonitoringTests(WorkspaceTestCase):
         self.market_quote()
         saved = self.refresh()
         events = list(self.loan.loan_events.values())
-        from apps.tenant_apps.loans.services.risk_snapshots import _source_fingerprint
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import _source_fingerprint
         fingerprint = _source_fingerprint(self.loan.pk, self.tenant.pk, self.today)
         self.market_quote(buying_rate=Decimal("120"))
         self.assertNotEqual(_source_fingerprint(self.loan.pk, self.tenant.pk, self.today), fingerprint)
         saved.refresh_from_db()
-        self.assertEqual(saved.status, "STALE")
+        self.assertEqual(saved.status, "CURRENT")
         self.assertEqual(self.refresh().collateral_value, Decimal("102.30"))
         self.assertEqual(list(self.loan.loan_events.values()), events)
 
     def test_previous_contract_is_outdated_and_pending_even_when_dated_today(self):
-        from apps.tenant_apps.loans.selectors.risk_portfolio import snapshot_is_current, get_risk_portfolio_summary
-        from apps.tenant_apps.loans.services.risk_snapshots import _pending_loans
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import snapshot_is_current, get_risk_portfolio_summary
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import _pending_loans
         from apps.tenant_apps.loans.models import LoanRiskSnapshot, PawnLoan
         self.amend(valuation_basis="CALCULATED_METAL_VALUE")
         self.market_quote()

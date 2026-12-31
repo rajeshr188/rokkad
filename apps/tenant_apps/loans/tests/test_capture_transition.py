@@ -382,22 +382,14 @@ class CaptureTransitionTests(WorkspaceTestCase):
         loan, _, _ = self.prepare_notice()
         self.loan = loan
         self.transition()
-        from apps.tenant_apps.loans.services.risk_snapshots import (
-            refresh_loan_risk_snapshot,
-        )
-        from apps.tenant_apps.loans.services.risk_borrower_notices import (
-            preview_risk_borrower_notice,
-            create_risk_borrower_notice,
-        )
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
         from apps.tenant_apps.notify_v2.models import NotificationJob
         from apps.tenant_apps.notify_v2.services import dispatch_job
 
         refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
         alert = m.LoanRiskAlert.objects.get(loan=loan, alert_kind="MATURITY")
-        preview = preview_risk_borrower_notice(alert.pk)
-        notice = create_risk_borrower_notice(
-            alert.pk, actor=self.actor, expected_fingerprint=preview.fingerprint
-        )
+        from .legacy_assessments.notices import retained_notice
+        notice = retained_notice(alert.pk, actor=self.actor)
         job = NotificationJob.objects.get(pk=notice.notification_job_id)
         record_pawn_loan_repayment(
             loan.pk, amount="1000", request_key="changed-current", actor=self.actor
@@ -409,10 +401,7 @@ class CaptureTransitionTests(WorkspaceTestCase):
             self.assertFalse(dispatch_job(job))
             provider.assert_not_called()
         refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
-        preview = preview_risk_borrower_notice(alert.pk)
-        new = create_risk_borrower_notice(
-            alert.pk, actor=self.actor, expected_fingerprint=preview.fingerprint
-        )
+        new = retained_notice(alert.pk, actor=self.actor)
         self.assertEqual(
             new.payload_snapshot["transaction_review"]["status"], "ROKKAD_ONLY"
         )

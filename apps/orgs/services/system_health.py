@@ -8,7 +8,6 @@ from django.utils import timezone
 from apps.orgs.services.platform_console import require_console_access
 
 CHECKS = {
-    "monitor": ("Loan monitoring", 720, "pass"),
     "reports": ("Report preparation", 240, "queue"),
     "exports": ("Business exports", 240, "queue"),
     "mail": ("Email delivery", 900, "ok"),
@@ -38,7 +37,6 @@ ALERTS = {
     "disabled": ("Attention", "Sending disabled"),
     "bounce": ("Attention", "Unreviewed bounce"),
     "mail_alert": ("Attention", "Mail check flagged an issue"),
-    "coverage": ("Unknown", "Coverage unavailable"),
     "unavailable": ("Unknown", "Worker receipt unavailable"),
 }
 UNKNOWN = ("Unknown", "No valid reading")
@@ -51,14 +49,14 @@ def describe(key, sample, now):
     if any(type(v) is not int or not 0 <= v < 10**11 for v in values):
         return UNKNOWN
     if code in ALERTS:
-        if code in ("disabled", "bounce", "mail_alert", "coverage"):
+        if code in ("disabled", "bounce", "mail_alert"):
             if len(values) != 1 or not 0 <= now - values[0] <= CHECKS[key][1]:
                 return "Stale", "Last check is out of date"
         return ALERTS[code]
     _, limit, expected = CHECKS[key]
     if (
         code != expected
-        or len(values) != {"pass": 3, "queue": 4, "capacity": 3, "ok": 1}[code]
+        or len(values) != {"queue": 4, "capacity": 3, "ok": 1}[code]
     ):
         return UNKNOWN
     age = now - values[0]
@@ -74,17 +72,6 @@ def describe(key, sample, now):
         if failed:
             details.append(f"{failed} failed")
         return ("Attention" if late or failed else "Healthy"), " / ".join(details)
-    if code == "pass":
-        _, missing, errors = values
-        if missing or errors:
-            details = []
-            if missing:
-                details.append(
-                    f"{missing} unmonitored workspace" + ("s" if missing != 1 else "")
-                )
-            if errors:
-                details.append(f"{errors} assessment errors")
-            return "Attention", " / ".join(details)
     if code == "capacity":
         _, used, free = values
         if used > 100:

@@ -12,7 +12,7 @@ from apps.orgs.models import Company, Membership, Role
 from apps.tenancy.context import workspace_context
 from apps.tenant_apps.loans.models import CollateralAppraisal
 from apps.tenant_apps.loans.services.collateral_reappraisal import record_collateral_reappraisal
-from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.loans.tests import test_collateral_reappraisal as fixtures
 
 

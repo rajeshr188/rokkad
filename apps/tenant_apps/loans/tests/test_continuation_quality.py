@@ -4,11 +4,11 @@ import io
 from datetime import date
 from unittest.mock import patch
 
-from apps.tenant_apps.loans.selectors.evidence_quality import loan_evidence_quality
+from apps.tenant_apps.loans.selectors.evidence_quality import loan_evidence_quality, live_loan_evidence_quality
 from apps.tenant_apps.loans.selectors.reports import get_pawn_loan_reports, get_pawn_party_statement
-from apps.tenant_apps.loans.selectors.risk_portfolio import get_risk_portfolio, get_risk_portfolio_summary
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import get_risk_portfolio_summary
 from apps.tenant_apps.loans.selectors.dashboard_health import get_dashboard_health_summary
-from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.loans.services.report_exports import (
     build_pawn_loan_report_dataset, build_party_statement_dataset, render_report_dataset,
 )
@@ -28,7 +28,7 @@ class ContinuationQualityTests(AdmissionFixture):
     def test_current_supported_calculation_is_independent_of_books_and_valuation(self):
         with self.scoped():
             snapshot = refresh_loan_risk_snapshot(self.opening.pk, as_of_date=self.on)
-            quality = loan_evidence_quality(self.opening, as_of_date=self.on)
+            quality = live_loan_evidence_quality(self.opening, as_of_date=self.on)
             self.assertEqual(quality["assessment"]["status"], "CURRENT")
             self.assertEqual(quality["calculation"]["status"], "SUPPORTED")
             self.assertTrue(quality["transactions"]["complete"])
@@ -41,15 +41,12 @@ class ContinuationQualityTests(AdmissionFixture):
             with patch("django.utils.timezone.localdate", return_value=self.on):
                 summary = get_risk_portfolio_summary()
                 dashboard = get_dashboard_health_summary(workspace=self.a)
-                page = get_risk_portfolio()
             self.assertEqual(summary.provisional_count, 0)
             self.assertEqual(summary.unknown_coverage_count, 1)
             self.assertFalse(summary.totals_complete)
             self.assertEqual(summary.total_exposure, snapshot.exposure)
-            self.assertEqual(dashboard["financial_count"], 1)
-            self.assertFalse(dashboard["financial_complete"])
-            self.assertTrue(any(loan.evidence_quality["assessment"]["status"] == "CURRENT"
-                for loan in page.object_list))
+            self.assertEqual(dashboard["financial_count"], len(self.loans))
+            self.assertGreaterEqual(dashboard["live_count"], 1)
 
     def test_stale_assessment_does_not_hide_supported_payment_calculation(self):
         with self.scoped():
@@ -58,9 +55,9 @@ class ContinuationQualityTests(AdmissionFixture):
             snapshot.save(update_fields=["source_provenance"])
             quality = loan_evidence_quality(self.direct, as_of_date=self.on, calculation_status="SUPPORTED",
                 calculation_message="Collection preview at the payment date.")
-            self.assertEqual(quality["assessment"]["status"], "STALE")
+            self.assertEqual(quality["assessment"]["status"], "UNAVAILABLE")
             self.assertEqual(quality["calculation"]["status"], "SUPPORTED")
-            self.assertEqual(quality["valuation"]["status"], "UNASSESSED")
+            self.assertEqual(quality["valuation"]["status"], "UNAVAILABLE")
             self.assertEqual(quality["transactions"]["capture_basis"], "RECORDED_POSITION")
             self.assertIn("not a check", quality["transactions"]["message"])
         with self.scoped(self.b), self.assertRaisesMessage(ValueError, "Workspace"):
@@ -85,7 +82,7 @@ class ContinuationQualityTests(AdmissionFixture):
             dataset = build_pawn_loan_report_dataset(report, "active")
             headers = dataset.columns
             row = next(row for row in dataset.rows if row[0] == self.opening.loan_number)
-            self.assertEqual(row[headers.index("Saved assessment")], "CURRENT")
+            self.assertEqual(row[headers.index("Live assessment")], "CURRENT")
             self.assertEqual(row[headers.index("Valuation availability")], "UNAVAILABLE")
             self.assertIn("STALE_APPRAISAL", row[headers.index("Valuation blockers")])
             self.assertEqual(row[headers.index("Calculation support")], "SUPPORTED")

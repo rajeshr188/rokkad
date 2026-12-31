@@ -24,7 +24,7 @@ class BusinessSetupCompositionTests(SimpleTestCase):
                 return_value="PAPER",
             ),
             patch(
-                "apps.tenant_apps.loans.selectors.monitoring_readiness.get_monitoring_readiness"
+                "apps.tenant_apps.loans.selectors.dashboard_health.projected_positions"
             ) as monitoring,
         ):
             setup = build_business_setup(workspace=workspace)

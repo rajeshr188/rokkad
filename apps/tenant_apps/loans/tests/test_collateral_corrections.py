@@ -63,7 +63,7 @@ class CollateralCorrectionTests(AdmissionFixture):
         return log, review, token
 
     def test_all_four_origins_preserve_money_custody_and_original_evidence(self):
-        from apps.tenant_apps.loans.services.risk_snapshots import _history_markers
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import _history_markers
 
         with self.scoped(), on(self.day):
             for loan in self.loans:
@@ -294,7 +294,7 @@ class CollateralCorrectionTests(AdmissionFixture):
         from apps.tenant_apps.loans.selectors.portfolio_analysis import (
             _collateral_analysis,
         )
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
 
@@ -309,7 +309,7 @@ class CollateralCorrectionTests(AdmissionFixture):
             self.assertNotEqual(snapshot.status, "ERROR")
             self.correct(self.direct, self.facts(net_weight=".9"))
             snapshot.refresh_from_db()
-            self.assertEqual(snapshot.status, "STALE")
+            self.assertEqual(snapshot.status, "CURRENT")
             after = get_pawn_loan_collateral_valuation(
                 self.direct.pk, as_of_date=self.day
             )

@@ -209,10 +209,5 @@ def _store(
             else None
         ),
     )
-    from .risk_scheduling import invalidate_loan_monitoring
 
-    invalidate_loan_monitoring(
-        loan,
-        message="Transaction review changed; reassess monitoring.",
-    )
     return result

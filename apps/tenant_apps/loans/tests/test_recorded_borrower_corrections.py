@@ -470,9 +470,6 @@ class RecordedBorrowerCorrectionTests(WorkspaceTestCase):
     def test_exports_do_not_silently_discard_previous_borrower(self):
         self.confirm()
         from apps.tenant_apps.loans.services.history_export import export_history
-        from apps.tenant_apps.loans.services.servicing_bundle import (
-            export_servicing_bundle,
-        )
         from apps.tenant_apps.loans.services.history_contract import HistoryError
 
         for export in (export_history,):
@@ -536,21 +533,14 @@ class RecordedBorrowerCorrectionTests(WorkspaceTestCase):
                 "DELETE FROM party_party WHERE id=%s", [self.original_borrower.pk]
             )
 
-    def test_monitoring_stales_and_old_reminder_review_cannot_be_reused(self):
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+    def test_correction_preserves_risk_history_and_invalidates_transaction_review(self):
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
         from apps.tenant_apps.loans.selectors.transaction_completeness import (
             transaction_fingerprint,
         )
-        from apps.tenant_apps.loans.services.notice_delivery_readiness import _blocker
-        from types import SimpleNamespace
-        from django.utils import timezone
-
-        frozen = dict(
-            review_id=transaction_completeness(self.loan, self.today).review_id,
-            source_fingerprint=transaction_fingerprint(self.loan),
-        )
+        original = transaction_fingerprint(self.loan)
         m.LoanMonitoringPolicy.objects.create(
             workspace=self.tenant,
             effective_from=self.day,
@@ -565,16 +555,9 @@ class RecordedBorrowerCorrectionTests(WorkspaceTestCase):
         refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
         self.confirm()
         self.loan.refresh_from_db()
-        self.assertEqual(m.LoanRiskSnapshot.objects.get(loan=self.loan).status, "STALE")
-        # Even after a new paper check, an old recipient's intent stays stale.
-        notice = SimpleNamespace(
-            scheduled_for=timezone.now(),
-            payload_snapshot={"transaction_review": frozen},
-        )
-        coverage = SimpleNamespace(complete=True, review_id=frozen["review_id"])
-        self.assertIn(
-            "Prepare a new reminder", _blocker(notice, self.loan, coverage, None)
-        )
+        self.assertEqual(m.LoanRiskSnapshot.objects.get(loan=self.loan).status, "CURRENT")
+        self.assertNotEqual(transaction_fingerprint(self.loan), original)
+        self.assertEqual(transaction_completeness(self.loan, self.today).status, "CHANGED")
 
 
 class RecordedBorrowerCorrectionConcurrencyTests(TransactionTestCase):

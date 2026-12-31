@@ -10,8 +10,8 @@ from django.utils.dateparse import parse_datetime
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.models import CollateralAppraisal, LoanRiskEvent, LoanRiskSnapshot
 from apps.tenant_apps.loans.selectors.dashboard_health import get_dashboard_health_summary
-from apps.tenant_apps.loans.selectors.risk_portfolio import get_risk_portfolio_summary, snapshot_is_current
-from apps.tenant_apps.loans.services.risk_snapshots import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import get_risk_portfolio_summary, snapshot_is_current
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
     RiskSnapshotRefreshError, refresh_loan_risk_snapshot, reassess_pawn_loans_batch,
 )
 from apps.tenant_apps.loans.selectors.collateral_valuation import get_pawn_loan_collateral_valuation
@@ -95,7 +95,11 @@ class MonitoringEvidenceTimeTests(WorkspaceTestCase):
         self.assertFalse(snapshot_is_current(snapshot, self.today))
         summary = get_risk_portfolio_summary()
         self.assertEqual((summary.current_count, summary.stale_count), (0, 1))
-        self.assertEqual(get_dashboard_health_summary(workspace=self.tenant)["current_count"], 0)
+        health = get_dashboard_health_summary(workspace=self.tenant)
+        self.assertEqual(health["current_count"], 1)
+        self.assertEqual(health["collateral_value"], Decimal("1500"))
+        snapshot.refresh_from_db()
+        self.assertEqual(snapshot.collateral_value, Decimal("3000"))
         result = reassess_pawn_loans_batch(workspace_id=self.tenant.pk, as_of_date=self.today)
         self.assertEqual(result, {"selected": 1, "current": 1, "errors": []})
         snapshot.refresh_from_db()
@@ -135,7 +139,7 @@ class MonitoringEvidenceTimeTests(WorkspaceTestCase):
         self.make_quote(3000, self.instant - timedelta(hours=1))
         future_at = self.instant + timedelta(hours=6)
         self.make_quote(1500, future_at)
-        from apps.tenant_apps.loans.services import risk_snapshots
+        from apps.tenant_apps.loans.tests.legacy_assessments import risk_snapshots
 
         for name in ("get_pawn_loan_risk_assessment", "_persist_transitions"):
             original = getattr(risk_snapshots, name)

@@ -25,7 +25,8 @@ from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
     void_current_state_payment,
 )
-from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.loans.models import LoanRiskSnapshot, LoanRiskAlert
+from apps.tenant_apps.loans.selectors.rate_impact import projected_positions
 
 from . import test_collateral_reappraisal as native
 
@@ -138,12 +139,16 @@ class CurrentStatePaymentTests(WorkspaceTestCase):
             )
         self.assertFalse(PawnLoanPayment.objects.exists())
 
-    def test_payment_invalidates_and_refreshes_accepted_exposure(self):
+    def test_payment_changes_live_exposure_without_snapshot_or_alert(self):
         balance = self.activate_balance()
-        snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
-        self.assertEqual(snapshot.status, "CURRENT")
-        self.assertEqual(snapshot.exposure, 1025)
 
+        def exposure():
+            rows, _ = projected_positions(
+                PawnLoan.objects.filter(pk=self.loan.pk), today=self.today
+            )
+            return rows[self.loan.pk].recorded_due
+
+        self.assertEqual(exposure(), 1025)
         record_current_state_payment(
             self.loan.pk,
             actor=self.actor,
@@ -151,12 +156,9 @@ class CurrentStatePaymentTests(WorkspaceTestCase):
             principal_paid=100,
             expected_revision=balance.revision,
         )
-        snapshot.refresh_from_db()
-        self.assertEqual(snapshot.status, "STALE")
-
-        snapshot = refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
-        self.assertEqual(snapshot.status, "CURRENT")
-        self.assertEqual(snapshot.exposure, 925)
+        self.assertEqual(exposure(), 925)
+        self.assertFalse(LoanRiskSnapshot.objects.filter(loan=self.loan).exists())
+        self.assertFalse(LoanRiskAlert.objects.filter(loan=self.loan).exists())
 
     def test_cross_period_principal_void_requires_interest_review(self):
         balance = self.activate_balance()

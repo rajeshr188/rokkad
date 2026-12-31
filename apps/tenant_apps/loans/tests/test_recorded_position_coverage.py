@@ -12,8 +12,8 @@ from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans.selectors.transaction_coverage import recorded_position_coverage
 from apps.tenant_apps.loans.selectors.transaction_completeness import transaction_completeness
 from apps.tenant_apps.loans.selectors.dashboard_health import get_dashboard_health_summary
-from apps.tenant_apps.loans.selectors.risk_portfolio import get_risk_portfolio_summary
-from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import get_risk_portfolio_summary
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.loans.services.transaction_reviews import preview_transaction_review, confirm_transaction_review
 from apps.tenant_apps.loans.services.pawn_repayment import record_pawn_loan_repayment
 from . import test_monitoring_input_boundary as native
@@ -107,7 +107,6 @@ class PaperPositionCoverageTests(WorkspaceTestCase):
     def prepare_notice(self):
         from apps.tenant_apps.loans import models as m
         from apps.tenant_apps.notify_v2.models import NotificationEventType, NotificationTemplate, NotificationJob
-        from apps.tenant_apps.loans.services.risk_borrower_notices import preview_risk_borrower_notice, create_risk_borrower_notice
         loan = self.make_snapshot().loan
         loan.borrower.primary_email = "position@example.test"
         loan.borrower.save()
@@ -122,8 +121,8 @@ class PaperPositionCoverageTests(WorkspaceTestCase):
             body_template="Amount due {{ loans.0.total_due }}", subject_template="Repayment")
         refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
         alert = m.LoanRiskAlert.objects.get(loan=loan, alert_kind="MATURITY")
-        preview = preview_risk_borrower_notice(alert.pk)
-        notice = create_risk_borrower_notice(alert.pk, actor=self.actor, expected_fingerprint=preview.fingerprint)
+        from .legacy_assessments.notices import retained_notice
+        notice = retained_notice(alert.pk, actor=self.actor)
         return loan, alert, notice, NotificationJob.objects.get(pk=notice.notification_job_id)
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", DEFAULT_FROM_EMAIL="test@example.test")
@@ -131,21 +130,25 @@ class PaperPositionCoverageTests(WorkspaceTestCase):
         from apps.tenant_apps.notify_v2.services import dispatch_job
         from apps.tenant_apps.loans.services.risk_borrower_notices import preview_risk_borrower_notice, create_risk_borrower_notice, RiskBorrowerNoticeError
         loan, alert, notice, job = self.prepare_notice()
+        from apps.tenant_apps.loans.services.pawn_notices import (
+            dispatch_due_pawn_loan_notices, retry_pawn_loan_notice, PawnLoanNoticeError,
+        )
+
+        self.assertEqual(dispatch_due_pawn_loan_notices(limit=1).due_count, 0)
+        with self.assertRaisesMessage(PawnLoanNoticeError, "retired"):
+            retry_pawn_loan_notice(notice.pk, actor=self.actor)
         self.assertIsNone(notice.transaction_review_id)
         self.assertEqual(notice.payload_snapshot["transaction_review"]["contract"], "recorded-position-coverage/1")
         self.assertFalse(loan.transaction_reviews.exists())
-        with self.assertRaisesMessage(RiskBorrowerNoticeError, "already"):
+        with self.assertRaisesMessage(RiskBorrowerNoticeError, "retired"):
             preview_risk_borrower_notice(alert.pk)
         record_pawn_loan_repayment(loan.pk, amount="2000", request_key="receipt-after-intent", actor=self.actor)
         with patch("apps.tenant_apps.notify_v2.services.delivery_service._dispatch_job") as provider:
             self.assertFalse(dispatch_job(job))
             provider.assert_not_called()
         refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
-        preview = preview_risk_borrower_notice(alert.pk)
-        replacement = create_risk_borrower_notice(alert.pk, actor=self.actor, expected_fingerprint=preview.fingerprint)
-        self.assertNotEqual(replacement.pk, notice.pk)
-        self.assertNotEqual(replacement.payload_snapshot["transaction_review"]["source_fingerprint"],
-            notice.payload_snapshot["transaction_review"]["source_fingerprint"])
+        with self.assertRaisesMessage(RiskBorrowerNoticeError, "retired"):
+            create_risk_borrower_notice(alert.pk, actor=self.actor, expected_fingerprint="old")
         self.assertFalse(loan.transaction_reviews.exists())
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", DEFAULT_FROM_EMAIL="test@example.test")
@@ -156,10 +159,11 @@ class PaperPositionCoverageTests(WorkspaceTestCase):
         review(self, loan, timezone.localdate(), complete=False)
         readiness = assess_risk_alert_communication_readiness(alert.pk)
         self.assertFalse(readiness.eligible)
-        self.assertIn("TRANSACTION_POSITION_UNAVAILABLE", [row.code for row in readiness.blockers])
+        self.assertIn("NOTICE_RETIRED", [row.code for row in readiness.blockers])
         m.PawnLoanCommunicationConsent.objects.filter(party=loan.borrower).update(service_notices_allowed=False)
         readiness = assess_risk_alert_communication_readiness(alert.pk)
-        self.assertTrue(any(row.code == "CONSENT_BLOCKED" for channel in readiness.channels for row in channel.blockers))
+        self.assertFalse(readiness.eligible)
+        self.assertEqual(readiness.channels, ())
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", DEFAULT_FROM_EMAIL="test@example.test")
     def test_position_notice_content_is_immutable_under_restricted_role(self):
@@ -185,14 +189,14 @@ class PaperPositionCoverageTests(WorkspaceTestCase):
                 cursor.execute(f"DROP ROLE {role}")
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", DEFAULT_FROM_EMAIL="test@example.test")
-    def test_optional_positive_review_does_not_invalidate_a_position_bound_notice(self):
+    def test_positive_review_cannot_enable_a_retired_notice(self):
         from apps.tenant_apps.notify_v2.services import dispatch_job
         loan, _alert, _notice, job = self.prepare_notice()
         review(self, loan, timezone.localdate())
         refresh_loan_risk_snapshot(loan.pk, as_of_date=timezone.localdate())
         with patch("apps.tenant_apps.notify_v2.services.delivery_service._dispatch_job", return_value=True) as provider:
-            self.assertTrue(dispatch_job(job))
-            provider.assert_called_once()
+            self.assertFalse(dispatch_job(job))
+            provider.assert_not_called()
 
     @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend", DEFAULT_FROM_EMAIL="test@example.test")
     def test_new_position_intents_are_unique_and_downgrade_refuses_retained_evidence(self):

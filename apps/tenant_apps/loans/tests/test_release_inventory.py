@@ -26,8 +26,8 @@ class ReleaseInventoryTests(admissions.AdmissionFixture):
             for loan in self.loans:
                 row = by_id[loan.pk]
                 self.assertEqual(row["collection_due"], self.remaining + self.monthly)
-                self.assertEqual(row["assessment"], "UNASSESSED")
-                self.assertEqual(row["valuation"], "UNASSESSED")
+                self.assertEqual(row["assessment"], "UNAVAILABLE")
+                self.assertEqual(row["valuation"], "UNAVAILABLE")
                 self.assertIn("REPAYMENT", row["servicing_prerequisites"])
             self.assertTrue(by_id[self.opening.pk]["transactions"]["complete"])
             self.assertEqual(by_id[self.opening.pk]["transactions"]["status"], "RECORDED_POSITION")

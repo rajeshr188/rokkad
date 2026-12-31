@@ -20,7 +20,7 @@ from apps.tenant_apps.loans.models import (
     PawnLoan,
     current_tenant_workspace_id,
 )
-from apps.tenant_apps.loans.selectors.risk_portfolio import current_snapshot_filter
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import current_snapshot_filter
 
 RECONCILE_SECONDS = 300
 RETRY_MINUTES = (5, 15, 60)

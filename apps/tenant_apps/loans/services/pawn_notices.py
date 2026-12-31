@@ -12,7 +12,6 @@ from .action_access import require_loan_action
 from apps.tenant_apps.loans.domain import (
     PawnLoanNoticeChannel,
     PawnLoanNoticeKind,
-    PawnLoanNoticeStatus,
     PawnLoanState,
     SUPPORTED_PAWN_LOAN_NOTICE_KINDS,
 )
@@ -27,7 +26,6 @@ from apps.tenant_apps.loans.models import (
     PawnLoanNotice,
     current_tenant_workspace_id,
 )
-from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from .notice_dispatch import dispatch_due_notices, dispatch_linked_notice
 
 
@@ -72,6 +70,11 @@ def create_pawn_loan_notice(
 ) -> PawnLoanNotice:
     loan = _locked_loan(loan_id)
     require_loan_action(loan, actor, "data.edit")
+    if any(
+        value is not None
+        for value in (source_risk_alert, notification_template, communication_evidence, payload_snapshot_override)
+    ):
+        raise PawnLoanNoticeError("Risk alert notices have been retired.")
     if legacy_borrower_notice_retired(loan):
         raise PawnLoanNoticeError(
             "Digital borrower notices are retired in this workspace."
@@ -118,6 +121,8 @@ def create_pawn_loan_notice(
         request_key=request_key,
     ).first()
     if existing:
+        if existing.source_risk_alert_id:
+            raise PawnLoanNoticeError("Risk alert notices have been retired.")
         if existing.notice_kind != kind.value or existing.channel != channel.value:
             raise PawnLoanNoticeError(
                 "This notice request key was already used with different instructions."
@@ -144,9 +149,9 @@ def create_pawn_loan_notice(
         raise PawnLoanNoticeError(str(exc)) from exc
     _require_notice_eligibility(loan, balance, kind)
     transaction_evidence = notice_transaction_evidence(loan, notice_as_of_date)
-    if transaction_evidence and source_risk_alert is None:
+    if transaction_evidence:
         raise PawnLoanNoticeError(
-            "Paper/opening loan reminders require the reviewed risk-notice workflow, including borrower consent."
+            "Digital reminders for paper and opening loans have been retired."
         )
     recipient_email = (loan.borrower.primary_email or "").strip()
     recipient_phone = (loan.borrower.primary_phone or "").strip()
@@ -157,33 +162,6 @@ def create_pawn_loan_notice(
         as_of_date=notice_as_of_date,
         source_auction=source_auction,
     )
-    if payload_snapshot_override is not None:
-        if source_risk_alert is None or notification_template is None:
-            raise PawnLoanNoticeError(
-                "A frozen payload override is restricted to approved risk communication."
-            )
-        payload = dict(payload_snapshot_override)
-        from .borrower_corrections import borrower_notice_identity
-
-        if payload.get("borrower_identity") != borrower_notice_identity(loan):
-            raise PawnLoanNoticeError(
-                "Borrower identity changed; preview the reminder again."
-            )
-        from .agreement_corrections import agreement_notice_identity
-
-        if payload.get("agreement_identity") != agreement_notice_identity(loan):
-            raise PawnLoanNoticeError("Agreement changed; preview the reminder again.")
-        if (
-            transaction_evidence
-            and payload.get("transaction_review") != transaction_evidence
-        ):
-            raise PawnLoanNoticeError(
-                "Paper transaction review changed; preview the reminder again."
-            )
-    if communication_evidence:
-        payload["communication_evidence"] = communication_evidence
-    if transaction_evidence:
-        payload["transaction_review"] = transaction_evidence
     notice = PawnLoanNotice.objects.create(
         workspace=loan.workspace,
         loan=loan,
@@ -197,16 +175,6 @@ def create_pawn_loan_notice(
         payload_snapshot=payload,
         created_by=actor,
         source_auction=source_auction,
-        source_risk_alert=source_risk_alert,
-        source_risk_event=(
-            source_risk_alert.source_event if source_risk_alert else None
-        ),
-        notification_template_id=getattr(notification_template, "pk", None),
-        notification_template_version=getattr(notification_template, "version", None),
-        notification_template_locale=getattr(notification_template, "locale", ""),
-        transaction_review_id=(
-            transaction_evidence["review_id"] if transaction_evidence else None
-        ),
     )
     reference = create_pawn_notice_job(notice)
     notice.notification_event_id = reference.event_id
@@ -234,6 +202,8 @@ def retry_pawn_loan_notice(notice_id: int, *, actor):
             "Notice was not found in the active workspace."
         ) from exc
     require_loan_action(notice.loan, actor, "data.edit")
+    if notice.source_risk_alert_id:
+        raise PawnLoanNoticeError("Risk alert notices have been retired.")
     return dispatch_pawn_loan_notice(notice.pk)
 
 
@@ -257,6 +227,8 @@ def dispatch_pawn_loan_notice(
         raise PawnLoanNoticeError(
             "PawnLoan notice was not found in the active workspace."
         ) from exc
+    if notice.source_risk_alert_id:
+        raise PawnLoanNoticeError("Risk alert notices have been retired.")
     if legacy_borrower_notice_retired(notice.loan):
         raise PawnLoanNoticeError(
             "Digital borrower notices are retired in this workspace."
@@ -280,7 +252,9 @@ def dispatch_due_pawn_loan_notices(
             "Scheduled notice delivery requires an active tenant schema."
         )
     as_of = as_of or timezone.now()
-    customer_notices = PawnLoanNotice.objects.filter(workspace_id=workspace_id).exclude(
+    customer_notices = PawnLoanNotice.objects.filter(
+        workspace_id=workspace_id, source_risk_alert__isnull=True
+    ).exclude(
         loan__current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE
     )
     if current_state_lending_enabled(Company.all_objects.get(pk=workspace_id)):

@@ -15,11 +15,10 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.orgs.models import Company, Membership, Role
+from apps.orgs.models import Membership, Role
 from apps.orgs.services.dashboard_views import dashboard_presentation
 from apps.tenancy.context import workspace_context
 from apps.tenancy.testing import WorkspaceTestCase, workspace_role_permissions
-from apps.tenant_apps.loans.models import PawnLoanEvent
 from apps.tenant_apps.loans.selectors.dashboard_health import (
     get_dashboard_health_summary,
     get_dashboard_risk_context,
@@ -95,25 +94,40 @@ class DashboardPresentationTests(SimpleTestCase):
 class DashboardRiskWorkTests(TestCase):
     setUp = health_fixtures.DashboardHealthTests.setUp
     loan = health_fixtures.DashboardHealthTests.loan
-    snapshot = health_fixtures.DashboardHealthTests.snapshot
+
+    def position(self, dpd=0, collateral=800):
+        from unittest.mock import patch
+        from apps.tenant_apps.loans.selectors.rate_impact import LoanCoverage
+
+        if not hasattr(self, "positions"):
+            self.positions = {}
+            reader = patch(
+                "apps.tenant_apps.loans.selectors.dashboard_health.projected_positions",
+                return_value=(self.positions, set()),
+            )
+            reader.start()
+            self.addCleanup(reader.stop)
+        loan = self.loan(self.workspace)
+        self.positions[loan.pk] = LoanCoverage(
+            borrower_id=loan.borrower_id,
+            series_id=loan.series_id,
+            recorded_due=Decimal("1100") if dpd is not None else None,
+            days_past_due=dpd,
+            open_debt=True,
+            exposure=Decimal("1100"),
+            collateral=Decimal(collateral) if collateral else None,
+            ltv=Decimal("1100") / collateral if collateral else None,
+        )
+        return loan
 
     def test_dpd_boundaries_counts_and_worklists_use_the_same_current_financial_subset(
         self,
     ):
         with workspace_context(self.workspace.pk):
             for dpd in (0, 1, 29, 30, 59, 60, 89, 90, 120):
-                self.snapshot(days_past_due=dpd)
-            self.snapshot(days_past_due=90, status="STALE")
-            self.snapshot(
-                days_past_due=90, as_of_date=timezone.localdate() - timedelta(days=1)
-            )
-            invalid = self.snapshot(days_past_due=90)
-            invalid.source_provenance["financial"]["integrity_findings"] = [
-                "Missing source"
-            ]
-            invalid.save(update_fields=["source_provenance"])
-            with self.assertNumQueries(1):
-                summary = get_dashboard_health_summary(workspace=self.workspace)
+                self.position(dpd)
+            self.position(None, None)
+            summary = get_dashboard_health_summary(workspace=self.workspace)
             for work, field in (
                 ("dpd1", "dpd_1_29"),
                 ("dpd30", "dpd_30_59"),
@@ -130,27 +144,21 @@ class DashboardRiskWorkTests(TestCase):
 
     def test_shortfall_count_matches_worklist_without_netting_surpluses(self):
         with workspace_context(self.workspace.pk):
-            short = self.snapshot(shortfall="300")
-            self.snapshot(collateral="2000", shortfall="0")
-            self.snapshot(shortfall="300", status="STALE")
+            short = self.position()
+            self.position(collateral=2000)
             result = get_dashboard_risk_context(
                 workspace=self.workspace, work="shortfall"
             )
             self.assertEqual(result["dashboard_health"]["undercovered_count"], 1)
-            self.assertEqual([loan.pk for loan in result["risk_page"]], [short.loan_id])
+            self.assertEqual([loan.pk for loan in result["risk_page"]], [short.pk])
 
     def test_evidence_freshness_and_position_worklists_are_distinct(self):
         with workspace_context(self.workspace.pk):
-            stale = self.snapshot(status="STALE")
-            missing = self.snapshot(shortfall=None)
-            missing.source_provenance["coverage"].update(
-                status="UNKNOWN", blockers=["MISSING_PRICE"]
-            )
-            missing.source_provenance["transactions"] = {"complete": True}
-            missing.save(update_fields=["source_provenance"])
+            stale = self.position(None, None)
+            missing = self.position(collateral=None)
             for work, expected in (
-                ("assessment", stale.loan_id),
-                ("evidence", missing.loan_id),
+                ("assessment", stale.pk),
+                ("evidence", missing.pk),
             ):
                 result = get_dashboard_risk_context(workspace=self.workspace, work=work)
                 self.assertEqual([loan.pk for loan in result["risk_page"]], [expected])
@@ -158,13 +166,13 @@ class DashboardRiskWorkTests(TestCase):
                 get_dashboard_risk_context(
                     workspace=self.workspace, work="transactions"
                 )["risk_page"].paginator.count,
-                0,
+                1,
             )
 
     def test_worklist_is_paginated_and_gets_do_not_refresh_or_write(self):
         with workspace_context(self.workspace.pk):
             for _ in range(27):
-                self.snapshot()
+                self.position()
             with CaptureQueriesContext(connection) as queries:
                 result = get_dashboard_risk_context(
                     workspace=self.workspace, work="shortfall", page=2
@@ -235,7 +243,7 @@ class DashboardPeriodReceiptTests(TestCase):
 class DashboardHttpTests(WorkspaceTestCase):
     get_test_schema_name = classmethod(lambda cls: "dashboard-task-views")
     loan = health_fixtures.DashboardHealthTests.loan
-    snapshot = health_fixtures.DashboardHealthTests.snapshot
+    position = DashboardRiskWorkTests.position
 
     @classmethod
     def setup_tenant(cls, tenant):
@@ -376,11 +384,11 @@ class DashboardHttpTests(WorkspaceTestCase):
             self.assertEqual(self.client.get(self.url, params).status_code, 400)
 
     def test_risk_links_open_exact_worklist_and_preserve_return_view(self):
-        snapshot = self.snapshot(days_past_due=35)
+        loan = self.position(35)
         response = self.client.get(
             self.url, {"view": "risk", "section": "full", "work": "dpd30"}
         )
-        self.assertContains(response, snapshot.loan.loan_number)
+        self.assertContains(response, loan.loan_number)
         self.assertEqual(response.context["risk_page"].paginator.count, 1)
         self.assertContains(response, "return_to=")
         self.assertEqual(
@@ -388,8 +396,8 @@ class DashboardHttpTests(WorkspaceTestCase):
             ["risk"],
         )
 
-    def test_risk_view_renders_the_saved_financial_health_values(self):
-        self.snapshot(days_past_due=35)
+    def test_risk_view_renders_the_live_financial_health_values(self):
+        self.position(35)
         response = self.client.get(self.url, {"view": "risk", "section": "full"})
         self.assertContains(response, "1,100.00")
         self.assertContains(response, "100.00")

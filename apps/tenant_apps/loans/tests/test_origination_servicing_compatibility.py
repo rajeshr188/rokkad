@@ -12,7 +12,7 @@ from django.utils import timezone
 from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.domain.monthly_contract import item_monthly_interest
 from apps.tenant_apps.loans.selectors.continuation import resolve_loan_continuation
-from apps.tenant_apps.loans.selectors.evidence_quality import loan_evidence_quality
+from apps.tenant_apps.loans.selectors.evidence_quality import live_loan_evidence_quality
 from apps.tenant_apps.loans.selectors.interest_contract_inventory import interest_contract_inventory
 from apps.tenant_apps.loans.selectors.servicing_contract import get_servicing_position
 from apps.tenant_apps.loans.services.collateral_reappraisal import record_collateral_reappraisal
@@ -21,7 +21,7 @@ from apps.tenant_apps.loans.services.pawn_interest import finalize_pawn_loan_acc
 from apps.tenant_apps.loans.services.pawn_repayment import record_pawn_loan_repayment
 from apps.tenant_apps.loans.services.pawn_reversal import reverse_pawn_loan_event
 from apps.tenant_apps.loans.services.pawn_tranches import get_pawn_principal_tranche_balances
-from apps.tenant_apps.loans.services.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
 from apps.tenant_apps.loans.services.transaction_reviews import preview_transaction_review, confirm_transaction_review
 from .test_continuation_admissions import AdmissionFixture
 from .test_settlement_continuation import on
@@ -128,7 +128,7 @@ class OriginationMonitoringCompatibilityTests(AdmissionFixture):
                     frozen = list(loan.loan_events.values_list("pk", "payload_fingerprint"))
                     refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
                     loan.refresh_from_db()
-                    quality = loan_evidence_quality(loan, as_of_date=day)
+                    quality = live_loan_evidence_quality(loan, as_of_date=day)
                     self.assertEqual(quality["assessment"]["status"], "CURRENT")
                     self.assertEqual(quality["calculation"]["status"], "SUPPORTED")
                     self.assertEqual(quality["valuation"]["status"], "UNAVAILABLE")
@@ -138,10 +138,10 @@ class OriginationMonitoringCompatibilityTests(AdmissionFixture):
                         appraised_value=10000, method="PHYSICAL_INSPECTION", evidence_reference="Synthetic current inspection",
                         review_notes="Valuation is independent of original lending evidence", expected_version=item.appraisals.count())
                     loan.refresh_from_db()
-                    self.assertEqual(loan_evidence_quality(loan, as_of_date=day)["assessment"]["status"], "STALE")
+                    self.assertEqual(live_loan_evidence_quality(loan, as_of_date=day)["valuation"]["status"], "ELIGIBLE")
                     snapshot = refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
                     loan.refresh_from_db()
-                    quality = loan_evidence_quality(loan, as_of_date=day)
+                    quality = live_loan_evidence_quality(loan, as_of_date=day)
                     self.assertEqual(quality["valuation"]["status"], "ELIGIBLE")
                     self.assertEqual(quality["transactions"]["complete"], original_coverage)
                     self.assertEqual(snapshot.exposure, self.remaining+self.monthly*3)
@@ -150,11 +150,7 @@ class OriginationMonitoringCompatibilityTests(AdmissionFixture):
                     _, token = preview_transaction_review(loan.pk, actor=self.actor, **facts)
                     confirm_transaction_review(loan.pk, actor=self.actor, **facts, review_token=token, acknowledged=True)
                     loan.refresh_from_db()
-                    # Confirmation changes optional book assurance. Refresh the
-                    # saved assessment before asserting its new position evidence.
-                    refresh_loan_risk_snapshot(loan.pk, as_of_date=day)
-                    loan.refresh_from_db()
-                    quality = loan_evidence_quality(loan, as_of_date=day)
+                    quality = live_loan_evidence_quality(loan, as_of_date=day)
                     self.assertTrue(quality["transactions"]["complete"])
                     self.assertTrue(quality["book_review"]["complete"])
                     self.assertEqual(frozen, list(loan.loan_events.values_list("pk", "payload_fingerprint")))

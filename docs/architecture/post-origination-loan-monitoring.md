@@ -1,12 +1,14 @@
 ---
-status: active
+status: superseded
 owner: loans
-updated: 2026-12-26
+updated: 2026-12-31
 tags: [architecture, monitoring, pawn-loan, risk, evidence]
 related: [../flows/loan-health-monitoring.md, ../domain/pawn-loan-financial-read-models.md]
 ---
 
-# Post-origination loan risk monitoring
+# Post-origination loan risk monitoring (historical)
+
+The [live loan health decision](../adr/2026-12-31-live-loan-health.md) supersedes the worker, status command, refresh and saved-read instructions below. They describe the previous deployment.
 
 ## Current contract and comparison
 
@@ -165,7 +167,7 @@ indexed scheduling, reuse and pool changes remain gated by representative eviden
 Developer reference for implemented ordinary PawnLoan monitoring, including
 MR-02–07. The owner reference is the in-app **Loan monitoring guide**, linked from
 Loan health, Operations console and dashboard Financial health after its release.
-Its content is [risk_guide.html](../../templates/loans/setup/risk_guide.html).
+Its content is `risk_guide.html`.
 Operational instructions remain in [Loan health](../flows/loan-health-monitoring.md).
 For worker timing, failure/restart behaviour, daily expiry and proposed scaling,
 see the [worker lifecycle reference](monitoring-worker-lifecycle-and-scaling.md).
@@ -179,7 +181,7 @@ portfolio results. Saved freshness is separate from live financial support;
 advisory cause separates measured conditions from missing evidence without changing
 severity. Recording practice comes from ordinary capture assumptions or existing
 reviewed choices, independently of origination label. Dashboard and Loan health
-share [aggregate usability checks](../../apps/tenant_apps/loans/selectors/assessment_evidence.py).
+share `aggregate usability checks`.
 Current loan detail uses the per-loan checks from that same module before
 showing saved risk and coverage. A saved assessment can be fresh while its
 financial evidence is unavailable. An explicit null calculation status
@@ -269,10 +271,10 @@ flowchart TD
 | LTV/headroom/shortfall | [ltv.py](../../apps/tenant_apps/loans/domain/ltv.py) |
 | Classification/action hint | [risk selector](../../apps/tenant_apps/loans/selectors/risk.py), [domain](../../apps/tenant_apps/loans/domain/risk.py) |
 | Represented-position coverage and optional book assurance | [transaction_coverage.py](../../apps/tenant_apps/loans/selectors/transaction_coverage.py), [transaction_completeness.py](../../apps/tenant_apps/loans/selectors/transaction_completeness.py) |
-| Today-only persistence | [risk_snapshots.py](../../apps/tenant_apps/loans/services/risk_snapshots.py) |
-| Transitions and incidents | [risk_transitions.py](../../apps/tenant_apps/loans/domain/risk_transitions.py), [risk_alerts.py](../../apps/tenant_apps/loans/services/risk_alerts.py) |
-| Bounded worker | [risk_jobs.py](../../apps/tenant_apps/loans/services/risk_jobs.py) |
-| Source invalidation and due work selection | [risk_signals.py](../../apps/tenant_apps/loans/risk_signals.py), [risk_scheduling.py](../../apps/tenant_apps/loans/services/risk_scheduling.py) |
+| Today-only persistence | `risk_snapshots.py` |
+| Transitions and incidents | [risk_transitions.py](../../apps/tenant_apps/loans/domain/risk_transitions.py), `risk_alerts.py` |
+| Bounded worker | `risk_jobs.py` |
+| Source invalidation and due work selection | `risk_signals.py`, `risk_scheduling.py` |
 | Projection summaries | [risk_portfolio.py](../../apps/tenant_apps/loans/selectors/risk_portfolio.py), [dashboard_health.py](../../apps/tenant_apps/loans/selectors/dashboard_health.py) |
 
 Live Rate Impact counts appraisal-dependent and unavailable loans separately.

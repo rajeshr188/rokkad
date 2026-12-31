@@ -583,7 +583,7 @@ class AgreementCorrectionTests(AdmissionFixture):
                 )
 
     def test_corrected_checkpoint_assessment_keeps_cutover_and_source_uncertainty(self):
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
         from apps.tenant_apps.loans.selectors.transaction_completeness import (
@@ -799,7 +799,7 @@ class AgreementCorrectionTests(AdmissionFixture):
             preview_transaction_review,
             confirm_transaction_review,
         )
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
 
@@ -1077,15 +1077,14 @@ class AgreementCorrectionTests(AdmissionFixture):
         EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
         DEFAULT_FROM_EMAIL="test@example.test",
     )
-    def test_native_risk_reminder_can_be_reviewed_once_again_after_agreement_correction(
+    def test_retained_risk_reminder_identity_after_agreement_correction(
         self,
     ):
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
         from apps.tenant_apps.loans.services.risk_borrower_notices import (
             preview_risk_borrower_notice,
-            create_risk_borrower_notice,
         )
         from apps.tenant_apps.notify_v2.models import (
             NotificationEventType,
@@ -1117,16 +1116,11 @@ class AgreementCorrectionTests(AdmissionFixture):
             )
             refresh_loan_risk_snapshot(self.direct.pk, as_of_date=date(2027, 4, 1))
             alert = m.LoanRiskAlert.objects.get(loan=self.direct, alert_kind="MATURITY")
-            preview = preview_risk_borrower_notice(alert.pk)
-            original = create_risk_borrower_notice(
-                alert.pk, actor=self.actor, expected_fingerprint=preview.fingerprint
-            )
+            from .legacy_assessments.notices import retained_notice
+            original = retained_notice(alert.pk, actor=self.actor)
             self.correct(self.direct)
             refresh_loan_risk_snapshot(self.direct.pk, as_of_date=date(2027, 4, 1))
-            preview = preview_risk_borrower_notice(alert.pk)
-            replacement = create_risk_borrower_notice(
-                alert.pk, actor=self.actor, expected_fingerprint=preview.fingerprint
-            )
+            replacement = retained_notice(alert.pk, actor=self.actor)
             self.assertNotEqual(original.pk, replacement.pk)
             self.assertEqual(
                 original.source_risk_event_id, replacement.source_risk_event_id
@@ -1135,7 +1129,7 @@ class AgreementCorrectionTests(AdmissionFixture):
                 original.payload_snapshot["total_amount"],
                 replacement.payload_snapshot["total_amount"],
             )
-            with self.assertRaisesMessage(ValueError, "already has"):
+            with self.assertRaisesMessage(ValueError, "retired"):
                 preview_risk_borrower_notice(alert.pk)
             with self.assertRaises(DatabaseError), transaction.atomic():
                 m.PawnLoanNotice.objects.create(

@@ -221,7 +221,7 @@ class SetupExperienceTests(WorkspaceTestCase):
         )
         self.assertContains(
             response,
-            "Monitoring settings control collateral valuation and warnings for existing loans. Lending rules set terms for new loans.",
+            "These rules set collateral values and warning thresholds when you view an existing loan. Lending rules set terms for new loans.",
         )
         self.assertContains(
             response, 'id="monitoring-policy" class="card card-body mb-3" open>'
@@ -307,7 +307,7 @@ class SetupExperienceTests(WorkspaceTestCase):
     def test_basic_setup_steps_and_licence_list_do_not_load_portfolio_diagnostics(self):
         setup_url = reverse("workspace_slug_settings_setup", args=[self.tenant.slug])
         with patch(
-            "apps.tenant_apps.loans.selectors.monitoring_readiness.get_monitoring_readiness"
+            "apps.tenant_apps.loans.selectors.dashboard_health.projected_positions"
         ) as monitoring:
             for step in (
                 "business",

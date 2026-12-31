@@ -25,7 +25,6 @@ from apps.tenant_apps.loans.services.current_state_payoff import (
     project_managed_interest,
     store_interest_position,
 )
-from .risk_scheduling import invalidate_loan_monitoring
 
 
 class CurrentStateCorrectionError(ValueError):
@@ -80,11 +79,6 @@ def _values(loan, balance):
     }
 
 
-def _invalidate(loan):
-    invalidate_loan_monitoring(
-        loan,
-        message="Current loan facts changed; refresh monitoring.",
-    )
 
 
 @transaction.atomic
@@ -362,7 +356,6 @@ def correct_current_state_position(
         )
     )
     balance.save()
-    _invalidate(loan)
     return balance
 
 
@@ -662,5 +655,4 @@ def correct_current_state_collateral(
             "balance_revision": balance.revision,
         },
     )
-    _invalidate(loan)
     return item

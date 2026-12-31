@@ -21,7 +21,7 @@ from apps.tenant_apps.loans.selectors.obligation_state import (
 from apps.tenant_apps.loans.services.collateral_reappraisal import (
     record_collateral_reappraisal,
 )
-from apps.tenant_apps.loans.services.risk_snapshots import (
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
     refresh_loan_risk_snapshot,
     RiskSnapshotRefreshError,
 )
@@ -121,7 +121,7 @@ class RiskIntegrityRecoveryTests(WorkspaceTestCase):
             exposure, integrity_findings=("Obligation is over-allocated.",)
         )
         with patch(
-            "apps.tenant_apps.loans.services.risk_snapshots.get_pawn_loan_exposure",
+            "apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots.get_pawn_loan_exposure",
             return_value=broken,
         ):
             with self.assertRaisesMessage(
@@ -153,8 +153,16 @@ class RiskIntegrityRecoveryTests(WorkspaceTestCase):
         )
 
         summary = get_dashboard_health_summary(workspace=self.tenant)
-        self.assertEqual(summary["error_count"], 1)
-        self.assertIsNone(summary["economic_exposure"])
+        # The retained error cannot obscure a repaired live position.
+        self.assertEqual(summary["financial_count"], 1)
+        self.assertIsNotNone(summary["economic_exposure"])
+        with patch(
+            "apps.tenant_apps.loans.selectors.current_position.get_pawn_loan_exposure",
+            return_value=broken,
+        ):
+            unavailable = get_dashboard_health_summary(workspace=self.tenant)
+        self.assertEqual(unavailable["unassessed_count"], 1)
+        self.assertIsNone(unavailable["economic_exposure"])
         self.refresh()
         failure.refresh_from_db()
         self.assertEqual(failure.status, "RESOLVED")

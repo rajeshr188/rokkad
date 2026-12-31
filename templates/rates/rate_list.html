@@ -59,8 +59,8 @@
     <li>{% translate "Calculated collateral value uses net weight × purity × the effective buying price. Selling prices are kept for reference." %}</li>
     <li>{% translate "New loan defaults determine the valuation method, maximum lending LTV and monthly interest. A register can inherit these settings from its licence or Workspace." %}
       {% if 'workspace.settings.manage' in actions %}<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}">{% translate "Open lending rules" %}</a>{% endif %}</li>
-    <li>{% translate "Existing loan monitoring sets its own valuation method, evidence age and warning levels. A new quote can change the next calculated valuation. The agreed loan terms and recorded appraisals stay in the loan history." %}
-      {% if 'workspace.settings.manage' in actions %}<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}?section=monitoring">{% translate "Open monitoring settings" %}</a>{% endif %}</li>
+    <li>{% translate "Valuation rules for existing loans set the method, evidence age and warning levels. A new quote can change the next calculated valuation. The agreed loan terms and recorded appraisals stay in the loan history." %}
+      {% if 'workspace.settings.manage' in actions %}<a href="{% url 'workspace_loans:pawn_economics_setup' request.workspace.slug %}?section=monitoring">{% translate "Open valuation rules" %}</a>{% endif %}</li>
   </ul>
 </details>
 </section>

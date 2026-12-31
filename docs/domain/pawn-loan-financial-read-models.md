@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-10-23
+updated: 2026-12-31
 tags: [loans, pawn-loan, balance, obligations, exposure, risk]
 related:
   - ../adr/2026-08-11-loans-product-obligation-and-risk-architecture.md
@@ -239,6 +239,11 @@ Unknown settlement and physical handover remain unknown. Reconciled financial
 admission creates an ordinary loan; its source card is then replaced in the
 directory, while immutable evidence remains. See the
 [browsing decision](../adr/2026-10-05-unified-loan-browsing-with-retained-evidence.md).
+
+[Live loan health](../adr/2026-12-31-live-loan-health.md) supersedes the
+saved monitoring, retry and freshness workflow below. Current reads use
+the accepted position or historical agreement reader and current collateral
+evidence. Old risk records cannot supply amounts or authorize communication.
 
 ## Shared monthly interest contract: owner clarification, 5 October
 

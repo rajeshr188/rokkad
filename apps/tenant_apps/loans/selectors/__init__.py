@@ -154,4 +154,3 @@ from .collateral_valuation import (
     get_pawn_loan_collateral_valuation,
 )
 from .risk import get_pawn_loan_risk_assessment, resolve_monitoring_policy
-from .risk_portfolio import get_risk_portfolio, get_risk_portfolio_summary

@@ -28,7 +28,7 @@ COPY --chown=app:app templates/ templates/
 COPY --chown=app:app static/ static/
 COPY --chown=app:app locale/ locale/
 COPY --chown=app:app docs/contracts/ docs/contracts/
-COPY --chown=app:app scripts/start_web.py scripts/start_monitoring.py scripts/provision_runtime_role.py scripts/provision_whatsapp_privacy_role.py scripts/publish_whatsapp_privacy_journal.py scripts/install_cutover_ticket_templates.py scripts/
+COPY --chown=app:app scripts/start_web.py scripts/provision_runtime_role.py scripts/provision_whatsapp_privacy_role.py scripts/publish_whatsapp_privacy_journal.py scripts/install_cutover_ticket_templates.py scripts/
 USER app
 # Compile shipped application code once. Runtime imports still validate source.
 RUN python -m compileall -q -x '/(tests/|tests?[.]py$|test_[^/]+[.]py$)' accounts apps django_project helpers pages scripts

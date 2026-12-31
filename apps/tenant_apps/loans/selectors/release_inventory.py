@@ -115,7 +115,7 @@ def loan_release_inventory(*, as_of_date, summary_only=False):
     counts, rows = Counter(), []
     selected = (
         loans.filter(state__in=("ACTIVE", "CLOSED"))
-        .select_related("policy_snapshot", "disbursal_snapshot", "risk_snapshot")
+        .select_related("policy_snapshot", "disbursal_snapshot")
         .prefetch_related("loan_events", "collateral_items", "transaction_reviews")
         .order_by("pk")
     )

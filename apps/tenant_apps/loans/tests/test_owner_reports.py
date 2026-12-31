@@ -701,12 +701,13 @@ class OwnerReportTests(WorkspaceTestCase):
             any(row["cells"][5] == "Wrong person selected" for row in report["rows"])
         )
 
-    def test_current_supported_coverage_is_used_without_refresh_and_errors_are_hidden(
+    def test_old_assessment_cannot_change_live_report(
         self,
     ):
         loan, _, _ = self.admit()
-        from apps.tenant_apps.loans.selectors.risk_portfolio import SNAPSHOT_CONTRACT
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import SNAPSHOT_CONTRACT
 
+        before = self.report("collateral_exposure")["rows"][0]["cells"][2:6]
         snapshot = m.LoanRiskSnapshot.objects.create(
             loan=loan,
             workspace=self.tenant,
@@ -732,19 +733,9 @@ class OwnerReportTests(WorkspaceTestCase):
             ),
         )
         row = self.report("collateral_exposure")["rows"][0]
-        self.assertEqual(row["cells"][2:6], (10000, 20000, 50, 0))
-        # A worker failure is a supported derivative update; old amounts remain
-        # stored but must never be represented as current report values.
-        from apps.tenant_apps.loans.services.risk_scheduling import (
-            invalidate_risk_snapshots,
-        )
-
-        invalidate_risk_snapshots(
-            m.LoanRiskSnapshot.objects.filter(pk=snapshot.pk), message="Source changed"
-        )
-        self.assertEqual(
-            self.report("collateral_exposure")["rows"][0]["cells"][2:6], (None,) * 4
-        )
+        self.assertEqual(row["cells"][2:6], before)
+        snapshot.refresh_from_db()
+        self.assertEqual(snapshot.status, "CURRENT")
 
     def test_export_requires_its_separate_workspace_permission(self):
         from uuid import uuid4

@@ -9,7 +9,6 @@ from django.core.exceptions import PermissionDenied
 from django.db import connection, transaction, DatabaseError
 from django.test import override_settings, TransactionTestCase
 from django.urls import reverse
-from django.utils import timezone
 
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans import models as m
@@ -328,7 +327,7 @@ class OriginationCorrectionTests(WorkspaceTestCase):
             ).balance.principal_outstanding,
             2000,
         )
-        from apps.tenant_apps.loans.services.risk_snapshots import (
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
             refresh_loan_risk_snapshot,
         )
 

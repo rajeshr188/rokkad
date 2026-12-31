@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-30
+updated: 2026-12-31
 tags: [agents, context, architecture]
 related: [README.md, STATUS.md, constitution.md, plans/active.md]
 ---
@@ -37,7 +37,7 @@ For the original Workspace slug routing decisions see the
   profiles and legacy entry. Never seed or administer a product catalogue.
 
 - Rokkad Cloud is an owner-operated pawn register for counter work, servicing,
-  documents, monitoring and usable Business Data exchange. Rokkad Local is
+  documents, live loan health and usable Business Data exchange. Rokkad Local is
   a separate Android product.
 - The [current-state lending decision](adr/2026-11-21-current-state-lending-architecture.md)
   and [pawn workflow map](domain/pawn-mvp-workflows.md) govern ordinary loan
@@ -88,18 +88,11 @@ For the original Workspace slug routing decisions see the
   and photo-rollback services in use. Respect structured eligibility codes
   and keep financial posting out of templates and form-submit guards.
 
-## Monitoring, imports and documents
+## Loan health, imports and documents
 
-- [Monitoring](architecture/post-origination-loan-monitoring.md) consumes
-  accepted position and valuation evidence. It owns assessment freshness,
-  invalidation and alerts. Preserve provenance and access rules when reusing
-  a saved assessment. The restricted `monitoring_status --compare-live`
-  diagnostic compares calculated-metal current balances with V14 on an
-  isolated copy. Do not treat excluded or missing rows as matches or
-  replace scheduled processing based on a partial comparison.
-  The [portfolio review](adr/2026-12-29-reuse-reviewed-position.md)
-  can reuse a calculated position only after a locked source recheck.
-  Simulated prices cannot supply persisted evidence.
+- [Live loan health](adr/2026-12-31-live-loan-health.md) uses current evidence
+  when a user opens a screen or requests an export. No scheduled assessments,
+  persisted risk results or alert notices. Preserve old rows for recovery only.
 - [Business Data](implementation/simple-business-xlsx-20261121.md) is the
   ordinary exchange contract. [Data portability](architecture/data-portability.md)
   describes supported older evidence and formats. Use the reviewed admission

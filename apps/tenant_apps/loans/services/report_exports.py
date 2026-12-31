@@ -29,7 +29,7 @@ class PawnLoanReportDataset:
 
 
 QUALITY_COLUMNS = (
-    "Saved assessment",
+    "Live assessment",
     "Valuation availability",
     "Calculation support",
     "Financial history from",

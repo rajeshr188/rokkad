@@ -13,11 +13,11 @@
 !locale/**
 !docs/contracts/**
 !scripts/start_web.py
-!scripts/start_monitoring.py
 !scripts/provision_runtime_role.py
 !scripts/provision_whatsapp_privacy_role.py
 !scripts/publish_whatsapp_privacy_journal.py
 !scripts/install_cutover_ticket_templates.py
+apps/tenant_apps/loans/tests/legacy_assessments/**
 **/__pycache__/**
 **/*.pyc
 **/.env*
