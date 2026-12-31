@@ -600,7 +600,10 @@ class PawnDraftUiTests(WorkspaceTestCase):
             "confirmed": "on",
         }
         self.assertContains(self.client.post(url, data), "changed")
-        self.client.post(setup, {"mode": "EXTENDED"})
+        self.assertEqual(self.client.post(setup, {"mode": "EXTENDED"}).status_code, 400)
+        self.tenant.refresh_from_db()
+        self.assertEqual(self.tenant.loan_workflow, "SIMPLE")
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
         self.assertContains(self.client.post(url, data), "separate approval")
         loan.refresh_from_db()
         self.assertEqual(loan.state, "DRAFT")

@@ -16,6 +16,8 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
 )
 from apps.tenant_apps.loans.services.current_state_activation import (
     activate_current_state_balance,
+    require_compatible_schedule,
+    require_transferable_collateral,
 )
 
 
@@ -78,6 +80,8 @@ class Command(BaseCommand):
                     position = get_current_loan_position(
                         options["loan_id"], as_of_date=options["as_of_date"]
                     )
+                    require_transferable_collateral(position.loan)
+                    require_compatible_schedule(position)
                     result = {
                         "action": "reviewed",
                         "loan_id": balance.loan_id,

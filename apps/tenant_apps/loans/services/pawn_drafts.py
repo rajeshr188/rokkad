@@ -116,9 +116,11 @@ def create_pawn_draft_with_photos(
     photos: tuple[DraftCollateralPhotoInput, ...] = (),
     actor=None,
     submission_id=None,
+    rollback_files=None,
 ) -> PawnLoan:
     return save_draft_with_photos(
         lambda: create_pawn_draft(command, actor=actor, submission_id=submission_id),
+        rollback_files=rollback_files,
         photos=photos,
         actor=actor,
     )
@@ -138,7 +140,7 @@ def update_pawn_draft_with_photos(
     )
 
 
-def save_draft_with_photos(save_draft, *, photos, actor):
+def save_draft_with_photos(save_draft, *, photos, actor, rollback_files=None):
     """Save a draft and its current photos atomically, compensating failed uploads."""
     photos = tuple(photos)
     for photo in photos:
@@ -180,7 +182,10 @@ def save_draft_with_photos(save_draft, *, photos, actor):
                     workflow_source="DRAFT",
                 )
                 stored_files.append((persisted.file.storage, persisted.file.name))
-            return loan
+        # The enclosing submission still has to activate the loan and commit.
+        if rollback_files is not None:
+            rollback_files.extend(stored_files)
+        return loan
     except Exception:
         for storage, name in stored_files:
             if name:

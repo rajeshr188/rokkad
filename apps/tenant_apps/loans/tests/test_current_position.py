@@ -1,5 +1,6 @@
 """Current-position compatibility boundary and monitoring parity."""
 
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
@@ -26,6 +27,7 @@ from apps.tenant_apps.loans.selectors.financial_inputs import (
     get_pawn_loan_financial_inputs,
 )
 from apps.tenant_apps.loans.selectors.loan_summary import get_loan_summary
+from apps.tenant_apps.loans.selectors.release_inventory import loan_cohort_inventory
 from apps.tenant_apps.loans.selectors.risk import get_pawn_loan_risk_assessment
 from apps.tenant_apps.loans.services.current_balance_shadow import (
     CurrentBalanceShadowError,
@@ -34,6 +36,7 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
 from apps.tenant_apps.loans.services.current_state_activation import (
     CurrentStateActivationError,
     activate_current_state_balance,
+    require_compatible_schedule,
 )
 from apps.tenant_apps.loans.services.pawn_repayment import record_pawn_loan_repayment
 from apps.tenant_apps.loans.models import (
@@ -43,6 +46,57 @@ from apps.tenant_apps.loans.models import (
 )
 
 from . import test_collateral_reappraisal as native
+
+
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "staticfiles": {
+            "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        },
+    }
+)
+class SpecialistTransitionTests(WorkspaceTestCase):
+    get_test_schema_name = classmethod(lambda cls: "specialist-transition")
+    setup_tenant = classmethod(native.CollateralReappraisalTests.setup_tenant.__func__)
+
+    def test_instalments_keep_their_schedule_and_legacy_servicing(self):
+        native.CollateralReappraisalTests.make_loan(
+            self, method="LATEST_APPRAISAL", product_index=3, age_days=0
+        )
+        self.start_active_trial()
+        options = dict(
+            workspace_id=self.tenant.pk, actor_id=self.actor.pk, as_of_date=self.today
+        )
+        for command, extra in (
+            ("transition_current_state_workspace", {}),
+            ("transition_current_state_loan", {"loan_id": self.loan.pk}),
+        ):
+            with (
+                self.subTest(command=command),
+                self.assertRaisesMessage(CommandError, "original repayment schedule"),
+            ):
+                call_command(command, **options, **extra)
+        self.assertFalse(PawnLoanCurrentBalance.objects.filter(loan=self.loan).exists())
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, actor=self.actor, as_of_date=self.today
+        )
+        with self.assertRaisesMessage(
+            CurrentStateActivationError, "original repayment schedule"
+        ):
+            activate_current_state_balance(
+                self.loan.pk,
+                actor=self.actor,
+                as_of_date=self.today,
+                expected_revision=shadow.revision,
+                expected_fingerprint=shadow.source_fingerprint,
+            )
+        shadow.refresh_from_db()
+        self.assertEqual(shadow.source, "LEGACY_SHADOW")
+        position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        self.assertGreater(
+            len(position.financial_inputs.obligation_state.obligations), 1
+        )
 
 
 @override_settings(
@@ -173,6 +227,32 @@ class CurrentPositionTests(WorkspaceTestCase):
             ).exists()
         )
 
+    def test_custody_change_blocks_single_review_and_previously_reviewed_activation(
+        self,
+    ):
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, actor=self.actor, as_of_date=self.today
+        )
+        self.loan.collateral_items.update(custody_state="WITH_CUSTOMER")
+        with self.assertRaisesMessage(CommandError, "custody review"):
+            call_command(
+                "transition_current_state_loan",
+                workspace_id=self.tenant.pk,
+                actor_id=self.actor.pk,
+                loan_id=self.loan.pk,
+                as_of_date=self.today,
+            )
+        with self.assertRaisesMessage(CurrentStateActivationError, "custody review"):
+            activate_current_state_balance(
+                self.loan.pk,
+                actor=self.actor,
+                as_of_date=self.today,
+                expected_revision=shadow.revision,
+                expected_fingerprint=shadow.source_fingerprint,
+            )
+        shadow.refresh_from_db()
+        self.assertEqual(shadow.source, "LEGACY_SHADOW")
+
     def test_transition_command_requires_exact_review_before_activation(self):
         reviewed = StringIO()
         call_command(
@@ -275,6 +355,34 @@ class CurrentPositionTests(WorkspaceTestCase):
             expected_count=1,
             expected_collection_interest=Decimal(review["collection_interest"]),
         )
+
+        with self.assertRaisesMessage(CommandError, "--expected-review"):
+            call_command("transition_current_state_workspace", **options, apply=True)
+        options["expected_review"] = review["review_digest"]
+
+        from apps.tenant_apps.loans.management.commands.transition_current_state_workspace import (
+            Command,
+        )
+
+        # An item moved after review, but loan count and interest are identical.
+        with patch.object(
+            Command, "custody", return_value=((self.item.pk, "IN_VAULT", -1),)
+        ):
+            with self.assertRaisesMessage(CommandError, "stale"):
+                call_command(
+                    "transition_current_state_workspace", **options, rehearse=True
+                )
+
+        # Drift found after activation must roll the entire transaction back.
+        original_digest = Command.evidence_digest(self.tenant.pk, [self.loan.pk])
+        with patch.object(
+            Command, "evidence_digest", side_effect=[original_digest, "changed"]
+        ):
+            with self.assertRaisesMessage(CommandError, "Source evidence changed"):
+                call_command(
+                    "transition_current_state_workspace", **options, apply=True
+                )
+        self.assertFalse(PawnLoanCurrentBalance.objects.filter(loan=self.loan).exists())
 
         with self.assertRaisesMessage(
             CommandError, "collection interest does not match"
@@ -502,6 +610,232 @@ class CurrentStateActivationTests(WorkspaceTestCase):
         native.CollateralReappraisalTests.make_loan(
             self, method="LATEST_APPRAISAL", age_days=0
         )
+
+    @override_settings(
+        CURRENT_STATE_LENDING_ENABLED=True, CURRENT_STATE_LENDING_WORKSPACE_SLUGS=["*"]
+    )
+    def test_mixed_conversion_preserves_payments_ticket_photo_and_grace_on_restore(
+        self,
+    ):
+        from django.core.files.storage import default_storage
+        from django.urls import reverse
+        from apps.tenant_apps.loans.services.current_state_origination import (
+            originate_current_state_loan,
+        )
+        from apps.tenant_apps.loans.services.current_state_payments import (
+            record_current_state_payment,
+        )
+        from .test_current_state_origination import CurrentStateOriginationTests
+        from .test_pawn_recovery import PawnRecoveryTests
+
+        self.start_active_trial()
+        current = originate_current_state_loan(
+            CurrentStateOriginationTests.command(self), actor=self.actor
+        )
+        payment = record_current_state_payment(
+            current.pk,
+            actor=self.actor,
+            payment_date=self.today,
+            principal_paid=100,
+            expected_revision=1,
+        )
+        client = self.make_workspace_client()
+        client.force_login(self.actor)
+        issued = {}
+        for loan in (self.loan, current):
+            ticket = reverse(
+                "workspace_loans:pawn_loan_ticket_pdf", args=[self.tenant.slug, loan.pk]
+            )
+            response = client.get(ticket)
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(response.content.startswith(b"%PDF"))
+            issue_id = response["X-Rokkad-Document-Issue"]
+            issued[f"{ticket}?issued={issue_id}"] = response.content
+        record_pawn_loan_repayment(
+            self.loan.pk,
+            actor=self.actor,
+            amount="100.00",
+            request_key="before-conversion",
+        )
+        position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        original = PawnRecoveryTests.export(self)
+        self.assertGreaterEqual(len(original["files"]), 3)
+
+        def transition(**options):
+            output = StringIO()
+            call_command(
+                "transition_current_state_workspace",
+                workspace_id=self.tenant.pk,
+                actor_id=self.actor.pk,
+                as_of_date=self.today,
+                stdout=output,
+                **options,
+            )
+            return json.loads(output.getvalue())
+
+        review = transition()
+        self.assertEqual(review["legacy_active_count"], 1)
+        expected = dict(
+            expected_count=1,
+            expected_review=review["review_digest"],
+            expected_collection_interest=Decimal(review["collection_interest"]),
+        )
+        self.assertEqual(transition(rehearse=True, **expected)["action"], "rehearsed")
+        rehearsed = PawnRecoveryTests.export(self)
+        for key in ("tables", "reconciliation", "files"):
+            self.assertEqual(rehearsed[key], original[key])
+        self.assertEqual(transition(apply=True, **expected)["action"], "applied")
+        self.assertEqual(transition()["legacy_active_count"], 0)
+        converted = PawnRecoveryTests.export(self)
+        self.assertEqual(converted["files"], original["files"])
+        for name, rows in original["tables"].items():
+            after = converted["tables"][name]
+            if name in {"loans.LoanChangeLog", "loans.PawnLoanCurrentBalance"}:
+                self.assertEqual(after[:-1], rows, name)
+                self.assertEqual(after[-1]["loan_id"], str(self.loan.pk))
+                if name == "loans.LoanChangeLog":
+                    self.assertEqual(after[-1]["event_kind"], "CURRENT_STATE_ACTIVATED")
+                else:
+                    self.assertEqual(after[-1]["source"], "CURRENT_STATE")
+            elif name == "loans.PawnLoan":
+                for old, new in zip(rows, after, strict=True):
+                    if old["id"] == str(self.loan.pk):
+                        self.assertTrue(new["agreed_interest_terms"])
+                        self.assertEqual(Decimal(new["advance_interest_deducted"]), 0)
+                        self.assertEqual(Decimal(new["fees_deducted_at_payout"]), 0)
+                        retained = (
+                            "agreed_interest_terms",
+                            "advance_interest_deducted",
+                            "fees_deducted_at_payout",
+                        )
+                        old = old | {key: new[key] for key in retained}
+                    self.assertEqual(old, new)
+            else:
+                self.assertEqual(rows, after, name)
+
+        PawnRecoveryTests.empty(self)
+        for path in converted["files"]:
+            default_storage.delete(path)
+        self.assertFalse(PawnRecoveryTests.restore(self)["committed"])
+        self.assertFalse(any(default_storage.exists(p) for p in converted["files"]))
+        self.assertTrue(PawnRecoveryTests.restore(self, commit=True)["committed"])
+        restored = PawnRecoveryTests.export(self)
+        for key in ("tables", "reconciliation", "files"):
+            self.assertEqual(restored[key], converted[key])
+        for url, pdf in issued.items():
+            self.assertEqual(client.get(url).content, pdf)
+        payment.refresh_from_db()
+        self.assertEqual(payment.principal_paid, 100)
+        self.assertEqual(
+            PawnLoanCurrentBalance.objects.get(loan=current).principal_outstanding, 400
+        )
+        accepted = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        self.assertEqual(accepted.recorded_total_due, position.collection_total_due)
+        self.assertEqual(accepted.maturity_date, position.maturity_date)
+        grace = position.delinquency.assessment.operational_grace_days
+        self.assertGreater(grace, 0)
+        for days in (1, grace, grace + 1):
+            assessment = get_pawn_loan_delinquency(
+                self.loan.pk, as_of_date=position.maturity_date + timedelta(days=days)
+            ).assessment
+            self.assertEqual(assessment.days_past_due, days)
+            self.assertEqual(assessment.operational_grace_days, grace)
+            self.assertEqual(assessment.escalation_eligible, days > grace)
+
+    def test_conversion_checks_due_dates_and_grace_even_for_a_bullet_loan(self):
+        position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        inputs = position.financial_inputs
+        state = inputs.obligation_state
+        early = position.maturity_date - timedelta(days=1)
+        interim = replace(state.obligations[0], due_date=early)
+        changed_grace = replace(
+            inputs, operational_grace_days=inputs.operational_grace_days + 1
+        )
+        changed_dues = replace(
+            inputs, obligation_state=replace(state, obligations=(interim,))
+        )
+        for case, changed in {
+            "maturity": replace(position, maturity_date=early),
+            "days": replace(position, days_past_due=1),
+            "grace": replace(position, financial_inputs=changed_grace),
+            "interim": replace(position, financial_inputs=changed_dues),
+        }.items():
+            with (
+                self.subTest(case=case),
+                self.assertRaises(CurrentStateActivationError),
+            ):
+                require_compatible_schedule(changed)
+
+    def test_census_separates_workspaces_and_counts_checkpoints_not_books(self):
+        from apps.tenant_apps.loans.models import FundingLoan
+        from apps.tenant_apps.loans.services import khata_accounts
+        from apps.tenant_apps.loans.services.paper_backlog import (
+            record_backlog_checkpoint,
+        )
+        from .test_khata_foundation import draft_args, fixture
+
+        with without_workspace_context():
+            workspace, actor, borrower = fixture("census")
+            series = khata_accounts.create_series(
+                workspace=workspace, actor=actor, code="KH", name="Census"
+            )
+            khata_accounts.create_draft(
+                **draft_args(workspace, actor, borrower, series)
+            )
+        with without_workspace_context(), workspace_context(workspace.pk):
+            FundingLoan.objects.create(
+                workspace=workspace,
+                lender=borrower,
+                funding_number="FL-1",
+                created_by=actor,
+                updated_by=actor,
+            )
+            for state in ("IN_PROGRESS", "ENTERED"):
+                record_backlog_checkpoint(
+                    workspace=workspace,
+                    actor=actor,
+                    book_reference="Book A",
+                    through_date=self.today,
+                    last_page_reference="Page 1",
+                    state=state,
+                    request_key=state,
+                    note="",
+                )
+            report = loan_cohort_inventory()
+            self.assertEqual(report["balance_cohorts"], [])
+            self.assertEqual(report["khata_accounts"], {"DRAFT": 1})
+            self.assertEqual(report["funding_loans"], {"DRAFT": 1})
+            self.assertEqual(
+                report["paper_checkpoints"], {"IN_PROGRESS": 1, "ENTERED": 1}
+            )
+        report = loan_cohort_inventory()
+        for key in ("khata_accounts", "funding_loans", "paper_checkpoints"):
+            self.assertEqual(report[key], {})
+
+    def test_census_distinguishes_missing_shadow_and_accepted_balances(self):
+        def check(source):
+            report = loan_cohort_inventory()
+            self.assertEqual(report["loans"]["total"], 1)
+            self.assertEqual(
+                report["balance_cohorts"],
+                [{"state": "ACTIVE", "current_balance__source": source, "count": 1}],
+            )
+
+        check(None)
+        shadow = sync_current_balance_shadow(
+            self.loan.pk, as_of_date=self.today, actor=self.actor
+        )
+        check("LEGACY_SHADOW")
+        position = get_current_loan_position(self.loan.pk, as_of_date=self.today)
+        activate_current_state_balance(
+            self.loan.pk,
+            actor=self.actor,
+            as_of_date=self.today,
+            expected_revision=shadow.revision,
+            expected_fingerprint=shadow.source_fingerprint,
+            accepted_interest_outstanding=position.collection_interest_outstanding,
+        )
+        check("CURRENT_STATE")
 
     def test_fresh_complete_shadow_can_accept_collection_interest_and_activate_once(
         self,

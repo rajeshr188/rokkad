@@ -292,6 +292,13 @@ def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
         interest=balance.interest_outstanding if overdue else zero,
         fees=balance.fees_outstanding if overdue else zero,
     )
+    # Ordinary current issues have no legacy schedule. Converted agreements
+    # retain their frozen grace without moving the contractual due date.
+    grace = (
+        loan.agreed_repayment_terms["operational_grace_days"]
+        if loan.agreed_repayment_terms is not None
+        else 0
+    )
     delinquency = PawnLoanDelinquency(
         loan_id=loan.pk,
         as_of_date=as_of_date,
@@ -301,8 +308,8 @@ def position_from_accepted_balance(balance, *, as_of_date, custody_states=None):
             oldest_unpaid_due_date=maturity_date if overdue else None,
             days_past_due=days_past_due,
             dpd_bucket=dpd_bucket(days_past_due),
-            operational_grace_days=0,
-            escalation_eligible=bool(overdue),
+            operational_grace_days=grace,
+            escalation_eligible=days_past_due > grace,
         ),
         legacy_is_overdue=bool(overdue),
         overdue_variance=False,

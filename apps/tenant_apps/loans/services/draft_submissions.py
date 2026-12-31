@@ -11,11 +11,7 @@ from apps.orgs.models import Company
 from apps.tenancy.context import current_workspace_id
 from apps.tenant_apps.loans.models import PawnLoan
 from .action_access import require_workspace_action
-from .pawn_drafts import (
-    create_pawn_draft_with_photos,
-    prepare_pawn_loan_for_issue,
-    save_draft_with_photos,
-)
+from .pawn_drafts import create_pawn_draft_with_photos
 
 SALT = "loans.new-draft-submission.v1"
 
@@ -67,26 +63,18 @@ def saved_draft_submission(*, workspace, actor, token):
 
 @transaction.atomic
 def submit_new_draft(command, *, actor, token, photos=()):
-    return _submit_loan(
-        command,
-        actor=actor,
-        token=token,
-        photos=photos,
-        save=create_pawn_draft_with_photos,
-    )
-
-
-def _prepare_issue_with_photos(command, *, actor, submission_id, photos):
-    return save_draft_with_photos(
-        lambda: prepare_pawn_loan_for_issue(
-            command, actor=actor, submission_id=submission_id
+    existing, submission_id = _lock_submission(command, actor=actor, token=token)
+    if existing is not None:
+        return existing, False
+    return (
+        create_pawn_draft_with_photos(
+            command, actor=actor, submission_id=submission_id, photos=photos
         ),
-        photos=photos,
-        actor=actor,
+        True,
     )
 
 
-def _submit_loan(command, *, actor, token, photos, save):
+def _lock_submission(command, *, actor, token):
     if command.workspace_id != current_workspace_id():
         raise PermissionDenied("Draft submission requires the active Workspace.")
     # Lock before number allocation or storage writes. A second worker waits for
@@ -94,11 +82,7 @@ def _submit_loan(command, *, actor, token, photos, save):
     # the number and identity together; existing photo compensation remains used.
     workspace = Company.objects.select_for_update().get(pk=command.workspace_id)
     submission_id = draft_submission_id(token, workspace=workspace, actor=actor)
-    existing = _existing(workspace, actor, submission_id)
-    if existing is not None:
-        return existing, False
-    loan = save(command, photos=photos, actor=actor, submission_id=submission_id)
-    return loan, True
+    return _existing(workspace, actor, submission_id), submission_id
 
 
 def submit_and_complete_new_loan(
@@ -116,50 +100,40 @@ def submit_and_complete_new_loan(
     stored_files = []
     try:
         with transaction.atomic():
-            if current_state:
-                from .current_state_origination import prepare_current_state_draft
-
-                command = prepare_current_state_draft(command)
-                command = replace(command, payout_review=payout_review)
-            loan, created = _submit_loan(
-                command,
-                actor=actor,
-                token=token,
-                photos=photos,
-                save=(
-                    _prepare_issue_with_photos
-                    if current_state
-                    else create_pawn_draft_with_photos
-                ),
+            existing, submission_id = _lock_submission(
+                command, actor=actor, token=token
             )
-            if not created and loan.state == "ACTIVE":
-                return loan, False
-            if not created:
+            if existing is not None:
+                if existing.state == "ACTIVE":
+                    return existing, False
                 raise ValueError(
                     "This form was already saved. Open the saved loan and review it before confirming payout."
                 )
-            stored_files = [
-                (photo.file.storage, photo.file.name)
-                for item in loan.collateral_items.all()
-                for photo in item.photos.all()
-                if photo.file and photo.file.name
-            ]
+            if current_state:
+                from .current_state_origination import originate_current_state_loan
+
+                if effective_date != command.loan_date:
+                    raise ValueError("Payout date must match the loan date.")
+                loan = originate_current_state_loan(
+                    replace(command, payout_review=payout_review),
+                    actor=actor,
+                    submission_id=submission_id,
+                    photos=photos,
+                    rollback_files=stored_files,
+                    sequence_number=sequence_number,
+                )
+                return loan, True
+
+            loan = create_pawn_draft_with_photos(
+                command,
+                actor=actor,
+                submission_id=submission_id,
+                photos=photos,
+                rollback_files=stored_files,
+            )
             # Match the persisted decimals used by the separate draft/review flow;
             # an LTV input of .90 is stored as .900000 in PostgreSQL.
             loan.refresh_from_db()
-            if current_state:
-                from .current_state_origination import _activate_new_current_state_loan
-
-                if effective_date != loan.loan_date:
-                    raise ValueError("Payout date must match the loan date.")
-                return (
-                    _activate_new_current_state_loan(
-                        loan,
-                        actor=actor,
-                        sequence_number=sequence_number,
-                    ),
-                    True,
-                )
             from .loan_workflow import make_review, review_and_disburse
 
             _, review_token = make_review(
@@ -172,7 +146,7 @@ def submit_and_complete_new_loan(
                 token=review_token,
             )
             loan.refresh_from_db()
-            return loan, created
+            return loan, True
     except Exception:
         # Media storage is external to the transaction. Remove photo files whose
         # rows rolled back if approval or payout validation fails afterward.

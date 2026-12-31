@@ -26,6 +26,7 @@ from apps.tenant_apps.loans.services.origination_settings import (
 from apps.tenant_apps.loans.services.pawn_drafts import (
     CreatePawnDraftCommand,
     prepare_pawn_loan_for_issue,
+    save_draft_with_photos,
 )
 
 
@@ -51,12 +52,31 @@ def originate_current_state_loan(
     accepted_balance_date=None,
     historical_net_payout=None,
     sequence_number=None,
+    submission_id=None,
+    photos=(),
+    rollback_files=None,
 ):
     """Create one paid-out loan without lifecycle evidence or event replay."""
     if actor is None:
         raise CurrentStateOriginationError("Origination requires an authorized actor.")
     command = prepare_current_state_draft(command)
-    loan = prepare_pawn_loan_for_issue(command, actor=actor)
+    if photos:
+        if rollback_files is None:
+            raise CurrentStateOriginationError("Photo uploads require a submission.")
+        loan = save_draft_with_photos(
+            lambda: prepare_pawn_loan_for_issue(
+                command, actor=actor, submission_id=submission_id
+            ),
+            actor=actor,
+            photos=photos,
+            rollback_files=rollback_files,
+        )
+    else:
+        loan = prepare_pawn_loan_for_issue(
+            command, actor=actor, submission_id=submission_id
+        )
+    if submission_id is not None:
+        loan.refresh_from_db()
     return _activate_new_current_state_loan(
         loan,
         actor=actor,
@@ -110,14 +130,14 @@ def _activate_new_current_state_loan(
     require_loan_action(loan, actor, "loan.disburse")
     if loan.loan_date > timezone.localdate():
         raise CurrentStateOriginationError("Loan date cannot be in the future.")
-    if recorded_terms and any(
+    custom_balance = accepted_principal is not None or accepted_balance_date is not None
+    if (recorded_terms or custom_balance) and any(
         value is None
         for value in (accepted_principal, accepted_balance_date, interest, fees)
     ):
         raise CurrentStateOriginationError(
             "Enter the accepted principal, interest, fees and balance date."
         )
-    custom_balance = accepted_principal is not None or accepted_balance_date is not None
     paid_at_issue = None
     advance = loan.advance_interest_deducted
     withheld_fees = loan.fees_deducted_at_payout

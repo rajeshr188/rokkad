@@ -7,6 +7,13 @@ tags: [status, release, housekeeping]
 
 # Status
 
+## Phase 1C intermediate checkpoint
+
+Shared issue and conversion checks preserve contractual terms and custody.
+New separate payout selection, Khata account creation and Funding origination
+routes are retired. Retain delegated handovers, existing servicing, returns,
+historical readers and access controls. Retirement remains open. No rollout.
+
 ## Loan health under load - 31 December 2026
 
 [PR 103](https://github.com/rajeshr188/rokkad/pull/103) merged at f30778fe.

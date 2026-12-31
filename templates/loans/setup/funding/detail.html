@@ -12,31 +12,16 @@
   <div class="d-flex align-items-center gap-2">
     <span class="badge text-bg-warning">Controlled MVP preview</span>
     {% if detail.activated_on %}<a class="btn btn-outline-secondary" href="{% url 'workspace_loans:funding_loan_agreement_pdf' request.workspace.slug detail.summary.funding_loan_id %}">Agreement PDF</a><a class="btn btn-outline-secondary" href="{% url 'workspace_loans:funding_loan_statement_pdf' request.workspace.slug detail.summary.funding_loan_id %}">Statement PDF</a>{% endif %}
-    {% if draft %}<a class="btn btn-primary" href="{% url 'workspace_loans:funding_loan_draft_inputs' request.workspace.slug detail.summary.funding_loan_id %}">Complete draft</a>{% endif %}
+
   </div>
 </div>
 
 <div class="alert alert-secondary" role="status">Values shown here derive from immutable FundingLoan operational evidence.</div>
 
 {% if draft %}
-<h2 class="h5">Activation readiness</h2>
-{% if draft.ready %}
-<div class="alert alert-success">Draft terms and collateral pass the current activation policy. Servicing remains unavailable until activation.</div>
-{% else %}
-<div class="alert alert-warning"><ul class="mb-0">{% for blocker in draft.blockers %}<li>{{ blocker }}</li>{% endfor %}</ul></div>
-{% endif %}
+<h2 class="h5">Saved draft</h2>
+<p>New pledges are unavailable. You can cancel this draft.</p>
 <div class="table-responsive mb-4"><table class="table"><tbody><tr><th scope="row">Selected value</th><td>{{ draft.total_collateral_value|indian_money }}</td><th scope="row">Maximum funded amount</th><td>{{ draft.maximum_funded_amount|indian_money }}</td></tr></tbody></table></div>
-{% if draft.ready %}
-<form method="post" action="{% url 'workspace_loans:funding_loan_draft_activate' request.workspace.slug detail.summary.funding_loan_id %}" class="row g-2 align-items-end mb-4">
-  {% csrf_token %}
-  <div class="col-md-6">
-    <label class="form-label" for="{{ activation_form.confirmation.id_for_label }}">Activation confirmation</label>
-    {{ activation_form.confirmation }}
-    <div class="form-text">{{ activation_form.confirmation.help_text }}</div>
-  </div>
-  <div class="col-md-auto"><button class="btn btn-danger" type="submit">Activate and hand off collateral</button></div>
-</form>
-{% endif %}
 {% endif %}
 
 <h2 class="h5">Operational balance</h2>

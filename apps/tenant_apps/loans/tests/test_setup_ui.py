@@ -22,11 +22,9 @@ from apps.tenant_apps.loans.domain import (
 )
 from apps.tenant_apps.loans.domain.future_funding import FundingLoanState
 from apps.tenant_apps.loans.models import (
-    FundingLoan,
     FundingLoanCancellation,
     FundingLoanDraftCollateral,
     FundingLoanDraftTerms,
-    FundingLoanSequence,
     LoanChangeLog,
     LoanLicense,
     LoanLicenseRevision,
@@ -54,6 +52,13 @@ from apps.orgs.models import Membership, Role
 from PIL import Image as PillowImage
 from apps.tenant_apps.loans.documents import built_in_print_profile, starter_layout
 from apps.tenant_apps.loans.services import (
+    ActivateSavedFundingLoanDraft,
+    CreateFundingLoanDraft,
+    FundingCollateralInput,
+    SaveFundingLoanDraftInputs,
+    activate_saved_funding_loan_draft,
+    create_funding_loan_draft,
+    save_funding_loan_draft_inputs,
     LoanDocumentLayoutService,
     LoanDocumentPrintProfileService,
 )
@@ -1250,23 +1255,6 @@ class LoansSetupUiTests(WorkspaceTestCase):
             403,
         )
         self.assertEqual(
-            self.tenant_get(reverse("loans:funding_loan_draft_create")).status_code,
-            403,
-        )
-        self.assertEqual(
-            self.tenant_get(
-                reverse("loans:funding_loan_draft_inputs", args=[1])
-            ).status_code,
-            403,
-        )
-        self.assertEqual(
-            self.tenant_post(
-                reverse("loans:funding_loan_draft_activate", args=[1]),
-                {"confirmation": "ACTIVATE"},
-            ).status_code,
-            403,
-        )
-        self.assertEqual(
             self.tenant_post(
                 reverse("loans:funding_loan_repayment", args=[1]),
                 {
@@ -1381,51 +1369,34 @@ class LoansSetupUiTests(WorkspaceTestCase):
             404,
         )
 
-    def test_owner_can_create_funding_draft_with_active_lender_only(self):
-        active_lender = Party.objects.create(
-            display_name="Active funding lender",
-            status=Party.PartyStatus.ACTIVE,
+    def _saved_funding_draft(self, lender, item):
+        draft = create_funding_loan_draft(
+            CreateFundingLoanDraft(workspace_id=self.tenant.pk, lender_id=lender.pk),
+            actor=self.owner,
         )
-        inactive_lender = Party.objects.create(
-            display_name="Inactive funding lender",
-            status=Party.PartyStatus.INACTIVE,
+        save_funding_loan_draft_inputs(
+            SaveFundingLoanDraftInputs(
+                workspace_id=self.tenant.pk,
+                funding_loan_id=draft.pk,
+                principal_amount=Decimal("7000.00"),
+                monthly_interest_rate=Decimal("1.500000"),
+                activated_on=date(2026, 8, 8),
+                maturity_on=date(2026, 11, 8),
+                maximum_funding_ltv_ratio=Decimal("0.800000"),
+                currency_quantum=Decimal("0.0100"),
+                collateral=(FundingCollateralInput(item.pk, item.latest_appraised_value),),
+            ),
+            actor=self.owner,
         )
-        create_url = reverse("loans:funding_loan_draft_create")
+        return draft
 
-        page = self.tenant_get(create_url)
-        self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "Active funding lender")
-        self.assertNotContains(page, "Inactive funding lender")
-
-        rejected = self.tenant_post(create_url, {"lender": inactive_lender.pk})
-        self.assertEqual(rejected.status_code, 200)
-        self.assertContains(rejected, "Select a valid choice")
-        self.assertEqual(FundingLoan.objects.filter(workspace=self.tenant).count(), 0)
-        self.assertFalse(
-            FundingLoanSequence.objects.filter(workspace=self.tenant).exists()
-        )
-
-        response = self.tenant_post(create_url, {"lender": active_lender.pk})
-        funding_loan = FundingLoan.objects.get(workspace=self.tenant)
-
-        self.assertRedirects(
-            response,
-            reverse("loans:funding_loan_read_detail", args=[funding_loan.pk]),
-            fetch_redirect_response=False,
-        )
-        self.assertEqual(funding_loan.funding_number, "FL-000001")
-        self.assertEqual(funding_loan.lender, active_lender)
-        self.assertEqual(funding_loan.workspace, self.tenant)
-        self.assertEqual(funding_loan.created_by, self.owner)
-
-    def test_owner_can_complete_and_cancel_funding_draft_without_activation(self):
+    def test_saved_funding_draft_can_only_be_reviewed_or_cancelled(self):
         lender = Party.objects.create(
             display_name="Draft completion lender",
             status=Party.PartyStatus.ACTIVE,
         )
         license, series = self._configured_setup()
         eligible_loan = self._loan(license, series, "PL-FUND-1", state="ACTIVE")
-        ineligible_loan = self._loan(license, series, "PL-FUND-2", state="DRAFT")
         eligible_item = PawnCollateralItem.objects.create(
             loan=eligible_loan,
             description="Eligible gold chain",
@@ -1436,43 +1407,12 @@ class LoansSetupUiTests(WorkspaceTestCase):
             latest_appraised_value=Decimal("10000.00"),
             custody_state=CollateralCustodyState.IN_VAULT.value,
         )
-        PawnCollateralItem.objects.create(
-            loan=ineligible_loan,
-            description="Draft-loan gold ring",
-            metal=CollateralMetal.GOLD.value,
-            gross_weight=Decimal("5.0000"),
-            net_weight=Decimal("4.5000"),
-            purity_percentage=Decimal("91.6000"),
-            latest_appraised_value=Decimal("5000.00"),
-            custody_state=CollateralCustodyState.IN_VAULT.value,
-        )
-        self.tenant_post(
-            reverse("loans:funding_loan_draft_create"), {"lender": lender.pk}
-        )
-        funding_loan = FundingLoan.objects.get(workspace=self.tenant)
-        inputs_url = reverse("loans:funding_loan_draft_inputs", args=[funding_loan.pk])
-
-        page = self.tenant_get(inputs_url)
-        self.assertContains(page, "Eligible gold chain")
-        self.assertNotContains(page, "Draft-loan gold ring")
-
-        response = self.tenant_post(
-            inputs_url,
-            {
-                "principal_amount": "7000.00",
-                "monthly_interest_rate": "1.500000",
-                "activated_on": "2026-08-08",
-                "maturity_on": "2026-11-08",
-                "maximum_funding_ltv_ratio": "0.800000",
-                "currency_quantum": "0.0100",
-                "collateral": [eligible_item.pk],
-            },
-        )
-        self.assertRedirects(
-            response,
-            reverse("loans:funding_loan_read_detail", args=[funding_loan.pk]),
-            fetch_redirect_response=False,
-        )
+        funding_loan = self._saved_funding_draft(lender, eligible_item)
+        base = reverse("loans:funding_loan_read_console")
+        for path in ("create/", f"{funding_loan.pk}/draft/", f"{funding_loan.pk}/activate/"):
+            with self.subTest(path=path):
+                response = self.tenant_post(base + path, {"confirmation": "ACTIVATE"})
+                self.assertEqual(response.status_code, 404)
         funding_loan.refresh_from_db()
         self.assertEqual(funding_loan.state, FundingLoanState.DRAFT.value)
         self.assertTrue(
@@ -1492,8 +1432,8 @@ class LoansSetupUiTests(WorkspaceTestCase):
         detail = self.tenant_get(
             reverse("loans:funding_loan_read_detail", args=[funding_loan.pk])
         )
-        self.assertContains(detail, "pass the current activation policy")
-        self.assertContains(detail, "Servicing remains unavailable until activation")
+        self.assertContains(detail, "New pledges are unavailable")
+        self.assertNotContains(detail, "Activate and hand off collateral")
 
         rejected = self.tenant_post(
             reverse("loans:funding_loan_draft_cancel", args=[funding_loan.pk]),
@@ -1513,7 +1453,7 @@ class LoansSetupUiTests(WorkspaceTestCase):
         self.assertEqual(cancellation.reason, "Lender withdrew the proposal")
         self.assertEqual(cancellation.actor, self.owner)
 
-    def test_owner_can_activate_saved_funding_draft_with_exact_confirmation(self):
+    def test_existing_funding_documents_repayment_return_and_closure(self):
         lender = Party.objects.create(
             display_name="Activation lender",
             status=Party.PartyStatus.ACTIVE,
@@ -1530,37 +1470,12 @@ class LoansSetupUiTests(WorkspaceTestCase):
             latest_appraised_value=Decimal("10000.00"),
             custody_state=CollateralCustodyState.IN_VAULT.value,
         )
-        self.tenant_post(
-            reverse("loans:funding_loan_draft_create"), {"lender": lender.pk}
-        )
-        funding_loan = FundingLoan.objects.get(workspace=self.tenant)
-        self.tenant_post(
-            reverse("loans:funding_loan_draft_inputs", args=[funding_loan.pk]),
-            {
-                "principal_amount": "7000.00",
-                "monthly_interest_rate": "1.500000",
-                "activated_on": "2026-08-08",
-                "maturity_on": "2026-11-08",
-                "maximum_funding_ltv_ratio": "0.800000",
-                "currency_quantum": "0.0100",
-                "collateral": [collateral.pk],
-            },
-        )
-        activate_url = reverse(
-            "loans:funding_loan_draft_activate", args=[funding_loan.pk]
-        )
-
-        rejected = self.tenant_post(activate_url, {"confirmation": "activate"})
-        self.assertEqual(rejected.status_code, 302)
-        funding_loan.refresh_from_db()
-        self.assertEqual(funding_loan.state, FundingLoanState.DRAFT.value)
-        self.assertEqual(funding_loan.events.count(), 0)
-
-        response = self.tenant_post(activate_url, {"confirmation": "ACTIVATE"})
-        self.assertRedirects(
-            response,
-            reverse("loans:funding_loan_read_detail", args=[funding_loan.pk]),
-            fetch_redirect_response=False,
+        funding_loan = self._saved_funding_draft(lender, collateral)
+        activate_saved_funding_loan_draft(
+            ActivateSavedFundingLoanDraft(
+                workspace_id=self.tenant.pk, funding_loan_id=funding_loan.pk
+            ),
+            actor=self.owner,
         )
         funding_loan.refresh_from_db()
         collateral.refresh_from_db()

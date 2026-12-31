@@ -203,7 +203,6 @@ def index(request):
     return _private(render(request, "loans/khata/list.html", dict(form=form, page=page,
         totals=totals, total_count=len(rows), query=params.urlencode(), unavailable=unavailable,
         can_export=request.loans_workspace_access.can("data.export"),
-        can_create=request.loans_workspace_access.can("data.create"),
         can_setup=request.loans_workspace_access.can("workspace.settings.manage"))))
 
 

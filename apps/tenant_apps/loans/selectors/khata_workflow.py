@@ -1,11 +1,9 @@
 """Advisory next steps from source facts; commands remain the final authority."""
-from decimal import Decimal
 
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.utils import timezone
 
 from apps.tenancy.context import current_workspace_id
-from apps.tenant_apps.loans.domain.khata import anniversary, calculate_interest, Terms
 from .khata_items import collateral_items
 
 
@@ -71,14 +69,3 @@ def workflow_state(account, *, summary=None, actor=None):
     return dict(status=status, proposal=proposal, current=current, active_source=activated, approval=approval,
         valid_approval=valid_approval, pending=pending, ready=ready, suggested=steps, held=held,
         opening_approved=opening_approved, next_due=next_due)
-
-
-def opening_illustration(*, agreed_limit, monthly_rate, frequency, day=None):
-    """Assume first payout on day, unchanged terms, and no receipts; no source writes."""
-    day = day or timezone.localdate()
-    due = anniversary(day, 12 if frequency == "ANNUAL" else 1)
-    periods = calculate_interest(opened_on=day, through=due,
-        terms=(Terms(day, agreed_limit, monthly_rate, 1),), frequency=frequency)
-    return dict(opened_on=day, due_on=due, frequency=frequency,
-        monthly_charge=periods[0].charge,
-        first_bill=sum((p.charge for p in periods if p.due_on == due), Decimal(0)))

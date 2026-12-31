@@ -2,12 +2,8 @@
 from decimal import Decimal
 
 from django import forms
-from django.db.models import Q
-from django.urls import reverse
 
-from apps.tenant_apps.party.models import Party
-from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
-from apps.tenant_apps.loans.models import KhataSeries, KhataAgreementRevision, LoanLicense, KhataCollateralSelection
+from apps.tenant_apps.loans.models import KhataAgreementRevision, LoanLicense, KhataCollateralSelection
 from apps.tenant_apps.loans.selectors.khata import held_items, eligible_items
 from apps.tenant_apps.loans.selectors.khata_items import collateral_items
 from apps.tenant_apps.loans.selectors.khata_workflow import activation_approvals
@@ -51,30 +47,14 @@ class TermsForm(StyledForm):
     lender_name = forms.CharField(max_length=255)
     lender_address = forms.CharField(max_length=1000, widget=forms.Textarea(attrs={"rows": 3}))
 
-    def __init__(self, *args, workspace, account=None, borrower_search=None, **kwargs):
+    def __init__(self, *args, account, **kwargs):
         super().__init__(*args, **kwargs)
-        if account:
-            self.fields["expected_revision"] = forms.IntegerField(widget=forms.HiddenInput())
-            self.fields["reason"] = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={"rows": 2}))
-            if account.opened_on:
-                for name in ("ltv_percent", "frequency", "lender_name", "lender_address"):
-                    self.fields[name].disabled = True
-        else:
-            self.fields["series"] = forms.ModelChoiceField(queryset=KhataSeries.objects.filter(workspace=workspace, is_active=True).order_by("name"))
-            self.fields["borrower"] = forms.ModelChoiceField(queryset=Party.objects.filter(workspace=workspace, status="ACTIVE").order_by("display_name"))
-            if borrower_search is None:
-                self.fields["borrower"].widget = PartyAutocompleteWidget(data_url=reverse("workspace_party:party_autocomplete", args=(workspace.slug,)),
-                    attrs={"data-placeholder": "Search name, party code or phone"}, select2_options={"width": "100%"})
-            else:
-                parties = self.fields["borrower"].queryset
-                if borrower_search:
-                    parties = parties.filter(Q(display_name__icontains=borrower_search) | Q(party_code__icontains=borrower_search) | Q(primary_phone__icontains=borrower_search))
-                ids = list(parties.values_list("pk", flat=True)[:25])
-                value = self.data.get("borrower") if self.is_bound else self.initial.get("borrower")
-                if str(value).isdecimal() and len(str(value)) <= 18:
-                    ids.append(int(value))
-                self.fields["borrower"].queryset = self.fields["borrower"].queryset.filter(pk__in=ids)
-        self.order_fields(("series", "borrower", "agreed_limit", "monthly_rate", "ltv_percent", "frequency", "lender_name", "lender_address", "reason", "expected_revision", "request_key"))
+        self.fields["expected_revision"] = forms.IntegerField(widget=forms.HiddenInput())
+        self.fields["reason"] = forms.CharField(max_length=2000, widget=forms.Textarea(attrs={"rows": 2}))
+        if account.opened_on:
+            for name in ("ltv_percent", "frequency", "lender_name", "lender_address"):
+                self.fields[name].disabled = True
+        self.order_fields(("agreed_limit", "monthly_rate", "ltv_percent", "frequency", "lender_name", "lender_address", "reason", "expected_revision", "request_key"))
         self.style()
 
     def clean_agreed_limit(self):

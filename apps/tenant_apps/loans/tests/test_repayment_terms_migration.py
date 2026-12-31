@@ -87,12 +87,72 @@ class RepaymentTermsMigrationTests(TransactionTestCase):
                 )
                 self.assertEqual(loan.agreed_repayment_terms, expected[loan.pk])
 
+            # Stored upgrade fixtures, including a payment, its remaining debt,
+            # a held packet with unknown measurements and a comparison-only row.
+            day = date(2025, 1, 8)
+            evidence = [
+                m.PawnLoanCurrentBalance.objects.create(
+                    workspace=workspace,
+                    loan=loans[i],
+                    source=source,
+                    position_date=day,
+                    principal_outstanding=amount,
+                    interest_outstanding=15,
+                    fees_outstanding=3,
+                    revision=2,
+                    updated_by=owner,
+                )
+                for i, (source, amount) in enumerate(
+                    (("CURRENT_STATE", 900), ("LEGACY_SHADOW", 1000))
+                )
+            ]
+            evidence.append(
+                m.PawnLoanPayment.objects.create(
+                    workspace=workspace,
+                    loan=loans[0],
+                    payment_date=day,
+                    principal_paid=100,
+                    interest_paid=5,
+                    fees_paid=2,
+                    recorded_by=owner,
+                )
+            )
+            item = m.PawnCollateralItem(
+                workspace=workspace,
+                loan=loans[0],
+                description="Held ring",
+                metal="GOLD",
+                custody_state="IN_VAULT",
+                allocated_principal=1000,
+            )
+            item.save(historical_admission=True)
+            evidence.append(item)
+
         before = [("loans", "0142_audit_controls")]
-        after = [("loans", "0144_consolidate_legacy_schedules")]
-        with historical_migration_database(self, before, [membership, *loans]) as (
+        with historical_migration_database(
+            self, before, [membership, *loans, *evidence]
+        ) as (
             target,
             old_apps,
         ):
+
+            def evidence_rows(registry):
+                return {
+                    name: list(
+                        registry.get_model("loans", name)
+                        .objects.using(target.alias)
+                        .order_by("pk")
+                        .values()
+                    )
+                    for name in (
+                        "PawnLoanCurrentBalance",
+                        "PawnLoanPayment",
+                        "PawnCollateralItem",
+                    )
+                }
+
+            preserved = evidence_rows(old_apps)
+            self.assertEqual(sum(map(len, preserved.values())), len(evidence))
             original = list(
                 old_apps.get_model("loans", "PawnLoan")
                 .objects.using(target.alias)
@@ -116,8 +176,21 @@ class RepaymentTermsMigrationTests(TransactionTestCase):
             # the rename. A bare MigrationExecutor would miss that failure.
             self.assertEqual(check_workspace_rls(None, databases=[target.alias]), [])
             executor = MigrationExecutor(target)
+            # Exercise the forward-only consolidation and every later Loans migration.
+            after = executor.loader.graph.leaf_nodes("loans")
+            self.assertIn(
+                ("loans", "0144_consolidate_legacy_schedules"),
+                [
+                    (step.app_label, step.name)
+                    for step, reverse in executor.migration_plan(after)
+                    if not reverse
+                ],
+            )
             executor.migrate(after)
             self.assertEqual(check_workspace_rls(None, databases=[target.alias]), [])
+            self.assertEqual(
+                evidence_rows(executor.loader.project_state(after).apps), preserved
+            )
             model = executor.loader.project_state(after).apps.get_model(
                 "loans", "PawnLoan"
             )
