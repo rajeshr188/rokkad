@@ -1172,6 +1172,16 @@ class ConfigurableDocumentLayoutTests(SimpleTestCase):
                 self.payload, layout, assets=(foreign_logo,)
             )
 
+        profile = built_in_print_profile("A5_BOTH_SIMPLEX")
+        with self.assertRaisesMessage(DocumentAssetError, "assets are missing"):
+            ConfigurableDocumentRenderer.render_with_print_profile(
+                self.payload, layout, profile
+            )
+        with self.assertRaisesMessage(DocumentAssetError, "another workspace"):
+            ConfigurableDocumentRenderer.render_with_print_profile(
+                self.payload, layout, profile, assets=(foreign_logo,)
+            )
+
         with self.assertRaisesMessage(DocumentAssetError, "corrupt or unsupported"):
             DocumentAssetValidator.validate(
                 key="business.logo",

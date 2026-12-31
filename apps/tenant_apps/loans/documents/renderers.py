@@ -176,24 +176,7 @@ class ConfigurableDocumentRenderer:
             )
         fields = {field.key: field for field in payload.fields}
         sections = {section.key: section for section in payload.sections}
-        workspace_field = fields.get("workspace.source_id")
-        try:
-            workspace_id = int(str(workspace_field.value).split(":", 1)[1])
-        except (AttributeError, IndexError, TypeError, ValueError) as exc:
-            raise DocumentAssetError(
-                "Payload has no valid workspace asset boundary."
-            ) from exc
-        asset_map = validate_asset_set(assets, workspace_id=workspace_id)
-        required_assets = {
-            block.asset_key for block in layout.all_blocks() if block.asset_key
-        }
-        required_assets.update(layout.background_asset_keys())
-        missing_assets = required_assets - set(asset_map)
-        if missing_assets:
-            raise DocumentAssetError(
-                f"Required document assets are missing: {', '.join(sorted(missing_assets))}."
-            )
-        cls._assert_bindings(layout, fields, sections)
+        asset_map = cls._validate_assets_and_bindings(layout, fields, sections, assets)
         if layout.layout_mode == "ABSOLUTE_OVERLAY":
             if layout.sheet:
                 pdf, output_page_size, output_copy_mode = cls._render_sheet_composition(
@@ -344,6 +327,12 @@ class ConfigurableDocumentRenderer:
                 raise ValueError(
                     "Ticket payload is missing mandatory internal source/verification evidence."
                 )
+        asset_map = cls._validate_assets_and_bindings(layout, fields, sections, assets)
+        layout.validate_signature_backgrounds(asset_map)
+        return fields, sections, asset_map
+
+    @classmethod
+    def _validate_assets_and_bindings(cls, layout, fields, sections, assets):
         workspace_field = fields.get("workspace.source_id")
         try:
             workspace_id = int(str(workspace_field.value).split(":", 1)[1])
@@ -362,8 +351,7 @@ class ConfigurableDocumentRenderer:
                 f"Required document assets are missing: {', '.join(sorted(missing_assets))}."
             )
         cls._assert_bindings(layout, fields, sections)
-        layout.validate_signature_backgrounds(asset_map)
-        return fields, sections, asset_map
+        return asset_map
 
     @classmethod
     def assert_print_profile_compatible(cls, layout, profile):

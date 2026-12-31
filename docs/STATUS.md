@@ -64,6 +64,10 @@ checks for conflicting collectors and missing release details in one place.
 All 91 recovery, Excel and owner-copy tests in the six selected suites
 passed in an isolated PostgreSQL lab on 31 December.
 
+Both [loan document rendering paths](../apps/tenant_apps/loans/documents/renderers.py)
+now share Workspace asset and field binding checks. Print profiles retain
+their signature checks. All 95 selected document tests passed locally.
+
 The two WhatsApp entry points now
 require a [shared host module](flows/development-to-production.md#whatsapp-sender-files).
 The reviewed service source and subscription queue remain separate.
