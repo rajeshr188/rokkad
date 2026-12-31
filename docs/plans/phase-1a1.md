@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-12-30
+updated: 2026-12-31
 tags: [monitoring, reports, backup, acceptance]
 ---
 
@@ -43,6 +43,51 @@ Resolve demonstrated release issues and review the results before rollout.
 Deployment is a separate decision. Retain the daily worker at deployment,
 validate the scheduled pilot, then retire the worker and obsolete scheduling
 code only when every scope qualifies.
+
+## Loan health during catch-up on 31 December
+
+The page sorts alert IDs before fetching the borrower and event rows for
+the selected 25. The pending count comes from the same saved totals as
+the displayed current count. The monitoring command still reads the full
+retry queue. The summary groups financial validity separately from
+freshness. Both must pass for amounts to count. Same-day status alone
+cannot establish freshness. Eligibility still checks the contract,
+valuation and evidence deadline. Reads never advance the observation date.
+
+The lab verified the [PR 103 main image](https://github.com/rajeshr188/rokkad/actions/runs/52806182788)
+at f30778fe against its archive, revision and ordered layers. An offline
+Ubuntu guest ran PostgreSQL 16 with 2 GiB and one vCPU. The lab expanded
+99 fictional active loans to 9,000 across two registers, upgraded through
+0145 and made an initial assessment. It then advanced three days and
+repriced both metals. The revised web worker mounted the four changed
+Python files over the verified image. No worker or deployment code changed.
+
+With every observation out of date, four warm Loan health reads per
+version ran in original, revised, revised, original pairs. Median Django
+request time fell from 1.262 s to 0.837 s. Median saved summary time fell
+from 336 ms to 74 ms. The original measurements included a 3.130 s
+outlier. Local tests also ran on the host. These small diagnostic samples
+exclude the proxy and do not establish release capacity.
+
+**Combined trial.** After the local regression suite stopped, the lab
+used 256 report CPU shares and the existing limits. The three-second
+one-shot timer launched the pilot. It was interrupted after more than
+125 saves and restarted. Twenty warm sets through the proxy overlapped
+monitoring, an encrypted local dump, monthly and collateral PDF work
+and a payment. More payments followed during recovery. An earlier
+harness held the request transaction open and was discarded. Each
+report admission and payment now commits separately.
+
+| Counter screen | Median | P95 | Target |
+| --- | ---: | ---: | ---: |
+| Loan search | 0.630 s | 1.266 s | < 1 s |
+| Shortfall dashboard | 1.292 s | 2.390 s | < 2 s |
+| Loan health | 1.758 s | 2.442 s | < 2 s |
+
+The monthly report was observed ready in about 4 s and the PDF in
+about 103 s from admission. These are polling times. Retest under a
+representative mixed workload. An encrypted dump inside the guest
+does not establish off-site recoverability.
 
 ## Faster evidence checks and counter reads on 30 December
 

@@ -103,9 +103,6 @@ def pawn_risk_portfolio(request):
             status=LoanRiskAlert.Status.OPEN,
             loan__state="ACTIVE",
         )
-        .select_related(
-            "loan__borrower", "loan__workspace", "loan__current_balance", "source_event"
-        )
         .annotate(
             priority=Case(
                 When(severity="CRITICAL", then=Value(0)),
@@ -118,6 +115,13 @@ def pawn_risk_portfolio(request):
         .order_by("priority", "created_at", "pk")
     )
     alerts_page = Paginator(alerts_query, 25).get_page(request.GET.get("alert_page", 1))
+    # Sort narrow alert IDs first. Join the borrower and evidence only for
+    # this page, in the same statement and with the same priority order.
+    alerts_page.object_list = alerts_query.filter(
+        pk__in=alerts_page.object_list.values("pk")
+    ).select_related(
+        "loan__borrower", "loan__workspace", "loan__current_balance", "source_event"
+    )
     alert_rows = []
     for alert in alerts_page:
         readiness = (
@@ -139,7 +143,9 @@ def pawn_risk_portfolio(request):
         )
         alert_rows.append((alert, email, whatsapp))
     readiness = get_monitoring_readiness(
-        workspace=request.loans_workspace, include_breakdowns=False
+        workspace=request.loans_workspace,
+        include_breakdowns=False,
+        include_queue_details=False,
     )
     return render(
         request,

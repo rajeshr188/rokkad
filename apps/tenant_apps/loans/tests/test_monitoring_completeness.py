@@ -101,6 +101,21 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             workspace=self.tenant, actor=self.actor, **self.amendment_data(**changes)
         )
 
+    def test_expired_same_day_evidence_never_enters_grouped_totals(self):
+        snapshot = self.refresh()
+        snapshot.source_provenance["valuation"]["next_evidence_at"] = (
+            timezone.now() - timedelta(minutes=1)
+        ).isoformat()
+        snapshot.save(update_fields=["source_provenance"])
+        result = get_risk_portfolio_summary(include_breakdowns=False)
+        self.assertEqual(result.stale_count, 1)
+        self.assertEqual(result.financial_count, 0)
+        self.assertEqual(result.coverage_count, 0)
+        self.assertEqual(result.transaction_count, 0)
+        self.assertEqual(result.unavailable_count, 1)
+        self.assertIsNone(result.total_exposure)
+        self.assertIsNone(result.total_overdue)
+
     def test_grouped_counts_exclude_missing_and_unassessed_evidence(self):
         snapshot = self.refresh()
         self.extra_loan()

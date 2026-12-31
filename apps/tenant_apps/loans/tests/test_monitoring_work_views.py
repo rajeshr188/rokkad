@@ -84,6 +84,26 @@ class MonitoringWorkViewsTests(WorkspaceTestCase):
         self.assertTrue(override["appraisal_required"])
         self.assertFalse(override["metals"][0]["price_required"])
 
+    def test_health_pending_count_matches_full_queue_without_retry_query(self):
+        refresh_loan_risk_snapshot(self.loan.pk, as_of_date=timezone.localdate())
+        self.current_monitoring_loan()
+        with CaptureQueriesContext(connection) as full_queries:
+            full = get_monitoring_readiness(
+                workspace=self.tenant, include_breakdowns=False
+            )
+        with CaptureQueriesContext(connection) as page_queries:
+            page = get_monitoring_readiness(
+                workspace=self.tenant,
+                include_breakdowns=False,
+                include_queue_details=False,
+            )
+        self.assertEqual(len(page_queries) + 1, len(full_queries))
+        self.assertEqual(page["pending_count"], 1)
+        self.assertEqual(page["pending_count"], full["pending_count"])
+        self.assertEqual(page["summary"], full["summary"])
+        self.assertNotIn("eligible_now", page)
+        self.assertIn("eligible_now", full)
+
     def test_pending_live_positions_are_separate_from_worker_evidence(self):
         from apps.tenant_apps.rates.models import Rate
         from decimal import Decimal
