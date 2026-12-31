@@ -46,7 +46,7 @@ def set_loan_workflow(*, actor, mode):
         pk=current_tenant_workspace_id()
     )
     _owner(workspace, actor)
-    if mode not in {"SIMPLE", "EXTENDED"}:
+    if mode != "SIMPLE":
         raise ValueError("Select a valid loan workflow.")
     previous = workspace.loan_workflow
     if previous != mode:

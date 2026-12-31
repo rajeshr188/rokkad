@@ -1,5 +1,6 @@
 from .counter_navigation import preserve_counter_return
 from django import forms
+from django.http import HttpResponseBadRequest
 from decimal import Decimal
 from apps.onboarding.navigation import setup_saved_redirect
 
@@ -32,17 +33,6 @@ from apps.tenant_apps.loans.services.origination_summary import (
 )
 
 
-class WorkflowForm(forms.Form):
-    mode = forms.ChoiceField(
-        label="Loan workflow",
-        choices=[
-            ("EXTENDED", "Separate approval and disbursal"),
-            ("SIMPLE", "Save, approve and record payout together"),
-        ],
-        widget=forms.RadioSelect,
-    )
-
-
 class ReviewForm(PawnDisbursalForm):
     review_token = forms.CharField(widget=forms.HiddenInput)
     confirmed = forms.BooleanField(
@@ -54,11 +44,10 @@ class ReviewForm(PawnDisbursalForm):
 @loans_owner_required
 @legacy_pawn_origination_required
 def loan_workflow_settings(request):
-    form = WorkflowForm(
-        request.POST or None, initial={"mode": request.loans_workspace.loan_workflow}
-    )
-    if request.method == "POST" and form.is_valid():
-        set_loan_workflow(actor=request.user, mode=form.cleaned_data["mode"])
+    if request.method == "POST":
+        if request.POST.get("mode") != "SIMPLE":
+            return HttpResponseBadRequest("Only combined payout can be selected.")
+        set_loan_workflow(actor=request.user, mode="SIMPLE")
         messages.success(
             request,
             "Loan workflow updated. Existing loans and their history are unchanged.",
@@ -67,7 +56,7 @@ def loan_workflow_settings(request):
             "workspace_loans:loan_workflow_settings",
             workspace_slug=request.workspace.slug,
         )
-    return render(request, "loans/setup/workflow.html", {"form": form})
+    return render(request, "loans/setup/workflow.html")
 
 
 @loans_workspace_required

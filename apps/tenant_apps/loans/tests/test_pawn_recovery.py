@@ -8,6 +8,9 @@ from django.test import override_settings
 from django.urls import reverse
 from apps.tenancy.testing import WorkspaceTestCase
 from apps.tenant_apps.loans import models as m
+from apps.tenant_apps.loans.management.commands.transition_current_state_workspace import (
+    Command as WorkspaceTransition,
+)
 from apps.tenant_apps.loans.services import pawn_recovery as recovery
 from apps.tenant_apps.loans.services.recorded_collections import collection_balance
 from . import test_recorded_origination as origins, test_recorded_history as histories
@@ -41,6 +44,29 @@ class PawnRecoveryTests(WorkspaceTestCase):
         self.content = recovery.export_archive(workspace=self.tenant, actor=self.actor)
         self.sha = hashlib.sha256(self.content).hexdigest()
         return recovery._read(self.content, self.sha)[0]
+
+    def historical_digest(self):
+        # Protect even records outside the set selected for conversion.
+        return WorkspaceTransition.evidence_digest(self.tenant.pk, [])
+
+    def assert_historical_round_trip(self, original, before_change):
+        reviewed = self.historical_digest()
+        self.assertNotEqual(before_change, reviewed)
+        self.empty()
+        self.assertFalse(self.restore()["committed"])
+        self.assertFalse(m.PawnLoan.objects.filter(workspace=self.tenant).exists())
+        self.assertTrue(self.restore(commit=True)["committed"])
+        restored = self.export()
+        for key in (
+            "tables",
+            "files",
+            "reconciliation",
+            "prerequisites",
+            "schema",
+            "guards_sha256",
+        ):
+            self.assertEqual(original[key], restored[key], key)
+        self.assertEqual(self.historical_digest(), reviewed)
 
     def test_temporary_report_requests_are_not_restored_as_loan_evidence(self):
         from datetime import timedelta
@@ -167,6 +193,7 @@ class PawnRecoveryTests(WorkspaceTestCase):
             reason="Original principal corrected",
             request_key=uuid4().hex,
         )
+        before = self.historical_digest()
         _, token = preview_contract_correction(loan.pk, actor=self.actor, data=data)
         record_contract_correction(
             loan.pk, actor=self.actor, data=data, review_token=token, confirmed=True
@@ -176,20 +203,7 @@ class PawnRecoveryTests(WorkspaceTestCase):
         self.assertEqual(
             original["reconciliation"][-1]["coverage"]["status"], "CHANGED"
         )
-        self.empty()
-        self.assertFalse(self.restore()["committed"])
-        self.assertFalse(m.PawnLoan.objects.filter(workspace=self.tenant).exists())
-        self.assertTrue(self.restore(commit=True)["committed"])
-        new = self.export()
-        for key in (
-            "tables",
-            "files",
-            "reconciliation",
-            "prerequisites",
-            "schema",
-            "guards_sha256",
-        ):
-            self.assertEqual(original[key], new[key], key)
+        self.assert_historical_round_trip(original, before)
         loan.refresh_from_db()
         self.assertEqual(
             m.PawnLendingSettings.objects.get(pk=lending_settings.pk).overrides,
@@ -225,6 +239,7 @@ class PawnRecoveryTests(WorkspaceTestCase):
             confirmed=True,
         )
         renewal = successor.origin_renewal
+        before = self.historical_digest()
         from datetime import timedelta
         from apps.tenant_apps.loans.services.recorded_contract_corrections import (
             preview_contract_correction,
@@ -258,9 +273,7 @@ class PawnRecoveryTests(WorkspaceTestCase):
             confirmed=True,
         )
         original = self.export()
-        self.empty()
-        self.restore(commit=True)
-        self.assertEqual(original["tables"], self.export()["tables"])
+        self.assert_historical_round_trip(original, before)
         restored = m.PawnLoanRenewal.objects.get(pk=renewal.pk)
         self.assertEqual(restored.source_loan_id, loan.pk)
         self.assertEqual(
@@ -300,6 +313,7 @@ class PawnRecoveryTests(WorkspaceTestCase):
             reference="Signed closing page",
             request_key=uuid4().hex,
         )
+        settled = self.historical_digest()
         _, token = preview_paper_handover(loan.pk, actor=self.actor, data=facts)
         confirm_paper_handover(
             loan.pk, actor=self.actor, data=facts, review_token=token, confirmed=True
@@ -308,18 +322,20 @@ class PawnRecoveryTests(WorkspaceTestCase):
             issue_recorded_document,
         )
 
+        self.assertNotEqual(settled, self.historical_digest())
         issue, _ = issue_recorded_document(
             workspace=self.tenant, loan=loan, actor=self.actor
         )
         with issue.artifact.open("rb") as stream:
             before = stream.read()
         original = self.export()
-        self.empty()
-        self.restore(commit=True)
+        issue.artifact.storage.delete(issue.artifact.name)
+        self.assertFalse(issue.artifact.storage.exists(issue.artifact.name))
+        self.assert_historical_round_trip(original, settled)
         restored = m.LoanDocumentIssue.objects.get(pk=issue.pk)
         with restored.artifact.open("rb") as stream:
             self.assertEqual(before, stream.read())
-        self.assertEqual(original["reconciliation"], self.export()["reconciliation"])
+        self.assertFalse(m.PawnLoanCurrentBalance.objects.filter(loan=loan).exists())
 
     def test_existing_identity_checksum_schema_and_reconciliation_refuse_overwrite(
         self,

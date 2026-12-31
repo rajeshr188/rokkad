@@ -266,7 +266,8 @@ def process_report_pass(*, workspace_id):
         if pk is None:
             return False
         with workspace_context(workspace_id):
-            job = LoanReportJob.objects.select_for_update().get(pk=pk)
+            # Expiry clears the payload without reading a potentially large PDF.
+            job = LoanReportJob.objects.defer("result").select_for_update().get(pk=pk)
             if job.expires_at <= timezone.now() or job.status == "RUNNING":
                 job.status = "EXPIRED" if job.expires_at <= timezone.now() else "FAILED"
                 job.message = (
@@ -288,9 +289,9 @@ def process_report_pass(*, workspace_id):
                         "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
                     )
                 with workspace_context(workspace_id):
-                    job = LoanReportJob.objects.select_related("requested_by").get(
-                        pk=pk
-                    )
+                    job = LoanReportJob.objects.select_related(
+                        "requested_by", "workspace"
+                    ).get(pk=pk)
                     workspace, actor = _preparation_access(
                         job.workspace, job.requested_by, job.section
                     )

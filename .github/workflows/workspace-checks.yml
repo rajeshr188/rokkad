@@ -116,6 +116,7 @@ jobs:
           age --version
           age-keygen --version
           python -m unittest discover -s scripts/tests -p test_backup_health.py
+          python -m unittest discover -s scripts/tests -p test_verify_pawn_recovery_pair.py
           python -m unittest scripts.tests.test_release_artifact scripts.tests.test_release_host scripts.tests.test_production_backup_generation scripts.tests.test_whatsapp_receipt_runner scripts.tests.test_backup_pipeline scripts.tests.test_stream_operational_backup
           python -m unittest discover -s scripts/tests -p test_publish_operational_backup.py
           python -m unittest discover -s scripts/tests -p test_operational_backup_retention.py
@@ -124,7 +125,7 @@ jobs:
       - name: Check CI selection, result gate and complete shard safeguards
         run: python -m unittest scripts.test_ci_changes scripts.test_ci_result scripts.test_ci_loan_tests
   foundation:
-    name: ${{ matrix.suite == 'loans' && format('loans ({0}/3)', matrix.shard) || matrix.suite }}
+    name: ${{ matrix.suite == 'loans' && format('loans ({0}/5)', matrix.shard) || matrix.suite }}
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
@@ -283,47 +284,98 @@ jobs:
           apps.tenant_apps.notify_v2.test_workspace_isolation
           apps.tenant_apps.notify_v2.test_rls
           apps.tenant_apps.notify_v2.test_acceptance
+          apps.onboarding.test_invitation_journey
+          apps.onboarding.test_monitoring
+          apps.onboarding.tests_company_creation
+          apps.onboarding.tests_completion_redirects
+          apps.orgs.test_context_processors
+          apps.orgs.test_invitation_verified_email
+          apps.orgs.test_media_retention
+          apps.orgs.test_owner_team_ui
+          apps.orgs.test_phase2_ownership_access
+          apps.orgs.test_phase5_invitations
+          apps.orgs.test_phase6_url_shells
+          apps.orgs.test_platform_console
+          apps.orgs.test_platform_lifecycle
+          apps.orgs.test_role_permission_semantics
+          apps.orgs.test_role_preflight
+          apps.orgs.test_saas_foundation_phase0
+          apps.orgs.test_seed_rls_smoke_command
+          apps.orgs.test_workspace_lifecycle
+          apps.orgs.test_workspace_role_rls
+          apps.orgs.tests
+          apps.platform_mail.test_account_mail
+          apps.subscriptions.test_expired_trial_recurring
+          apps.subscriptions.test_public_trial_catalog
+          apps.subscriptions.test_unpaid_agreement
+          apps.tenant_apps.rates.test_daily_confirmation
+          apps.tenant_apps.test_architecture_boundaries
+          django_project.test_control_plane_contract_registry
+          django_project.test_customer_portal_identity_intent
+          django_project.test_customer_portal_phase12_intent
+          django_project.test_customer_portal_phase12_review_intent
+          django_project.test_customer_portal_selector_contracts_intent
+          django_project.test_girvi_retirement_workspace_routes
+          django_project.test_management_shell_visual_smoke
+          django_project.test_phase10_loans_workspace_routes
+          django_project.test_phase1_subscription_boundary
+          django_project.test_phase7_public_auth_render_smoke
+          django_project.test_private_notify_media
+          django_project.test_public_auth_alias_template_rollout_intent
+          django_project.test_rehearsal_web
+          django_project.test_route_intent
+          django_project.test_workspace_business_entrypoints
+          django_project.test_workspace_slug_route_map_intent
+          pages.tests
       - name: Recurring billing and platform mail regressions
-        if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'billing' }}
-        run: >-
-          python manage.py test --settings django_project.settings.test --noinput --timing --durations=0
-          apps.subscriptions.test_plan_pricing
-          apps.subscriptions.test_provider_configuration
-          apps.subscriptions.test_seller
-          apps.subscriptions.test_recurring
-          apps.subscriptions.test_recurring_owner
-          apps.subscriptions.test_recurring_cycles
-          apps.subscriptions.test_recurring_access
-          apps.subscriptions.test_recurring_refunds
-          apps.subscriptions.test_recurring_release
-          apps.subscriptions.test_public_recurring
-          apps.subscriptions.test_public_prepaid
-          apps.subscriptions.test_public_trial
-          apps.subscriptions.test_journey
-          apps.platform_mail.tests apps.platform_mail.test_operations
-          apps.platform_mail.test_watchdog
-          apps.platform_mail.test_rehearsal
-          apps.platform_mail.test_dispatch
-          apps.subscriptions.test_live_catalog
-          apps.subscriptions.test_live_recurring
-          apps.subscriptions.test_release_migration
-          apps.configuration.tests.test_email_configuration
-          apps.onboarding.tests_team_invites
+        if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'foundation' && needs.changes.outputs.mode == 'full' }}
+        env:
+          DB_MIGRATION_NAME: rokkad_ci_billing
+        run: |
+          PGPASSWORD="$DB_PASSWORD" createdb -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" \
+            --template="$DB_NAME" "test_$DB_MIGRATION_NAME"
+          python manage.py test --settings django_project.settings.test --noinput --keepdb --timing --durations=0 \
+          apps.subscriptions.test_plan_pricing \
+          apps.subscriptions.test_provider_configuration \
+          apps.subscriptions.test_seller \
+          apps.subscriptions.test_recurring \
+          apps.subscriptions.test_recurring_owner \
+          apps.subscriptions.test_recurring_cycles \
+          apps.subscriptions.test_recurring_access \
+          apps.subscriptions.test_recurring_refunds \
+          apps.subscriptions.test_recurring_release \
+          apps.subscriptions.test_public_recurring \
+          apps.subscriptions.test_public_prepaid \
+          apps.subscriptions.test_public_trial \
+          apps.subscriptions.test_journey \
+          apps.platform_mail.tests apps.platform_mail.test_operations \
+          apps.platform_mail.test_watchdog \
+          apps.platform_mail.test_rehearsal \
+          apps.platform_mail.test_dispatch \
+          apps.subscriptions.test_live_catalog \
+          apps.subscriptions.test_live_recurring \
+          apps.subscriptions.test_release_migration \
+          apps.configuration.tests.test_email_configuration \
+          apps.onboarding.tests_team_invites \
           django_project.test_invitation_team_flow_intent
       - name: Quote history, migration and isolation regressions
-        if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'rates' }}
-        run: >-
-          python manage.py test --settings django_project.settings.test --noinput --timing --durations=0
-          apps.tenant_apps.jewellery.tests
-          scripts.check_jewellery_exceptions
-          apps.tenant_apps.rates.test_quote_evidence
-          apps.tenant_apps.rates.test_quote_concurrency
-          apps.tenant_apps.rates.test_quote_migration
-          apps.tenant_apps.rates.test_rls
-          apps.tenant_apps.rates.test_workspace_isolation
-          apps.tenant_apps.rates.test_rate_form_helpers
-          apps.tenant_apps.rates.test_rate_source_setup_ui
-          apps.tenant_apps.rates.test_access_conformance
+        if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'foundation' && needs.changes.outputs.mode == 'full' }}
+        env:
+          DB_MIGRATION_NAME: rokkad_ci_rates
+        run: |
+          PGPASSWORD="$DB_PASSWORD" createdb -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" \
+            --template="$DB_NAME" "test_$DB_MIGRATION_NAME"
+          python manage.py test --settings django_project.settings.test --noinput --keepdb --timing --durations=0 \
+          apps.tenant_apps.jewellery.tests \
+          scripts.check_jewellery_exceptions \
+          apps.tenant_apps.rates.test_quote_evidence \
+          apps.tenant_apps.rates.test_quote_concurrency \
+          apps.tenant_apps.rates.test_quote_migration \
+          apps.tenant_apps.rates.test_rls \
+          apps.tenant_apps.rates.test_workspace_isolation \
+          apps.tenant_apps.rates.test_rate_form_helpers \
+          apps.tenant_apps.rates.test_rate_source_setup_ui \
+          apps.tenant_apps.rates.test_access_conformance \
           apps.tenant_apps.rates.test_reference_ui apps.tenant_apps.rates.test_bronze
       - name: Owner WhatsApp and portable origination regressions
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'portability' }}
@@ -332,7 +384,7 @@ jobs:
           apps.platform_whatsapp apps.tenant_apps.data_portability.tests
       - name: Loans regressions
         if: ${{ !cancelled() && steps.schema.outcome == 'success' && matrix.suite == 'loans' }}
-        run: python scripts/ci_loan_tests.py --shard ${{ matrix.shard }} --shards 3
+        run: python scripts/ci_loan_tests.py --shard ${{ matrix.shard }} --shards 5
       - name: Build application image from committed source
         if: matrix.suite == 'foundation'
         shell: bash

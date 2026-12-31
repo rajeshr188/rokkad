@@ -99,6 +99,7 @@ def live_risk(loan_ids, *, trial_rates=None):
             "principal_amount",
             "loan_date",
             "tenure_months",
+            "agreed_repayment_terms",
             "policy_snapshot__valuation_method",
             "policy_snapshot__basis",
             "policy_snapshot__currency_quantum",

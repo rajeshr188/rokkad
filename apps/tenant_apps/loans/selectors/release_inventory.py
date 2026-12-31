@@ -8,7 +8,10 @@ from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.tenant_apps.loans.models import (
+    FundingLoan,
     HistoricalLoanEvidence,
+    KhataAccount,
+    PaperBacklogCheckpoint,
     PawnLoan,
     current_tenant_workspace_id,
 )
@@ -29,9 +32,28 @@ def loan_cohort_inventory():
     loans = PawnLoan.objects.filter(workspace_id=workspace_id)
     current = Q(current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE)
     audit = corrections().filter(workspace_id=workspace_id)
+
+    def state_counts(model):
+        return dict(
+            model.objects.filter(workspace_id=workspace_id)
+            .values("state")
+            .annotate(count=Count("pk"))
+            .order_by("state")
+            .values_list("state", "count")
+        )
+
     return dict(
         workspace_id=workspace_id,
         generated_at=timezone.now(),
+        khata_accounts=state_counts(KhataAccount),
+        funding_loans=state_counts(FundingLoan),
+        paper_checkpoints=state_counts(PaperBacklogCheckpoint),
+        # One row per observed combination. NULL means no balance row, never zero due.
+        balance_cohorts=list(
+            loans.values("state", "current_balance__source")
+            .annotate(count=Count("pk"))
+            .order_by("state", "current_balance__source")
+        ),
         loans=loans.aggregate(
             total=Count("pk"),
             current_versioned=Count(
@@ -62,7 +84,11 @@ def loan_cohort_inventory():
                 ),
             ),
         ),
-        scope="Overlapping current counts only. Audit presence does not prove workbook completeness or correctness.",
+        scope=(
+            "Overlapping current counts only. Paper checkpoints are historical entries, "
+            "not unique books. Counts do not establish settlement, custody return "
+            "or workbook completeness."
+        ),
     )
 
 

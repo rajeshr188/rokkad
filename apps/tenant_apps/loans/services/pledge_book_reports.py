@@ -240,9 +240,9 @@ def process_report_pass(*, workspace_id):
             job.save(update_fields=("status",))
         try:
             with workspace_context(workspace_id):
-                job = PledgeBookReportJob.objects.select_related("requested_by").get(
-                    pk=pk
-                )
+                job = PledgeBookReportJob.objects.select_related(
+                    "requested_by", "workspace"
+                ).get(pk=pk)
                 report_storage_key(job)
                 workspace, actor = _require_report_access(
                     job.workspace, job.requested_by

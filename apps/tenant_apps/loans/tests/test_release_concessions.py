@@ -38,7 +38,7 @@ from apps.tenant_apps.loans.tests import test_collateral_reappraisal as fixtures
         },
     },
 )
-class ReleaseConcessionTests(WorkspaceTestCase):
+class ReleaseConcessionFixture(WorkspaceTestCase):
     @classmethod
     def setup_tenant(cls, tenant):
         cls.actor = get_user_model().objects.create_user(username="concession-owner")
@@ -81,6 +81,8 @@ class ReleaseConcessionTests(WorkspaceTestCase):
         values.update(changes)
         return release_pawn_loan_in_full(self.loan.pk, **values)
 
+
+class ReleaseConcessionTests(ReleaseConcessionFixture):
     def test_release_records_cash_and_loss_separately_and_closes(self):
         result = self.command()
         balance = get_pawn_loan_balance(self.loan.pk, as_of_date=self.today)

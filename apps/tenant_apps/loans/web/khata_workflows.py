@@ -43,7 +43,6 @@ from .khata_forms import TermsForm, SeriesForm, PolicyForm, ActionForm
 from .khata_views import _private
 from .khata_items import item_rows
 from apps.tenant_apps.loans.selectors.khata_items import collateral_items
-from apps.tenant_apps.loans.selectors.khata_workflow import opening_illustration
 from apps.tenant_apps.loans.services.origination_settings import (
     collateral_photos_required,
 )
@@ -390,18 +389,12 @@ REVIEW_LABELS = {
 @loans_workspace_required
 @never_cache
 @require_http_methods(["GET", "POST"])
-def operate(request, pk=None, action="new"):
+def operate(request, pk, action):
     workspace = request.loans_workspace
-    account = (
-        get_object_or_404(KhataAccount, workspace=workspace, pk=pk) if pk else None
-    )
-    if action != "new" and action not in ACTIONS:
+    if action not in ACTIONS:
         raise Http404
-    title, capabilities = (
-        ("New khata agreement draft", ("data.create",))
-        if action == "new"
-        else ACTIONS[action]
-    )
+    account = get_object_or_404(KhataAccount, workspace=workspace, pk=pk)
+    title, capabilities = ACTIONS[action]
     require_workspace_action(workspace, request.user, *capabilities)
     confirming = request.method == "POST" and "review_token" in request.POST
     source = request.POST if request.method == "POST" else None
@@ -470,18 +463,8 @@ def operate(request, pk=None, action="new"):
             ).first()
             if chosen_source is not None:
                 initial["source"] = chosen_source.pk
-    if action in ("new", "proposal"):
-        form = TermsForm(
-            source,
-            workspace=workspace,
-            account=account,
-            initial=initial,
-            borrower_search=(
-                request.GET.get("borrower_q", "")[:120]
-                if request.GET.get("native") == "1"
-                else None
-            ),
-        )
+    if action == "proposal":
+        form = TermsForm(source, account=account, initial=initial)
     else:
         form = ActionForm(
             source,
@@ -505,23 +488,12 @@ def operate(request, pk=None, action="new"):
     ):
         try:
             if confirming or action in ("photo", "deposit"):
-                if action == "new":
-                    result = accounts.create_draft(
-                        workspace=workspace,
-                        actor=request.user,
-                        series_id=form.cleaned_data["series"].pk,
-                        borrower_id=form.cleaned_data["borrower"].pk,
-                        request_key=form.cleaned_data["request_key"],
-                        **_terms(form.cleaned_data),
-                    )
-                    pk = result.pk
-                else:
-                    result = _execute(
-                        action,
-                        args,
-                        form.cleaned_data,
-                        review["hash"] if review else None,
-                    )
+                result = _execute(
+                    action,
+                    args,
+                    form.cleaned_data,
+                    review["hash"] if review else None,
+                )
                 if action == "deposit":
                     context = _receipt_context(request)
                     query = QueryDict(mutable=True)
@@ -636,20 +608,6 @@ def operate(request, pk=None, action="new"):
                         periods=snapshot.get("periods", []),
                         valuations=snapshot.get("valuations", []),
                         exchange_groups=snapshot.get("groups", []),
-                        opening_estimate=(
-                            opening_illustration(
-                                **{
-                                    k: form.cleaned_data[k]
-                                    for k in (
-                                        "agreed_limit",
-                                        "monthly_rate",
-                                        "frequency",
-                                    )
-                                }
-                            )
-                            if action == "new"
-                            else None
-                        ),
                     ),
                 )
             )
@@ -671,11 +629,6 @@ def operate(request, pk=None, action="new"):
         correction_blockers=correction_blockers,
         correction_blocker_count=correction_blocker_count,
     )
-    if action == "new":
-        context.update(
-            native_borrower=request.GET.get("native") == "1",
-            borrower_q=request.GET.get("borrower_q", "")[:120],
-        )
     template = "loans/khata/form.html"
     if action == "deposit":
         template = "loans/khata/receive.html"

@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 from django.urls import reverse
 
-from apps.tenant_apps.loans.services.loan_workflow import set_loan_workflow
 from apps.tenant_apps.loans.tests import test_staff_completion as fixtures
 from scripts import check_counter_workflow_layouts as layouts
 
@@ -45,7 +44,9 @@ class StaffCompletionLayouts(fixtures.StaffCompletionTests):
         )
         approver, _ = self.staff("browser-approver", ("data_view", "loan_approve"))
         cashier, _ = self.staff("browser-cashier", ("data_view", "loan_disburse"))
-        set_loan_workflow(actor=self.owner, mode="EXTENDED")
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(
+            loan_workflow="EXTENDED"
+        )
         self.client.force_login(preparer)
         capture("pawn_loan_review_disburse", "preparer-review", loan)
         capture("pawn_loan_detail", "preparer-handoff", loan)

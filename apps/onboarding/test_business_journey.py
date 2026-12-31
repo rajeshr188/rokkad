@@ -408,6 +408,9 @@ class BusinessJourneyTests(WorkspaceTestCase):
             "workspace_loans:loan_workflow_settings",
             kwargs={"workspace_slug": self.tenant.slug},
         )
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(
+            loan_workflow="EXTENDED"
+        )
         page = self.client.get(url, {"setup_step": "lending", "setup_path": "paper"})
         self.assertContains(page, 'name="setup_step" value="lending"')
         response = self.client.post(

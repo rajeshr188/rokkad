@@ -1,5 +1,6 @@
 ﻿"""Review and convert all active legacy loans in one Workspace."""
 
+import hashlib
 import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -10,6 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.orgs.access import resolve_workspace_access
+from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.current_state_rollout import current_state_lending_enabled
 from apps.tenant_apps.loans.management.workspace import command_workspace
 from apps.tenant_apps.loans.models import (
@@ -23,6 +25,7 @@ from apps.tenant_apps.loans.services.current_balance_shadow import (
 )
 from apps.tenant_apps.loans.services.current_state_activation import (
     activate_current_state_balance,
+    require_compatible_schedule,
 )
 
 
@@ -38,6 +41,9 @@ class Command(BaseCommand):
         mode.add_argument("--rehearse", action="store_true")
         parser.add_argument("--expected-count", type=int)
         parser.add_argument("--expected-collection-interest", type=Decimal)
+        parser.add_argument(
+            "--expected-review", help="review_digest from this Workspace's review"
+        )
 
     def handle(self, *args, **options):
         day = options["as_of_date"]
@@ -98,6 +104,7 @@ class Command(BaseCommand):
                 raise CommandError(
                     f"Loan {loan.pk} has an unresolved position warning."
                 )
+            require_compatible_schedule(position)
             reviewed.append((loan, position, custody))
 
         recorded_interest = sum(
@@ -108,7 +115,32 @@ class Command(BaseCommand):
             (position.collection_interest_outstanding for _, position, _ in reviewed),
             Decimal("0"),
         )
+        loan_ids = [loan.pk for loan in loans]
+        evidence = self.evidence_digest(workspace.pk, loan_ids)
+        review = [
+            workspace.pk,
+            actor.pk,
+            day,
+            evidence,
+            [
+                (
+                    loan.pk,
+                    loan.agreed_interest_terms,
+                    loan.advance_interest_deducted,
+                    loan.fees_deducted_at_payout,
+                    position.principal_outstanding,
+                    position.recorded_interest_outstanding,
+                    position.collection_interest_outstanding,
+                    position.fees_outstanding,
+                    custody,
+                )
+                for loan, position, custody in reviewed
+            ],
+        ]
         result = {
+            "review_digest": hashlib.sha256(
+                json.dumps(review, sort_keys=True, default=str).encode()
+            ).hexdigest(),
             "workspace": workspace.slug,
             "date": day,
             "action": "reviewed",
@@ -126,6 +158,10 @@ class Command(BaseCommand):
         ):
             raise CommandError(
                 "The reviewed loan count or collection interest does not match."
+            )
+        if options["expected_review"] != result["review_digest"]:
+            raise CommandError(
+                "Missing or stale --expected-review. Review the Workspace again."
             )
         for loan, position, custody in reviewed:
             shadow = sync_current_balance_shadow(
@@ -153,12 +189,100 @@ class Command(BaseCommand):
                 raise CommandError(
                     f"Loan {loan.pk} failed balance or custody reconciliation."
                 )
+        if evidence != self.evidence_digest(workspace.pk, loan_ids):
+            raise CommandError(
+                "Source evidence changed during conversion. Review again."
+            )
         if active.exclude(pk__in=accepted_ids).exists():
             raise CommandError(
                 "Active legacy loans remain. No conversions were committed."
             )
         result["action"] = "rehearsed" if options["rehearse"] else "applied"
         return result
+
+    @staticmethod
+    def evidence_digest(workspace_id, loan_ids):
+        """Stream preserved facts in key order, without exporting customer details."""
+        digest = hashlib.sha256()
+        # Activation can populate retained interest terms and payout deductions.
+        # Those three fields are included separately in the pre-conversion review.
+        loans = PawnLoan.objects.filter(workspace_id=workspace_id)
+        sources = [
+            # A closed predecessor can still determine a successor's terms.
+            loans.exclude(pk__in=loan_ids).values(),
+            PawnLoanCurrentBalance.objects.filter(workspace_id=workspace_id)
+            .exclude(loan_id__in=loan_ids)
+            .values(),
+            m.LoanChangeLog.objects.filter(workspace_id=workspace_id)
+            .exclude(loan_id__in=loan_ids, event_kind="CURRENT_STATE_ACTIVATED")
+            .values(),
+            loans.filter(pk__in=loan_ids).values(
+                "pk",
+                "state",
+                "borrower_id",
+                "license_id",
+                "license_revision_id",
+                "series_id",
+                "loan_number",
+                "sequence_number",
+                "loan_date",
+                "created_at",
+                "principal_amount",
+                "monthly_interest_rate",
+                "tenure_months",
+                "product_version_id",
+                "agreed_repayment_terms",
+                "unknown_rules_recorded_on",
+                "policy_snapshot_id",
+                "disbursal_snapshot_id",
+            ),
+        ]
+        for model in (
+            m.PawnCollateralItem,
+            m.PawnCollateralCustodyEvent,
+            m.PawnLoanRenewal,
+            m.PawnLoanRenewalReversal,
+            m.PawnLoanPrincipalOpeningLine,
+            m.PawnLoanPrincipalClosingLine,
+            m.PawnLoanRepaymentAllocationLine,
+            m.PawnLoanInterestAccrualLine,
+            m.LoanPolicySnapshot,
+            m.PawnLoanDisbursalSnapshot,
+            m.PawnLoanEvent,
+            m.PawnLoanPayment,
+            m.PawnLoanInterestAccrual,
+            m.RepaymentScheduleVersion,
+            m.RepaymentObligation,
+            m.ObligationAllocation,
+            m.RepaymentScheduleChange,
+            m.PawnLoanRelease,
+            m.PawnLoanReleaseItem,
+            m.PawnLoanReleaseReversal,
+            m.PawnLoanAuction,
+            m.PawnLoanAuctionItem,
+            m.PawnLoanAuctionReversal,
+        ):
+            sources.append(model.objects.filter(workspace_id=workspace_id).values())
+        # Issues have polymorphic sources. Guard the entire paused Workspace,
+        # including receipts and reprints, without reading files from storage.
+        sources.append(
+            m.LoanDocumentIssue.objects.filter(workspace_id=workspace_id).values(
+                "pk",
+                "source_type",
+                "source_id",
+                "source_fingerprint",
+                "payload_hash",
+                "pdf_hash",
+                "artifact",
+                "prior_issue_id",
+            )
+        )
+        for source in sources:
+            digest.update(source.model._meta.label.encode())
+            for row in source.order_by("pk").iterator(chunk_size=500):
+                digest.update(json.dumps(row, sort_keys=True, default=str).encode())
+                digest.update(b"\n")
+        return digest.hexdigest()
 
     @staticmethod
     def custody(loan):

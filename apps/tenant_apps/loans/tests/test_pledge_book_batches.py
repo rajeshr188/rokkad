@@ -30,10 +30,10 @@ from apps.tenant_apps.loans.services.pledge_book import (
     batch_plan,
     finalise_batch,
 )
-from apps.tenant_apps.loans.tests.test_pledge_book import PledgeBookTests
+from apps.tenant_apps.loans.tests.test_pledge_book import PledgeBookFixture
 
 
-class PledgeBatchTests(PledgeBookTests):
+class PledgeBatchTests(PledgeBookFixture):
     def book(self, **overrides):
         self.book_data = dict(
             series=self.series.pk,

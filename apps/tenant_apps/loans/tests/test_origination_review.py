@@ -343,7 +343,9 @@ class OriginationReviewTests(OriginationReviewFixture):
         self.assertEqual(loan.loan_events.count(), 0)
 
     def test_extended_and_staff_can_review_without_combined_authority(self):
-        set_loan_workflow(actor=self.owner, mode="EXTENDED")
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(
+            loan_workflow="EXTENDED"
+        )
         entry = reverse("loans:pawn_loan_create")
         self.assertContains(self.client.get(entry), 'value="review"')
         response = self.client.post(

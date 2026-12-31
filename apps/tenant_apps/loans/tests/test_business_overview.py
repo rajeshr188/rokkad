@@ -16,7 +16,7 @@ from apps.tenant_apps.loans.tests import test_dashboard_batch as fixtures
 from apps.tenant_apps.loans.web.dashboard_forms import DashboardActivityForm
 
 
-class BusinessOverviewTests(TestCase):
+class BusinessOverviewFixture(TestCase):
     setUp = fixtures.DashboardBatchTests.setUp
     loan = fixtures.DashboardBatchTests.loan
 
@@ -43,6 +43,8 @@ class BusinessOverviewTests(TestCase):
             activity_end=today,
         )
 
+
+class BusinessOverviewTests(BusinessOverviewFixture):
     def test_balances_match_canonical_fold_with_capitalization_and_reversals(self):
         with workspace_context(self.workspace.pk):
             loan = self.loan(self.workspace)
