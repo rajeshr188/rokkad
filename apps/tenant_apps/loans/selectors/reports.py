@@ -641,7 +641,9 @@ def _portfolio_row(
         status=status,
         transaction_completeness=book_review,
         evidence_quality=(
-            live_loan_evidence_quality(loan, as_of_date=as_of_date, _book_review=book_review)
+            live_loan_evidence_quality(
+                loan, as_of_date=as_of_date, _book_review=book_review
+            )
             if include_evidence_quality
             else None
         ),

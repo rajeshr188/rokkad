@@ -135,7 +135,7 @@ defined scope, accepted checkpoints, source/cutover attestation, audit/authority
 per-loan fingerprint and successful retry semantics. It must not silently mark all
 imported loans complete or infer capture practice solely from entry origin.
 No bulk confirmation or automatic review is implemented/authorized here.
-The [staff guide](../flows/loan-health-monitoring.md#confirm-the-represented-position-and-future-recording)
+The [staff guide](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/docs/flows/loan-health-monitoring.md#confirm-the-represented-position-and-future-recording)
 now records the exact current navigation and fields, why a review is needed, and a
 controlled bulk-confirmation proposal with per-loan source checks, audit and bounded
 retry semantics. The owner's later calculated-value choice does not itself confirm

@@ -25,7 +25,11 @@ class MonitoringEvidenceLayouts(MonitoringPresentationTests):
     get_test_schema_name = classmethod(lambda cls: "monitoring-evidence-layouts")
 
     def current_monitoring_loan(self, number="COMPARE", *, series=None):
-        from apps.tenant_apps.loans.models import PawnLoan, PawnLoanCurrentBalance, PawnCollateralItem
+        from apps.tenant_apps.loans.models import (
+            PawnLoan,
+            PawnLoanCurrentBalance,
+            PawnCollateralItem,
+        )
 
         series = series or self.loan.series
         loan = PawnLoan.objects.create(

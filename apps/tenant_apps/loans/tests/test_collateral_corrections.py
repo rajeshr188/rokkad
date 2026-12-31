@@ -63,7 +63,9 @@ class CollateralCorrectionTests(AdmissionFixture):
         return log, review, token
 
     def test_all_four_origins_preserve_money_custody_and_original_evidence(self):
-        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import _history_markers
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
+            _history_markers,
+        )
 
         with self.scoped(), on(self.day):
             for loan in self.loans:

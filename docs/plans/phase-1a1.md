@@ -785,7 +785,7 @@ their demonstrated readers and operational responsibilities remain.
   restricted concurrency test now includes the direct rate writer.
 - An optional operator path tells the existing collector to expect the
   bounded review. A missing receipt cannot fall back to a healthy daily
-  report. [Host procedure](../flows/platform-console.md#bounded-portfolio-review-rehearsal)
+  report. [Host procedure](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/docs/flows/platform-console.md#bounded-portfolio-review-rehearsal)
   covers a new start, failure, missed dispatch, recovery and reversal.
   Test doubles supply unit status locally. The installed production
   configuration is unchanged. The five-minute test interval reduces

@@ -72,7 +72,12 @@ def create_pawn_loan_notice(
     require_loan_action(loan, actor, "data.edit")
     if any(
         value is not None
-        for value in (source_risk_alert, notification_template, communication_evidence, payload_snapshot_override)
+        for value in (
+            source_risk_alert,
+            notification_template,
+            communication_evidence,
+            payload_snapshot_override,
+        )
     ):
         raise PawnLoanNoticeError("Risk alert notices have been retired.")
     if legacy_borrower_notice_retired(loan):
@@ -254,9 +259,7 @@ def dispatch_due_pawn_loan_notices(
     as_of = as_of or timezone.now()
     customer_notices = PawnLoanNotice.objects.filter(
         workspace_id=workspace_id, source_risk_alert__isnull=True
-    ).exclude(
-        loan__current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE
-    )
+    ).exclude(loan__current_balance__source=PawnLoanCurrentBalance.Source.CURRENT_STATE)
     if current_state_lending_enabled(Company.all_objects.get(pk=workspace_id)):
         customer_notices = customer_notices.none()
     customer = dispatch_due_notices(

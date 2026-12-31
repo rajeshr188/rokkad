@@ -24,7 +24,10 @@ Integration checks on temporary PostgreSQL 16 covered 255 cases. The first
 run passed 249. All six failures passed after correcting live book-review
 counts and the affected test expectations. Another 40 checks passed for
 notices, setup, platform health, a 5,000-loan directory and report preparation
-with 2,500 accepted balances. The runs overlap. No full-suite result is claimed.
+with 2,500 accepted balances. The clean copy of 19560463 passed 121 checks
+including browser layouts, ordinary notice delivery, retained alerts, platform
+health and all six prior failures. A migration dry run found no model changes.
+The runs overlap. No full-suite result is claimed.
 Individual historical and appraisal calculations can increase query counts.
 Measure representative mixed portfolios before release. No deployment has
 changed. Stop the old worker explicitly during coordinated cutover.

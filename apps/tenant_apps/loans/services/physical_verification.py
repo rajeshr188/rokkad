@@ -51,9 +51,6 @@ def unresolved_physical_verification_item_ids(item_ids):
     return tuple(sorted(set(rows)))
 
 
-
-
-
 def assert_physical_verification_clear(item_ids, *, operation):
     blocked = unresolved_physical_verification_item_ids(item_ids)
     if blocked:

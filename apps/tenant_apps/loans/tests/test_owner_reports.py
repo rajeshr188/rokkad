@@ -705,7 +705,9 @@ class OwnerReportTests(WorkspaceTestCase):
         self,
     ):
         loan, _, _ = self.admit()
-        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import SNAPSHOT_CONTRACT
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
+            SNAPSHOT_CONTRACT,
+        )
 
         before = self.report("collateral_exposure")["rows"][0]["cells"][2:6]
         snapshot = m.LoanRiskSnapshot.objects.create(

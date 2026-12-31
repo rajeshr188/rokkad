@@ -37,7 +37,9 @@ from .assessment_evidence import (
     usable_financial_assessment,
     usable_coverage_assessment,
 )
-from apps.tenant_apps.loans.selectors.transaction_completeness import latest_transaction_review
+from apps.tenant_apps.loans.selectors.transaction_completeness import (
+    latest_transaction_review,
+)
 
 SNAPSHOT_CONTRACT = "LOAN_RISK_SNAPSHOT_V14"
 EVIDENCE_DEADLINE_FORMAT = (

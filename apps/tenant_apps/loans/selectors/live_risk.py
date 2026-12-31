@@ -23,7 +23,11 @@ from .collateral_valuation import (
     valuation_from_observation,
     value_observation,
 )
-from .current_position import CurrentLoanPosition, CurrentLoanPositionError, position_from_accepted_balance
+from .current_position import (
+    CurrentLoanPosition,
+    CurrentLoanPositionError,
+    position_from_accepted_balance,
+)
 from .monitoring_inputs import resolve_monitoring_valuation_inputs, valuation_inputs
 from .monitoring_policy import (
     LoanRiskAssessmentError,

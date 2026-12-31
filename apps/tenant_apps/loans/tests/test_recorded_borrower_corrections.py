@@ -540,6 +540,7 @@ class RecordedBorrowerCorrectionTests(WorkspaceTestCase):
         from apps.tenant_apps.loans.selectors.transaction_completeness import (
             transaction_fingerprint,
         )
+
         original = transaction_fingerprint(self.loan)
         m.LoanMonitoringPolicy.objects.create(
             workspace=self.tenant,
@@ -555,9 +556,13 @@ class RecordedBorrowerCorrectionTests(WorkspaceTestCase):
         refresh_loan_risk_snapshot(self.loan.pk, as_of_date=self.today)
         self.confirm()
         self.loan.refresh_from_db()
-        self.assertEqual(m.LoanRiskSnapshot.objects.get(loan=self.loan).status, "CURRENT")
+        self.assertEqual(
+            m.LoanRiskSnapshot.objects.get(loan=self.loan).status, "CURRENT"
+        )
         self.assertNotEqual(transaction_fingerprint(self.loan), original)
-        self.assertEqual(transaction_completeness(self.loan, self.today).status, "CHANGED")
+        self.assertEqual(
+            transaction_completeness(self.loan, self.today).status, "CHANGED"
+        )
 
 
 class RecordedBorrowerCorrectionConcurrencyTests(TransactionTestCase):

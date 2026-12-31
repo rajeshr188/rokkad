@@ -57,7 +57,7 @@ worker pool or borrower communication changes.
 
 ## Verification
 
-The reusable [claim measurement](../../scripts/check_monitoring_worker_efficiency.py)
+The reusable [claim measurement](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/scripts/check_monitoring_worker_efficiency.py)
 uses only Django's isolated test settings. Its 1,000 rows are fictional selection
 metadata, never admitted financial balances or an assessed portfolio. The genuine
 target is assessed by the existing fixture; the timed claim-only probe mocks the

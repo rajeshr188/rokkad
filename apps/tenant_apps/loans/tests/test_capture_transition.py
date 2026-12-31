@@ -382,13 +382,16 @@ class CaptureTransitionTests(WorkspaceTestCase):
         loan, _, _ = self.prepare_notice()
         self.loan = loan
         self.transition()
-        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
+            refresh_loan_risk_snapshot,
+        )
         from apps.tenant_apps.notify_v2.models import NotificationJob
         from apps.tenant_apps.notify_v2.services import dispatch_job
 
         refresh_loan_risk_snapshot(loan.pk, as_of_date=self.today)
         alert = m.LoanRiskAlert.objects.get(loan=loan, alert_kind="MATURITY")
         from .legacy_assessments.notices import retained_notice
+
         notice = retained_notice(alert.pk, actor=self.actor)
         job = NotificationJob.objects.get(pk=notice.notification_job_id)
         record_pawn_loan_repayment(

@@ -20,7 +20,9 @@ def live_loan_evidence_quality(loan, *, as_of_date, _book_review=None):
         except ValueError as exc:
             evidence = {"live_error": str(exc)}
         else:
-            evidence = dict(exposure=position.exposure, observation=observation, risk=risk)
+            evidence = dict(
+                exposure=position.exposure, observation=observation, risk=risk
+            )
     return loan_evidence_quality(
         loan, as_of_date=as_of_date, _book_review=_book_review, **evidence
     )
@@ -177,9 +179,7 @@ def loan_evidence_quality(
                     "loan-closed-position-evidence/1",
                     "loan-closed-position-evidence/2",
                 }
-                else "OPENING_CHECKPOINT"
-                if opening
-                else "ORIGINAL_PAYOUT"
+                else "OPENING_CHECKPOINT" if opening else "ORIGINAL_PAYOUT"
             )
     return dict(
         risk=dict(

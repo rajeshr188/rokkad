@@ -122,7 +122,7 @@ Evidence: `dispatch_pawn_loan_notices`, `check_loan_document_integrity`, and
 `seed_default_loan_products` have no `--workspace-id` argument and do not open a
 Workspace context. Their downstream operations require one. The read-only integrity
 selector was invoked without context and raised its explicit context error.
-The neighboring [reassess command](../../apps/tenant_apps/loans/management/commands/reassess_pawn_loans.py)
+The neighboring [reassess command](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/management/commands/reassess_pawn_loans.py)
 already shows the intended explicit-ID/context pattern.
 
 Add explicit Workspace selection, appropriate lifecycle checks, bounded execution

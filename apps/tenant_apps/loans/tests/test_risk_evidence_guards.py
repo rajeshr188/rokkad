@@ -22,7 +22,9 @@ from apps.tenant_apps.loans import models as m
 from apps.tenant_apps.loans.services.collateral_reappraisal import (
     record_collateral_reappraisal,
 )
-from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
+    refresh_loan_risk_snapshot,
+)
 from apps.tenant_apps.loans.tests import test_collateral_reappraisal as fixtures
 
 upgrade = import_module("apps.tenant_apps.loans.migrations.0072_risk_evidence_guards")

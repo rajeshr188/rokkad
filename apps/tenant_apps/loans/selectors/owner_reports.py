@@ -1548,7 +1548,9 @@ def _live_coverage_cells(position):
             "Provisional / unknown activity",
             "Review the accepted balance, terms and monitoring policy.",
         )
-    exposure = position.exposure if position.exposure is not None else position.recorded_due
+    exposure = (
+        position.exposure if position.exposure is not None else position.recorded_due
+    )
     result = calculate_ltv(
         exposure=exposure,
         collateral_value=position.collateral,
@@ -1571,7 +1573,11 @@ def _live_coverage_cells(position):
         ),
         "Live",
         ", ".join(flag.replace("_", " ").capitalize() for flag in position.flags),
-        "Complete represented position" if position.transaction_complete else "Provisional / unknown activity",
+        (
+            "Complete represented position"
+            if position.transaction_complete
+            else "Provisional / unknown activity"
+        ),
         (
             position.valuation_method
             if ratio is not None
@@ -1591,9 +1597,7 @@ def _coverage(loans, on, page, export):
         export,
     )
     ids = [loan.pk for loan in selected]
-    positions, _ = projected_positions(
-        PawnLoan.objects.filter(pk__in=ids), today=on
-    )
+    positions, _ = projected_positions(PawnLoan.objects.filter(pk__in=ids), today=on)
     rows = []
     for loan in selected:
         cells = _live_coverage_cells(positions.get(loan.pk))

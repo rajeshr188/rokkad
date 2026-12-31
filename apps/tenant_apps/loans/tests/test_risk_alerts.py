@@ -3,7 +3,12 @@ from types import SimpleNamespace
 from django.test import SimpleTestCase
 
 from apps.tenant_apps.loans.models import LoanRiskAlert, LoanRiskSnapshot
-from apps.tenant_apps.loans.tests.legacy_assessments.risk_alerts import _active_kinds, _alert_kind, _can_resolve, _severity
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_alerts import (
+    _active_kinds,
+    _alert_kind,
+    _can_resolve,
+    _severity,
+)
 
 
 class RiskAlertProjectionTests(SimpleTestCase):
@@ -11,17 +16,35 @@ class RiskAlertProjectionTests(SimpleTestCase):
         from datetime import date
         from decimal import Decimal
         from apps.tenant_apps.loans.domain.risk import RiskPolicy, assess_pawn_loan_risk
-        policy = RiskPolicy("watch-seven", 30, 7, 60, Decimal(".7"), Decimal(".8"), Decimal(".9"))
-        common = dict(as_of_date=date(2026, 10, 16), maturity_date=date(2027, 1, 1),
-            ltv_ratio=Decimal(".5"), policy=policy)
+
+        policy = RiskPolicy(
+            "watch-seven", 30, 7, 60, Decimal(".7"), Decimal(".8"), Decimal(".9")
+        )
+        common = dict(
+            as_of_date=date(2026, 10, 16),
+            maturity_date=date(2027, 1, 1),
+            ltv_ratio=Decimal(".5"),
+            policy=policy,
+        )
         first = assess_pawn_loan_risk(days_past_due=1, **common)
         self.assertEqual((first.performance_class, first.severity), ("STANDARD", "LOW"))
-        self.assertIn(LoanRiskAlert.Kind.DPD_WORSENING,
-            _active_kinds(SimpleNamespace(status="CURRENT", days_past_due=1, flags=first.flags)))
-        self.assertEqual(assess_pawn_loan_risk(days_past_due=7, **common).performance_class, "WATCH")
+        self.assertIn(
+            LoanRiskAlert.Kind.DPD_WORSENING,
+            _active_kinds(
+                SimpleNamespace(status="CURRENT", days_past_due=1, flags=first.flags)
+            ),
+        )
+        self.assertEqual(
+            assess_pawn_loan_risk(days_past_due=7, **common).performance_class, "WATCH"
+        )
         substandard = assess_pawn_loan_risk(days_past_due=60, **common)
-        self.assertEqual(_severity(LoanRiskAlert.Kind.DPD_WORSENING,
-            SimpleNamespace(flags=substandard.flags)), "CRITICAL")
+        self.assertEqual(
+            _severity(
+                LoanRiskAlert.Kind.DPD_WORSENING,
+                SimpleNamespace(flags=substandard.flags),
+            ),
+            "CRITICAL",
+        )
 
     def transition(self, event_type, old=None, new=None):
         return SimpleNamespace(event_type=event_type, old_value=old, new_value=new)
@@ -71,9 +94,21 @@ class RiskAlertProjectionTests(SimpleTestCase):
 
     def test_unknown_or_failed_evidence_cannot_resolve_existing_risk(self):
         for status in ("ERROR", "STALE"):
-            snapshot = SimpleNamespace(status=status, days_past_due=0, ltv_ratio=None, flags=[])
-            self.assertTrue(all(not _can_resolve(kind, snapshot) for kind in LoanRiskAlert.Kind.values))
-        unknown = SimpleNamespace(status="CURRENT", days_past_due=None, ltv_ratio=None, flags=["VALUATION_UNKNOWN"])
+            snapshot = SimpleNamespace(
+                status=status, days_past_due=0, ltv_ratio=None, flags=[]
+            )
+            self.assertTrue(
+                all(
+                    not _can_resolve(kind, snapshot)
+                    for kind in LoanRiskAlert.Kind.values
+                )
+            )
+        unknown = SimpleNamespace(
+            status="CURRENT",
+            days_past_due=None,
+            ltv_ratio=None,
+            flags=["VALUATION_UNKNOWN"],
+        )
         self.assertFalse(_can_resolve(LoanRiskAlert.Kind.DPD_WORSENING, unknown))
         self.assertFalse(_can_resolve(LoanRiskAlert.Kind.LTV_BREACH, unknown))
 
@@ -82,5 +117,7 @@ class RiskAlertProjectionTests(SimpleTestCase):
         self.assertEqual(_severity(LoanRiskAlert.Kind.LTV_BREACH, snapshot), "CRITICAL")
         self.assertEqual(_severity(LoanRiskAlert.Kind.MATURITY, snapshot), "MEDIUM")
         snapshot.flags = ["DPD_SUBSTANDARD", "PAST_MATURITY"]
-        self.assertEqual(_severity(LoanRiskAlert.Kind.DPD_WORSENING, snapshot), "CRITICAL")
+        self.assertEqual(
+            _severity(LoanRiskAlert.Kind.DPD_WORSENING, snapshot), "CRITICAL"
+        )
         self.assertEqual(_severity(LoanRiskAlert.Kind.MATURITY, snapshot), "HIGH")

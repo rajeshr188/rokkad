@@ -77,9 +77,11 @@ def _payload(alert, balance):
         ],
         "loan_count": 1,
         "total_amount": str(balance.total_due),
-        "event_key": "OVERDUE_NOTICE"
-        if alert.alert_kind == LoanRiskAlert.Kind.DPD_WORSENING
-        else "REPAYMENT_REMINDER",
+        "event_key": (
+            "OVERDUE_NOTICE"
+            if alert.alert_kind == LoanRiskAlert.Kind.DPD_WORSENING
+            else "REPAYMENT_REMINDER"
+        ),
         "generated_at": alert.source_event.occurred_at.isoformat(),
     }
     from apps.tenant_apps.loans.services.agreement_corrections import (

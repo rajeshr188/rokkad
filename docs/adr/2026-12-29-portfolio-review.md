@@ -91,7 +91,7 @@ The owner selected current-condition review within 15 minutes during normal
 operation on 29 December 2026. Flag missed reviews. A scan taking longer
 than 15 minutes completes with a nonzero command status. Detect missing
 starts and late dispatch independently from completed scan receipts.
-Use the existing [host health check](../flows/platform-console.md#bounded-portfolio-review-rehearsal)
+Use the existing [host health check](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/docs/flows/platform-console.md#bounded-portfolio-review-rehearsal)
 to compare timer and service state with a private persistent receipt.
 The five-minute rehearsal cadence leaves ten minutes to finish ordinary
 work, including startup. Recovery starts immediately. Exceptional delays

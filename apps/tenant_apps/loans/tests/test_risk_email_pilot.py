@@ -16,10 +16,12 @@ class RiskEmailPilotTests(SimpleTestCase):
     def test_reconciliation_detects_artifact_that_differs_from_preview(self):
         notice = SimpleNamespace(
             pk=7,
-            payload_snapshot={"communication_evidence": {
-                "consent": {"id": 8},
-                "preview": {"subject": "Confirmed", "body": "Exact body"},
-            }},
+            payload_snapshot={
+                "communication_evidence": {
+                    "consent": {"id": 8},
+                    "preview": {"subject": "Confirmed", "body": "Exact body"},
+                }
+            },
         )
         row = SimpleNamespace(
             notice=notice,
@@ -28,18 +30,23 @@ class RiskEmailPilotTests(SimpleTestCase):
         )
         queryset = MagicMock()
         queryset.select_related.return_value.order_by.return_value = (notice,)
-        with patch(
-            "apps.tenant_apps.loans.services.risk_email_pilot.current_tenant_workspace_id",
-            return_value=10,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_email_pilot.PawnLoanNotice.objects.filter",
-            return_value=queryset,
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_email_pilot.build_pawn_loan_notice_rows",
-            return_value=(row,),
-        ), patch(
-            "apps.tenant_apps.loans.services.risk_email_pilot.get_email_provider_readiness",
-            return_value=SimpleNamespace(ready=True),
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.risk_email_pilot.current_tenant_workspace_id",
+                return_value=10,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_email_pilot.PawnLoanNotice.objects.filter",
+                return_value=queryset,
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_email_pilot.build_pawn_loan_notice_rows",
+                return_value=(row,),
+            ),
+            patch(
+                "apps.tenant_apps.loans.services.risk_email_pilot.get_email_provider_readiness",
+                return_value=SimpleNamespace(ready=True),
+            ),
         ):
             report = assess_risk_email_pilot()
         self.assertFalse(report.ready)
@@ -47,15 +54,22 @@ class RiskEmailPilotTests(SimpleTestCase):
 
     def test_command_can_fail_closed_for_automation(self):
         report = RiskEmailPilotReport(
-            provider=SimpleNamespace(ready=False, backend="console", sender="x", message="blocked"),
+            provider=SimpleNamespace(
+                ready=False, backend="console", sender="x", message="blocked"
+            ),
             notice_count=0,
             sent_count=0,
             failed_count=0,
             pending_count=0,
             evidence_issues=(),
         )
-        with patch(
-            "apps.tenant_apps.loans.management.commands.check_pawn_risk_email_pilot.assess_risk_email_pilot",
-            return_value=report,
-        ), self.assertRaises(CommandError):
-            call_command("check_pawn_risk_email_pilot", "--fail-on-blocker", stdout=StringIO())
+        with (
+            patch(
+                "apps.tenant_apps.loans.management.commands.check_pawn_risk_email_pilot.assess_risk_email_pilot",
+                return_value=report,
+            ),
+            self.assertRaises(CommandError),
+        ):
+            call_command(
+                "check_pawn_risk_email_pilot", "--fail-on-blocker", stdout=StringIO()
+            )

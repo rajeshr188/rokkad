@@ -68,7 +68,9 @@ from apps.tenant_apps.loans.services.current_state_payments import (
     record_current_state_payment,
     void_current_state_payment,
 )
-from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
+    refresh_loan_risk_snapshot,
+)
 from apps.tenant_apps.loans.services.pawn_drafts import (
     CollateralDraftInput,
     CreatePawnDraftCommand,
@@ -4615,9 +4617,7 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             mixed["dashboard_health"]["collateral_value"],
             legacy.collateral_value + current.collateral_value,
         )
-        self.assertEqual(
-            mixed["dashboard_health"]["oldest_assessed_at"], None
-        )
+        self.assertEqual(mixed["dashboard_health"]["oldest_assessed_at"], None)
         registers = mixed["risk_summary"]["by_register"]
         self.assertEqual(len(registers), 1)
         self.assertEqual(
@@ -4657,8 +4657,13 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
                 totals = data["dashboard_health"]
                 self.assertEqual(totals[field], data["risk_page"].paginator.count)
                 self.assertEqual(totals["stale_count"], 0)
-                self.assertIn((loan.pk, dpd), [(row.pk, row.dashboard_dpd) for row in data["risk_page"]])
-                self.assertIn(loan.pk, [row.pk for row in read("evidence")["risk_page"]])
+                self.assertIn(
+                    (loan.pk, dpd),
+                    [(row.pk, row.dashboard_dpd) for row in data["risk_page"]],
+                )
+                self.assertIn(
+                    loan.pk, [row.pk for row in read("evidence")["risk_page"]]
+                )
         current.refresh_from_db()
         self.assertEqual(current.exposure, 535)
         PawnLoanCurrentBalance.objects.filter(loan=loan).update(
@@ -5271,7 +5276,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         loan_filter = PawnLoanFilter(
             {"state": "ACTIVE", "sort": "ltv_desc"},
             # Keep the 5,000 accepted loans separate from the historical fixture.
-            queryset=PawnLoan.objects.filter(workspace=self.tenant).exclude(pk=self.loan.pk),
+            queryset=PawnLoan.objects.filter(workspace=self.tenant).exclude(
+                pk=self.loan.pk
+            ),
             workspace=self.tenant,
         )
         with CaptureQueriesContext(connection) as queries:
@@ -5694,7 +5701,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(len(directory.context["directory_rows"]), 2)
 
     def test_collateral_metrics_match_pure_weight_principal_and_current_ltv(self):
-        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import SNAPSHOT_CONTRACT
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
+            SNAPSHOT_CONTRACT,
+        )
 
         self.start_active_trial()
         loan = originate_current_state_loan(self.command(), actor=self.actor)
@@ -5754,7 +5763,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             / (4500 + valuation.eligible_collateral_value),
         )
         self.assertIsNone(portfolio["totals"]["warning_exposure"])
-        self.assertCountEqual([row.pk for row in page.context["matches"]], [self.loan.pk, loan.pk])
+        self.assertCountEqual(
+            [row.pk for row in page.context["matches"]], [self.loan.pk, loan.pk]
+        )
         self.assertContains(page, "11.11%")
         self.assertEqual(portfolio["totals"]["assessed"], 2)
         self.assertEqual(portfolio["totals"]["active"], 2)
@@ -5792,10 +5803,11 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         )
         stale = client.get(url, {**filters, "band": "unavailable"})
         self.assertEqual(stale.context["portfolio"]["totals"]["assessed"], 1)
-        self.assertEqual(stale.context["portfolio"]["totals"]["exposure"], position.exposure.ltv_exposure_basis)
         self.assertEqual(
-            [row.pk for row in stale.context["matches"]], [loan.pk]
+            stale.context["portfolio"]["totals"]["exposure"],
+            position.exposure.ltv_exposure_basis,
         )
+        self.assertEqual([row.pk for row in stale.context["matches"]], [loan.pk])
 
         items = client.get(
             reverse("workspace_loans:pawn_collateral_list", args=[slug]),
@@ -5807,7 +5819,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertContains(items, "Net 2 g")
 
     def test_non_performing_legacy_directory_ignores_saved_evidence(self):
-        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import SNAPSHOT_CONTRACT
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
+            SNAPSHOT_CONTRACT,
+        )
 
         self.start_active_trial()
         loan = self.loan
@@ -5818,7 +5832,10 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             "workspace_slug_party_detail", args=[self.tenant.slug, loan.borrower_id]
         )
         from apps.tenant_apps.loans.selectors.rate_impact import projected_positions
-        positions, _ = projected_positions(PawnLoan.objects.filter(pk=loan.pk), today=self.today)
+
+        positions, _ = projected_positions(
+            PawnLoan.objects.filter(pk=loan.pk), today=self.today
+        )
         expected = bool(positions[loan.pk].non_performing)
         provenance = {
             "calculation_contract": SNAPSHOT_CONTRACT,
@@ -5976,7 +5993,9 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             filter_non_performing_loans(loans, as_of_date=self.today).exists()
         )
 
-        from apps.tenant_apps.loans.selectors.evidence_quality import live_loan_evidence_quality
+        from apps.tenant_apps.loans.selectors.evidence_quality import (
+            live_loan_evidence_quality,
+        )
 
         disclosure = live_loan_evidence_quality(loan, as_of_date=self.today)
         self.assertEqual(disclosure["assessment"]["status"], "UNAVAILABLE")

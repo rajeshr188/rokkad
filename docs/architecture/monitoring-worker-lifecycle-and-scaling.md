@@ -96,7 +96,7 @@ their historical meanings; neither local slice is a production deployment.
 
 ## Automatic discovery in the next release
 
-Use [automatic workspace selection](../flows/loan-health-monitoring.md#automatic-workspace-selection)
+Use [automatic workspace selection](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/docs/flows/loan-health-monitoring.md#automatic-workspace-selection)
 for a single shared worker. The global selector reads lifecycle and the
 existing commercial access decision before each round. Loan data stays
 inside the existing restricted workspace turns. A returning workspace
@@ -130,7 +130,7 @@ turns took 2.856/3.499/2.078 seconds for the three Workspaces. These are samples
 not a throughput guarantee. Successful refresh counts are operations, not unique
 loans: a later source change can make the same loan due again.
 
-The startup wrapper is [start_monitoring.py](../../scripts/start_monitoring.py).
+The startup wrapper is [start_monitoring.py](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/scripts/start_monitoring.py).
 It validates automatic scope or positive Workspace IDs and bounded settings, runs the
 ordinary runtime/schema checks, then replaces itself with the unbuffered Django
 management command. Its environment settings are `ROKKAD_MONITOR_WORKSPACE_IDS`
@@ -340,11 +340,11 @@ its source-change and race guarantees. No Celery/Redis/platform rewrite is impli
 
 ## Implementation references
 
-- [Management command](../../apps/tenant_apps/loans/management/commands/reassess_pawn_loans.py)
-- [Per-loan worker turns](../../apps/tenant_apps/loans/services/risk_jobs.py)
-- [Calculation/persistence and pending selection](../../apps/tenant_apps/loans/services/risk_snapshots.py)
+- [Management command](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/management/commands/reassess_pawn_loans.py)
+- [Per-loan worker turns](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_jobs.py)
+- [Calculation/persistence and pending selection](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/services/risk_snapshots.py)
 - [Shared currentness predicate](../../apps/tenant_apps/loans/selectors/risk_portfolio.py)
-- [Atomic source invalidation](../../apps/tenant_apps/loans/risk_signals.py)
+- [Atomic source invalidation](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/risk_signals.py)
 - [Dashboard usability and counts](../../apps/tenant_apps/loans/selectors/dashboard_health.py)
 - [Worker transaction decision](../adr/2026-09-11-monitoring-worker-turns.md)
 - [Production release proof](../implementation/loan-boundary-release-20261016.deployment.json)

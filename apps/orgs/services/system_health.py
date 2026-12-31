@@ -54,10 +54,7 @@ def describe(key, sample, now):
                 return "Stale", "Last check is out of date"
         return ALERTS[code]
     _, limit, expected = CHECKS[key]
-    if (
-        code != expected
-        or len(values) != {"queue": 4, "capacity": 3, "ok": 1}[code]
-    ):
+    if code != expected or len(values) != {"queue": 4, "capacity": 3, "ok": 1}[code]:
         return UNKNOWN
     age = now - values[0]
     if age < 0:

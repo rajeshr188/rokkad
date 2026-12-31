@@ -36,7 +36,9 @@ from apps.tenant_apps.loans.tests.legacy_schedules import historical_schedules
 from apps.tenant_apps.loans.services.collateral_reappraisal import (
     record_collateral_reappraisal,
 )
-from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import refresh_loan_risk_snapshot
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_snapshots import (
+    refresh_loan_risk_snapshot,
+)
 from apps.tenant_apps.loans.selectors.collateral_valuation import (
     get_pawn_loan_collateral_valuation,
 )

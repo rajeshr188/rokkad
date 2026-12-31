@@ -281,7 +281,6 @@ class LoansSetupUiTests(WorkspaceTestCase):
         self.assertNotContains(response, "id_supporting_document")
         self.assertContains(response, 'aria-invalid="true"')
 
-
     def test_document_issue_list_filters_and_paginates_immutable_evidence(self):
         def create_issue(sequence, **overrides):
             values = {
@@ -1641,7 +1640,6 @@ class LoansSetupUiTests(WorkspaceTestCase):
         )
 
         self.assertEqual(response.status_code, 404)
-
 
     def test_owner_can_open_document_layout_starter_guide(self):
         response = self.tenant_get(reverse("loans:document_layout_guide"))

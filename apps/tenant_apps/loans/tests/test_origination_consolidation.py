@@ -703,6 +703,7 @@ class CommonOriginationTests(AdmissionFixture):
                 subject_template="Repayment",
             )
             from .legacy_assessments.notices import retained_notice
+
             original = retained_notice(alert.pk, actor=self.actor)
             self.assertIsNone(original.transaction_review_id)
             target = Party.objects.create(

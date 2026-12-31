@@ -79,8 +79,6 @@ def _values(loan, balance):
     }
 
 
-
-
 @transaction.atomic
 def correct_current_state_position(
     loan_id: int,

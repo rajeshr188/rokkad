@@ -17,7 +17,9 @@ from apps.tenant_apps.loans.models import (
     LoanRiskSnapshot,
     PawnLoan,
 )
-from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import get_risk_portfolio_summary
+from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
+    get_risk_portfolio_summary,
+)
 from apps.tenant_apps.loans.services.monitoring_policies import (
     create_loan_monitoring_policy,
 )

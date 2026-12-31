@@ -14,7 +14,7 @@ undeployed corrections and unrelated WhatsApp documentation are preserved.
 
 ## Reproducible bounded characterization
 
-[MonitoringOperationsTests](../../apps/tenant_apps/loans/tests/test_monitoring_operations.py)
+[MonitoringOperationsTests](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/tests/test_monitoring_operations.py)
 runs through Django test settings on the dedicated
 `test_rokkad_ls06_20261016` PostgreSQL database. All measured operations use a
 NOLOGIN/NOSUPERUSER/NOBYPASSRLS role, explicit Workspace contexts and fictional
@@ -72,7 +72,7 @@ injected pause; unrelated loan locking succeeds and the competitor selects zero.
 The tested separate-lock/CURRENT-only-update trial records 9,015.596 ms for first
 invalidation and 3,832.788 ms for repeated invalidation at 2,500 rows. That does
 not demonstrate a useful improvement and worsens the first change. The trial is
-removed; [risk_signals.py](../../apps/tenant_apps/loans/risk_signals.py) remains
+removed; [risk_signals.py](https://github.com/rajeshr188/rokkad/blob/9347344f0fc3db8d34f3e5ff2b5bde35cf5e01e9/apps/tenant_apps/loans/risk_signals.py) remains
 unchanged. A CURRENT-only update without locking stale rows is unsafe: the late
 source-change regression would miss a worker about to publish CURRENT.
 

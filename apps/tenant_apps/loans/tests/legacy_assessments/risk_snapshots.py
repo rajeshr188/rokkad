@@ -602,7 +602,9 @@ def _source_fingerprints(loan_ids, workspace_id, as_of_date):
     """Read the same evidence on a review page and again under each loan lock."""
     from apps.tenant_apps.loans.models import CollateralAppraisal
     from apps.tenant_apps.rates.models import Rate
-    from apps.tenant_apps.loans.services.physical_verification import unresolved_physical_verification_item_ids
+    from apps.tenant_apps.loans.services.physical_verification import (
+        unresolved_physical_verification_item_ids,
+    )
 
     histories = _history_markers(loan_ids, workspace_id)
     if not histories:

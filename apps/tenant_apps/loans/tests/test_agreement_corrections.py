@@ -1117,6 +1117,7 @@ class AgreementCorrectionTests(AdmissionFixture):
             refresh_loan_risk_snapshot(self.direct.pk, as_of_date=date(2027, 4, 1))
             alert = m.LoanRiskAlert.objects.get(loan=self.direct, alert_kind="MATURITY")
             from .legacy_assessments.notices import retained_notice
+
             original = retained_notice(alert.pk, actor=self.actor)
             self.correct(self.direct)
             refresh_loan_risk_snapshot(self.direct.pk, as_of_date=date(2027, 4, 1))

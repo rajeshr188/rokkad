@@ -177,7 +177,9 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         self.assertEqual(snapshot.status, "CURRENT")  # Read did not rewrite evidence.
 
     def test_retained_deadlines_agree_in_detail_portfolio_and_worker(self):
-        from apps.tenant_apps.loans.tests.legacy_assessments.risk_scheduling import scheduled_loan_ids
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_scheduling import (
+            scheduled_loan_ids,
+        )
 
         snapshot = self.refresh()
         now = timezone.now()
@@ -227,7 +229,9 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
             get_dashboard_health_summary,
         )
         from apps.tenant_apps.loans.selectors.exposure import get_pawn_loan_exposure
-        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import SNAPSHOT_CONTRACT
+        from apps.tenant_apps.loans.tests.legacy_assessments.risk_portfolio import (
+            SNAPSHOT_CONTRACT,
+        )
 
         snapshot = self.refresh()
         snapshot.source_provenance = {"calculation_contract": "LOAN_RISK_SNAPSHOT_V2"}
@@ -553,9 +557,13 @@ class MonitoringPortfolioTests(WorkspaceTestCase):
         snapshot.refresh_from_db()
         self.assertEqual(self.loan.state, "ACTIVE")
         self.assertEqual(snapshot.status, "CURRENT")
-        from apps.tenant_apps.loans.selectors.dashboard_health import get_dashboard_health_summary
+        from apps.tenant_apps.loans.selectors.dashboard_health import (
+            get_dashboard_health_summary,
+        )
 
-        self.assertEqual(get_dashboard_health_summary(workspace=self.tenant)["current_count"], 1)
+        self.assertEqual(
+            get_dashboard_health_summary(workspace=self.tenant)["current_count"], 1
+        )
         snapshot.refresh_from_db()
         self.assertEqual(snapshot.updated_at, saved[2])
 

@@ -311,9 +311,11 @@ def _include_individual(readings, compatibility, today, workspace_id):
             recorded_due=position.recorded_total_due,
             open_debt=position.recorded_total_due > 0,
             exposure=position.exposure.ltv_exposure_basis,
-            collateral=collateral.eligible_collateral_value
-            if collateral.ltv.ltv_ratio is not None
-            else None,
+            collateral=(
+                collateral.eligible_collateral_value
+                if collateral.ltv.ltv_ratio is not None
+                else None
+            ),
             ltv=collateral.ltv.ltv_ratio,
             reference_ltv=collateral.ltv.allowed_ltv_ratio,
             fees=position.fees_outstanding,
