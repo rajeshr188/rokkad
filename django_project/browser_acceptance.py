@@ -2510,7 +2510,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         )
         with workspace_context(self.workspace.pk):
             licence_number = self.series.license.license_number
-            type(self.workspace).objects.filter(pk=self.workspace.pk).update(loan_workflow="EXTENDED")
+            type(self.workspace).objects.filter(pk=self.workspace.pk).update(
+                loan_workflow="EXTENDED"
+            )
             set_collateral_photo_requirement(
                 workspace=self.workspace, required=True, actor=self.owner
             )

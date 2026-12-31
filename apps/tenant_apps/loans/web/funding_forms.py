@@ -5,9 +5,10 @@ from decimal import Decimal
 from django import forms
 
 
-
 class FundingLoanCancellationForm(forms.Form):
-    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}))
+    reason = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"})
+    )
 
 
 class FundingLoanClosureForm(forms.Form):

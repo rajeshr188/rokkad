@@ -222,7 +222,9 @@ class StaffCompletionTests(WorkspaceTestCase):
         loan, path, _, _ = self.start_review()
         self.client.force_login(actor)
         page = self.client.get(path)
-        type(self.tenant).objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(
+            loan_workflow="EXTENDED"
+        )
         self.assertContains(self.confirm(path, page), "separate approval and disbursal")
         fresh = self.client.get(path)
         self.assertContains(fresh, "Approve loan")
@@ -307,7 +309,9 @@ class StaffCompletionTests(WorkspaceTestCase):
             self.command(loan, actor, page.context["form"].initial["review_token"])
 
     def test_three_staff_can_handoff_with_only_their_stage_permissions(self):
-        type(self.tenant).objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(
+            loan_workflow="EXTENDED"
+        )
         preparer, _ = self.staff("preparer", ("data_view", "data_create", "data_edit"))
         approver, _ = self.staff("approver", ("data_view", "loan_approve"))
         cashier, _ = self.staff("cashier", ("data_view", "loan_disburse"))
@@ -355,7 +359,9 @@ class StaffCompletionTests(WorkspaceTestCase):
         )
 
     def test_same_authorized_staff_can_perform_both_separate_stages(self):
-        type(self.tenant).objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(
+            loan_workflow="EXTENDED"
+        )
         actor, _ = self.staff("flexible-counter")
         self.client.force_login(actor)
         loan, path, _, page = self.start_review()

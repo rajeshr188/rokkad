@@ -44,7 +44,9 @@ class StaffCompletionLayouts(fixtures.StaffCompletionTests):
         )
         approver, _ = self.staff("browser-approver", ("data_view", "loan_approve"))
         cashier, _ = self.staff("browser-cashier", ("data_view", "loan_disburse"))
-        type(self.tenant).objects.filter(pk=self.tenant.pk).update(loan_workflow="EXTENDED")
+        type(self.tenant).objects.filter(pk=self.tenant.pk).update(
+            loan_workflow="EXTENDED"
+        )
         self.client.force_login(preparer)
         capture("pawn_loan_review_disburse", "preparer-review", loan)
         capture("pawn_loan_detail", "preparer-handoff", loan)

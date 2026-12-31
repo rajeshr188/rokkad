@@ -1384,7 +1384,9 @@ class LoansSetupUiTests(WorkspaceTestCase):
                 maturity_on=date(2026, 11, 8),
                 maximum_funding_ltv_ratio=Decimal("0.800000"),
                 currency_quantum=Decimal("0.0100"),
-                collateral=(FundingCollateralInput(item.pk, item.latest_appraised_value),),
+                collateral=(
+                    FundingCollateralInput(item.pk, item.latest_appraised_value),
+                ),
             ),
             actor=self.owner,
         )
@@ -1409,7 +1411,11 @@ class LoansSetupUiTests(WorkspaceTestCase):
         )
         funding_loan = self._saved_funding_draft(lender, eligible_item)
         base = reverse("loans:funding_loan_read_console")
-        for path in ("create/", f"{funding_loan.pk}/draft/", f"{funding_loan.pk}/activate/"):
+        for path in (
+            "create/",
+            f"{funding_loan.pk}/draft/",
+            f"{funding_loan.pk}/activate/",
+        ):
             with self.subTest(path=path):
                 response = self.tenant_post(base + path, {"confirmation": "ACTIVATE"})
                 self.assertEqual(response.status_code, 404)
