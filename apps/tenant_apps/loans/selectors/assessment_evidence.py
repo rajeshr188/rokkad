@@ -37,10 +37,19 @@ def with_assessment_amounts(queryset):
 
 
 def usable_financial_assessment():
+    return (
+        Q(
+            assessment_status="CURRENT",
+            projected__isnull=False,
+            recorded__isnull=False,
+        )
+        & financial_evidence()
+    )
+
+
+def financial_evidence():
+    """Amount and integrity checks only. Require current status separately."""
     return Q(
-        assessment_status="CURRENT",
-        projected__isnull=False,
-        recorded__isnull=False,
         risk_snapshot__source_provenance__financial__integrity_findings=[],
         risk_snapshot__exposure=F("recorded") + F("projected"),
     ) & (

@@ -149,7 +149,12 @@ def _monitoring_scopes(workspace, active, today, now):
 
 
 def get_monitoring_readiness(
-    *, workspace, environ=None, include_scopes=True, include_breakdowns=True
+    *,
+    workspace,
+    environ=None,
+    include_scopes=True,
+    include_breakdowns=True,
+    include_queue_details=True,
 ):
     if m.current_tenant_workspace_id() != workspace.pk:
         raise ValueError("Monitoring readiness requires the active Workspace.")
@@ -159,12 +164,35 @@ def get_monitoring_readiness(
     summary = get_risk_portfolio_summary(
         as_of_date=today, include_breakdowns=include_breakdowns
     )
+    attempts = m.LoanRiskSnapshot.objects.filter(
+        workspace_id=workspace.pk, loan__in=active
+    ).aggregate(
+        last_attempt=Max("assessed_at"),
+        last_success=Max("assessed_at", filter=~Q(status="ERROR")),
+    )
+    # The page displays only the pending count. Derive it from the same
+    # observation as the status totals, even if the worker is publishing.
+    queue = {"pending_count": summary.loan_count - summary.current_count}
+    if include_queue_details:
+        queue = _queue_details(workspace, active, today, now)
+    return dict(
+        summary=summary,
+        scopes=(
+            _monitoring_scopes(workspace, active, today, now) if include_scopes else []
+        ),
+        assignment=configured_worker_assignment(workspace.pk, environ),
+        **queue,
+        **attempts,
+    )
+
+
+def _queue_details(workspace, active, today, now):
     current_ids = m.LoanRiskSnapshot.objects.filter(
         current_snapshot_filter(today), workspace_id=workspace.pk
     ).values("loan_id")
     pending = active.exclude(pk__in=current_ids)
     deferred = Q(risk_snapshot__status="ERROR", risk_snapshot__refresh_due_at__gt=now)
-    queue = pending.aggregate(
+    return pending.aggregate(
         pending_count=Count("pk"),
         eligible_now=Count(
             "pk",
@@ -175,19 +203,4 @@ def get_monitoring_readiness(
         next_retry_at=Min("risk_snapshot__refresh_due_at", filter=deferred),
         oldest_pending_assessment=Min("risk_snapshot__assessed_at"),
         oldest_unassessed_loan=Min("created_at", filter=Q(risk_snapshot__isnull=True)),
-    )
-    attempts = m.LoanRiskSnapshot.objects.filter(
-        workspace_id=workspace.pk, loan__in=active
-    ).aggregate(
-        last_attempt=Max("assessed_at"),
-        last_success=Max("assessed_at", filter=~Q(status="ERROR")),
-    )
-    return dict(
-        summary=summary,
-        scopes=(
-            _monitoring_scopes(workspace, active, today, now) if include_scopes else []
-        ),
-        assignment=configured_worker_assignment(workspace.pk, environ),
-        **queue,
-        **attempts,
     )

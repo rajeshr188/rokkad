@@ -24,6 +24,21 @@ the isolated PostgreSQL lab. Separate auction sale and remittance checks
 confirmed the shared template context and rupee amounts. Python quality,
 import boundaries and documentation links passed.
 
+## Loan health under load - 31 December 2026
+
+[PR 103](https://github.com/rajeshr188/rokkad/pull/103) merged at f30778fe.
+All 11 applicable [main checks](https://github.com/rajeshr188/rokkad/actions/runs/52806182788)
+passed. The follow-up reads pending counts from the displayed summary,
+checks financial evidence and freshness separately and limits alert
+detail joins to one page. It changes no writer, migration or deployment
+settings.
+
+The [9,000-loan rehearsal](plans/phase-1a1.md#loan-health-during-catch-up-on-31-december)
+reduced the time to read stale evidence. The first combined run still
+missed the counter targets. Keep daily monitoring. Require repeatable
+results on the integrated build, operator sign-off and independent
+recovery before rollout.
+
 ## Workspace template cleanup - 30 December 2026
 
 The local cleanup branch includes PR 103 at `f30778fe`. The
