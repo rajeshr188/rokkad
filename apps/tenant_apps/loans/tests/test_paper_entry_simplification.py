@@ -32,123 +32,7 @@ from . import test_recorded_origination as origins, test_recorded_history as his
         },
     },
 )
-class PaperEntrySimplificationTests(WorkspaceTestCase):
-    def test_dated_reference_does_not_require_economic_setup_today(self):
-        from datetime import timedelta
-        from unittest.mock import patch
-        from apps.tenant_apps.loans.services.economic_policies import (
-            resolve_pawn_loan_economic_policy,
-        )
-
-        today = self.day + timedelta(days=10)
-        m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(
-            effective_until=self.day
-        )
-        before = list(m.PawnLoanEconomicPolicy.objects.values())
-        with (
-            patch("django.utils.timezone.localdate", return_value=today),
-            patch(
-                "apps.tenant_apps.loans.services.paper_entry_terms.resolve_pawn_loan_economic_policy",
-                wraps=resolve_pawn_loan_economic_policy,
-            ) as lookup,
-        ):
-            result = paper_entry_terms(
-                workspace=self.tenant, series=self.series, day=self.day, metal="GOLD"
-            )
-        lookup.assert_called_once_with(
-            workspace_id=self.tenant.pk,
-            license_id=self.series.license_id,
-            series_id=self.series.pk,
-            as_of_date=self.day,
-        )
-        self.assertEqual(result["reference"]["basis"], "Dated setup reference")
-        self.assertEqual(
-            result["values"]["monitoring_method"], "CALCULATED_METAL_VALUE"
-        )
-        self.assertIn(
-            "original approval/appraisal is not established",
-            result["values"]["monitoring_reason"],
-        )
-        self.assertEqual(list(m.PawnLoanEconomicPolicy.objects.values()), before)
-
-    def test_entry_day_reference_does_not_fill_missing_historical_terms(self):
-        from datetime import timedelta
-        from unittest.mock import patch
-        from apps.tenant_apps.loans.services.economic_policies import (
-            PawnEconomicPolicyError,
-            resolve_pawn_loan_economic_policy,
-        )
-
-        today = self.day + timedelta(days=1)
-        policy = resolve_pawn_loan_economic_policy(
-            workspace_id=self.tenant.pk,
-            license_id=self.series.license_id,
-            series_id=self.series.pk,
-            as_of_date=today,
-        )
-        with (
-            patch("django.utils.timezone.localdate", return_value=today),
-            patch(
-                "apps.tenant_apps.loans.services.paper_entry_terms.resolve_pawn_loan_economic_policy",
-                side_effect=(PawnEconomicPolicyError("Missing dated setup"), policy),
-            ) as lookup,
-        ):
-            result = paper_entry_terms(
-                workspace=self.tenant, series=self.series, day=self.day, metal="GOLD"
-            )
-
-        self.assertEqual(
-            [call.kwargs["as_of_date"] for call in lookup.call_args_list],
-            [self.day, today],
-        )
-        self.assertEqual(result["reference"]["basis"], "Entry-day setup fallback")
-        self.assertEqual(result["reference"]["reference_date"], today)
-        self.assertIn("MISSING_CALCULATION_POLICY", result["agreement_issues"])
-        self.assertNotIn("tenure", result["values"])
-
-    def test_missing_reference_stays_explicit_without_using_monitoring_thresholds(self):
-        from unittest.mock import patch
-        from apps.tenant_apps.loans.services.paper_entry_terms import (
-            paper_valuation_reference,
-        )
-        from apps.tenant_apps.loans.services.economic_policies import (
-            PawnEconomicPolicyError,
-        )
-
-        with patch(
-            "apps.tenant_apps.loans.services.paper_entry_terms.resolve_pawn_loan_economic_policy",
-            side_effect=PawnEconomicPolicyError("No saved configuration"),
-        ):
-            self.assertIsNone(
-                paper_valuation_reference(
-                    workspace=self.tenant, series=self.series, day=self.day
-                )
-            )
-            result = paper_entry_terms(
-                workspace=self.tenant, series=self.series, day=self.day, metal="GOLD"
-            )
-        self.assertNotIn("monitoring_ltv", result["values"])
-        self.assertNotIn("monitoring_method", result["values"])
-        self.assertIsNone(result["reference"])
-        self.assertTrue(
-            any("saved valuation fallback" in message for message in result["messages"])
-        )
-
-    def test_reference_gap_is_not_an_agreement_readiness_issue(self):
-        from unittest.mock import patch
-
-        with patch(
-            "apps.tenant_apps.loans.services.paper_entry_terms.paper_valuation_reference",
-            return_value=None,
-        ):
-            result = paper_entry_terms(
-                workspace=self.tenant,
-                series=self.series,
-                day=self.day,
-                metal="GOLD",
-            )
-        self.assertIsNone(result["reference"])
-        self.assertEqual(result["agreement_issues"], ())
+class PaperEntrySimplificationFixture(WorkspaceTestCase):
 
     setup_tenant = classmethod(origins.RecordedOriginationTests.setup_tenant.__func__)
     make_snapshot = origins.RecordedOriginationTests.make_snapshot
@@ -273,6 +157,125 @@ class PaperEntrySimplificationTests(WorkspaceTestCase):
             (Path(os.environ["PAPER_QA_CAPTURE"]) / (name + ".html")).write_bytes(
                 response.content
             )
+
+
+class PaperEntrySimplificationTests(PaperEntrySimplificationFixture):
+    def test_dated_reference_does_not_require_economic_setup_today(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+        from apps.tenant_apps.loans.services.economic_policies import (
+            resolve_pawn_loan_economic_policy,
+        )
+
+        today = self.day + timedelta(days=10)
+        m.PawnLoanEconomicPolicy.objects.filter(workspace=self.tenant).update(
+            effective_until=self.day
+        )
+        before = list(m.PawnLoanEconomicPolicy.objects.values())
+        with (
+            patch("django.utils.timezone.localdate", return_value=today),
+            patch(
+                "apps.tenant_apps.loans.services.paper_entry_terms.resolve_pawn_loan_economic_policy",
+                wraps=resolve_pawn_loan_economic_policy,
+            ) as lookup,
+        ):
+            result = paper_entry_terms(
+                workspace=self.tenant, series=self.series, day=self.day, metal="GOLD"
+            )
+        lookup.assert_called_once_with(
+            workspace_id=self.tenant.pk,
+            license_id=self.series.license_id,
+            series_id=self.series.pk,
+            as_of_date=self.day,
+        )
+        self.assertEqual(result["reference"]["basis"], "Dated setup reference")
+        self.assertEqual(
+            result["values"]["monitoring_method"], "CALCULATED_METAL_VALUE"
+        )
+        self.assertIn(
+            "original approval/appraisal is not established",
+            result["values"]["monitoring_reason"],
+        )
+        self.assertEqual(list(m.PawnLoanEconomicPolicy.objects.values()), before)
+
+    def test_entry_day_reference_does_not_fill_missing_historical_terms(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+        from apps.tenant_apps.loans.services.economic_policies import (
+            PawnEconomicPolicyError,
+            resolve_pawn_loan_economic_policy,
+        )
+
+        today = self.day + timedelta(days=1)
+        policy = resolve_pawn_loan_economic_policy(
+            workspace_id=self.tenant.pk,
+            license_id=self.series.license_id,
+            series_id=self.series.pk,
+            as_of_date=today,
+        )
+        with (
+            patch("django.utils.timezone.localdate", return_value=today),
+            patch(
+                "apps.tenant_apps.loans.services.paper_entry_terms.resolve_pawn_loan_economic_policy",
+                side_effect=(PawnEconomicPolicyError("Missing dated setup"), policy),
+            ) as lookup,
+        ):
+            result = paper_entry_terms(
+                workspace=self.tenant, series=self.series, day=self.day, metal="GOLD"
+            )
+
+        self.assertEqual(
+            [call.kwargs["as_of_date"] for call in lookup.call_args_list],
+            [self.day, today],
+        )
+        self.assertEqual(result["reference"]["basis"], "Entry-day setup fallback")
+        self.assertEqual(result["reference"]["reference_date"], today)
+        self.assertIn("MISSING_CALCULATION_POLICY", result["agreement_issues"])
+        self.assertNotIn("tenure", result["values"])
+
+    def test_missing_reference_stays_explicit_without_using_monitoring_thresholds(self):
+        from unittest.mock import patch
+        from apps.tenant_apps.loans.services.paper_entry_terms import (
+            paper_valuation_reference,
+        )
+        from apps.tenant_apps.loans.services.economic_policies import (
+            PawnEconomicPolicyError,
+        )
+
+        with patch(
+            "apps.tenant_apps.loans.services.paper_entry_terms.resolve_pawn_loan_economic_policy",
+            side_effect=PawnEconomicPolicyError("No saved configuration"),
+        ):
+            self.assertIsNone(
+                paper_valuation_reference(
+                    workspace=self.tenant, series=self.series, day=self.day
+                )
+            )
+            result = paper_entry_terms(
+                workspace=self.tenant, series=self.series, day=self.day, metal="GOLD"
+            )
+        self.assertNotIn("monitoring_ltv", result["values"])
+        self.assertNotIn("monitoring_method", result["values"])
+        self.assertIsNone(result["reference"])
+        self.assertTrue(
+            any("saved valuation fallback" in message for message in result["messages"])
+        )
+
+    def test_reference_gap_is_not_an_agreement_readiness_issue(self):
+        from unittest.mock import patch
+
+        with patch(
+            "apps.tenant_apps.loans.services.paper_entry_terms.paper_valuation_reference",
+            return_value=None,
+        ):
+            result = paper_entry_terms(
+                workspace=self.tenant,
+                series=self.series,
+                day=self.day,
+                metal="GOLD",
+            )
+        self.assertIsNone(result["reference"])
+        self.assertEqual(result["agreement_issues"], ())
 
     def test_defaults_twelve_month_flexible_calculated_deductions_and_no_fake_verification(
         self,

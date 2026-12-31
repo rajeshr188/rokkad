@@ -174,6 +174,46 @@ class DraftSubmissionTests(WorkspaceTestCase):
         self.submit(token=new_draft_submission(workspace=self.tenant, actor=self.owner))
         self.assertEqual(PawnLoan.objects.count(), 2)
 
+    @patch("django.utils.timezone.localdate", return_value=date(2026, 7, 18))
+    def test_current_issue_rolls_back_upload_and_replays_without_another_payout(
+        self, _today
+    ):
+        from pathlib import Path
+        from apps.tenant_apps.loans.services.current_state_payout_review import (
+            PayoutReviewRequired,
+        )
+
+        command = replace(self.command, product_version_id=None)
+        options = dict(
+            actor=self.owner,
+            token=self.token,
+            current_state=True,
+            effective_date=command.loan_date,
+        )
+        with self.assertRaises(PayoutReviewRequired) as review:
+            submit_and_complete_new_loan(command, **options)
+        options["payout_review"] = review.exception.review_token
+        with (
+            patch(
+                "apps.tenant_apps.loans.services.current_state_origination._activate_new_current_state_loan",
+                side_effect=ValueError("Activation failed"),
+            ),
+            self.assertRaisesMessage(ValueError, "Activation failed"),
+        ):
+            submit_and_complete_new_loan(command, photos=(photo(),), **options)
+        self.assertFalse(PawnLoan.objects.exists())
+        self.assertFalse(any(p.is_file() for p in Path(self.media.name).rglob("*")))
+        loan, created = submit_and_complete_new_loan(
+            command, photos=(photo(),), **options
+        )
+        self.assertTrue(created)
+        self.assertEqual(loan.current_balance.source, "CURRENT_STATE")
+        self.assertFalse(loan.loan_events.exists())
+        replay, created = submit_and_complete_new_loan(command, **options)
+        self.assertFalse(created)
+        self.assertEqual(replay.pk, loan.pk)
+        self.assertEqual(loan.collateral_items.get().photos.count(), 1)
+
     def test_cancelled_loan_cannot_be_recreated_by_old_submission(self):
         loan, _ = self.submit()
         cancel_pawn_loan(loan.pk, reason="Unused test draft", actor=self.owner)

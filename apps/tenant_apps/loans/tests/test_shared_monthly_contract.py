@@ -417,7 +417,7 @@ class SharedPaperContractTests(WorkspaceTestCase):
         },
     }
 )
-class SharedNativeContractTests(WorkspaceTestCase):
+class SharedNativeContractFixture(WorkspaceTestCase):
     setup_tenant = classmethod(CollateralReappraisalTests.setup_tenant.__func__)
     make_loan = CollateralReappraisalTests.make_loan
 
@@ -483,6 +483,8 @@ class SharedNativeContractTests(WorkspaceTestCase):
             )
         self.loan.refresh_from_db()
 
+
+class SharedNativeContractTests(SharedNativeContractFixture):
     def test_native_advance_boundary_has_no_charge_on_may_fifth(self):
         self.assertEqual(self.loan.loan_date, date(2026, 4, 5))
         self.assertEqual(self.loan.policy_snapshot.policy_version, 2)

@@ -2,7 +2,6 @@ from django.conf import settings
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-
 TEST_STORAGES = {
     **settings.STORAGES,
     "staticfiles": {
@@ -20,9 +19,9 @@ class Phase7PublicAuthRenderSmokeTests(TestCase):
         html = response.content.decode()
         self.assertIn("css/public.css", html)
         self.assertIn("public-shell", html)
-        self.assertIn("public-hero", html)
-        self.assertIn("A clear journey.", html)
-        self.assertIn("story-illustration", html)
+        self.assertIn("pawn-home-hero", html)
+        self.assertIn("pawn register", html)
+        self.assertIn("pawn-home-preview", html)
         self.assertIn("/accounts/signup/", html)
         self.assertNotIn("https://via.placeholder.com", html)
         self.assertNotIn("hero-section", html)
@@ -31,7 +30,7 @@ class Phase7PublicAuthRenderSmokeTests(TestCase):
 
     def test_current_renderable_public_pages_use_public_shell(self):
         route_cases = {
-            "/pricing/": "Start with the controls small teams need",
+            "/pricing/": "One Workspace. Your next 30 days.",
             "/about/": "About page",
             "/developers/": "Built by two brothers.",
             "/tenant/": "Each business runs in its own workspace",
@@ -39,7 +38,7 @@ class Phase7PublicAuthRenderSmokeTests(TestCase):
             "/cancellation-and-refund/": "Cancellation and refund policy",
             "/terms-and-conditions/": "Terms and Conditions",
             "/help/": "Get oriented before daily operations begin",
-            "/faq/": "Frequently asked questions",
+            "/faq/": "Trial and team questions",
         }
 
         for path, expected_fragment in route_cases.items():
@@ -65,7 +64,11 @@ class Phase7PublicAuthRenderSmokeTests(TestCase):
         route_cases = {
             "/accounts/login/": ("Log in", "auth-panel", "auth-card"),
             "/accounts/signup/": ("Create account", "auth-panel", "auth-card"),
-            "/accounts/password/reset/": ("Forgot password?", "auth-panel", "auth-card"),
+            "/accounts/password/reset/": (
+                "Forgot password?",
+                "auth-panel",
+                "auth-card",
+            ),
         }
 
         for path, expected_fragments in route_cases.items():

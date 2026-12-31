@@ -89,7 +89,6 @@ from apps.tenant_apps.loans.web import khata_views
 from apps.tenant_apps.loans.web import khata_workflows
 from apps.tenant_apps.loans.web import khata_labels
 from apps.tenant_apps.loans.web import khata_items
-from apps.tenant_apps.loans.web import khata_draft
 from apps.tenant_apps.loans.web import khata_series
 from apps.tenant_apps.loans.web import (
     khata_reports,
@@ -147,8 +146,6 @@ urlpatterns = [
     path("khata/", khata_views.index, name="khata_list"),
     path("khata/collections/", khata_views.collections, name="khata_collections"),
     path("khata/reports/", khata_reports.reports, name="khata_reports"),
-    path("khata/draft-estimate/", khata_draft.estimate, name="khata_draft_estimate"),
-    path("khata/new/", khata_workflows.operate, name="khata_new"),
     path("khata/setup/", khata_workflows.setup, name="khata_setup"),
     path(
         "khata/setup/series/<int:pk>/status/",
@@ -810,21 +807,6 @@ urlpatterns = [
         "setup/funding/",
         funding.funding_loan_read_console,
         name="funding_loan_read_console",
-    ),
-    path(
-        "setup/funding/create/",
-        funding_actions.funding_loan_draft_create,
-        name="funding_loan_draft_create",
-    ),
-    path(
-        "setup/funding/<int:pk>/draft/",
-        funding_actions.funding_loan_draft_inputs,
-        name="funding_loan_draft_inputs",
-    ),
-    path(
-        "setup/funding/<int:pk>/activate/",
-        funding_actions.funding_loan_draft_activate,
-        name="funding_loan_draft_activate",
     ),
     path(
         "setup/funding/<int:pk>/repay/",

@@ -10,7 +10,6 @@ from apps.tenant_apps.loans.access import loans_setup_required
 from apps.tenant_apps.loans.web.funding_forms import (
     FundingCollateralReturnForm,
     FundingCorrectionForm,
-    FundingLoanActivationForm,
     FundingLoanCancellationForm,
     FundingLoanClosureForm,
     FundingLoanRepaymentForm,
@@ -118,7 +117,6 @@ def funding_loan_read_detail(request, pk):
             "detail": detail,
             "draft": draft,
             "settlement": settlement,
-            "activation_form": FundingLoanActivationForm(),
             "cancellation_form": FundingLoanCancellationForm(),
             "closure_form": FundingLoanClosureForm(),
             "correction_form": FundingCorrectionForm(

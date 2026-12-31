@@ -38,7 +38,7 @@ from apps.tenant_apps.loans.documents.pledge_book import render_pledge_book
         },
     }
 )
-class PledgeBookTests(WorkspaceTestCase):
+class PledgeBookFixture(WorkspaceTestCase):
     @classmethod
     def setup_tenant(cls, tenant):
         tenant.owner = get_user_model().objects.create_user(
@@ -191,6 +191,8 @@ class PledgeBookTests(WorkspaceTestCase):
             },
         )
 
+
+class PledgeBookTests(PledgeBookFixture):
     def test_paid_evidence_and_closed_loans_retained_unpaid_approval_excluded(self):
         PawnLoan.objects.filter(pk=self.loan.pk).update(state="CLOSED")
         self.loan.pk = None

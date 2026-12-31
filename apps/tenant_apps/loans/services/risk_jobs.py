@@ -174,9 +174,13 @@ def _exceptions(workspace_id, day, batch):
             "flags",
         )
     )
+    # Only comparable snapshots consume alert evidence in _unchanged.
+    # For a first review this empty IN list avoids the alert query entirely.
     alerts = defaultdict(dict)
     for pk, kind, severity in LoanRiskAlert.objects.filter(
-        workspace_id=workspace_id, loan_id__in=live, status="OPEN"
+        workspace_id=workspace_id,
+        loan_id__in=[row.loan_id for row in saved],
+        status="OPEN",
     ).values_list("loan_id", "alert_kind", "severity"):
         alerts[pk][kind] = severity
     # Missing observations have no linked alert. Failed, incompatible and

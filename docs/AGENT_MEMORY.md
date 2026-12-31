@@ -15,6 +15,9 @@ The [active work index](plans/active.md) identifies the working checkout and
 protected local work. Dated releases, experiments and provider reviews are
 retained evidence. Earlier revisions are retained in the recovery archive.
 
+For the original Workspace slug routing decisions see the
+[historical context](archive/context/2026-09-09/AGENT_MEMORY.md).
+
 ## Current product direction
 
 - Follow the [parallel milestones](plans/milestone-0-consolidation.md#parallel-milestones)

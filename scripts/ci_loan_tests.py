@@ -104,7 +104,7 @@ def verify_execution(runner, complete, classes, shards):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--shard", type=int)
-    parser.add_argument("--shards", type=int, default=3)
+    parser.add_argument("--shards", type=int, default=5)
     parser.add_argument("--plan-only", action="store_true")
     args = parser.parse_args()
     if not args.plan_only and not (args.shard and 1 <= args.shard <= args.shards):

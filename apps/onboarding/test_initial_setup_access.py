@@ -189,13 +189,12 @@ class InitialBusinessSetupAccessTests(TestCase):
         self.assertFalse(Subscription.objects.exists())
         self.assertFalse(SubscriptionEvent.objects.exists())
 
-    def test_lending_imports_funding_and_customer_entry_still_require_activation(self):
+    def test_lending_imports_and_customer_entry_still_require_activation(self):
         plans = self.url("workspace_subscriptions:plan-list")
         for route in (
             "workspace_slug_loan_create",
             "workspace_slug_party_create",
             "workspace_portability:guided_upload",
-            "workspace_loans:funding_loan_draft_create",
         ):
             with self.subTest(route=route):
                 for method in ("get", "post"):

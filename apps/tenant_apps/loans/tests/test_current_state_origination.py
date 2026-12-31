@@ -2385,6 +2385,28 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         balance.refresh_from_db()
         self.assertEqual(balance.principal_outstanding, 400)
 
+    def test_accepted_balance_requires_explicit_interest_and_fees(self):
+        values = dict(
+            accepted_principal=400,
+            accepted_balance_date=self.today,
+            initial_interest=0,
+            initial_fees=0,
+        )
+        before = PawnLoanCurrentBalance.objects.count()
+        for missing in values:
+            with (
+                self.subTest(missing=missing),
+                self.assertRaisesMessage(
+                    CurrentStateOriginationError, "Enter the accepted principal"
+                ),
+            ):
+                originate_current_state_loan(
+                    self.command(), actor=self.actor, **{**values, missing: None}
+                )
+        self.assertEqual(PawnLoanCurrentBalance.objects.count(), before)
+        loan = originate_current_state_loan(self.command(), actor=self.actor, **values)
+        self.assertEqual(loan.current_balance.total_due, 400)
+
     def test_accepted_balance_does_not_replay_earlier_payments(self):
         sequence = LoanNumberSequence.objects.get(
             series=self.loan.series, document_kind="PAWN_LOAN"

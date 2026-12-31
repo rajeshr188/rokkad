@@ -925,7 +925,7 @@ class ClosingWorkflowTests(batch_fixtures.ReleaseBatchFixture):
 from apps.tenant_apps.loans.tests import test_release_concessions as concession_fixtures
 
 
-class CompletedConcessionTests(concession_fixtures.ReleaseConcessionTests):
+class CompletedConcessionTests(concession_fixtures.ReleaseConcessionFixture):
     def test_completed_concession_retains_loss_and_unknown_handover(self):
         from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 

@@ -334,6 +334,7 @@ class PawnLoanReportsSelectorTests(SimpleTestCase):
                     collateral=(self._collateral(custody),),
                 )
                 loan.workspace_id = 1
+                loan.agreed_repayment_terms = None
                 loan.principal_amount = Decimal("1000")
                 loan.current_balance = SimpleNamespace(
                     loan=loan,

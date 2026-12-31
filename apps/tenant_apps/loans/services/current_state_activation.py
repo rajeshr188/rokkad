@@ -9,9 +9,13 @@ from apps.orgs.access import resolve_workspace_access
 from apps.tenant_apps.loans.models import (
     LoanChangeLog,
     PawnLoan,
+    PawnLoanAuction,
     PawnLoanCurrentBalance,
 )
-from apps.tenant_apps.loans.selectors.current_position import get_current_loan_position
+from apps.tenant_apps.loans.selectors.current_position import (
+    accepted_maturity_and_dpd,
+    get_current_loan_position,
+)
 from apps.tenant_apps.loans.selectors.financial_inputs import (
     get_pawn_loan_financial_inputs,
 )
@@ -25,6 +29,55 @@ from apps.tenant_apps.loans.services.current_balance_shadow import shadow_finger
 
 class CurrentStateActivationError(ValueError):
     pass
+
+
+def require_transferable_collateral(loan):
+    states = list(loan.collateral_items.values_list("custody_state", flat=True))
+    if not states or any(state != "IN_VAULT" for state in states):
+        raise CurrentStateActivationError(f"Loan {loan.pk} requires custody review.")
+    if PawnLoanAuction.objects.filter(
+        loan=loan, state__in=("INITIATED", "IN_PROGRESS")
+    ).exists():
+        raise CurrentStateActivationError(f"Loan {loan.pk} has an open auction.")
+
+
+def require_compatible_schedule(position):
+    """An accepted balance represents a single maturity, never interim dues."""
+    loan = position.loan
+    terms = loan.agreed_repayment_terms
+    inputs = position.financial_inputs
+    if (
+        not terms
+        or terms["repayment_structure"]
+        not in {
+            "SINGLE_PAYMENT_BULLET",
+            "FLEXIBLE_PARTIAL_PAYMENT",
+        }
+        or not loan.loan_date
+        or not loan.tenure_months
+        or inputs is None
+        or inputs.operational_grace_days != terms["operational_grace_days"]
+    ):
+        raise CurrentStateActivationError(
+            f"Loan {loan.pk} requires its original repayment schedule."
+        )
+    maturity, days = accepted_maturity_and_dpd(
+        loan.loan_date,
+        loan.tenure_months,
+        position.collection_total_due,
+        position.as_of_date,
+    )
+    if (
+        position.maturity_date != maturity
+        or position.days_past_due != days
+        or any(
+            row.total and row.due_date != maturity
+            for row in inputs.obligation_state.obligations
+        )
+    ):
+        raise CurrentStateActivationError(
+            f"Loan {loan.pk} has due dates that differ from the accepted balance."
+        )
 
 
 @transaction.atomic
@@ -49,6 +102,7 @@ def activate_current_state_balance(
     )
     if loan.state != "ACTIVE":
         raise CurrentStateActivationError("Only an active loan can be activated.")
+    require_transferable_collateral(loan)
     try:
         shadow = PawnLoanCurrentBalance.objects.select_for_update().get(loan=loan)
     except PawnLoanCurrentBalance.DoesNotExist as exc:
@@ -84,6 +138,7 @@ def activate_current_state_balance(
         raise CurrentStateActivationError(
             "Current position has unresolved integrity warnings and cannot be activated."
         )
+    require_compatible_schedule(position)
     accepted_interest = position.recorded_interest_outstanding
     if position.projected_interest != 0:
         try:

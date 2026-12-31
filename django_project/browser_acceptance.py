@@ -2483,7 +2483,6 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
     def test_desktop_and_mobile_lending(self):
         from playwright.sync_api import sync_playwright, expect
         from apps.tenancy.context import workspace_context
-        from apps.tenant_apps.loans.services.loan_workflow import set_loan_workflow
         from apps.tenant_apps.loans.services.origination_settings import (
             set_collateral_photo_requirement,
         )
@@ -2511,7 +2510,9 @@ class BrowserAcceptanceTests(StaticLiveServerTestCase):
         )
         with workspace_context(self.workspace.pk):
             licence_number = self.series.license.license_number
-            set_loan_workflow(actor=self.owner, mode="EXTENDED")
+            type(self.workspace).objects.filter(pk=self.workspace.pk).update(
+                loan_workflow="EXTENDED"
+            )
             set_collateral_photo_requirement(
                 workspace=self.workspace, required=True, actor=self.owner
             )

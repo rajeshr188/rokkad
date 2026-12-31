@@ -124,8 +124,8 @@ class NumberingConcurrencyTests(TransactionTestCase):
             )
             new = [("loans", "0094_number_at_approval")]
             executor = MigrationExecutor(target)
-            executor.migrate(new)
-            apps = executor.loader.project_state(new).apps
+            state = executor.migrate(new)
+            apps = state.apps
             model = apps.get_model("loans", "PawnLoan")
             self.assertEqual(
                 list(model.objects.using(target.alias).order_by("pk").values()),
@@ -146,8 +146,8 @@ class NumberingConcurrencyTests(TransactionTestCase):
             before = [("loans", "0113_current_state_dated_release")]
             after = [("loans", "0114_pawnloan_sequence_number")]
             executor = MigrationExecutor(target)
-            executor.migrate(before)
-            old_apps = executor.loader.project_state(before).apps
+            state = executor.migrate(before, state=state)
+            old_apps = state.apps
             alias = target.alias
             old_loans = old_apps.get_model("loans", "PawnLoan").objects.using(alias)
             original = list(old_loans.order_by("pk").values())
@@ -158,8 +158,8 @@ class NumberingConcurrencyTests(TransactionTestCase):
                 .values()
             )
             executor = MigrationExecutor(target)
-            executor.migrate(after)
-            apps = executor.loader.project_state(after).apps
+            state = executor.migrate(after, state=state)
+            apps = state.apps
             loans = apps.get_model("loans", "PawnLoan").objects.using(alias)
             self.assertEqual(
                 list(loans.order_by("pk").values()),
@@ -191,8 +191,8 @@ class NumberingConcurrencyTests(TransactionTestCase):
             mapped = list(loans.order_by("pk").values())
             scoped = [("loans", "0117_scope_pawn_ticket_references")]
             executor = MigrationExecutor(target)
-            executor.migrate(scoped)
-            new_apps = executor.loader.project_state(scoped).apps
+            state = executor.migrate(scoped, state=state)
+            new_apps = state.apps
             new_loans = new_apps.get_model("loans", "PawnLoan").objects.using(alias)
             self.assertEqual(list(new_loans.order_by("pk").values()), mapped)
 
@@ -232,18 +232,16 @@ class NumberingConcurrencyTests(TransactionTestCase):
             self.assertTrue(original["PawnLoan"][0]["product_version_id"])
             self.assertTrue(original["PawnCollateralItem"])
             executor = MigrationExecutor(target)
-            executor.migrate(after)
-            self.assertEqual(
-                snapshot(executor.loader.project_state(after).apps), original
-            )
+            state = executor.migrate(after)
+            self.assertEqual(snapshot(state.apps), original)
             nullable = [("loans", "0136_preserve_historical_measurements")]
             executor = MigrationExecutor(target)
-            executor.migrate(nullable)
-            upgraded = executor.loader.project_state(nullable).apps
+            state = executor.migrate(nullable, state=state)
+            upgraded = state.apps
             self.assertEqual(snapshot(upgraded), original)
             latest = [("loans", "0137_earlier_unknown_rules")]
-            executor.migrate(latest)
-            current = snapshot(executor.loader.project_state(latest).apps)
+            state = MigrationExecutor(target).migrate(latest, state=state)
+            current = snapshot(state.apps)
             for row in current["PawnLoan"]:
                 self.assertIsNone(row.pop("unknown_rules_recorded_on"))
             self.assertEqual(current, original)
