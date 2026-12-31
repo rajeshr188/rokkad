@@ -269,6 +269,17 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
                     0,
                 )
 
+    def test_narrow_counter_search_avoids_recounting_the_directory(self):
+        from django.test.utils import CaptureQueriesContext
+
+        self.accept(key="old-1")
+        with CaptureQueriesContext(connection) as queries:
+            page = self.page(records="combined", q="old-1").context["page_obj"]
+            self.assertEqual(page.paginator.count, 1)
+        self.assertFalse(
+            any("COUNT(" in q["sql"] and "directory_kind" in q["sql"] for q in queries)
+        )
+
     def test_sql_pagination_preserves_filters_and_no_duplicates(self):
         for number in range(27):
             self.accept(key=f"old-{number}")
@@ -278,6 +289,12 @@ class UnifiedDirectoryTests(WorkspaceTestCase):
         self.assertEqual((len(a), len(b)), (25, 2))
         self.assertEqual(len({r["evidence"].pk for r in a + b}), 27)
         self.assertContains(first, "records=historical&amp;state=CLOSED&amp;page=2")
+        search = self.page(records="historical", state="CLOSED", q="old-").context[
+            "page_obj"
+        ]
+        self.assertEqual(
+            (search.paginator.count, len(search), search.has_next()), (27, 25, True)
+        )
 
     def test_active_workspace_mismatch_is_rejected_before_browsing(self):
         with self.assertRaisesMessage(ValueError, "active Workspace"):

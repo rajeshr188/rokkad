@@ -325,7 +325,17 @@ class LoanReportJobTests(ReportWorkerCase):
                 expires_at=timezone.now() - timedelta(seconds=1)
             )
         self.assertEqual(self.client.get(self.url(job, "csv")).status_code, 409)
-        self.process()
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as queries:
+            self.process()
+        self.assertFalse(
+            any(
+                '."result"' in q["sql"]
+                for q in queries
+                if q["sql"].startswith("SELECT")
+            )
+        )
         self.refresh(job)
         self.assertEqual((job.status, job.result), ("EXPIRED", ""))
 

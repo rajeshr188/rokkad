@@ -7,7 +7,7 @@ tags: [status, release, housekeeping]
 
 # Status
 
-## Phase 1C intermediate checkpoint
+## Phase 1C review candidate
 
 Shared issue and conversion checks preserve contractual terms and custody.
 New separate payout selection, Khata account creation and Funding origination
@@ -22,6 +22,21 @@ against separate fresh copies of the job-local migrated database. Keep
 populated upgrade and restricted-role checks independent. The boundary
 suite includes previously unselected modules, including Workspace role
 DML. For earlier slug routing decisions see the [historical status](archive/context/2026-09-09/STATUS.md).
+
+## Operational scope
+
+Counter text searches reuse the first page and count in memory when the
+entire result fits. Broad searches keep exact totals. Portfolio review
+reads alerts only for comparable saved assessments. Report preparation
+fetches Workspace and actor together and skips expired summary payloads
+during cleanup. Backup health checks the file named by a checksum when
+present. Keep independent byte verification, restore and monitoring drills.
+
+Daily monitoring and infrastructure capacity stay unchanged. Counter and
+dashboard latency under concurrent jobs, assessment catch-up, verified
+four-hour backup coverage and complete two-hour recovery remain release
+gates. No real data, scheduled job, deployment or schema change is needed
+to run these regression checks.
 
 ## Loan health under load - 31 December 2026
 

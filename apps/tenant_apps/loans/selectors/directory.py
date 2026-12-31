@@ -1,6 +1,6 @@
 """Paged ordinary loans and retained closed source records, without admission."""
 
-from django.core.paginator import Paginator
+from django.core.paginator import Page, Paginator
 from django.utils import timezone
 from django.db.models import (
     BinaryField,
@@ -452,7 +452,16 @@ def loan_directory_page(*, workspace_id, loan_filter, page):
     references, mapped_filters = loan_directory_references(
         workspace_id=workspace_id, loan_filter=loan_filter
     )
-    result = Paginator(references, 25).get_page(page)
+    paginator = Paginator(references, 25)
+    if page in (None, "", 1, "1") and loan_filter.form.cleaned_data.get("q"):
+        # Counter searches usually fit on one page. Bound the probe and reuse
+        # the rows even when a broad search still needs an exact SQL count.
+        first = list(references[: paginator.per_page + 1])
+        if len(first) <= paginator.per_page:
+            paginator = Paginator(first, paginator.per_page)
+        result = Page(first[: paginator.per_page], 1, paginator)
+    else:
+        result = paginator.get_page(page)
     result.object_list = _directory_rows(workspace_id, list(result.object_list))
     return result, mapped_filters
 

@@ -186,6 +186,15 @@ class BackupHealthTests(unittest.TestCase):
         self.dump.unlink()
         self.assert_issue(self.check(), "local_completion_invalid_or_missing")
 
+    def test_named_sidecar_must_identify_only_the_completed_dump(self):
+        sidecar = self.dump.with_suffix(".dump.sha256")
+        digest = self.local["sha256"]
+        sidecar.write_text(f"{digest}  {self.dump.name}\n")
+        self.assertEqual(self.check()["status"], "OK")
+        for suffix in ("another.dump", f"{self.dump.name}\n{digest}"):
+            sidecar.write_text(f"{digest}  {suffix}\n")
+            self.assert_issue(self.check(), "local_completion_invalid_or_missing")
+
     def test_sidecar_mismatch_and_empty_file_fail_closed(self):
         self.dump.with_suffix(".dump.sha256").write_text("c" * 64)
         self.assert_issue(self.check(), "local_completion_invalid_or_missing")

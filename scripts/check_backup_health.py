@@ -128,7 +128,8 @@ def check_health(
             local.get("created_utc") != match[1]
             or not isinstance(local.get("sha256"), str)
             or not SHA.fullmatch(local["sha256"])
-            or checksum.decode().split()[0] != local["sha256"]
+            or checksum.decode().split()
+            not in ([local["sha256"]], [local["sha256"], dump.name])
             or type(local.get("size_bytes")) is not int
             or local["size_bytes"] != info.st_size
             or info.st_size <= 0
