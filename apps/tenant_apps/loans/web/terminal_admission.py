@@ -14,7 +14,9 @@ from apps.tenant_apps.loans.services.terminal_admission import (
     preview_terminal_admission,
     admit_terminal_position,
 )
-from .recorded_history import PaperHistoryForm, PaperCollateralFormSet, _style
+from .recorded_history import PaperHistoryForm, PaperCollateralFormSet
+
+from .form_styles import style_form
 
 
 class TerminalForm(PaperHistoryForm):
@@ -83,7 +85,7 @@ class TerminalForm(PaperHistoryForm):
         self.fields["borrower_id"].queryset = self.fields[
             "borrower_id"
         ].queryset.model.objects.filter(workspace=workspace)
-        _style(self)
+        style_form(self)
 
 
 @never_cache

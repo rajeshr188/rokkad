@@ -19,6 +19,8 @@ from apps.tenant_apps.loans.services.recorded_history import (
 
 DAY = {"type": "date"}
 
+from .form_styles import style_form
+
 
 class PaperCollateralForm(forms.Form):
     collateral_item_id = forms.IntegerField(required=False, widget=forms.HiddenInput)
@@ -83,7 +85,7 @@ class PaperCollateralForm(forms.Form):
             self.initial.setdefault("interest_rate_override", default_rate)
         if not allow_photos:
             self.fields.pop("photograph")
-        _style(self)
+        style_form(self)
         if not exceptions:
             self.fields["interest_rate_override"].widget.attrs["readonly"] = True
 
@@ -671,7 +673,7 @@ class PaperHistoryForm(forms.Form):
             self.fields["tenure"].error_messages[
                 "required"
             ] = "Tenure is missing. Update standing setup, or select Paper agreement differs from standard terms and enter the actual tenure."
-        _style(self)
+        style_form(self)
 
     def clean(self):
         data = super().clean()
@@ -854,7 +856,7 @@ class PaperTransactionForm(forms.Form):
                     label=f"Principal paid: item {position} — {label}",
                     help_text="For receipts only. Enter the principal applied to this item after interest; leave blank for interest-only receipts.",
                 )
-        _style(self)
+        style_form(self)
 
     def has_changed(self):
         if (
@@ -872,19 +874,6 @@ class PaperTransactionForm(forms.Form):
         ):
             return False
         return super().has_changed()
-
-
-def _style(form):
-    for field in form.fields.values():
-        field.widget.attrs["class"] = (
-            "form-check-input"
-            if isinstance(field.widget, forms.CheckboxInput)
-            else (
-                "form-select"
-                if isinstance(field.widget, forms.Select)
-                else "form-control"
-            )
-        )
 
 
 def _preparation_revision(post, draft):
@@ -1265,7 +1254,7 @@ def paper_history_entry(request, *, draft=None, origination_correction=False):
             "I checked the archive and supporting records. This complete history has not already been admitted as an ordinary loan."
         )
         form.fields["payout_basis"].initial = "CASH"
-        _style(form)
+        style_form(form)
     labels = (
         [
             row["description"].value() or "Collateral"

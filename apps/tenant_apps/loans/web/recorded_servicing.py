@@ -22,7 +22,7 @@ from apps.tenant_apps.loans.services.recorded_renewal_actions import (
     preview_existing_paper_renewal,
     record_existing_paper_renewal,
 )
-from .recorded_history import _style
+from .form_styles import style_form
 from apps.tenant_apps.loans.services.paper_handover import (
     preview_paper_handover,
     confirm_paper_handover,
@@ -214,7 +214,7 @@ def handover(request, pk):
         request.POST or None,
         initial=dict(date=timezone.localdate(), request_key=str(uuid4())),
     )
-    _style(form)
+    style_form(form)
     review, token = None, ""
     if request.method == "POST" and form.is_valid():
         data = dict(form.cleaned_data, date=form.cleaned_data["date"].isoformat())
@@ -277,7 +277,7 @@ def _action(request, pk, *, renewal):
             collector_is_borrower="yes",
         ),
     )
-    _style(form)
+    style_form(form)
     review, token = None, ""
     if request.method == "POST" and form.is_valid():
         cleaned = dict(form.cleaned_data)

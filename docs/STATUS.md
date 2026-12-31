@@ -1,11 +1,28 @@
 ---
 status: active
 owner: project
-updated: 2026-12-30
+updated: 2026-12-31
 tags: [status, release, housekeeping]
 ---
 
 # Status
+
+## Public routes and loan forms - 31 December 2026
+
+The legacy public URL configuration reuses the active public routes.
+One portal test now checks all six routes in the Workspace URL configuration
+and rejects both lookup by path and reversal by name in both public configurations.
+
+Auction, repayment, renewal and notice views share the action form renderer.
+Notices and financial actions share the existing balance lookup for display.
+Unavailable balances remain distinct from zero and permission failures propagate.
+Loan forms share widget classes while batch and closure forms preserve custom
+classes. No change to posting, permissions, schema or deployment.
+
+Local checks passed for 84 database-free Django tests and 347 tests in
+the isolated PostgreSQL lab. Separate auction sale and remittance checks
+confirmed the shared template context and rupee amounts. Python quality,
+import boundaries and documentation links passed.
 
 ## Workspace template cleanup - 30 December 2026
 

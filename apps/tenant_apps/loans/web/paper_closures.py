@@ -27,6 +27,8 @@ from apps.tenant_apps.loans.services.paper_closures import (
     _decode,
 )
 
+from .form_styles import set_default_form_style
+
 
 class HeaderForm(forms.Form):
     closure_date = forms.DateField(
@@ -115,23 +117,6 @@ class RowForm(forms.Form):
         return data
 
 
-def style(form):
-    for field in form.fields.values():
-        field.widget.attrs.setdefault(
-            "class",
-            (
-                "form-check-input"
-                if isinstance(field.widget, forms.CheckboxInput)
-                else (
-                    "form-select"
-                    if isinstance(field.widget, forms.Select)
-                    else "form-control"
-                )
-            ),
-        )
-    return form
-
-
 @loans_action_required("loan.release")
 @require_http_methods(["GET", "POST"])
 @never_cache
@@ -142,7 +127,7 @@ def create(request, *, closing_context=None):
         return legacy_entry(request, purpose="PAPER")
     workspace = request.loans_workspace
     data = request.POST if request.method == "POST" else None
-    header = style(
+    header = set_default_form_style(
         HeaderForm(
             data,
             initial={
@@ -190,7 +175,7 @@ def create(request, *, closing_context=None):
             invalid = False
             for pk in ids:
                 pk = int(pk)
-                form = style(
+                form = set_default_form_style(
                     RowForm(
                         (
                             data
@@ -256,7 +241,7 @@ def create(request, *, closing_context=None):
                     if old and old.is_bound:
                         form = old
                     else:
-                        form = style(
+                        form = set_default_form_style(
                             RowForm(
                                 prefix=f"row_{loan.pk}",
                                 initial={
@@ -282,7 +267,7 @@ def create(request, *, closing_context=None):
             except (ValueError, ValidationError) as exc:
                 context["error"] = str(exc)
         values["confirmed"] = False
-        context["header"] = style(HeaderForm(initial=values))
+        context["header"] = set_default_form_style(HeaderForm(initial=values))
     elif data and not ids:
         context["error"] = "Select at least one loan."
     # Keep selections on validation failures as well as partial submissions.
@@ -313,7 +298,7 @@ class TransitionForm(forms.Form):
 @never_cache
 def settings(request):
     row = transition_for(request.loans_workspace)
-    form = style(
+    form = set_default_form_style(
         TransitionForm(
             request.POST if request.method == "POST" else None,
             initial=(

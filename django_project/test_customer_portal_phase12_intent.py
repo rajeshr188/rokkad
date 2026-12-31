@@ -1,10 +1,9 @@
 from pathlib import Path
 
 from django.test import SimpleTestCase
-from django.urls import Resolver404, resolve, reverse
+from django.urls import NoReverseMatch, Resolver404, resolve, reverse
 
-from django_project import workspace_urls, urls
-
+from django_project import public_urls, workspace_urls, urls
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DOCS_UI_ROOT = PROJECT_ROOT / "docs" / "ui"
@@ -48,15 +47,20 @@ class CustomerPortalPhase12IntentTests(SimpleTestCase):
         for route_name, path in route_map.items():
             with self.subTest(route_name=route_name):
                 self.assertEqual(reverse(route_name, urlconf=workspace_urls), path)
-                self.assertEqual(resolve(path, urlconf=workspace_urls).url_name, route_name)
-            with self.subTest(path=path, urlconf="public"):
-                with self.assertRaises(Resolver404):
-                    resolve(path, urlconf=urls)
+                self.assertEqual(
+                    resolve(path, urlconf=workspace_urls).url_name, route_name
+                )
+            for urlconf in (urls, public_urls):
+                with self.subTest(path=path, urlconf=urlconf.__name__):
+                    with self.assertRaises(Resolver404):
+                        resolve(path, urlconf=urlconf)
+                    with self.assertRaises(NoReverseMatch):
+                        reverse(route_name, urlconf=urlconf)
 
     def test_phase124_portal_shell_alias_is_now_real_shell_with_tenant_routes(self):
-        portal_alias = (
-            TEMPLATES_ROOT / "base_customer_portal.html"
-        ).read_text(encoding="utf-8-sig")
+        portal_alias = (TEMPLATES_ROOT / "base_customer_portal.html").read_text(
+            encoding="utf-8-sig"
+        )
         portal_nav = (
             TEMPLATES_ROOT / "components" / "navigation" / "customer_portal_nav.html"
         ).read_text(encoding="utf-8-sig")

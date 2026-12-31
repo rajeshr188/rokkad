@@ -6,7 +6,7 @@ import uuid
 
 from django.contrib import messages
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.cache import never_cache
@@ -26,7 +26,6 @@ from apps.tenant_apps.loans.forms import (
 )
 from apps.tenant_apps.loans.models import PawnLoanEvent
 from apps.tenant_apps.loans.services.pawn_disbursal import preview_approved_disbursal
-from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.loans.services import (
     assess_pawn_loan_event_reversal,
     disburse_pawn_loan,
@@ -40,25 +39,11 @@ from apps.tenant_apps.loans.services.pawn_interest import (
     preview_pawn_loan_accruals,
 )
 
-from .pawn_read_helpers import loan_for_servicing_action
-
-
-def _render_action(request, loan, form, title, description, extra_context=None):
-    context = {
-        "loan": loan,
-        "form": form,
-        "action_label": title,
-        "description": description,
-    }
-    context.update(extra_context or {})
-    return render(request, "loans/pawn/action_form.html", context)
-
-
-def _safe_balance(loan):
-    try:
-        return get_pawn_loan_balance(loan.pk, as_of_date=timezone.localdate())
-    except ObjectDoesNotExist, ValidationError, ValueError:
-        return None
+from .pawn_read_helpers import (
+    balance_for_display,
+    loan_for_servicing_action,
+    render_pawn_action,
+)
 
 
 def _safe_accrual_previews(loan, *, include_partial):
@@ -127,7 +112,7 @@ def pawn_loan_disburse(request, pk):
     refresh_reason = valuation_refresh_reason(loan)
     if refresh_reason:
         review_error = refresh_reason
-    return _render_action(
+    return render_pawn_action(
         request,
         loan,
         form,
@@ -284,7 +269,7 @@ def pawn_loan_repay(request, pk):
             else "ORIGINAL_PAYOUT"
         ),
     )
-    return _render_action(
+    return render_pawn_action(
         request,
         loan,
         form,
@@ -360,7 +345,7 @@ def pawn_loan_accrue(request, pk):
                 pk=loan.pk,
                 workspace_slug=request.workspace.slug,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         loan,
         form,
@@ -398,7 +383,7 @@ def pawn_loan_capitalize(request, pk):
                 pk=loan.pk,
                 workspace_slug=request.workspace.slug,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         loan,
         form,
@@ -428,7 +413,7 @@ def pawn_loan_reverse_event(request, pk, event_pk):
         except (ValidationError, ValueError) as exc:
             form.add_error(None, str(exc))
         else:
-            balance = _safe_balance(loan)
+            balance = balance_for_display(loan)
             balance_text = (
                 f" Resulting Loans total due is {balance.total_due}." if balance else ""
             )
@@ -441,7 +426,7 @@ def pawn_loan_reverse_event(request, pk, event_pk):
                 pk=loan.pk,
                 workspace_slug=request.workspace.slug,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         loan,
         form,
@@ -449,7 +434,7 @@ def pawn_loan_reverse_event(request, pk, event_pk):
         "Administrator-only. Correct events newest-first; the original evidence is never edited.",
         {
             "loan_event": event,
-            "balance": _safe_balance(loan),
+            "balance": balance_for_display(loan),
             "reversal_readiness": readiness,
             "can_review_mistaken_closure": event.event_kind == "RELEASE_RECEIPT"
             and loan.state == "CLOSED"

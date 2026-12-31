@@ -13,7 +13,7 @@ from apps.tenant_apps.loans.services.batch_transaction_reviews import (
     preview_batch_transaction_review,
     confirm_batch_transaction_review,
 )
-from .recorded_history import _style
+from .form_styles import style_form
 from .transaction_reviews import TransactionReviewForm
 from apps.tenant_apps.loans.services.batch_transaction_reviews import (
     preview_cohort_transaction_review,
@@ -50,7 +50,7 @@ def backlog(request):
         request.POST if request.method == "POST" else None,
         initial=dict(through_date=timezone.localdate(), request_key=uuid4().hex),
     )
-    _style(form)
+    style_form(form)
     if request.method == "POST" and form.is_valid():
         try:
             _, created = record_backlog_checkpoint(
@@ -185,7 +185,7 @@ def batch_review(request):
             },
         ),
     )
-    _style(form)
+    style_form(form)
     review, cohort_review, cohort_completed = None, None, False
     if request.method == "POST" and form.is_valid():
         try:

@@ -1,10 +1,6 @@
 from pathlib import Path
 
 from django.test import SimpleTestCase
-from django.urls import Resolver404, resolve, reverse
-
-from django_project import workspace_urls, urls
-
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DOCS_UI_ROOT = PROJECT_ROOT / "docs" / "ui"
@@ -32,24 +28,6 @@ class CustomerPortalPhase12ReviewIntentTests(SimpleTestCase):
             "Customer-facing portal mutation routes remain out of scope",
         ):
             self.assertIn(expected, content)
-
-    def test_live_portal_routes_are_tenant_only_after_party_rollout(self):
-        route_map = {
-            "customer_portal_dashboard": "/portal/",
-            "customer_portal_loans": "/portal/loans/",
-            "customer_portal_invoices": "/portal/invoices/",
-            "customer_portal_payments": "/portal/payments/",
-            "customer_portal_documents": "/portal/documents/",
-            "customer_portal_statements": "/portal/statements/",
-        }
-
-        for route_name, path in route_map.items():
-            with self.subTest(route_name=route_name):
-                self.assertEqual(reverse(route_name, urlconf=workspace_urls), path)
-                self.assertEqual(resolve(path, urlconf=workspace_urls).url_name, route_name)
-            with self.subTest(path=path, urlconf="public"):
-                with self.assertRaises(Resolver404):
-                    resolve(path, urlconf=urls)
 
     def test_phase12_project_docs_point_to_closeout_and_phase13(self):
         status = _read("docs/archive/context/2026-09-09/STATUS.md")

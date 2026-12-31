@@ -21,7 +21,7 @@ from apps.tenant_apps.loans.services.recorded_batch_corrections import (
     record_batch_correction,
 )
 from .recorded_corrections import CorrectionForm
-from .release_batches import _style
+from .form_styles import set_default_form_style
 
 
 class BatchCorrectionForm(forms.Form):
@@ -99,7 +99,7 @@ def correction(request, batch_pk):
     )
     financial = batch_financial_review(batch)
     data = request.POST if request.method == "POST" else None
-    header = _style(
+    header = set_default_form_style(
         BatchCorrectionForm(
             data,
             initial={

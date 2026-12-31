@@ -7,6 +7,8 @@ from apps.tenant_apps.loans.models import PawnCollateralItem, PawnLoan
 from apps.tenant_apps.party.models import Party
 from apps.tenant_apps.party.widgets import PartyAutocompleteWidget
 
+from .form_styles import style_form
+
 
 class CurrentStateCollateralForm(forms.Form):
     description = forms.CharField(max_length=255)
@@ -25,7 +27,7 @@ class CurrentStateCollateralForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        _style(self)
+        style_form(self)
 
     def clean(self):
         data = super().clean()
@@ -78,7 +80,7 @@ class CurrentStateInterestConfirmationForm(forms.Form):
                 )
                 names.append(name)
             self.opening_fields[item.pk] = tuple(names)
-        _style(self)
+        style_form(self)
 
     def confirmation_fields(self):
         return [self[name] for name in self.base_fields if name != "expected_revision"]
@@ -128,7 +130,7 @@ class CurrentStatePaymentForm(forms.Form):
         kwargs.setdefault("initial", {})
         kwargs["initial"].setdefault("payment_date", timezone.localdate())
         super().__init__(*args, **kwargs)
-        _style(self)
+        style_form(self)
 
 
 class CurrentStatePositionCorrectionForm(forms.Form):
@@ -158,7 +160,7 @@ class CurrentStatePositionCorrectionForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        _style(self)
+        style_form(self)
 
 
 class CurrentStateLoanEditForm(CurrentStatePositionCorrectionForm):
@@ -291,7 +293,7 @@ class CurrentStateClosureForm(forms.Form):
                 self.fields["expected_auction_id"],
                 self.fields["auction_clearance_reference"],
             )
-        _style(self)
+        style_form(self)
 
 
 class CurrentStateAgentClosureForm(CurrentStateClosureForm):
@@ -399,7 +401,7 @@ class OwnershipNoticeForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        _style(self)
+        style_form(self)
 
 
 class OtherClaimantNoticeForm(OwnershipNoticeForm):
@@ -465,17 +467,4 @@ class CurrentStateReleaseHoldForm(forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        _style(self)
-
-
-def _style(form):
-    for field in form.fields.values():
-        field.widget.attrs["class"] = (
-            "form-check-input"
-            if isinstance(field.widget, forms.CheckboxInput)
-            else (
-                "form-select"
-                if isinstance(field.widget, forms.Select)
-                else "form-control"
-            )
-        )
+        style_form(self)

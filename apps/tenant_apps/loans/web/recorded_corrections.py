@@ -16,6 +16,8 @@ from apps.tenant_apps.loans.services.recorded_corrections import (
 )
 from .counter_navigation import preserve_counter_return
 
+from .form_styles import style_form
+
 
 class CorrectionForm(forms.Form):
     operation = forms.ChoiceField(
@@ -680,9 +682,7 @@ def settlement_facts(request, pk):
             request_key=uuid4().hex,
         ),
     )
-    from .recorded_history import _style
-
-    _style(form)
+    style_form(form)
     review = None
     if request.method == "POST" and form.is_valid():
         data = {

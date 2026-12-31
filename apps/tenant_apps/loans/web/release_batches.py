@@ -26,6 +26,8 @@ from apps.tenant_apps.loans.services.release_batches import (
     preview_release_batch,
 )
 
+from .form_styles import set_default_form_style
+
 
 class SelectionForm(forms.Form):
     loans = forms.MultipleChoiceField(choices=(), label="Search loan numbers")
@@ -97,23 +99,6 @@ class CollectorForm(forms.Form):
                     )
         data["collector_is_borrower"] = data.get("collector_type") == "borrower"
         return data
-
-
-def _style(form):
-    for field in form.fields.values():
-        field.widget.attrs.setdefault(
-            "class",
-            (
-                "form-check-input"
-                if isinstance(field.widget, forms.CheckboxInput)
-                else (
-                    "form-select"
-                    if isinstance(field.widget, forms.Select)
-                    else "form-control"
-                )
-            ),
-        )
-    return form
 
 
 def _loan_choice_label(loan):
@@ -195,7 +180,7 @@ def create(request, *, closing_context=None):
     combined_confirmation = simple_review and (
         not confirming or "payment_and_handover_confirmed" in data
     )
-    header = _style(
+    header = set_default_form_style(
         ConfirmationForm(
             data if confirming else None,
             initial={"request_key": uuid.uuid4()},
@@ -213,7 +198,7 @@ def create(request, *, closing_context=None):
             header.fields["paid_by"].required = len(ids) == 1
             valid = header.is_valid()
             collector_forms = [
-                _style(
+                set_default_form_style(
                     CollectorForm(
                         data,
                         prefix=f"collector_{pk}",
@@ -286,7 +271,9 @@ def create(request, *, closing_context=None):
         )
         header_data.pop("payment_confirmed", None)
         header_data.pop("payment_and_handover_confirmed", None)
-        header = _style(ConfirmationForm(initial=header_data, combined=simple_review))
+        header = set_default_form_style(
+            ConfirmationForm(initial=header_data, combined=simple_review)
+        )
         header.fields["paid_by"].required = len(preview["rows"]) == 1
         if confirming:
             context["confirmation_errors"] = (
@@ -296,7 +283,7 @@ def create(request, *, closing_context=None):
             pk = row["loan"].pk
             prefix = f"collector_{pk}"
             bound = data if data is not None and data.get(f"{prefix}-loan_id") else None
-            row["collector_form"] = _style(
+            row["collector_form"] = set_default_form_style(
                 CollectorForm(
                     bound,
                     prefix=prefix,

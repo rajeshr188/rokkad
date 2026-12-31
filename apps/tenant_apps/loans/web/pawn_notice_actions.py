@@ -3,32 +3,27 @@
 import uuid
 
 from django.contrib import messages
-from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.exceptions import ValidationError
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.tenant_apps.loans.access import loans_action_required
 from apps.tenant_apps.loans.services.pawn_notices import legacy_borrower_notice_retired
 from apps.tenant_apps.loans.forms import PawnLoanNoticeForm
 from apps.tenant_apps.loans.models import PawnLoanNotice
-from apps.tenant_apps.loans.selectors import get_pawn_loan_balance
 from apps.tenant_apps.loans.services import (
     PawnLoanNoticeError,
     create_pawn_loan_notice,
     retry_pawn_loan_notice,
 )
 
-from .pawn_read_helpers import loan_for_servicing_action
-
-
-def _safe_balance(loan):
-    try:
-        return get_pawn_loan_balance(loan.pk, as_of_date=timezone.localdate())
-    except ObjectDoesNotExist, ValidationError, ValueError:
-        return None
+from .pawn_read_helpers import (
+    balance_for_display,
+    loan_for_servicing_action,
+    render_pawn_action,
+)
 
 
 @loans_action_required("data.edit")
@@ -68,15 +63,14 @@ def pawn_loan_notice_create(request, pk):
                 workspace_slug=request.loans_workspace.slug,
                 pk=loan.pk,
             )
-    return render(
+    return render_pawn_action(
         request,
-        "loans/pawn/action_form.html",
+        loan,
+        form,
+        "Create loan notice",
+        "Review and confirm the immutable notice source. Loans owns the intent; Notify owns templates, provider delivery, and attempts.",
         {
-            "loan": loan,
-            "form": form,
-            "action_label": "Create loan notice",
-            "description": "Review and confirm the immutable notice source. Loans owns the intent; Notify owns templates, provider delivery, and attempts.",
-            "balance": _safe_balance(loan),
+            "balance": balance_for_display(loan),
             "notice_preview": True,
             "form_action": reverse(
                 "workspace_loans:pawn_loan_notice_create",

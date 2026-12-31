@@ -36,6 +36,8 @@ from apps.tenant_apps.loans.services.pawn_tranches import (
     get_pawn_principal_tranche_balances,
 )
 
+from .pawn_read_helpers import render_pawn_action
+
 
 def _pawn_loan_for_workspace(request, pk):
     return get_object_or_404(
@@ -59,17 +61,6 @@ def _pawn_renewal_for_workspace(request, pk):
         pk=pk,
         workspace=request.loans_workspace,
     )
-
-
-def _render_action(request, loan, form, title, description, extra_context=None):
-    context = {
-        "loan": loan,
-        "form": form,
-        "action_label": title,
-        "description": description,
-    }
-    context.update(extra_context or {})
-    return render(request, "loans/pawn/action_form.html", context)
 
 
 @loans_workspace_required
@@ -314,7 +305,7 @@ def pawn_loan_renewal_reverse(request, renewal_pk):
                 pk=renewal.source_loan_id,
                 workspace_slug=request.workspace.slug,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         renewal.source_loan,
         form,

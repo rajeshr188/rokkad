@@ -37,6 +37,8 @@ from apps.tenant_apps.loans.services.auction_surplus import (
 )
 from apps.tenant_apps.loans.services.pawn_auctions import record_auction_remittance
 
+from .pawn_read_helpers import render_pawn_action
+
 
 def _pawn_auction_for_workspace(request, pk):
     return get_object_or_404(
@@ -52,17 +54,6 @@ def _pawn_loan_for_workspace(request, pk):
     from apps.tenant_apps.loans.models import PawnLoan
 
     return get_object_or_404(PawnLoan, pk=pk, workspace=request.loans_workspace)
-
-
-def _render_action(request, loan, form, title, description, extra_context=None):
-    context = {
-        "loan": loan,
-        "form": form,
-        "action_label": title,
-        "description": description,
-    }
-    context.update(extra_context or {})
-    return render(request, "loans/pawn/action_form.html", context)
 
 
 @loans_setup_required
@@ -95,7 +86,7 @@ def pawn_loan_auction_initiate(request, pk):
                 auction_pk=auction.pk,
                 workspace_slug=request.workspace.slug,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         loan,
         form,
@@ -141,7 +132,7 @@ def pawn_loan_auction_cancel(request, auction_pk):
                 pk=auction.loan_id,
                 workspace_slug=request.workspace.slug,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         auction.loan,
         form,
@@ -195,7 +186,7 @@ def pawn_loan_auction_complete(request, auction_pk):
                 pk=auction.loan_id,
                 workspace_slug=request.workspace.slug,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         auction.loan,
         form,
@@ -240,7 +231,7 @@ def pawn_loan_auction_remittance(request, auction_pk):
                 request.workspace.slug,
                 auction.loan_id,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         auction.loan,
         form,
@@ -308,7 +299,7 @@ def pawn_loan_auction_reverse(request, auction_pk):
                 pk=auction.loan_id,
                 workspace_slug=request.workspace.slug,
             )
-    return _render_action(
+    return render_pawn_action(
         request,
         auction.loan,
         form,
