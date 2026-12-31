@@ -5,6 +5,7 @@
 {% include "components/navigation/breadcrumbs.html" with show_home=True workspace_name=workspace.name current_page="Overdue payments" %}
 {% endblock %}
 {% block workspace_content %}
+{% navigation_actions as dashboard_actions %}
 {% uses_single_loan_entry workspace as single_loan_entry %}
 <div class="app-heading mb-4">
   <div>

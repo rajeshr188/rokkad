@@ -5557,12 +5557,16 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
             )
 
         combined = portfolio("")
-        self.assertEqual(combined["totals"]["ltv"], report.current_ltv)
-        self.assertEqual(combined["totals"]["exposure"], 70000)
-        self.assertEqual(combined["totals"]["assessed"], 2)
+        # The live portfolio also includes the historical appraisal loan.
+        # The metal-only trial must leave that position out.
+        historical = combined["coverage"][self.loan.pk]
+        self.assertEqual((historical.exposure, historical.collateral), (1240, 2000))
+        self.assertEqual(combined["totals"]["ltv"], Decimal(71240) / 102000)
+        self.assertEqual(combined["totals"]["exposure"], 71240)
+        self.assertEqual(combined["totals"]["assessed"], 3)
         self.assertEqual(portfolio("OTHER")["totals"]["active"], 1)
         self.assertEqual(portfolio("SILVER")["totals"]["ltv"], Decimal("0.75"))
-        self.assertEqual(portfolio("GOLD")["totals"]["ltv"], Decimal(40000) / 60000)
+        self.assertEqual(portfolio("GOLD")["totals"]["ltv"], Decimal(41240) / 62000)
         self.assertEqual(portfolio("MIXED")["totals"]["active"], 0)
         split = replace(command.collateral[0], allocated_principal=Decimal("250"))
         silver_item = replace(
@@ -9259,7 +9263,8 @@ class CurrentStateOriginationTests(WorkspaceTestCase):
         self.assertEqual(PawnLoanRelease.objects.filter(loan=loan).count(), 1)
         detail = client.get(detail_url)
         self.assertContains(detail, "Total recorded due")
-        self.assertContains(detail, "Loan Health")
+        self.assertContains(detail, ">Closed</span>")
+        self.assertNotContains(detail, "Monitoring administration")
         ticket_url = reverse(
             "workspace_loans:pawn_loan_ticket_pdf",
             kwargs={"workspace_slug": self.tenant.slug, "pk": loan.pk},

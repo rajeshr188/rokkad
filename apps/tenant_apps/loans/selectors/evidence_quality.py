@@ -6,7 +6,7 @@ from .transaction_completeness import transaction_completeness, capture_expectat
 from .transaction_coverage import recorded_position_coverage
 
 
-def live_loan_evidence_quality(loan, *, as_of_date, _book_review=None):
+def live_loan_evidence_quality(loan, *, as_of_date, _book_review=None, _position=None):
     """Calculate a current report disclosure without consulting historical risk rows."""
     from django.utils import timezone
     from .live_risk import individual_position
@@ -16,7 +16,9 @@ def live_loan_evidence_quality(loan, *, as_of_date, _book_review=None):
     evidence = {}
     if loan.state == "ACTIVE" and as_of_date == timezone.localdate():
         try:
-            position, observation, risk = individual_position(loan.pk, as_of_date)
+            position, observation, risk = individual_position(
+                loan.pk, as_of_date, position=_position
+            )
         except ValueError as exc:
             evidence = {"live_error": str(exc)}
         else:

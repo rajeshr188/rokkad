@@ -883,7 +883,8 @@ class MVPOperatorJourneyTests(TransactionTestCase):
         health = self._get(url + "?view=risk&section=full")
         self.assertContains(health, "Financial health")
         self.assertContains(health, "Estimated unfinalized interest")
-        self.assertContains(health, "Monitoring administration")
+        self.assertContains(health, "Loan health")
+        self.assertNotContains(health, "Monitoring administration")
         self.assertNotIn("counter_work", health.context)
         self.assertContains(
             page, "period=month&amp;section=full&amp;queue=draft&amp;page=1"

@@ -20,6 +20,14 @@ the recovery schema. Tests use isolated legacy fixtures. The platform
 console and health collector no longer expect a monitoring receipt. Report
 workers count their queues without checking every Workspace for active loans.
 
+PR 106 follow-up restores the permission-aware repayment link on the
+overdue page. Statements reuse their scoped accepted position for live
+evidence. Full collateral totals include historical appraisals while
+metal-only trials exclude them. Local targeted runs covered all 15
+initial CI failures. Financial batch budgets and the additional cost
+of historical risk reads are checked separately. Production cutover
+requires separate approval.
+
 Integration checks on temporary PostgreSQL 16 covered 255 cases. The first
 run passed 249. All six failures passed after correcting live book-review
 counts and the affected test expectations. Another 40 checks passed for

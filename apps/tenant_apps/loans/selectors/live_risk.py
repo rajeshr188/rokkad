@@ -204,13 +204,16 @@ def live_risk(loan_ids, *, trial_rates=None):
     return results, errors
 
 
-def individual_position(loan_id, today):
+def individual_position(loan_id, today, *, position=None):
     """Use the ordinary scoped reader for appraisal and historical positions."""
     from .current_position import get_current_loan_position
     from .collateral_valuation import get_pawn_loan_collateral_valuation
     from .risk import get_pawn_loan_risk_assessment
 
-    position = get_current_loan_position(loan_id, as_of_date=today)
+    if position is None:
+        position = get_current_loan_position(loan_id, as_of_date=today)
+    else:
+        position.require(loan_id, today)
     inputs = position.financial_inputs
     if inputs is not None and inputs.transaction_coverage is None:
         from .transaction_coverage import recorded_position_coverage

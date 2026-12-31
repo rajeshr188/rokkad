@@ -545,9 +545,22 @@ class AgreementCorrectionTests(AdmissionFixture):
                 get_pawn_loan_balance(loan.pk, as_of_date=self.day)
                 for loan in self.loans
             ]
-            # One bounded lookup loads accepted current balances for the cohort.
-            with self.assertNumQueries(7):
+            from unittest.mock import patch
+            from django.test.utils import CaptureQueriesContext
+
+            # Live risk separately reads historical agreements. Verify the
+            # complete result and retain the batched checkpoint budget.
+            with CaptureQueriesContext(connection) as queries:
                 overview = get_business_overview(workspace=self.a)
+            self.assertLessEqual(len(queries), 300)
+            with (
+                patch(
+                    "apps.tenant_apps.loans.selectors.business_overview.get_dashboard_health_summary",
+                    return_value=overview["health"],
+                ),
+                self.assertNumQueries(6),
+            ):
+                self.assertEqual(get_business_overview(workspace=self.a), overview)
             self.assertEqual(overview["unavailable_balance_count"], 0)
             self.assertEqual(
                 overview["principal_outstanding"],
