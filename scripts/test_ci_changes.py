@@ -191,7 +191,6 @@ class ChangeSelectionTests(unittest.TestCase):
             for other in (
                 "docs/STATUS.md",
                 "static/js/loan-sections.js",
-                "scripts/ci_changes.py",
             ):
                 self.assertFalse(
                     select_checks([other], event=event)["jewellery_browser"]
@@ -200,6 +199,19 @@ class ChangeSelectionTests(unittest.TestCase):
         self.assertTrue(
             select_checks(["README.md"], event="workflow_dispatch")["jewellery_browser"]
         )
+
+    def test_shared_shell_and_selection_changes_check_both_browsers(self):
+        for path in (
+            "templates/base_tenant.html",
+            "templates/layouts/workspace.html",
+            ".github/workflows/workspace-checks.yml",
+            "scripts/ci_changes.py",
+        ):
+            with self.subTest(path=path):
+                plan = select_checks([path], event="pull_request")
+                self.assertEqual(plan["mode"], "full")
+                self.assertTrue(plan["browser_checks"])
+                self.assertTrue(plan["jewellery_browser"])
 
     def test_monitoring_runs_browser_with_full_matrix(self):
         for path in (
@@ -218,13 +230,14 @@ class ChangeSelectionTests(unittest.TestCase):
                 self.assertTrue(plan["browser_checks"])
                 self.assertFalse(plan["docs_only"])
                 rows = plan["matrix"]["include"]
-                self.assertEqual(len(rows), 6)
+                self.assertEqual(len(rows), 8)
                 self.assertEqual(
                     {row["suite"] for row in rows},
                     {"foundation", "boundary", "portability", "loans"},
                 )
                 self.assertEqual(
-                    [row["shard"] for row in rows if row["suite"] == "loans"], [1, 2, 3]
+                    [row["shard"] for row in rows if row["suite"] == "loans"],
+                    [1, 2, 3, 4, 5],
                 )
 
     def test_full_plan_preserves_the_existing_eight_job_contract(self):
@@ -234,12 +247,12 @@ class ChangeSelectionTests(unittest.TestCase):
                 "include": [
                     {"suite": "foundation"},
                     {"suite": "boundary"},
-                    {"suite": "billing"},
-                    {"suite": "rates"},
                     {"suite": "portability"},
                     {"suite": "loans", "shard": 1},
                     {"suite": "loans", "shard": 2},
                     {"suite": "loans", "shard": 3},
+                    {"suite": "loans", "shard": 4},
+                    {"suite": "loans", "shard": 5},
                 ]
             },
         )
@@ -543,6 +556,47 @@ class SchemaPreparationTests(unittest.TestCase):
                     if runtime != "0":
                         self.assertFalse((Path(directory) / "owner-check.log").exists())
                 self.assertEqual(result.returncode, expected, result.stderr)
+
+    def test_full_lanes_require_separate_fresh_clones_before_tests(self):
+        for suite, name, module in (
+            (
+                "billing",
+                "Recurring billing and platform mail regressions",
+                "apps.subscriptions.test_release_migration",
+            ),
+            (
+                "rates",
+                "Quote history, migration and isolation regressions",
+                "apps.tenant_apps.rates.test_rls",
+            ),
+        ):
+            header, body = self.step(name)
+            self.assertIn(
+                "matrix.suite == 'foundation' && needs.changes.outputs.mode == 'full'",
+                header,
+            )
+            self.assertIn(f"DB_MIGRATION_NAME: rokkad_ci_{suite}", header)
+            prefix = (
+                'createdb() { echo "$*"; return "$CLONE"; }\npython() { echo "$*"; }\n'
+            )
+            with tempfile.TemporaryDirectory() as directory:
+                for status in ("0", "1"):
+                    result = self.execute(
+                        body,
+                        prefix,
+                        directory,
+                        CLONE=status,
+                        DB_NAME="rokkad_ci",
+                        DB_MIGRATION_NAME=f"rokkad_ci_{suite}",
+                    )
+                    self.assertEqual(result.returncode, int(status), result.stderr)
+                    self.assertIn(
+                        f"--template=rokkad_ci test_rokkad_ci_{suite}", result.stdout
+                    )
+                    self.assertEqual("manage.py test" in result.stdout, status == "0")
+                    if status == "0":
+                        self.assertIn("--keepdb", result.stdout)
+                        self.assertIn(module, result.stdout)
 
     def test_preparation_success_still_gates_every_regression_lane(self):
         foundation = self.workflow.split("  foundation:\n", 1)[1].split(

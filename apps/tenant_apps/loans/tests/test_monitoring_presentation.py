@@ -43,7 +43,7 @@ from . import test_monitoring_input_boundary as fixtures
         },
     }
 )
-class MonitoringPresentationTests(WorkspaceTestCase):
+class MonitoringPresentationFixture(WorkspaceTestCase):
     get_test_schema_name = classmethod(lambda cls: "monitoring-presentation")
     setup_tenant = classmethod(
         fixtures.MonitoringInputBoundaryTests.setup_tenant.__func__
@@ -60,6 +60,8 @@ class MonitoringPresentationTests(WorkspaceTestCase):
         request.user, request.workspace = self.actor, self.tenant
         return pawn_loan_detail(request, (loan or self.loan).pk)
 
+
+class MonitoringPresentationTests(MonitoringPresentationFixture):
     def test_live_results_do_not_claim_to_refresh_the_saved_assessment(self):
         self.amend(valuation_basis="CALCULATED_METAL_VALUE")
         exposure = get_pawn_loan_exposure(self.loan.pk, as_of_date=self.today)

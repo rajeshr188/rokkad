@@ -46,16 +46,17 @@ class CurrentStatePaymentTests(WorkspaceTestCase):
         native.CollateralReappraisalTests.make_loan(self, method="LATEST_APPRAISAL")
 
     def activate_balance(self):
-        balance = sync_current_balance_shadow(
-            self.loan.pk, as_of_date=self.today, actor=self.actor
-        )
-        PawnLoanCurrentBalance.objects.filter(pk=balance.pk).update(
-            source="CURRENT_STATE",
+        return PawnLoanCurrentBalance.objects.create(
+            workspace=self.tenant,
+            loan=self.loan,
+            position_date=self.today,
+            source=PawnLoanCurrentBalance.Source.CURRENT_STATE,
+            source_fingerprint="1" * 64,
+            principal_outstanding=self.loan.principal_amount,
             interest_outstanding="20.00",
             fees_outstanding="5.00",
+            updated_by=self.actor,
         )
-        balance.refresh_from_db()
-        return balance
 
     def test_record_and_void_payment_update_one_balance_with_plain_audit(self):
         balance = self.activate_balance()
@@ -103,7 +104,7 @@ class CurrentStatePaymentTests(WorkspaceTestCase):
             ).exists()
         )
 
-    def test_legacy_shadow_stale_revision_and_overpayment_are_rejected(self):
+    def test_legacy_shadow_is_rejected(self):
         shadow = sync_current_balance_shadow(
             self.loan.pk, as_of_date=self.today, actor=self.actor
         )
@@ -115,6 +116,9 @@ class CurrentStatePaymentTests(WorkspaceTestCase):
                 principal_paid=1,
                 expected_revision=shadow.revision,
             )
+        self.assertFalse(PawnLoanPayment.objects.exists())
+
+    def test_stale_revision_and_overpayment_are_rejected(self):
         balance = self.activate_balance()
         with self.assertRaisesMessage(CurrentStatePaymentError, "exceeds"):
             record_current_state_payment(

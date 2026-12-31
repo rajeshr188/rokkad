@@ -12,7 +12,7 @@ from . import test_monitoring_presentation as native
 from . import test_paper_entry_simplification as paper
 
 
-class CounterAmountTests(native.MonitoringPresentationTests):
+class CounterAmountTests(native.MonitoringPresentationFixture):
     get_test_schema_name = classmethod(lambda cls: "counter-amounts")
 
     def test_collection_summary_includes_eligible_unposted_interest(self):
@@ -180,7 +180,7 @@ class CounterNavigationTests(SimpleTestCase):
         self.assertEqual(result.url, detail)
 
 
-class CounterAssuranceTests(paper.PaperEntrySimplificationTests):
+class CounterAssuranceTests(paper.PaperEntrySimplificationFixture):
     get_test_schema_name = classmethod(lambda cls: "counter-assurance")
 
     def test_unconfirmed_admission_makes_no_checked_through_claim(self):

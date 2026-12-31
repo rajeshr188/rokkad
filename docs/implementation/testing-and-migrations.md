@@ -70,7 +70,7 @@ for a normal business database. In that isolated environment:
 
 ```sh
 python scripts/ci_loan_tests.py --plan-only
-python scripts/ci_loan_tests.py --shard 1 --shards 3
+python scripts/ci_loan_tests.py --shard 1 --shards 5
 ```
 
 The helper uses the actual deduplicated Django suite, groups complete classes,

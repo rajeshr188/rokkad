@@ -30,7 +30,7 @@ from apps.tenant_apps.loans.selectors.pledge_book import (
 from . import test_pledge_book as fixtures
 
 
-class CompactPledgeBookTests(fixtures.PledgeBookTests):
+class CompactPledgeBookTests(fixtures.PledgeBookFixture):
     def test_render_failure_removes_temporary_files_and_returns_no_partial_pdf(self):
         report = self.report()
         row = report.entries[0]

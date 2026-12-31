@@ -186,21 +186,15 @@ class RepaymentTermsMigrationTests(TransactionTestCase):
                     if not reverse
                 ],
             )
-            executor.migrate(after)
+            upgraded_apps = executor.migrate(after).apps
             self.assertEqual(check_workspace_rls(None, databases=[target.alias]), [])
-            self.assertEqual(
-                evidence_rows(executor.loader.project_state(after).apps), preserved
-            )
-            model = executor.loader.project_state(after).apps.get_model(
-                "loans", "PawnLoan"
-            )
+            self.assertEqual(evidence_rows(upgraded_apps), preserved)
+            model = upgraded_apps.get_model("loans", "PawnLoan")
             upgraded = list(model.objects.using(target.alias).order_by("pk").values())
             for row in upgraded:
                 self.assertEqual(row.pop("agreed_repayment_terms"), expected[row["id"]])
             self.assertEqual(upgraded, original)
-            terms = executor.loader.project_state(after).apps.get_model(
-                "loans", "LegacyRepaymentTerms"
-            )
+            terms = upgraded_apps.get_model("loans", "LegacyRepaymentTerms")
             rows = terms.objects.using(target.alias).order_by("pk").values()
             for version, row in zip(schedules, rows, strict=True):
                 header = headers[version.pop("product_id")]

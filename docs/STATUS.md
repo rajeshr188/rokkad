@@ -12,7 +12,16 @@ tags: [status, release, housekeeping]
 Shared issue and conversion checks preserve contractual terms and custody.
 New separate payout selection, Khata account creation and Funding origination
 routes are retired. Retain delegated handovers, existing servicing, returns,
-historical readers and access controls. Retirement remains open. No rollout.
+historical readers and access controls. The scoped C3 work is closed.
+Further removals require proven replacements or reconciliation. No rollout.
+
+## Test consolidation
+
+Loans uses five measured shards. Full checks also run Billing and Rates
+against separate fresh copies of the job-local migrated database. Keep
+populated upgrade and restricted-role checks independent. The boundary
+suite includes previously unselected modules, including Workspace role
+DML. For earlier slug routing decisions see the [historical status](archive/context/2026-09-09/STATUS.md).
 
 ## Loan health under load - 31 December 2026
 

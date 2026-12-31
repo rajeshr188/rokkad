@@ -24,16 +24,21 @@ LOAN_UI_FILES = frozenset(
         "static/js/loan-sections.js",
     }
 )
+SHARED_BROWSER_PATHS = (
+    ".github/workflows/workspace-checks.yml",
+    "scripts/ci_changes.py",
+    "templates/base_tenant.html",
+    "templates/layouts/workspace.html",
+    "templates/components/navigation/",
+    "static/css/accessible-ui.css",
+)
 JEWELLERY_BROWSER_PATHS = (
     "apps/tenant_apps/jewellery/",
     "apps/subscriptions/entitlements.py",
     "apps/subscriptions/route_policy.py",
     "templates/jewellery/",
     "templates/party/",
-    "templates/components/navigation/",
     "templates/components/list_toolbar.html",
-    "templates/layouts/workspace.html",
-    "static/css/accessible-ui.css",
     "static/css/jewellery.css",
     "static/js/jewellery.js",
     "scripts/check_jewellery_browser.py",
@@ -52,8 +57,10 @@ MONITORING_BROWSER_PATHS = (
     "templates/company/_dashboard_health.html",
     "scripts/check_monitoring_evidence_layouts.py",
 )
-FULL_SUITES = ("foundation", "boundary", "billing", "rates", "portability", "loans")
-LOAN_UI_SUITES = ("foundation", "boundary", "portability", "loans")
+# Billing and Rates use independent clones of the migrated foundation DB.
+# Keep the same eight-runner ceiling and spend the freed slots on Loans.
+LOAN_SHARDS = 5
+DB_SUITES = ("foundation", "boundary", "portability", "loans")
 
 
 def safe_path(path):
@@ -85,12 +92,11 @@ def matrix_for_mode(mode):
     if mode not in {"docs", "loan-ui", "full"}:
         raise ValueError("Unknown CI selection mode.")
     # A nonempty unused matrix avoids empty-matrix expansion for the skipped job.
-    suites = LOAN_UI_SUITES if mode == "loan-ui" else FULL_SUITES
     return {
         "include": [
             {"suite": suite, **({"shard": shard} if shard else {})}
-            for suite in suites
-            for shard in ((1, 2, 3) if suite == "loans" else (None,))
+            for suite in DB_SUITES
+            for shard in (range(1, LOAN_SHARDS + 1) if suite == "loans" else (None,))
         ]
     }
 
@@ -102,18 +108,17 @@ def select_checks(paths, *, event):
         and all(safe_path(path) for path in paths)
     )
     known_event = event in {"push", "pull_request"}
-    jewellery_browser = (
+    shared = (
         not valid
         or not known_event
-        or any(path.startswith(JEWELLERY_BROWSER_PATHS) for path in paths)
+        or any(path.startswith(SHARED_BROWSER_PATHS) for path in paths)
     )
-    browser = (
-        not valid
-        or not known_event
-        or any(
-            path in LOAN_UI_FILES or path.startswith(MONITORING_BROWSER_PATHS)
-            for path in paths
-        )
+    jewellery_browser = shared or any(
+        path.startswith(JEWELLERY_BROWSER_PATHS) for path in paths
+    )
+    browser = shared or any(
+        path in LOAN_UI_FILES or path.startswith(MONITORING_BROWSER_PATHS)
+        for path in paths
     )
     if valid and known_event and documentation_only(paths):
         mode, browser, reason = "docs", False, "Only allowlisted prose changed."

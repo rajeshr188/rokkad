@@ -138,20 +138,28 @@ rehearsals before production.
 ## CI
 
 The owner-approved [CI improvement](ci-speedup-20261020.md) partitions Loans into
-three independent ordinary Django jobs, each with its own PostgreSQL service.
+five independent ordinary Django jobs, each with its own PostgreSQL service.
 The committed timing profile balances complete test classes. Every job audits
 its exact assignment against current whole-package discovery before running;
 new tests are admitted independently of timing data. Owner migrations, restricted
 runtime startup and adversarial RLS checks retain their roles.
 
-A conservative diff selector now has three plans, verified locally on 14 November.
+Use focused local checks during development. For integration, the diff selector
+uses the three plans below. In the full plan Foundation also creates independent
+Billing and Rates databases from its freshly migrated, unused base. Clone
+creation must succeed before Django runs with keepdb. Never share a populated
+database between suites or jobs. The five Loans jobs share only a timing
+profile. Shared navigation and CI changes select both browser suites.
+A PR check cannot authorize release. Require a successful full run on the
+integrated main revision, a matching verified image and recovery evidence
+before the separate manual release process.
 The implementation is in [ci_changes.py](../../scripts/ci_changes.py); read
 [Status](../STATUS.md) for integration state.
 
 | Change/event | Database jobs | Required checks |
 | --- | ---: | --- |
 | Only allowlisted prose, PR or push | 0 | Python quality, selection/shard guards, documentation links/archive/hygiene |
-| PR limited to the five presentation files below, optionally with eligible prose | 6 | Foundation, boundary, portability, all three Loans shards; native/imported loan-detail browser checks |
+| PR limited to the five presentation files below, optionally with eligible prose | 8 | Foundation, boundary, portability, all five Loans shards and native/imported loan-detail browser checks |
 | Code push, manual dispatch, shared/unmapped change or uncertain history | 8 | Full existing matrix; browser checks also run for mapped UI changes, manual runs and uncertain history |
 
 The reviewed presentation map contains only these exact files:
