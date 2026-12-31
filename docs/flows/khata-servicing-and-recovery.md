@@ -1,33 +1,23 @@
 ---
 status: active
 owner: project
-updated: 2026-10-03
+updated: 2026-12-31
 tags: [khata, operator, recovery]
 ---
 
 # Service a khata and recover native evidence
 
-For the complete staff journey, account figures, worked examples and developer
-contracts, start with the [Khata account workflow](khata-account-workflow.md).
-Combined receiving/photos and searchable exchange selection are described in the
-[usability checkpoint](../implementation/khata-collateral-usability.md).
-
-From **Loans → Khata accounts**, administrators can create a separate khata
-series. Leave the licence blank for an independent series. Its prefix must differ
-from ordinary-loan numbering. Association and number format freeze after issuance.
-The workspace owner chooses **Allow with warning** or **Disallow** for exchange
-shortfall/LTV breaches and overdue-interest risk operations; warnings are defaults.
-
-Choose **New khata draft**, select a workspace borrower and series, enter the limit,
-monthly percentage rate, LTV, monthly/annual collection frequency and lender
-identity. Review and confirm to reserve a permanent number and save proposed terms.
-Annual collection still uses the entered monthly rate. Saving is not approval,
-interest commencement or cash payout.
+Select an existing account in **Loans > Khata accounts**. New account entry
+has been retired. For saved terms, permissions and series policies, see
+[Workspace setup](khata-account-workflow.md#set-up-the-workspace) and
+[reviewing an existing draft](khata-account-workflow.md#review-an-existing-draft).
+The [collateral guide](../implementation/khata-collateral-usability.md)
+covers photographs and item selection for exchanges.
 
 Open **Service this khata** on its detail page. Receive actual collateral with
 weights, purity, quantity, storage reference and the person delivering it. Attach
 photos on the same receiving screen, or attach them later. Missing mandatory photos
-allow drafts but prevent approval. Approve opening, then review and record the
+block approval. For an unopened draft, approve opening, then review and record the
 first actual withdrawal with its payment reference. This opens the agreement and
 starts interest on the full agreed limit, including the original first-month minimum.
 Further withdrawals require unused entitlement and adequate eligible collateral.

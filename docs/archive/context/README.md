@@ -1,7 +1,7 @@
 ---
 status: archived
 owner: project
-updated: 2026-09-09
+updated: 2026-12-31
 tags: [archive, context]
 ---
 
@@ -11,6 +11,12 @@ These preserve prior documentation before current entry points were shortened an
 corrected. Historical architecture and "next" steps are not active instructions.
 Use [current documentation](../../README.md), [Status](../../STATUS.md) and
 [Agent memory](../../AGENT_MEMORY.md) first.
+
+## 2026-12-31 status and release handoff
+
+The [December index](2026-12-31/INDEX.md) links the production receipt,
+integration checks, performance trials and recovery instructions. It also
+identifies the original Status and active plan and their reading copies.
 
 ## 2026-11-17 current guidance reconciliation
 

@@ -1,0 +1,21 @@
+{
+  "source_commit": "bb4f8f7699b7fdf55cb20a314a5a2df69a6ad0dc",
+  "documents": [
+    {
+      "source": "docs/STATUS.md",
+      "original": "docs/archive/context/2026-12-31/STATUS.md.source.txt",
+      "archive": "docs/archive/context/2026-12-31/STATUS.md",
+      "bytes": 108764,
+      "sha256": "aad6973b71e9b49c92d1480e3b1fe5331956284718b1b7fa27db5028c56174bf",
+      "archive_sha256": "d52ad61aa38778f178bd4a89e1e857e6bda489f3e0db6ff3ad41be5f0f7ecd04"
+    },
+    {
+      "source": "docs/plans/active.md",
+      "original": "docs/archive/context/2026-12-31/plans/active.md.source.txt",
+      "archive": "docs/archive/context/2026-12-31/plans/active.md",
+      "bytes": 5246,
+      "sha256": "744b49a2c46e9be56ce072d7a41c494088879eb09a0d706ca1580c59d2f99b6d",
+      "archive_sha256": "ed7f9e9841e8ad2fc0a38a1a9a8431ac9b256ebba6d5d0822fdcbd5f452a9657"
+    }
+  ]
+}

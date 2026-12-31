@@ -1,11 +1,15 @@
 ---
 status: active
 owner: project
-updated: 2026-12-28
+updated: 2026-12-31
 tags: [plans, loans, usability, simplification]
 ---
 
 # Pawn product simplification
+
+This plan preserves the engineering sequence and evidence for each milestone.
+See [Status](../STATUS.md) for the latest deployment and the
+[release checklist](active.md#release-checklist) for outstanding checks.
 
 ## Lending configuration update on 28 December
 
@@ -146,10 +150,10 @@ PDF smoke check. Sustained load on a smaller server remains a pilot task.
 
 ### Phase 1 completion
 
-The [production pilot](../STATUS.md#phase-1-production-pilot) runs the verified
+The [production pilot](../archive/context/2026-12-31/STATUS.md#phase-1-production-pilot) ran the verified
 `b86a49aa` image. Main checks, the exact-image synthetic counter check,
 paired checkpoint verification and migration reconciliation passed.
-[Eligible registers were activated separately](../STATUS.md#forward-only-ticket-activation).
+[Eligible registers were activated separately](../archive/context/2026-12-31/STATUS.md#forward-only-ticket-activation).
 Physical devices, the actual vault count,
 historical exceptions and any capacity change remain pilot work.
 
@@ -422,7 +426,7 @@ The cleanup at `e0ae9d13` removed direct dependencies and repeated reads
 from origination, release and renewal. Compared with merged `9410fd67`,
 the Git trees each have 485 Loans runtime Python files, 237 Loans HTML
 templates and 19 runtime files that reference the rollout helper. The
-removed calls and query counts are in [Status](../STATUS.md#consolidation-follow-up).
+removed calls and query counts are in the [December record](../archive/context/2026-12-31/STATUS.md#consolidation-follow-up).
 Those results establish a simpler path within the workflows and leave the
 remaining rollout and repository footprint checks open.
 

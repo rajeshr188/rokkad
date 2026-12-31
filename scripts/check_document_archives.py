@@ -14,6 +14,7 @@ def main():
         ("docs/archive/context/2026-10-17/snapshot-manifest.json", "documents"),
         ("docs/archive/context/2026-10-31/snapshot-manifest.json", "documents"),
         ("docs/archive/context/2026-11-17/snapshot-manifest.json", "documents"),
+        ("docs/archive/context/2026-12-31/snapshot-manifest.json", "documents"),
         ("docs/archive/retired-documents-20261017.json", "files"),
         ("docs/archive/reference/manifest.json", "files"),
     ):

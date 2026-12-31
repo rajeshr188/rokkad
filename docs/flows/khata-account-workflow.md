@@ -1,16 +1,16 @@
 ---
 status: active
 owner: loans
-updated: 2026-10-03
+updated: 2026-12-31
 tags: [khata, workflow, operators, developers, collateral]
 ---
 
 # Khata account workflow
 
-This guide explains how staff take a Khata from proposed terms to financial
-settlement and completed collateral returns. It also gives developers the source
-contracts behind each step. The workflow is implemented in the local test
-candidate; production activation and operator acceptance remain separate gates.
+Use this guide for existing drafts, withdrawals, settlement and collateral
+returns. [Phase 1C](../archive/context/2026-12-31/STATUS.md#phase-1c-review-candidate)
+retired new account entry and the opening estimate. For recovery of
+existing records, see [native recovery](khata-servicing-and-recovery.md).
 
 A Khata has an agreed borrowing limit, gradual secured withdrawals and interest
 on the full agreed limit from the first actual withdrawal. It continues until
@@ -117,18 +117,19 @@ the hard collateral cover required for a withdrawal. Photo requirements follow
 the workspace collateral-photo policy. Authorized approvers, cashiers and
 collateral releasers need the respective existing Loans permissions.
 
-## Create the draft
+## Review an existing draft
 
-Choose **New khata draft** and select an active borrower and series. Enter the
-agreed limit, interest percentage per month, agreed LTV, monthly or annual
-collection frequency, and lender identity. Review and confirm the proposed terms.
+Open the saved account in **Loans > Khata accounts**. Check the borrower,
+series, agreed limit, monthly interest rate, LTV, collection frequency and
+lender identity against the saved proposal. Annual collection still uses
+the monthly rate.
 
-Saving reserves the permanent number but does not approve the account, advance
-cash or start interest. Before opening, changed terms need a new proposal and
-approval. An unopened account can be cancelled after actually returning held
-collateral through the supported return workflow.
+The draft reserves the permanent number. Approval, payout and the start of
+interest are separate steps. Changed terms require a new proposal and
+approval before opening. Return any held collateral through the supported
+return workflow before cancelling an unopened account.
 
-Example terms throughout this guide are a INR 1 crore limit, 1% per month and
+Example terms throughout this guide are an INR 1 crore limit, 1% per month and
 75% LTV. They illustrate the chosen calculation rules, not suggested customer pricing.
 
 ## Receive collateral and photographs
@@ -160,8 +161,8 @@ another**. Receipt and photo remain separate audit records within the same opera
 transaction. A failed photo does not silently receive the item without its upload.
 **Attach collateral photo** remains available for later attachment. Photos and
 small browser thumbnails use authorized private routes.
-Missing mandatory photos permit draft preparation but prevent opening approval;
-photo policy is checked again at relevant withdrawal and exchange boundaries.
+Missing mandatory photos block opening approval. The system checks the
+photo policy again for withdrawals and exchanges.
 
 Collateral backs the actual principal after a payout. At 75% LTV, INR 20 lakh of
 eligible collateral supports up to INR 15 lakh of total principal. It need not
@@ -335,7 +336,7 @@ dropdowns. Incoming excludes prior active incoming membership. Services still re
 foreign, returned, reserved, reused incoming or otherwise invalid selections and
 recheck evidence at confirmation.
 
-## Understand the next action and prepare a draft
+## Understand the next action
 
 Overview and Actions show **Agreement & next step**: current source-backed terms,
 latest saved proposal, dated recorded approval and exact evidence links. A proposal
@@ -350,19 +351,9 @@ periods. Receipts finalize elapsed periods automatically in the same transaction
 **Finalize completed interest** only saves charge evidence, receives no cash and is
 optional. The next/oldest unpaid anniversary links to the interest schedule.
 
-In **New khata agreement draft**, search an active borrower and review their
-existing outstanding. Actual principal/accrued unpaid interest are debt; agreed
-limits and unused entitlement are not. Without JavaScript, expand **Borrower search
-without JavaScript** before entering terms and narrow name/code/phone to at most
-25 matches. Check the borrower's Party > Loans page for outstanding in native use.
-
-Enter limit, monthly rate and monthly/annual payment to see **Indicative opening
-interest**. It assumes first actual withdrawal today and unchanged terms. Annual
-collection still uses the monthly percentage; the first bill aggregates twelve
-monthly charges. The first due date uses the original anniversary, with short-month
-clamps. No charge is posted by this illustration. The same illustration appears
-in draft review without JavaScript; only confirmation saves the draft, without
-opening it or paying cash. Opening acknowledgement remains a design proposal.
+Check the borrower's **Party > Loans** page for outstanding principal
+and accrued unpaid interest. The agreed limit and unused entitlement
+do not count as debt.
 
 ## Follow up on interest collections
 

@@ -1,11 +1,18 @@
 ﻿---
 status: active
 owner: project
-updated: 2026-12-30
+updated: 2026-12-31
 tags: [docs, navigation, architecture]
 ---
 
 # Rokkad documentation
+
+| Question | Start here |
+|---|---|
+| What is deployed and what has merged? | [Status](STATUS.md) |
+| What still needs verification or approval? | [Release checklist](plans/active.md#release-checklist) and [deferred decisions](plans/future-work.md#milestone-0-deferrals) |
+| Where is the project heading? | [Roadmap](ROADMAP.md) |
+| Where are the December checks, release receipts and recovery records? | [December evidence index](archive/context/2026-12-31/INDEX.md) |
 
 ## Pawn lending
 
@@ -29,6 +36,6 @@ tags: [docs, navigation, architecture]
 
 - [Milestone 0](plans/milestone-0-consolidation.md) connects the integration review, [Windows lab](implementation/development-environment.md), Phase 1 evidence and future financial prerequisites.
 
-- [Status](STATUS.md) records source, deployment and recovery evidence. Start with [active work](plans/active.md) for the current task and [future work](plans/future-work.md) for deferred decisions. The [simplification roadmap](plans/pawn-product-simplification.md) preserves the Phase 1 engineering sequence.
+- The [simplification plan](plans/pawn-product-simplification.md) preserves the Phase 1 engineering sequence. [Jewellery acceptance](plans/jewellery-phase-1b.md#remaining-gates) covers the optional pilot.
 - [Accepted pawn MVP](rokkad-mvp-unified-goal.md), [completed work](plans/completed.md), [ADRs](adr/README.md) and the [archive](archive/README.md) preserve earlier decisions and delivery evidence.
-- [Khata workflow](flows/khata-account-workflow.md) covers the separate account and custody capability. [Rebuild handovers](plans/loan-rebuild-handover-20261108/README.md) contain retained Django and Android specifications.
+- [Khata servicing](flows/khata-account-workflow.md) covers existing accounts and custody. [Rebuild handovers](plans/loan-rebuild-handover-20261108/README.md) contain retained Django and Android specifications.
