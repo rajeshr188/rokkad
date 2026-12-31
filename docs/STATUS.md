@@ -55,6 +55,14 @@ configured timeout and demonstrate independent recovery before rollout.
 
 ## Repository cleanup and historical evidence
 
+Pawn and Khata recovery share command handling while retaining separate
+archive formats and restore services. The two WhatsApp entry points now
+require a [shared host module](flows/development-to-production.md#whatsapp-sender-files).
+The reviewed service source and subscription queue remain separate.
+On 31 December, 24 recovery tests passed in an isolated PostgreSQL lab
+and 28 sender tests passed with simulated Docker and provider calls.
+No deployment, sender activation or production recovery took place.
+
 The [template cleanup](archive/context/2026-12-31/STATUS.md#workspace-template-cleanup---30-december-2026)
 and [public routes and loan forms](archive/context/2026-12-31/STATUS.md#public-routes-and-loan-forms---31-december-2026)
 retain existing navigation and permissions. The documentation pass

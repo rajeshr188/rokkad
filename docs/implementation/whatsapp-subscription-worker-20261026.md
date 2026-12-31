@@ -1,7 +1,7 @@
 ---
 status: provider-approved-not-activated
 owner: project
-updated: 2026-10-26
+updated: 2026-12-31
 tags: [whatsapp, subscription, worker, rollout]
 related: [../plans/whatsapp-existing-workspaces-rollout-20261026.md, ../adr/2026-10-14-platform-whatsapp-delivery-boundary.md]
 ---
@@ -149,6 +149,12 @@ production activation. Recheck the exact IDs, bodies and approvals at release pr
 Preserve the submitted subscription templates and existing setup template; do not
 grant broader runtime permissions to work around creation/edit access. Approval
 does not authorize a send or replace per-Workspace subscription consent.
+
+## Host packaging update on 31 December
+
+Follow the [shared sender installation and rollback instructions](../flows/development-to-production.md#whatsapp-sender-files)
+for the current source. Only the subscription worker processes the
+subscription queue. The original installation notes follow.
 
 ## Inactive operational wiring
 

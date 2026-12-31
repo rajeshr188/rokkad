@@ -1,7 +1,7 @@
 ---
 status: deployed-code-only
 owner: project
-updated: 2026-10-27
+updated: 2026-12-31
 tags: [whatsapp, service, command]
 related: [platform-whatsapp-controls-pw04.md, whatsapp-subscription-worker-20261026.md]
 ---
@@ -10,6 +10,12 @@ related: [platform-whatsapp-controls-pw04.md, whatsapp-subscription-worker-20261
 
 The owner-approved [code-only deployment](whatsapp-service-release-deployment-20261027.md) is complete. Preparation descriptions below retain their dated checkpoint; no service activation is included.
 
+
+## Host packaging update on 31 December
+
+For the current source, stage the [shared sender module and entry points](../flows/development-to-production.md#whatsapp-sender-files)
+together. The service command still requires a single reviewed source.
+The October records below describe the earlier installation.
 
 ## 27 October sender completion
 

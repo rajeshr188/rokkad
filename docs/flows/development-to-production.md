@@ -1,7 +1,7 @@
 ---
 status: active
 owner: project
-updated: 2026-11-16
+updated: 2026-12-31
 tags: [development, releases, deployment, recovery]
 related: [../adr/2026-11-15-lean-release-and-retention.md, ../plans/lean-development-production-20261113.md]
 ---
@@ -82,6 +82,23 @@ rejection, required affected journeys, migration compatibility and recovery.
 Collect static once from that selected image, with safe build/review configuration,
 into a release-specific volume; verify its manifest/tree hash. Do not put real
 production secrets into image layers or require cloud uploads during a build.
+
+## WhatsApp sender files
+
+The service and subscription entry points run on the Linux host. Stage
+[whatsapp_sender.py](../../scripts/whatsapp_sender.py) in `/opt/rokkad/scripts/`
+beside the [service sender](../../scripts/run_whatsapp_service_sender.py)
+and [subscription worker](../../scripts/run_whatsapp_subscription_worker.py).
+Use the same reviewed revision for the shared module and all installed
+entry points. Keep them together for rollback. The container image alone
+does not install these files.
+
+Retain each unit's own binding, lock and invocation. A service attempt
+requires the reviewed Workspace, announcement and delivery IDs. The
+subscription worker accepts no source IDs. Verify local imports with
+`--help` from outside the checkout. The separate `--check` step reads
+provider state and belongs to an authorized release review. A readiness
+check does not authorize activation or a retry.
 
 ## Preflight and controlled promotion
 
